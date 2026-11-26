@@ -51,8 +51,8 @@ export default defineConfig({
           : apiAds
             ? /api-ads\.spec\.ts/
           : apiIntel
-            ? /(intelligence|moves-estados|intelligence-seed-v3|intelligence-pessoas-moves-seed)\.spec\.ts/
-          : /(api|api-site|api-agenda|api-redirects|api-tipos|env|intelligence|a11y-dados|moves-estados|intelligence-seed-v3|intelligence-pessoas-moves-seed|correcoes|seo-dados|cls-dados|header-busca|sem-js|seo|rodape|materia-leitura)\.spec\.ts/
+            ? /(intelligence|moves-estados|intelligence-seed-v3|intelligence-pessoas-moves-seed|empresas-editoria-seed)\.spec\.ts/
+          : /(api|api-site|api-agenda|api-redirects|api-tipos|env|intelligence|a11y-dados|moves-estados|intelligence-seed-v3|intelligence-pessoas-moves-seed|empresas-editoria-seed|correcoes|seo-dados|cls-dados|header-busca|sem-js|seo|rodape|materia-leitura)\.spec\.ts/
       : indexavel
         ? /.*\.spec\.ts/
         : /env\.spec\.ts/,
