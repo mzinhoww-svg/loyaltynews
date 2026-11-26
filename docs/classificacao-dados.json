@@ -1,6 +1,6 @@
 {
-  "versao": 1,
-  "atualizadoEm": "2026-11-26T20:51:07.504Z",
+  "versao": 2,
+  "atualizadoEm": "2026-11-26T22:35:04.505Z",
   "descricao": "Classificação de dados do Loyalty News: toda tabela e todo campo de public/intelligence recebem uma classe (publico, interno, restrito). Dado pessoal profissional só entra com fonte pública e data de validação (LGPD art. 7, §3º; contratos do Intelligence e DP-38).",
   "regras": {
     "classes": {
@@ -24,6 +24,38 @@
         "padrao": "^(content|conteudo|payload|texto|corpo|record|row|resumo|mensagem)$",
         "regra": "nunca publico em tabela nao publica",
         "motivo": "Conteúdo livre pode carregar dado pessoal."
+      }
+    ],
+    "excecoesSensiveis": [
+      {
+        "tabela": "public.editorias",
+        "campo": "nome",
+        "motivo": "nome da editoria (catálogo público), não é dado pessoal"
+      },
+      {
+        "tabela": "public.ad_formats",
+        "campo": "nome",
+        "motivo": "nome comercial do formato de anúncio, não é dado pessoal"
+      },
+      {
+        "tabela": "public.companies",
+        "campo": "nome",
+        "motivo": "nome da empresa no cadastro público, não é dado pessoal"
+      },
+      {
+        "tabela": "public.companies",
+        "campo": "nome_legal",
+        "motivo": "razão social da empresa no cadastro público, não é dado pessoal"
+      },
+      {
+        "tabela": "public.sources",
+        "campo": "nome",
+        "motivo": "nome público da fonte jornalística, não é dado pessoal"
+      },
+      {
+        "tabela": "public.campaigns",
+        "campo": "nome",
+        "motivo": "nome interno de campanha comercial, não é dado pessoal"
       }
     ]
   },
@@ -461,7 +493,7 @@
         "motivo_rejeicao": "interno",
         "moderado_por": "interno",
         "moderado_em": "interno",
-        "chave_dedupe": "restrito",
+        "chave_dedupe": "interno",
         "criado_em": "interno"
       }
     },
@@ -1476,7 +1508,7 @@
         "origem": "publico",
         "revisao": "interno",
         "licenca": "interno",
-        "chave_idem": "restrito",
+        "chave_idem": "interno",
         "criado_por": "interno"
       }
     },
