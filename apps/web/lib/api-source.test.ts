@@ -30,7 +30,7 @@ const article = (over: Partial<RawArticle> = {}): RawArticle => ({
   },
   patrocinado: false,
   publicadoEm: '2026-11-20T10:00:00-03:00',
-  fontes: [{ sourceId: 's1', url: 'https://www.fonte.example/a', capturadoEm: '2026-11-19T10:00:00-03:00' }],
+  fontes: [{ url: 'https://www.fonte.example/a', capturadoEm: '2026-11-19T10:00:00-03:00' }],
   erratas: [{ nota: 'Corrigimos o valor citado no segundo parágrafo.\nSegunda linha do aviso.', em: '2026-11-21T09:00:00-03:00' }],
   ...over,
 });

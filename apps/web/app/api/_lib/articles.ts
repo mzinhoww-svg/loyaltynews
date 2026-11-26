@@ -38,17 +38,22 @@ async function load(db: Db, id: string): Promise<ArticleRow> {
 async function fontesOf(db: Db, articleId: string) {
   return db
     .select({
-      id: schema.evidences.id,
-      sourceId: schema.evidences.sourceId,
       url: schema.evidences.url,
       capturadoEm: schema.evidences.capturadoEm,
-      sha256: schema.evidences.sha256,
     })
     .from(schema.articleSources)
     .innerJoin(schema.evidences, eq(schema.evidences.id, schema.articleSources.evidenceId))
     .where(eq(schema.articleSources.articleId, articleId))
     .orderBy(asc(schema.evidences.id));
 }
+
+/**
+ * Projeção PÚBLICA das fontes: só `url` e `capturadoEm`. `sourceId` (id interno da fonte) e `sha256` (hash de captura)
+ * são metadados internos e não saem em rota pública (achado F1 da classificação de dados). A função recebe as linhas
+ * mesmo que venham com campos a mais e projeta só os dois permitidos.
+ */
+export const fontesPublicas = <T extends { url: string; capturadoEm: unknown }>(rows: readonly T[]): { url: string; capturadoEm: T['capturadoEm'] }[] =>
+  rows.map((f) => ({ url: f.url, capturadoEm: f.capturadoEm }));
 
 /** Imagem só sai pública com base de direito (D08): 'pendente' ou inválida vira null. */
 function publishableImage(img: unknown): unknown {
@@ -451,7 +456,7 @@ export const publicGetArticle: RouteFn = async (_req, c) => {
     publicadoEm: a.publicadoEm,
   };
   return json(
-    { data: { ...pub, fontes: fontes.map((f) => ({ sourceId: f.sourceId, url: f.url, capturadoEm: f.capturadoEm, sha256: f.sha256 })), erratas } },
+    { data: { ...pub, fontes: fontesPublicas(fontes), erratas } },
     200,
     { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' },
   );

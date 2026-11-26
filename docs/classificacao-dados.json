@@ -1,14 +1,14 @@
 {
-  "versao": 1,
-  "atualizadoEm": "2026-11-26T20:51:07.504Z",
-  "descricao": "Classificação de dados do Loyalty News: toda tabela e todo campo de public/intelligence recebem uma classe (publico, interno, restrito). Dado pessoal profissional só entra com fonte pública e data de validação (LGPD art. 7, §3º; contratos do Intelligence e DP-38).",
+  "versao": 2,
+  "atualizadoEm": "2026-11-26T22:04:22.690Z",
+  "descricao": "Classificação de dados do Loyalty News: toda tabela, view e campo de public/intelligence recebem uma classe (publico, interno, restrito). Dado pessoal profissional só entra com fonte pública e data de validação (LGPD art. 7, §3º; contratos do Intelligence e DP-38).",
   "regras": {
     "classes": {
       "publico": "Pode ser exposto sem autenticação; publicação de conteúdo ainda depende do gate editorial (status publicado/corrigido).",
       "interno": "Uso operacional ou de apoio; não sai em rota pública.",
       "restrito": "Dado pessoal, credencial, segurança ou jurídico; acesso somente por papel e com base legal registrada."
     },
-    "campo": "A classificação da tabela é o padrão dos campos; toda coluna está listada em `campos` com sua classe efetiva.",
+    "campo": "A classificação da tabela/view é o padrão dos campos; toda coluna está listada em `campos` com sua classe efetiva.",
     "guarda": [
       {
         "padrao": "(password|token|secret|backup_codes|hmac|api_key|chave)",
@@ -29,17 +29,20 @@
   },
   "totais": {
     "tabelas": 85,
-    "campos": 704,
+    "views": 2,
+    "objetos": 87,
+    "campos": 733,
     "porClasse": {
       "publico": 13,
-      "interno": 41,
-      "restrito": 31
+      "interno": 42,
+      "restrito": 32
     }
   },
   "tabelas": {
     "intelligence.alert": {
       "schema": "intelligence",
       "tabela": "alert",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Alerta de watchlist com revisor e status.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -56,6 +59,7 @@
     "intelligence.data_subject_request": {
       "schema": "intelligence",
       "tabela": "data_subject_request",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Pedido de titular (DP-38): dado pessoal e decisão.",
       "fonte": "DP-38 — pedidos do titular e supressão de perfil",
@@ -72,6 +76,7 @@
     "intelligence.evidence": {
       "schema": "intelligence",
       "tabela": "evidence",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Fonte pública (URL, nome, data da coleta); hash e flag de mock são operacionais.",
       "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
@@ -87,9 +92,33 @@
         "created_at": "interno"
       }
     },
+    "intelligence.graph_edge": {
+      "schema": "intelligence",
+      "tabela": "graph_edge",
+      "tipo": "VIEW",
+      "classificacao": "interno",
+      "motivo": "View do knowledge graph derivada; não é publicada diretamente.",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "src_type": "interno",
+        "src_id": "interno",
+        "dst_type": "interno",
+        "dst_id": "interno",
+        "edge_kind": "interno",
+        "edge_id": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "certainty": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "interno",
+        "label": "interno"
+      }
+    },
     "intelligence.intel_settings": {
       "schema": "intelligence",
       "tabela": "intel_settings",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Configuração do Intelligence (flags como extended_personal_data).",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -102,6 +131,7 @@
     "intelligence.move": {
       "schema": "intelligence",
       "tabela": "move",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Movimento de carreira de pessoa; exige fonte própria e leitura validada.",
       "fonte": "Contrato de proveniência do Data (fonte, coletadoEm, validadoEm; vínculo não confirmado nunca vira fato)",
@@ -122,6 +152,7 @@
     "intelligence.org_chart_edge": {
       "schema": "intelligence",
       "tabela": "org_chart_edge",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Aresta de organograma ligando cargos de pessoas.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -139,9 +170,36 @@
         "validated_at": "restrito"
       }
     },
+    "intelligence.org_chart_view": {
+      "schema": "intelligence",
+      "tabela": "org_chart_view",
+      "tipo": "VIEW",
+      "classificacao": "restrito",
+      "motivo": "View de organograma com nome e cargo de pessoas (dado pessoal profissional).",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "interno",
+        "organization_id": "interno",
+        "superior_person_id": "interno",
+        "superior_name": "restrito",
+        "superior_title": "restrito",
+        "subordinate_person_id": "interno",
+        "subordinate_name": "restrito",
+        "subordinate_title": "restrito",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "certainty": "restrito",
+        "display_label": "restrito",
+        "inference_basis": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "restrito"
+      }
+    },
     "intelligence.org_relation": {
       "schema": "intelligence",
       "tabela": "org_relation",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Vínculo declarado entre organizações; inferido nunca é publicado.",
       "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
@@ -162,6 +220,7 @@
     "intelligence.organization": {
       "schema": "intelligence",
       "tabela": "organization",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Organização do Entity Intelligence exposta no portal com fonte.",
       "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
@@ -179,6 +238,7 @@
     "intelligence.person": {
       "schema": "intelligence",
       "tabela": "person",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Dado pessoal profissional; entra só com fonte pública e data de validação, e pode ser suprimido.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -196,6 +256,7 @@
     "intelligence.person_extended": {
       "schema": "intelligence",
       "tabela": "person_extended",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Atributos pessoais estendidos, bloqueados por padrão (extended_personal_data desligado).",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -209,6 +270,7 @@
     "intelligence.role_assignment": {
       "schema": "intelligence",
       "tabela": "role_assignment",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Cargo de pessoa (dado pessoal profissional) com fonte e validação; nunca inferido no público.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -230,6 +292,7 @@
     "intelligence.suppression_tombstone": {
       "schema": "intelligence",
       "tabela": "suppression_tombstone",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Supressão de titular: hash de chave e referência do pedido.",
       "fonte": "DP-38 — pedidos do titular e supressão de perfil",
@@ -243,6 +306,7 @@
     "intelligence.watchlist": {
       "schema": "intelligence",
       "tabela": "watchlist",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Watchlist de um dono: preferência de monitoramento.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -256,6 +320,7 @@
     "intelligence.watchlist_item": {
       "schema": "intelligence",
       "tabela": "watchlist_item",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Item de watchlist: entidade monitorada por um dono.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -269,6 +334,7 @@
     "public.action_items": {
       "schema": "public",
       "tabela": "action_items",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Item de ação de reunião de agentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -288,6 +354,7 @@
     "public.ad_creatives": {
       "schema": "public",
       "tabela": "ad_creatives",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Criativo de anúncio em revisão; não é conteúdo editorial.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -313,6 +380,7 @@
     "public.ad_delivery_daily": {
       "schema": "public",
       "tabela": "ad_delivery_daily",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Métricas diárias de entrega de anúncio.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -331,6 +399,7 @@
     "public.ad_delivery_flushes": {
       "schema": "public",
       "tabela": "ad_delivery_flushes",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Registro de flush de entrega.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -344,6 +413,7 @@
     "public.ad_delivery_gaps": {
       "schema": "public",
       "tabela": "ad_delivery_gaps",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Lacunas de contagem de entrega.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -361,6 +431,7 @@
     "public.ad_formats": {
       "schema": "public",
       "tabela": "ad_formats",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Tabela comercial de formatos, divulgada na página de mídia kit.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -382,6 +453,7 @@
     "public.ad_redis_watermark": {
       "schema": "public",
       "tabela": "ad_redis_watermark",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Marca d’água de entrega de anúncios.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -394,6 +466,7 @@
     "public.ad_reservations": {
       "schema": "public",
       "tabela": "ad_reservations",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Reserva de posição de anúncio por conta.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -411,6 +484,7 @@
     "public.ad_slots": {
       "schema": "public",
       "tabela": "ad_slots",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Posições de anúncio com dimensões e limites, divulgadas no mídia kit.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -429,6 +503,7 @@
     "public.ad_takeovers": {
       "schema": "public",
       "tabela": "ad_takeovers",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Takeover de anúncio por conta.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -443,6 +518,7 @@
     "public.agenda_events": {
       "schema": "public",
       "tabela": "agenda_events",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Evento de agenda aprovado; campos de moderação ficam internos.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -468,6 +544,7 @@
     "public.article_revisions": {
       "schema": "public",
       "tabela": "article_revisions",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Revisão de matéria (rascunho/correção) e hash de conteúdo.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -494,6 +571,7 @@
     "public.article_sources": {
       "schema": "public",
       "tabela": "article_sources",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Ligação matéria ↔ evidência usada no gate.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -505,6 +583,7 @@
     "public.article_transitions": {
       "schema": "public",
       "tabela": "article_transitions",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Histórico de transição de status da matéria; a nota vira errata pública quando aplicável.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -522,6 +601,7 @@
     "public.articles": {
       "schema": "public",
       "tabela": "articles",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Matéria pública; só sai com status publicado/corrigido e classe public (gate editorial).",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -548,6 +628,7 @@
     "public.audit_log": {
       "schema": "public",
       "tabela": "audit_log",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Auditoria com ator, IP e detalhe de ação.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -566,6 +647,7 @@
     "public.auth_account": {
       "schema": "public",
       "tabela": "auth_account",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Credencial de provedor: tokens, escopo e senha.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -588,6 +670,7 @@
     "public.auth_attempt": {
       "schema": "public",
       "tabela": "auth_attempt",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Tentativas de autenticação e bloqueio por sujeito.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -602,6 +685,7 @@
     "public.auth_session": {
       "schema": "public",
       "tabela": "auth_session",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Sessão: token, IP, user agent e impersonação.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -620,6 +704,7 @@
     "public.auth_two_factor": {
       "schema": "public",
       "tabela": "auth_two_factor",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Segredo de segundo fator e códigos de recuperação.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -636,6 +721,7 @@
     "public.auth_user": {
       "schema": "public",
       "tabela": "auth_user",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Usuário do Studio: nome, e-mail, papel, banimento.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -657,6 +743,7 @@
     "public.auth_verification": {
       "schema": "public",
       "tabela": "auth_verification",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Código de verificação e identificador.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -672,6 +759,7 @@
     "public.budget_kill_switch": {
       "schema": "public",
       "tabela": "budget_kill_switch",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Interruptor de orçamento.",
       "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
@@ -685,6 +773,7 @@
     "public.budget_ledger": {
       "schema": "public",
       "tabela": "budget_ledger",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Ledger append-only de orçamento.",
       "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
@@ -702,6 +791,7 @@
     "public.budget_refill_fees": {
       "schema": "public",
       "tabela": "budget_refill_fees",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Taxa de recarga de orçamento.",
       "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
@@ -716,6 +806,7 @@
     "public.budget_reservations": {
       "schema": "public",
       "tabela": "budget_reservations",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Reserva de orçamento por execução.",
       "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
@@ -742,6 +833,7 @@
     "public.campaign_positions": {
       "schema": "public",
       "tabela": "campaign_positions",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Posições de uma campanha.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -754,6 +846,7 @@
     "public.campaigns": {
       "schema": "public",
       "tabela": "campaigns",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Campanha comercial com histórico.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -775,6 +868,7 @@
     "public.commercial_lead_deletions": {
       "schema": "public",
       "tabela": "commercial_lead_deletions",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Exclusão de lead: hash de referência e ator.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -790,6 +884,7 @@
     "public.commercial_metrics": {
       "schema": "public",
       "tabela": "commercial_metrics",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Métrica comercial coletada (origem, metodologia).",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -808,6 +903,7 @@
     "public.companies": {
       "schema": "public",
       "tabela": "companies",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Cadastro público simples de empresas (nome, site, setor).",
       "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
@@ -822,6 +918,7 @@
     "public.creative_cards": {
       "schema": "public",
       "tabela": "creative_cards",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Card criativo em produção/revisão; SVG e texto alternativo só saem após publicação.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -849,6 +946,7 @@
     "public.crm_accounts": {
       "schema": "public",
       "tabela": "crm_accounts",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Conta de CRM (comercial).",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -861,6 +959,7 @@
     "public.crm_contacts": {
       "schema": "public",
       "tabela": "crm_contacts",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Contato comercial: nome, e-mail, WhatsApp, base legal e consentimento.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -881,6 +980,7 @@
     "public.crm_leads": {
       "schema": "public",
       "tabela": "crm_leads",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Lead comercial com contato, consentimento e mensagem.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -906,6 +1006,7 @@
     "public.crm_opportunities": {
       "schema": "public",
       "tabela": "crm_opportunities",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Oportunidade comercial com valores e proposta.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -927,6 +1028,7 @@
     "public.crm_opportunity_history": {
       "schema": "public",
       "tabela": "crm_opportunity_history",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Histórico de estágio de oportunidade comercial.",
       "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
@@ -941,6 +1043,7 @@
     "public.editorial_article": {
       "schema": "public",
       "tabela": "editorial_article",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Estado do CMS do piloto (status, editoria, record).",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -955,6 +1058,7 @@
     "public.editorial_audit": {
       "schema": "public",
       "tabela": "editorial_audit",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Trilha de auditoria editorial.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -967,8 +1071,9 @@
     "public.editorial_correction": {
       "schema": "public",
       "tabela": "editorial_correction",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
-      "motivo": "Caso de correção/replica pode conter dado pessoal do titular.",
+      "motivo": "Caso de correção/réplica pode conter dado pessoal do titular.",
       "fonte": "DP-38 — pedidos do titular e supressão de perfil",
       "campos": {
         "id": "interno",
@@ -982,6 +1087,7 @@
     "public.editorial_evidencias": {
       "schema": "public",
       "tabela": "editorial_evidencias",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Evidência em elaboração de matéria (trecho e hash).",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1001,6 +1107,7 @@
     "public.editorial_source_state": {
       "schema": "public",
       "tabela": "editorial_source_state",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Estado operacional de fonte editorial (termos, habilitação).",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1015,6 +1122,7 @@
     "public.editorias": {
       "schema": "public",
       "tabela": "editorias",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Catálogo de editorias exibido no portal.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1026,6 +1134,7 @@
     "public.effect_ledger": {
       "schema": "public",
       "tabela": "effect_ledger",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Ledger de efeitos idempotentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1039,6 +1148,7 @@
     "public.evidences": {
       "schema": "public",
       "tabela": "evidences",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Evidência pública legada (URL e data de captura).",
       "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
@@ -1053,6 +1163,7 @@
     "public.growth_media_uploads": {
       "schema": "public",
       "tabela": "growth_media_uploads",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Upload de mídia de growth.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1065,6 +1176,7 @@
     "public.media": {
       "schema": "public",
       "tabela": "media",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Mídia: armazenamento, direitos e licença; a URL pública é servida pela rota própria.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1084,6 +1196,7 @@
     "public.meeting_decisions": {
       "schema": "public",
       "tabela": "meeting_decisions",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Decisão de reunião de agentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1101,6 +1214,7 @@
     "public.meeting_inputs": {
       "schema": "public",
       "tabela": "meeting_inputs",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Entrada de reunião de agentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1115,6 +1229,7 @@
     "public.meeting_minutes": {
       "schema": "public",
       "tabela": "meeting_minutes",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Ata de reunião de agentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1130,6 +1245,7 @@
     "public.meeting_runs": {
       "schema": "public",
       "tabela": "meeting_runs",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Execução de reunião de agentes.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1158,6 +1274,7 @@
     "public.moves": {
       "schema": "public",
       "tabela": "moves",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Movimento de carreira (tabela legada).",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -1175,6 +1292,7 @@
     "public.openbot_callbacks": {
       "schema": "public",
       "tabela": "openbot_callbacks",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Callback do OpenBot já visto.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1186,6 +1304,7 @@
     "public.openbot_cost_entries": {
       "schema": "public",
       "tabela": "openbot_cost_entries",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Custo por execução/modelo.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1210,6 +1329,7 @@
     "public.openbot_health": {
       "schema": "public",
       "tabela": "openbot_health",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Heartbeat do worker.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1222,6 +1342,7 @@
     "public.openbot_io": {
       "schema": "public",
       "tabela": "openbot_io",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Conteúdo de IO do agente (prompt/resultado) pode conter dado pessoal ou segredo.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1239,6 +1360,7 @@
     "public.openbot_pilot_resolutions": {
       "schema": "public",
       "tabela": "openbot_pilot_resolutions",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Resolução do piloto com motivo e responsável.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1254,6 +1376,7 @@
     "public.openbot_pilot_rows": {
       "schema": "public",
       "tabela": "openbot_pilot_rows",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Linha do piloto: conteúdo de tarefa e resultado por tentativa.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1271,6 +1394,7 @@
     "public.openbot_pilot_state": {
       "schema": "public",
       "tabela": "openbot_pilot_state",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Estado do piloto (motivos de parada).",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1283,6 +1407,7 @@
     "public.openbot_tasks": {
       "schema": "public",
       "tabela": "openbot_tasks",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Tarefa do agente: fila, tentativas, limites e classe de dado.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1314,6 +1439,7 @@
     "public.outbox": {
       "schema": "public",
       "tabela": "outbox",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Fila de eventos para o worker.",
       "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
@@ -1334,6 +1460,7 @@
     "public.people": {
       "schema": "public",
       "tabela": "people",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Pessoa (tabela legada): nome, cargo e empresa.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -1348,6 +1475,7 @@
     "public.publication_receipts": {
       "schema": "public",
       "tabela": "publication_receipts",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Recibo de publicação; aprovador e identidade são restritos.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1365,6 +1493,7 @@
     "public.roles": {
       "schema": "public",
       "tabela": "roles",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Cargo de pessoa (tabela legada) com fonte.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
@@ -1383,6 +1512,7 @@
     "public.sector_memory": {
       "schema": "public",
       "tabela": "sector_memory",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Memória setorial (conteúdo de apoio editorial).",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1401,6 +1531,7 @@
     "public.site_documentos": {
       "schema": "public",
       "tabela": "site_documentos",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Home, menus e SEO em versão publicada; rascunho não é servido pela rota pública.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1420,6 +1551,7 @@
     "public.site_redirects": {
       "schema": "public",
       "tabela": "site_redirects",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Redirecionamentos públicos do portal.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1436,6 +1568,7 @@
     "public.social_packages": {
       "schema": "public",
       "tabela": "social_packages",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Pacote social derivado de matéria.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1451,6 +1584,7 @@
     "public.source_editorias": {
       "schema": "public",
       "tabela": "source_editorias",
+      "tipo": "BASE TABLE",
       "classificacao": "interno",
       "motivo": "Mapeamento fonte ↔ editoria.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1462,6 +1596,7 @@
     "public.sources": {
       "schema": "public",
       "tabela": "sources",
+      "tipo": "BASE TABLE",
       "classificacao": "publico",
       "motivo": "Catálogo de fontes públicas; termos e licença são operacionais.",
       "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
@@ -1483,6 +1618,7 @@
     "public.titular_pedidos": {
       "schema": "public",
       "tabela": "titular_pedidos",
+      "tipo": "BASE TABLE",
       "classificacao": "restrito",
       "motivo": "Pedido de titular: nome, contato, texto e decisão.",
       "fonte": "DP-38 — pedidos do titular e supressão de perfil",

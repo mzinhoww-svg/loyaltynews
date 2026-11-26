@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 type Classe = 'publico' | 'interno' | 'restrito';
 type Doc = {
   versao: number;
-  totais: { tabelas: number; campos: number };
+  totais: { tabelas: number; views: number; objetos: number; campos: number };
   tabelas: Record<string, { schema: string; tabela: string; classificacao: Classe; motivo: string; fonte: string; campos: Record<string, Classe> }>;
 };
 
@@ -25,18 +25,20 @@ afterAll(async () => {
 });
 
 describe('classificação de dados (public + intelligence)', () => {
-  it('100% das tabelas do schema estão classificadas, e nenhuma classificação sobra de tabela que não existe', async () => {
-    const r = await t.client.query<{ table_schema: string; table_name: string }>(`
-      SELECT table_schema, table_name FROM information_schema.tables
-       WHERE table_type = 'BASE TABLE' AND table_schema IN ('public','intelligence')
+  it('100% das tabelas e views do schema estão classificadas, e nenhuma classificação sobra de objeto que não existe', async () => {
+    const r = await t.client.query<{ table_schema: string; table_name: string; table_type: string }>(`
+      SELECT table_schema, table_name, table_type FROM information_schema.tables
+       WHERE table_type IN ('BASE TABLE','VIEW') AND table_schema IN ('public','intelligence')
        ORDER BY 1,2`);
     const noBanco = r.rows.map((x) => `${x.table_schema}.${x.table_name}`);
     const noDoc = Object.keys(doc.tabelas);
 
-    expect(noBanco.filter((k) => !noDoc.includes(k)), 'tabela do schema sem classificação').toEqual([]);
-    expect(noDoc.filter((k) => !noBanco.includes(k)), 'classificação de tabela que não existe no schema').toEqual([]);
+    expect(noBanco.filter((k) => !noDoc.includes(k)), 'objeto do schema sem classificação').toEqual([]);
+    expect(noDoc.filter((k) => !noBanco.includes(k)), 'classificação de objeto que não existe no schema').toEqual([]);
     expect(noBanco.length).toBeGreaterThan(0);
-    expect(doc.totais.tabelas).toBe(noBanco.length);
+    expect(doc.totais.objetos).toBe(noBanco.length);
+    expect(doc.totais.tabelas).toBe(r.rows.filter((x) => x.table_type === 'BASE TABLE').length);
+    expect(doc.totais.views).toBe(r.rows.filter((x) => x.table_type === 'VIEW').length);
   });
 
   it('todo campo tem classe válida, coerente com o schema, e os totais conferem', async () => {
@@ -44,7 +46,7 @@ describe('classificação de dados (public + intelligence)', () => {
       SELECT c.table_schema, c.table_name, c.column_name
         FROM information_schema.columns c
         JOIN information_schema.tables t
-          ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+          ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type IN ('BASE TABLE','VIEW')
        WHERE c.table_schema IN ('public','intelligence') ORDER BY 1,2,c.ordinal_position`);
     const faltando: string[] = [];
     for (const c of r.rows) {

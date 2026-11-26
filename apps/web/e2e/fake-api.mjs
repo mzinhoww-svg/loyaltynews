@@ -16,7 +16,7 @@ const base = {
   assinatura: 'Redação Loyalty News',
   patrocinado: false,
   rotuloPublieditorial: null,
-  fontes: [{ sourceId: 's1', url: 'https://www.fonte.example/mock', capturadoEm: '2026-11-19T10:00:00-03:00', sha256: 'a'.repeat(64) }],
+  fontes: [{ url: 'https://www.fonte.example/mock', capturadoEm: '2026-11-19T10:00:00-03:00' }],
   erratas: [],
 };
 

@@ -38,7 +38,7 @@ export interface RawListItem {
 export interface RawArticle extends Omit<RawListItem, 'corrigida'> {
   corpo: string;
   imagem?: RawImage | null;
-  fontes?: { sourceId?: string; url: string; capturadoEm?: string }[];
+  fontes?: { url: string; capturadoEm?: string }[];
   erratas?: { nota: string | null; em: string }[];
 }
 
