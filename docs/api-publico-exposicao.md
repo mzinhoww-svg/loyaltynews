@@ -1,0 +1,33 @@
+# Rotas `/api/publico/*` — o que cada uma expõe
+
+Levantamento em 26/11/2026 sobre `30debbc3` (branch `ft/data-classificacao`). Fonte: handlers em `apps/web/app/api/publico/**/route.ts` e libs em `apps/web/app/api/_lib/`. Classes conforme `docs/classificacao-dados.json` (publico / interno / restrito).
+
+São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (agenda e correções). Nenhuma rota devolve `criado_por`, `estado`, `nota`, IP, token ou dado de contato.
+
+| Rota | Expõe | Classe | Veredito |
+|---|---|---|---|
+| `GET /api/publico/site` | `home` (versão + blocos resolvidos), `menus.principal/rodape`, `seo` (título, descrição, OG, indexação, JSON-LD), `linksInternos` | publico | ok — só documento `publicado`; `estado`, `nota`, `criado_por` não saem |
+| `GET /api/publico/site/redirects` | `origem`, `destino`, `codigo`, só `ativo` | publico | ok |
+| `GET /api/publico/site/sitemap` | `indexacao`, `urls[].loc`, `urls[].lastmod` | publico | ok — sem SEO `indexar`, devolve lista vazia |
+| `GET /api/publico/editorias` | `slug`, `nome` | publico | ok |
+| `GET /api/publico/materias` | cartão: `slug`, `titulo`, `subtitulo`, `resumo`, `tipoConteudo`, `tempoLeituraMin`, `editoria`, `assinatura`, `patrocinado`, `rotuloPublieditorial`, `publicadoEm`, `corrigida`, `imagem` | publico | ok — só `publicado`/`corrigido` e `classe_de_dado = public` |
+| `GET /api/publico/materias/:slug` | detalhe acima + `corpo` + `fontes[] {sourceId,url,capturadoEm,sha256}` + `erratas[] {nota,em}` | publico + **interno** | **achado F1**: `fontes[].sourceId` e `fontes[].sha256` são internos |
+| `GET /api/publico/midia/:id` | bytes da imagem | publico | ok — só mídia citada por matéria publicada; direitos/licença não saem |
+| `GET /api/publico/agenda` | evento aprovado: `id`, `titulo`, `inicio`, `fim`, `local`, `url`, `editorias`, `patrocinado`, `fonteUrl` | publico | ok — `moderacao`, `motivoRejeicao`, `moderadoPor`, `origem`, `chaveDedupe` ficam fora |
+| `GET /api/publico/agenda/:id` | mesmo `publicView` | publico | ok — pendente/rejeitado dão 404 igual a inexistente |
+| `POST /api/publico/agenda/sugestoes` | recebe evento; responde `{status:'recebido'}` | — | ok — não ecoa contato nem cria leitura |
+| `POST /api/publico/correcoes` | recebe pedido do titular; responde `protocolo`, `prazoDias`, `prazoEm` | — | ok — sem `nome`, `contato`, `texto` na resposta |
+| `GET /api/publico/intelligence/empresas` | `id`, `nome`, `nomeLegal`, `tipo`, `relacoes` (contagem), `validadoEm`, `mock` | publico | ok; `validadoEm` é, na prática, a data de coleta (`retrieved_at`) — nome enganoso, não é vazamento |
+| `GET /api/publico/intelligence/empresas/:id` | `id`, `nome`, `nomeLegal`, `tipo`, `fonte`, `relacoes[]` (tipo, sentido, empresa, vigência, fonte, validação), `pessoas` | publico; `pessoas` = **restrito** | F2 — `pessoas` só com a flag `intelligencePessoas`; desligada vem `disponivel:false, itens:[]` |
+| `GET /api/publico/intelligence/pessoas` | nome + cargos (título, empresa, vigência, fonte, coleta, validação, não confirmado) | **restrito** (dado pessoal profissional) | F2 — flag desligada = 200 vazio e `disponivel:false`; detalhe 404 |
+| `GET /api/publico/intelligence/pessoas/:id` | perfil: nome, perfil público, fonte, cargos atuais/histórico, Moves | **restrito** | F2 — mesma flag; pessoa suprimida (DP-38) = 404 |
+| `GET /api/publico/intelligence/moves` | tipo, base, pessoa, datas, fonte/coleta/validação, leituras antes/depois, `naoConfirmado` | **restrito** | F2 — mesma flag; só Move confirmado com fonte e validação |
+| `GET /api/publico/intelligence/moves/:id` | mesmo item do feed | **restrito** | F2 — idem; id inválido 400, sem prova 404 |
+
+## Achados
+
+**F1 — metadados internos na matéria (não é dado restrito).** `GET /api/publico/materias/:slug` devolve `fontes[].sourceId` (id interno da fonte) e `fontes[].sha256` (hash de captura), ambos classificados **interno**. O contrato público precisa apenas de `url` e `capturadoEm`; a recomendação é remover os dois campos da resposta (ou publicá-los de propósito, mudando a classificação). Não há dado pessoal nem segredo neles.
+
+**F2 — dado restrito exposto de forma autorizada, não vazamento.** Pessoas e Moves são **restrito** (dado pessoal profissional) e só saem com a flag `intelligencePessoas` ligada (padrão: desligada, `LN_FLAGS_ON` vazio), com fonte e data de validação por registro, supressão do titular respeitada e nenhum vínculo inferido. Enquanto a flag estiver desligada — como está hoje — as cinco rotas de pessoas/Moves devolvem lista vazia e detalhe 404. Se a flag for ligada sem base legal registrada, passa a ser exposição indevida: a condição está no contrato do Intelligence e nos testes.
+
+**Sem outros vazamentos de restrito:** as 15 rotas de leitura não devolvem `password`, `token`, `email`, `whatsapp`, IP, `actor_id` nem campos de moderação/auditoria.
