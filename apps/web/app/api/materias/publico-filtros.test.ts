@@ -23,6 +23,12 @@ beforeAll(async () => {
     art('flash-rascunho', 'flash', 'pontos', 6, { status: 'rascunho', publicadoEm: null }),
     art('flash-interno', 'flash', 'pontos', 7, { classeDeDado: 'internal' }),
   ]);
+  // Proveniência obrigatória (despacho PM 26/11): o público só serve matéria com fonte NOMEADA vinculada.
+  await app.db.insert(schema.sources).values({ id: 'prov-src', nome: 'Fonte', url: 'https://example.org', tipo: 'site' });
+  await app.db.insert(schema.evidences).values({ id: 'prov-ev', sourceId: 'prov-src', url: 'https://example.org/e', capturadoEm: new Date('2026-11-20T10:00:00Z'), sha256: 'a'.repeat(64) });
+  await app.db
+    .insert(schema.articleSources)
+    .values(['flash-1', 'flash-2', 'flash-3', 'analise-1', 'noticia-1', 'flash-rascunho', 'flash-interno'].map((articleId) => ({ articleId, evidenceId: 'prov-ev' })));
 }, 120_000);
 afterAll(async () => {
   await app.close();

@@ -92,6 +92,7 @@ describe('portal: pessoas (flag ligada)', () => {
     expect(nomes).toEqual(['MOCK Ana Alfa', 'MOCK Bia Beta', 'MOCK Dora Antiga', 'MOCK Eva Ingerida', 'MOCK Fábio Detectado'].sort((a, b) => a.localeCompare(b)).filter((n) => nomes.includes(n)));
     expect(nomes).not.toContain('MOCK Caio Secundario'); // só cargo inferido (a confirmar): nunca sai
     const ana = r.body.data.find((p: any) => p.nome === 'MOCK Ana Alfa');
+    expect(ana.fontes).toEqual([{ nome: 'Pessoa MOCK Ana Alfa', url: 'https://ri.alfa.example.invalid/ana', capturadoEm: T.replace('Z', '.000Z') }]);
     expect(ana.cargos).toEqual([{
       id: ids.anaCeo, titulo: 'CEO', empresa: { id: ids.alfa, nome: 'Alfa' }, vigenteDesde: '2024-01-01', vigenteAte: null, validadoEm: '2026-11-01T00:00:00.000Z',
       fonte: { nome: 'Cargo CEO', url: 'https://ri.alfa.example.invalid/ceo', coletadoEm: '2026-11-01T00:00:00.000Z' }, mock: true,
@@ -139,6 +140,10 @@ describe('portal: Moves (flag ligada)', () => {
       const r = await listaMoves();
       expect(r.body).toMatchObject({ disponivel: true, total: 1 });
       const m = r.body.data[0];
+      expect(m.fontes).toHaveLength(1);
+      expect(m.fontes[0]).toMatchObject({ nome: 'MOCK Alfa RI' });
+      expect(typeof m.fontes[0].url).toBe('string');
+      expect(typeof m.fontes[0].capturadoEm).toBe('string');
       expect(m).toMatchObject({ id: ids.moveConfirmado, tipo: 'title_change', pessoa: { nome: 'MOCK Eva Ingerida' }, mock: true });
       expect(m.antes).toMatchObject({ titulo: 'Gerente', empresa: { id: ids.alfa, nome: 'Alfa' } });
       expect(m.depois).toMatchObject({ titulo: 'Diretora', empresa: { id: ids.alfa, nome: 'Alfa' } });

@@ -48,7 +48,7 @@ describe('GET /api/publico/intelligence/empresas', () => {
     expect(r.body.total).toBe(4);
     expect(r.body.tipos).toEqual([{ tipo: 'association', total: 1 }, { tipo: 'company', total: 1 }, { tipo: 'program', total: 1 }, { tipo: 'regulator', total: 1 }]);
     const livelo = r.body.data.find((x: any) => x.id === ids.livelo);
-    expect(livelo).toEqual({ id: ids.livelo, nome: 'Livelo', nomeLegal: 'Livelo S.A.', tipo: 'program', relacoes: 2, validadoEm: '2026-11-01T00:00:00.000Z', mock: true });
+    expect(livelo).toEqual({ id: ids.livelo, nome: 'Livelo', nomeLegal: 'Livelo S.A.', tipo: 'program', relacoes: 2, validadoEm: '2026-11-01T00:00:00.000Z', mock: true, fontes: [{ nome: 'MOCK livelo-s-a-', url: 'https://livelo-s-a-.example.invalid/imprensa', capturadoEm: '2026-11-01T00:00:00.000Z' }] });
     expect(r.body.data.find((x: any) => x.id === ids.anatel).relacoes).toBe(0); // a única relação dela já terminou
     expect(r.body.data.find((x: any) => x.id === ids.uber).relacoes).toBe(1); // a inferida não conta
   });
@@ -86,14 +86,15 @@ describe('GET /api/publico/intelligence/empresas/:id', () => {
     expect(r.status).toBe(200);
     const d = r.body.data;
     expect(d).toMatchObject({ id: ids.livelo, nome: 'Livelo', nomeLegal: 'Livelo S.A.', tipo: 'program', mock: true });
-    expect(d.fonte).toEqual({ nome: 'MOCK livelo-s-a-', url: 'https://livelo-s-a-.example.invalid/imprensa', coletadoEm: '2026-11-01T00:00:00.000Z' });
+    expect(d.fonte).toEqual({ nome: 'MOCK livelo-s-a-', url: 'https://livelo-s-a-.example.invalid/imprensa', coletadoEm: '2026-11-01T00:00:00.000Z', data: '2026-11-01T00:00:00.000Z' });
+    expect(d.fontes).toEqual([{ nome: 'MOCK livelo-s-a-', url: 'https://livelo-s-a-.example.invalid/imprensa', capturadoEm: '2026-11-01T00:00:00.000Z' }]);
     expect(d.relacoes.map((x: any) => [x.tipo, x.sentido, x.empresa.nome, x.empresa.tipo])).toEqual([
       ['coalition_member', 'destino', 'Associação Alfa', 'association'],
       ['partner_of', 'origem', 'Uber', 'company'],
     ]);
     expect(d.relacoes[1]).toMatchObject({ vigenteDesde: '2026-01-01', validadoEm: '2026-11-01T00:00:00.000Z', mock: true });
     expect(d.relacoes[1].fonte).toMatchObject({ nome: 'MOCK relacao-1', url: 'https://relacao-1.example.invalid/imprensa' });
-    expect(Object.keys(d.relacoes[1].fonte).sort()).toEqual(['coletadoEm', 'nome', 'url']);
+    expect(Object.keys(d.relacoes[1].fonte).sort()).toEqual(['coletadoEm', 'data', 'nome', 'url']);
   });
 
   it('pessoas: com a flag desligada (estado atual) disponivel=false e itens vazios, mesmo havendo cargo no banco; ligada, só nome/cargo/fonte', async () => {
@@ -105,7 +106,7 @@ describe('GET /api/publico/intelligence/empresas/:id', () => {
     expect(p.disponivel).toBe(true);
     expect(p.itens).toHaveLength(1);
     expect(p.itens[0]).toMatchObject({ nome: 'MOCK Ana Teste', cargo: 'CEO', vigenteDesde: '2024-01-01', mock: true });
-    expect(Object.keys(p.itens[0]).sort()).toEqual(['cargo', 'fonte', 'id', 'mock', 'nome', 'validadoEm', 'vigenteDesde']);
+    expect(Object.keys(p.itens[0]).sort()).toEqual(['cargo', 'fonte', 'fontes', 'id', 'mock', 'nome', 'validadoEm', 'vigenteDesde']);
     app.deps.flags.intelligencePessoas = false;
   });
 

@@ -10,11 +10,11 @@ São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (age
 | `GET /api/publico/site/redirects` | `origem`, `destino`, `codigo`, só `ativo` | publico | ok |
 | `GET /api/publico/site/sitemap` | `indexacao`, `urls[].loc`, `urls[].lastmod` | publico | ok — sem SEO `indexar`, devolve lista vazia |
 | `GET /api/publico/editorias` | `slug`, `nome` | publico | ok |
-| `GET /api/publico/materias` | cartão: `slug`, `titulo`, `subtitulo`, `resumo`, `tipoConteudo`, `tempoLeituraMin`, `editoria`, `assinatura`, `patrocinado`, `rotuloPublieditorial`, `publicadoEm`, `corrigida`, `imagem` | publico | ok — só `publicado`/`corrigido` e `classe_de_dado = public` |
-| `GET /api/publico/materias/:slug` | detalhe acima + `corpo` + `fontes[] {url,capturadoEm}` + `erratas[] {nota,em}` | publico | ok — F1 fechado: `sourceId` e `sha256` não saem mais |
-| `GET /api/publico/midia/:id` | bytes da imagem | publico | ok — só mídia citada por matéria publicada; direitos/licença não saem |
-| `GET /api/publico/agenda` | evento aprovado: `id`, `titulo`, `inicio`, `fim`, `local`, `url`, `editorias`, `patrocinado`, `fonteUrl` | publico | ok — `moderacao`, `motivoRejeicao`, `moderadoPor`, `origem`, `chaveDedupe` ficam fora |
-| `GET /api/publico/agenda/:id` | mesmo `publicView` | publico | ok — pendente/rejeitado dão 404 igual a inexistente |
+| `GET /api/publico/materias` | cartão: `slug`, `titulo`, `subtitulo`, `resumo`, `tipoConteudo`, `tempoLeituraMin`, `editoria`, `assinatura`, `patrocinado`, `rotuloPublieditorial`, `publicadoEm`, `corrigida`, `imagem`, `fontes[] {nome,url,capturadoEm}`, `dataPublicacao`, `dataValidacao` | publico | ok - só `publicado`/`corrigido`, `classe_de_dado = public` e com fonte nomeada (fail-closed) |
+| `GET /api/publico/materias/:slug` | detalhe acima + `corpo` + `fontes[] {nome,url,capturadoEm}` + `erratas[] {nota,em}` | publico | ok - F1 fechado: `sourceId` e `sha256` não saem mais; sem fonte nomeada = 404 |
+| `GET /api/publico/midia/:id` | bytes da imagem | publico | ok - só mídia citada por matéria publicada; direitos/licença não saem |
+| `GET /api/publico/agenda` | evento aprovado: `id`, `titulo`, `inicio`, `fim`, `local`, `url`, `editorias`, `patrocinado`, `fonteUrl`, `fontes[] {nome,url,capturadoEm}`, `dataPublicacao`, `dataValidacao` | publico | ok - `moderacao`, `motivoRejeicao`, `moderadoPor`, `origem`, `chaveDedupe` ficam fora; sem fonte válida fica fora |
+| `GET /api/publico/agenda/:id` | mesmo `publicView` | publico | ok - pendente/rejeitado/sem fonte dão 404 igual a inexistente |
 | `POST /api/publico/agenda/sugestoes` | recebe evento; responde `{status:'recebido'}` | — | ok — não ecoa contato nem cria leitura |
 | `POST /api/publico/correcoes` | recebe pedido do titular; responde `protocolo`, `prazoDias`, `prazoEm` | — | ok — sem `nome`, `contato`, `texto` na resposta |
 | `GET /api/publico/intelligence/empresas` | `id`, `nome`, `nomeLegal`, `tipo`, `relacoes` (contagem), `validadoEm`, `mock` | publico | ok; `validadoEm` é, na prática, a data de coleta (`retrieved_at`) — nome enganoso, não é vazamento |
@@ -26,7 +26,7 @@ São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (age
 
 ## Achados
 
-**F1 — fechado (26/11).** `GET /api/publico/materias/:slug` não devolve mais `fontes[].sourceId` (id interno) nem `fontes[].sha256` (hash de captura); saem só `url` e `capturadoEm`. A projeção `fontesPublicas` remove qualquer campo extra e o teste `fontes-publicas.test.ts` falha se a resposta tiver outra chave, com controle negativo.
+**F1 - fechado (26/11).** `GET /api/publico/materias/:slug` não devolve mais `fontes[].sourceId` (id interno) nem `fontes[].sha256` (hash de captura); saem só `nome`, `url` e `capturadoEm`. A projeção `fontesPublicas` remove qualquer campo extra e o teste `fontes-publicas.test.ts` falha se a resposta tiver outra chave, com controle negativo.
 
 **F2 — dado restrito exposto de forma autorizada, não vazamento.** Pessoas e Moves são **restrito** (dado pessoal profissional) e só saem com a flag `intelligencePessoas` ligada (padrão: desligada, `LN_FLAGS_ON` vazio), com fonte e data de validação por registro, supressão do titular respeitada e nenhum vínculo inferido. Enquanto a flag estiver desligada — como está hoje — as cinco rotas de pessoas/Moves devolvem lista vazia e detalhe 404. Se a flag for ligada sem base legal registrada, passa a ser exposição indevida: a condição está no contrato do Intelligence e nos testes.
 

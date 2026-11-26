@@ -1,5 +1,5 @@
 // Achado F1 da classificação: a rota pública da matéria não pode devolver metadados internos da fonte
-// (`sourceId` e `sha256`). Só `url` e `capturadoEm` são públicos.
+// (`sourceId` e `sha256`). Só `nome`, `url` e `capturadoEm` são públicos.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@ln/db';
 import { call, makeApp } from '../../_lib/testkit';
@@ -36,11 +36,11 @@ afterAll(async () => {
   await app?.close();
 });
 
-const CHAVES = ['capturadoEm', 'url'];
+const CHAVES = ['capturadoEm', 'nome', 'url'];
 const extras = (f: object) => Object.keys(f).filter((k) => !CHAVES.includes(k));
 
 describe('fontes da matéria pública', () => {
-  it('a resposta real traz em fontes[] apenas url e capturadoEm', async () => {
+  it('a resposta real traz em fontes[] apenas nome, url e capturadoEm', async () => {
     const r = await call(materia.GET, 'GET', { path: '/api/publico/materias/fonte-publica', params: { slug: 'fonte-publica' } });
     expect(r.status).toBe(200);
     const fontes = (r.body as { data: { fontes: Record<string, unknown>[] } }).data.fontes;
@@ -55,12 +55,12 @@ describe('fontes da matéria pública', () => {
   });
 
   it('controle negativo: a projeção remove campos internos e o verificador os acusaria', () => {
-    // Entrada com metadados internos: a projeção devolve só os dois campos públicos.
-    const projetado = fontesPublicas([{ url: 'https://f.example/a', capturadoEm: new Date('2026-11-19T10:00:00Z'), sourceId: 's', sha256: 'h' }]);
+    // Entrada com metadados internos: a projeção devolve só os três campos públicos.
+    const projetado = fontesPublicas([{ nome: 'Fonte', url: 'https://f.example/a', capturadoEm: new Date('2026-11-19T10:00:00Z'), sourceId: 's', sha256: 'h' }]);
     expect(Object.keys(projetado[0]!).sort()).toEqual(CHAVES);
     expect(extras(projetado[0]!)).toEqual([]);
     // O mesmo verificador acusa o objeto CRU: é ele que falha se a rota voltar a expor os internos.
-    expect(extras({ url: 'https://f.example/a', capturadoEm: 'x', sourceId: 's' })).toEqual(['sourceId']);
-    expect(extras({ url: 'https://f.example/a', capturadoEm: 'x', sha256: 'h' })).toEqual(['sha256']);
+    expect(extras({ nome: 'F', url: 'https://f.example/a', capturadoEm: 'x', sourceId: 's' })).toEqual(['sourceId']);
+    expect(extras({ nome: 'F', url: 'https://f.example/a', capturadoEm: 'x', sha256: 'h' })).toEqual(['sha256']);
   });
 });
