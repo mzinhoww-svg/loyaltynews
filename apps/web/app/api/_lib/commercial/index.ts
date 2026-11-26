@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { can } from '@ln/auth';
 import { apiError } from '@ln/contracts';
 import { makeCtx, type CommercialCtx } from '@ln/commercial';
-import { deleteLeadById, leadAuditSalt } from '@ln/commercial';
+import { deleteContactById, deleteLeadById, leadAuditSalt } from '@ln/commercial';
 import { ROUTES, type Route } from '@ln/commercial/api';
 import type { Db } from '@ln/auth';
 import { AVISO_VENDA_DESLIGADA, vendaLiberadaNoAmbiente } from '../../../../lib/studio/comercial';
@@ -77,12 +77,36 @@ export async function runLeadDeletion(
   return deleted ? { status: 204, body: null } : { status: 404, body: apiError('NOT_FOUND', 'Lead não encontrado.') };
 }
 
+/**
+ * DELETE /api/commercial/studio/accounts/contacts/:contactId — exclusão de verdade do contato direto de uma conta (LGPD). Restrita a
+ * quem gerencia o comercial. A trilha é a auditoria da rota de Studio (quem e quando), sem o id nem dado do contato.
+ */
+export async function runContactDeletion(
+  input: unknown,
+  c: RouteCtx,
+  actor: { id: string; canManageCommercial: boolean } | undefined,
+): Promise<{ status: number; body: unknown }> {
+  if (!actor?.canManageCommercial) return { status: 403, body: apiError('FORBIDDEN', 'Sem permissão para o módulo comercial.') };
+  const contactId = input && typeof input === 'object' ? (input as { contactId?: unknown }).contactId : undefined;
+  if (typeof contactId !== 'string' || contactId.length < 1 || contactId.length > 128) {
+    return { status: 400, body: apiError('VALIDATION_ERROR', 'Entrada inválida.') };
+  }
+  const deleted = await c.deps.db.transaction(async (tx) => {
+    const db = tx as unknown as Db;
+    await db.execute(sql`select pg_advisory_xact_lock(${COMMERCIAL_LOCK})`);
+    return deleteContactById(db, contactId);
+  });
+  return deleted ? { status: 204, body: null } : { status: 404, body: apiError('NOT_FOUND', 'Contato não encontrado.') };
+}
+
 /** Listas pedidas pelo Studio (aec1612), do adaptador do Backend: somente leitura, mesmo contexto hidratado das demais GET. */
 const EXTRA: readonly Route[] = [
   { method: 'GET', path: '/api/commercial/studio/campaigns', auth: 'studio', handler: listCampaigns },
   { method: 'GET', path: '/api/commercial/studio/accounts', auth: 'studio', handler: listAccounts },
   // Exclusão de lead (LGPD): o handler é tratado em `runLeadDeletion`, com o banco; este marcador nunca roda.
   { method: 'DELETE', path: '/api/commercial/studio/leads/:leadId', auth: 'studio', handler: () => ({ status: 500, body: apiError('INTERNAL_ERROR', 'Exclusão de lead tratada no adaptador.') }) },
+  // Exclusão de contato direto (LGPD): idem, tratada em `runContactDeletion`.
+  { method: 'DELETE', path: '/api/commercial/studio/accounts/contacts/:contactId', auth: 'studio', handler: () => ({ status: 500, body: apiError('INTERNAL_ERROR', 'Exclusão de contato tratada no adaptador.') }) },
 ];
 
 const routes: readonly PureRoute<Route['handler']>[] = [...ROUTES, ...EXTRA].map((r) => ({ method: r.method, path: r.path, auth: r.auth, handler: r.handler }));
@@ -105,6 +129,9 @@ export const dispatchCommercial = createDispatcher({
     // Exclusão de lead (LGPD): apaga de verdade, com trilha sem PII, na mesma transação e sob a trava do módulo.
     if (route.method === 'DELETE' && route.path === '/api/commercial/studio/leads/:leadId') {
       return runLeadDeletion(input, c, actor, now);
+    }
+    if (route.method === 'DELETE' && route.path === '/api/commercial/studio/accounts/contacts/:contactId') {
+      return runContactDeletion(input, c, actor);
     }
     // DP-43 por ambiente: onde a venda não foi liberada, aprovar e ativar são recusados antes de tocar o banco
     if (vendaTravadaNaApi(route.method, route.path, input, actor) && !vendaLiberadaNoAmbiente()) {
