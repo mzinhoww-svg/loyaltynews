@@ -1,6 +1,6 @@
 // Rotas /api/commercial/** a partir da tabela ROUTES do módulo comercial (@ln/commercial/api).
 import { sql } from 'drizzle-orm';
-import { can } from '@ln/auth';
+import { audit, can } from '@ln/auth';
 import { apiError } from '@ln/contracts';
 import { makeCtx, type CommercialCtx } from '@ln/commercial';
 import { deleteContactById, deleteLeadById, leadAuditSalt } from '@ln/commercial';
@@ -79,12 +79,14 @@ export async function runLeadDeletion(
 
 /**
  * DELETE /api/commercial/studio/accounts/contacts/:contactId — exclusão de verdade do contato direto de uma conta (LGPD). Restrita a
- * quem gerencia o comercial. A trilha é a auditoria da rota de Studio (quem e quando), sem o id nem dado do contato.
+ * quem gerencia o comercial. A trilha (quem e quando, sem o id nem dado do contato) é gravada NA MESMA transação do apagamento:
+ * ou apaga e registra, ou nada. A auditoria genérica da rota roda depois e não serve de única prova.
  */
 export async function runContactDeletion(
   input: unknown,
   c: RouteCtx,
   actor: { id: string; canManageCommercial: boolean } | undefined,
+  now: Date,
 ): Promise<{ status: number; body: unknown }> {
   if (!actor?.canManageCommercial) return { status: 403, body: apiError('FORBIDDEN', 'Sem permissão para o módulo comercial.') };
   const contactId = input && typeof input === 'object' ? (input as { contactId?: unknown }).contactId : undefined;
@@ -94,7 +96,11 @@ export async function runContactDeletion(
   const deleted = await c.deps.db.transaction(async (tx) => {
     const db = tx as unknown as Db;
     await db.execute(sql`select pg_advisory_xact_lock(${COMMERCIAL_LOCK})`);
-    return deleteContactById(db, contactId);
+    const removed = await deleteContactById(db, contactId);
+    if (removed) {
+      await audit(db, { actorId: actor.id, actorRole: c.session?.role, action: 'comercial.contato.excluido', resource: 'comercial', resourceId: null, detalhe: { requestId: c.requestId }, at: now });
+    }
+    return removed;
   });
   return deleted ? { status: 204, body: null } : { status: 404, body: apiError('NOT_FOUND', 'Contato não encontrado.') };
 }
@@ -131,7 +137,7 @@ export const dispatchCommercial = createDispatcher({
       return runLeadDeletion(input, c, actor, now);
     }
     if (route.method === 'DELETE' && route.path === '/api/commercial/studio/accounts/contacts/:contactId') {
-      return runContactDeletion(input, c, actor);
+      return runContactDeletion(input, c, actor, now);
     }
     // DP-43 por ambiente: onde a venda não foi liberada, aprovar e ativar são recusados antes de tocar o banco
     if (vendaTravadaNaApi(route.method, route.path, input, actor) && !vendaLiberadaNoAmbiente()) {

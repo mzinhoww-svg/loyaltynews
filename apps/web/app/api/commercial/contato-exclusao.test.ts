@@ -1,5 +1,5 @@
 // Exclusão de contato e ids não reaproveitados, ponta a ponta pelas rotas reais no banco de teste. Pessoas fictícias (@example.invalid).
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema } from '@ln/db';
 import { call, makeApp } from '../_lib/testkit';
@@ -73,6 +73,44 @@ describe('DELETE /api/commercial/studio/accounts/contacts/:id', () => {
     expect(linhas.at(-1)).toMatchObject({ actorRole: expect.any(String) });
     expect(JSON.stringify(linhas)).not.toContain(id);
     expect(JSON.stringify(linhas)).not.toContain('@example.invalid');
+  });
+});
+
+describe('exclusão de contato e a trilha são uma coisa só', () => {
+  /** Faz o banco recusar a gravação de UMA ação na auditoria, só durante o teste. */
+  async function comAuditoriaFalhando(acao: string, fn: () => Promise<void>) {
+    await app.db.execute(sql.raw(`CREATE FUNCTION ln_teste_falha_auditoria() RETURNS trigger AS $$ BEGIN IF NEW.action = '${acao}' THEN RAISE EXCEPTION 'falha de teste'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`));
+    await app.db.execute(sql.raw('CREATE TRIGGER ln_teste_falha BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ln_teste_falha_auditoria()'));
+    try { await fn(); } finally {
+      await app.db.execute(sql.raw('DROP TRIGGER ln_teste_falha ON audit_log'));
+      await app.db.execute(sql.raw('DROP FUNCTION ln_teste_falha_auditoria()'));
+    }
+  }
+  const trilhas = async () => (await app.db.select().from(schema.auditLog)).filter((l) => l.action === 'comercial.contato.excluido');
+
+  it('se a trilha da exclusão não grava, o contato NÃO é apagado', async () => {
+    const id = await contato('sem-trilha@example.invalid');
+    const antes = (await trilhas()).length;
+    await comAuditoriaFalhando('comercial.contato.excluido', async () => {
+      expect((await apagar(id, comercial)).status).toBe(500);
+    });
+    expect(await existe(id)).toBe(1);
+    expect((await trilhas()).length).toBe(antes);
+  });
+
+  it('se a auditoria genérica da rota falha depois, a trilha de quem apagou já está gravada', async () => {
+    const id = await contato('auditoria-rota@example.invalid');
+    const antes = (await trilhas()).length;
+    await comAuditoriaFalhando('comercial.accounts.contacts', async () => {
+      expect((await apagar(id, comercial)).status).toBe(500); // a resposta não confirma; repetir dá 404
+    });
+    expect(await existe(id)).toBe(0);
+    const depois = await trilhas();
+    expect(depois.length).toBe(antes + 1);
+    expect(depois.at(-1)).toMatchObject({ actorRole: 'comercial', resource: 'comercial', resourceId: null });
+    expect(JSON.stringify(depois)).not.toContain(id);
+    expect(JSON.stringify(depois)).not.toContain('@example.invalid');
+    expect((await apagar(id, comercial)).status).toBe(404);
   });
 });
 
