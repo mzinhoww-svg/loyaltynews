@@ -26,7 +26,7 @@ test.describe('seed v3: pessoas e Moves com a flag desligada', () => {
   test('HTTP: pessoas responde 200 com disponivel=false e nenhum item', async ({ request }) => {
     const res = await request.get(`${API}${PESSOAS}`);
     expect(res.status()).toBe(200);
-    expect(await res.json()).toEqual({ data: [], total: 0, disponivel: false });
+    expect(await res.json()).toEqual({ data: [], total: 0, disponivel: false, motivo: 'recurso_desligado' });
   });
 
   test('HTTP: pessoa desconhecida no formato UUID responde 404', async ({ request }) => {
@@ -39,6 +39,7 @@ test.describe('seed v3: pessoas e Moves com a flag desligada', () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: 'Pessoas' })).toBeVisible();
     await expect(page.getByText('Ainda não há perfis publicados')).toBeVisible();
+    await expect(page.getByTestId('motivo-indisponivel')).toHaveAttribute('data-motivo', 'recurso_desligado');
     // Nenhum card, contagem ou link de pessoa: com a flag desligada não há o que publicar.
     await expect(page.getByTestId('people-list')).toHaveCount(0);
     await expect(page.getByTestId('person-card-link')).toHaveCount(0);
@@ -58,6 +59,7 @@ test.describe('seed v3: pessoas e Moves com a flag desligada', () => {
     const res = await page.goto('/moves');
     expect(res?.status()).toBe(200);
     await expect(page.getByText('Ainda não há Moves publicados')).toBeVisible();
+    await expect(page.getByTestId('motivo-indisponivel')).toHaveAttribute('data-motivo', 'recurso_desligado');
     await expect(page.getByTestId('moves-list')).toHaveCount(0);
     await expect(page.getByTestId('moves-empty-withheld')).toHaveCount(0);
     await expect(page.getByText(/Existe[s]? \d+ movimentaç/)).toHaveCount(0);

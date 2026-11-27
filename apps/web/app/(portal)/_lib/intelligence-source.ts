@@ -2,7 +2,7 @@ import { createApiHttp } from './api-source';
 import {
   COMPANY_KINDS, type CompanyDirectory, type CompanyKind, type CompanyListItem, type CompanyLookup, type CompanyProfile, type CompanyRelation,
   type CompanyRelationType, type EvidenceSource, type MoveEntry, type MoveKind, type MoveLookup, type MoveReading, type MovesFeed,
-  type PeopleDirectory, type PersonListItem, type PersonLookup, type PersonProfile, type PersonRole, type PortalSource,
+  type PeopleDirectory, type PersonListItem, type UnavailableReason, type PersonLookup, type PersonProfile, type PersonRole, type PortalSource,
 } from './types';
 
 /**
@@ -281,7 +281,7 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
   }
 
   /** Lista com envelope { data, total, disponivel }: falha = unavailable; item fora do formato é descartado. */
-  async function list<T>(path: string, map: (v: unknown) => T | null): Promise<{ status: 'ok'; items: T[]; total: number; available: boolean; withheld?: number } | { status: 'unavailable' }> {
+  async function list<T>(path: string, map: (v: unknown) => T | null): Promise<{ status: 'ok'; items: T[]; total: number; available: boolean; withheld?: number; reason?: UnavailableReason } | { status: 'unavailable' }> {
     const res = await get(path, WHAT);
     if (!res) return { status: 'unavailable' };
     if (!res.ok) {
@@ -289,7 +289,7 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
       return { status: 'unavailable' };
     }
     try {
-      const j = (await res.json()) as { data?: unknown; disponivel?: unknown };
+      const j = (await res.json()) as { data?: unknown; disponivel?: unknown; motivo?: unknown };
       if (!Array.isArray(j.data) || typeof j.disponivel !== 'boolean') throw new Error('formato');
       const items = j.data.map(map).filter((x): x is T => x !== null);
       if (items.length < j.data.length) logFalha(WHAT, `${j.data.length - items.length} item(ns) inválido(s) descartado(s)`);
@@ -302,7 +302,9 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
       // Com a flag desligada, itens que VIERAM na resposta não são descartados em silêncio: viram `withheld`, e a página
       // diz "existem, ainda não publicados nesta versão" em vez de "ainda não há" (P3 do QA 8).
       if (!j.disponivel) {
-        return items.length ? { status: 'ok', items: [], total: 0, available: false, withheld: items.length } : { status: 'ok', items: [], total: 0, available: false };
+        // `motivo` (Backend, 243ef631) separa recurso desligado de ligado sem item publicável; valor desconhecido é ignorado.
+        const reason = j.motivo === 'recurso_desligado' || j.motivo === 'sem_item_publicavel' ? j.motivo : undefined;
+        return { status: 'ok', items: [], total: 0, available: false, ...(items.length ? { withheld: items.length } : {}), ...(reason ? { reason } : {}) };
       }
       return { status: 'ok', items, total: items.length, available: true };
     } catch {

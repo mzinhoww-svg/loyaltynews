@@ -25,6 +25,7 @@ const intelMode = process.env.FAKE_API_INTEL ?? 'full';
 // Contrato 92d79c8: `disponivel` descreve o RECURSO (ao menos um item publicável no universo), não o resultado do filtro.
 // Em `vazio` e `sem-flag` não há dado publicável; em `full` há, mesmo quando o filtro devolve total 0.
 const disponivel = intelMode === 'full';
+const motivo = intelMode === 'sem-flag' ? 'recurso_desligado' : 'sem_item_publicavel';
 const ref = (o) => ({ id: o.id, nome: o.nome });
 const cargo = (id, titulo, org, desde, ate, n) => ({ id: orgId(id), titulo, empresa: ref(org), vigenteDesde: desde, vigenteAte: ate,
   validadoEm: '2026-11-23T00:00:00.000Z', fonte: fonte(`c${n}`), mock: true, quote: 'TRECHO LITERAL QUE NÃO PODE APARECER' });
@@ -55,7 +56,7 @@ const vazioOuSemFlag = () => intelMode === 'vazio' || intelMode === 'sem-flag';
 
 function pessoasEMoves(u) {
   if (u.pathname === '/api/publico/intelligence/pessoas') {
-    if (vazioOuSemFlag()) return [200, { data: [], total: 0, disponivel }];
+    if (vazioOuSemFlag()) return [200, { data: [], total: 0, disponivel, motivo }];
     const q = u.searchParams.get('q')?.toLowerCase();
     const emp = u.searchParams.get('empresa');
     const data = pessoas
@@ -64,7 +65,7 @@ function pessoasEMoves(u) {
     return [200, { data, total: data.length, disponivel }];
   }
   if (u.pathname === '/api/publico/intelligence/moves') {
-    if (vazioOuSemFlag()) return [200, { data: [], total: 0, disponivel }];
+    if (vazioOuSemFlag()) return [200, { data: [], total: 0, disponivel, motivo }];
     const emp = u.searchParams.get('empresa');
     const pes = u.searchParams.get('pessoa');
     const data = moves.filter((m) => (!pes || m.pessoa.id === pes) && (!emp || [m.antes?.empresa.id, m.depois?.empresa.id].includes(emp)));
@@ -106,7 +107,7 @@ function seed(u) {
     return corpo ? [200, corpo] : [404, { error: { code: 'not_found', message: 'empresa não encontrada' } }];
   }
   if (u.pathname === '/api/publico/intelligence/pessoas' || u.pathname === '/api/publico/intelligence/moves') {
-    return [200, { data: [], total: 0, disponivel: false }];
+    return [200, { data: [], total: 0, disponivel: false, motivo: 'recurso_desligado' }];
   }
   const item = /^\/api\/publico\/intelligence\/(pessoas|moves)\/([^/]+)$/.exec(u.pathname);
   if (item) {

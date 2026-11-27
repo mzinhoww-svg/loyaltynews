@@ -5,6 +5,7 @@ import { ErrorState } from '../_components/states';
 import { EmptyState, PageHead } from '../_components/ui';
 import { MOVES_EMPTY, MoveCard } from '../intelligence/_components/intel';
 import s from '../intelligence/_components/intel.module.css';
+import { Motivo } from '../intelligence/_components/motivo';
 import { filterMoves } from '../_lib/moves-filter';
 import { getSource } from '../_lib/source';
 import { metadadosPagina } from '../_seo/paginas';
@@ -57,6 +58,7 @@ export default async function MovesPage({ searchParams }: { searchParams: Promis
         <EmptyState title="Ainda não há Moves publicados">
           <span className={s.emptyText} data-testid="moves-empty-text">{MOVES_EMPTY}</span>
           <span className={s.emptyText} data-testid="moves-empty-honest"> Nenhuma movimentação foi publicada até agora; a primeira entra quando houver confirmação por fonte primária, com o antes e o depois.</span>
+          <Motivo motivo={feed.status === 'ok' ? feed.reason : undefined} />
         </EmptyState>
       ) : (
         <>
