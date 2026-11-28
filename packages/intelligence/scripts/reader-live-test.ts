@@ -1,6 +1,6 @@
 /**
- * Teste REAL e MÍNIMO dos adaptadores de leitura (poucas chamadas por provedor, dentro da cota gratuita). Lê as chaves do cofre
- * do OpenBot SÓ dentro deste processo: nunca imprime, grava ou comita o valor (toda saída passa por `scrub`, que troca qualquer
+ * Teste REAL e MÍNIMO dos adaptadores de leitura (poucas chamadas por provedor, dentro da cota gratuita). As chaves vêm SÓ por
+ * variável de ambiente de quem roda (sem cofre; sem a chave da etapa, não roda nada): nunca imprime, grava ou comita o valor (toda saída passa por `scrub`, que troca qualquer
  * ocorrência de segredo por ***). Não imprime nem grava TEXTO de página: só tamanho, status, créditos e tempo.
  *
  * Uso (na raiz do checkout, depois de compilar com esbuild; ver STAGING/leitores-externos.md):
@@ -9,26 +9,20 @@
  * Regra de custo: no máximo 2 leituras por provedor, só em página neutra. Pela ADR-007 não se testa página que recusa o nosso User-Agent,
  * e os leitores com desbloqueio são recusados pela porta.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import {
   ApifyRagBrowserReader, BrightDataUnlockerReader, ExaContentsReader, ExaDiscoverer, ScrapflyReader, ZyteReader, createReader, createRobotsGate,
   type KeyedReader, type ReadResult,
 } from '../src/index';
+import { NOMES_DE_CHAVE, avisoDeChave, chaveDeEntrada, chavesAusentes } from './chave-de-entrada.mjs';
 
-const VAULT = process.env.LN_VAULT_DIR ?? 'C:/Users/mazin/AppData/Roaming/OpenBot/agent-api-keys/.vault/agent-2668b5a1-5627-4692-a689-8524a4d5d3ef';
-const NAMES = { brightdata: 'BRIGHTDATA_API_KEY', apify: 'APIFY_API_TOKEN', scrapfly: 'SCRAPFLY_API_KEY', zyte: 'ZYTE_API_KEY', exa: 'EXA_API_KEY' } as const;
+const NAMES = NOMES_DE_CHAVE;
 const secrets: string[] = [];
 
 function readSecret(name: string): string | undefined {
-  const f = join(VAULT, name);
-  if (!existsSync(f)) return undefined;
-  let v = readFileSync(f, 'utf8').trim();
-  if (v.startsWith('{')) {
-    try { const j = JSON.parse(v) as Record<string, unknown>; v = String(j.value ?? j.key ?? j.token ?? v); } catch { /* usa o texto */ }
-  }
+  const v = chaveDeEntrada(name);
   if (v) secrets.push(v);
-  return v || undefined;
+  return v;
 }
 /** Remove qualquer segredo de uma saída. */
 const scrub = (x: unknown): string => {
@@ -43,7 +37,7 @@ const NEUTRAL = 'https://example.com/';
 
 async function readWith(label: string, keyed: KeyedReader, secretName: string, urls: string[]) {
   const secret = readSecret(secretName);
-  if (!secret) { log({ provedor: label, erro: 'chave ausente no cofre' }); return; }
+  if (!secret) { log({ provedor: label, erro: 'chave ausente na entrada' }); return; }
   const reader = createReader({ keyed, keys: [{ label: 'conta-1', secretRef: 'K', monthlyCreditCap: 1_000_000 }], resolveSecret: () => secret, robots: createRobotsGate() }, { enabled: true, pace: false });
   for (const url of urls) {
     const t0 = Date.now();
@@ -125,6 +119,12 @@ const steps: Record<string, () => Promise<void>> = {
 const wanted = process.argv.slice(2);
 if (wanted.length === 0 || wanted.some((w) => !(w in steps))) {
   console.error(`uso: reader-live-test <${Object.keys(steps).join('|')}> [...]`);
+  process.exit(2);
+}
+const exigidas: Record<string, string> = { 'bd-zone': NAMES.brightdata, 'bd-read': NAMES.brightdata, zyte: NAMES.zyte, scrapfly: NAMES.scrapfly, apify: NAMES.apify, exa: NAMES.exa };
+const ausentes = chavesAusentes(wanted.map((w) => exigidas[w]!));
+if (ausentes.length) {
+  console.error(avisoDeChave(ausentes));
   process.exit(2);
 }
 for (const w of wanted) {
