@@ -62,7 +62,7 @@ process.exit(r.status ?? 1);
 Para a Fase 3, o mesmo script ganha um passo `POST /apps/{id}/envs` com `{ key, value }` para cada variável nos apps de destino (sem imprimir), e `BETTER_AUTH_SECRET = crypto.randomBytes(48).toString('base64url')` direto no `set_env`.
 
 ## Fase 1 (staging) com esse script
-Checkout pronto com `node_modules` e `bindings.json` do staging: `C:\Users\mazin\OpenBot\Shared\loyalty-news\code\wt-migrar` (`LN_CHECKOUT` aponta para ele).
+Checkout pronto com `node_modules` e `bindings.json` do staging: `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\code\wt-migrar` (`LN_CHECKOUT` aponta para ele).
 1. `node ln-com-credenciais.mjs staging -- node infra/scripts/check-conexoes.mjs --env staging` → `postgres ok …` e `redis ok …`.
 2. `… -- node infra/scripts/migrate.mjs --env staging --dry-run` e depois sem `--dry-run` → `migração OK e verificada em staging`.
 Não precisa de `psql`: a checagem, o `--first-run-empty` e o `verify-migrations` usam o módulo `pg` do checkout.

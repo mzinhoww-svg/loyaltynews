@@ -26,7 +26,7 @@ Registro de 22/11/2026 (Integration Engineer). Nenhuma ferramenta de escrita foi
 Enquanto isso: menção só com identidade verificada **e** `mentionsSupported=true` (padrão `false` → texto puro); carrossel só como slides (SVG), PDF não montado; edição/exclusão reais não implementadas no adaptador real.
 
 ## 5. Resultado da validação de leitura (fonte: Program Manager, 22/11/2026)
-Origem: `C:\Users\mazin\OpenBot\Shared\loyalty-news\fast-track\mlabs-leitura-2026-11-22.md`. Só ferramentas de leitura; nenhuma escrita, agendamento ou publicação. Relato do PM, não verificado de forma independente por mim; os IDs de perfil e de canal ficam só no arquivo do PM.
+Origem: `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\fast-track\mlabs-leitura-2026-11-22.md`. Só ferramentas de leitura; nenhuma escrita, agendamento ou publicação. Relato do PM, não verificado de forma independente por mim; os IDs de perfil e de canal ficam só no arquivo do PM.
 
 | Ferramenta | Resultado informado |
 |---|---|
