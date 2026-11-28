@@ -13,6 +13,7 @@ import { issueFromEditorial } from './editorial/receipt';
 import { issueCorrectionReceipt } from './editorial/fabrica-correction';
 import { evidenceIdsOf, gateFailures, PUBLISH_IDENTITY, rowContentSha, type ArticleRow } from './article-core';
 import { publicImageOf, publicImagesOf } from './midia';
+import { atribuicaoDe, autorDe } from './atribuicao';
 import { issueRevisionReceipt, openRevision } from './correcao';
 import { HttpError, json, newId, parse, Paging, queryObject, readBody, type RouteFn } from './http';
 import type { Db } from '@ln/auth';
@@ -434,6 +435,12 @@ export const publicGetArticle: RouteFn = async (_req, c) => {
       .where(and(eq(schema.articleTransitions.articleId, a.id), eq(schema.articleTransitions.para, 'corrigido')))
       .orderBy(asc(schema.articleTransitions.at)),
   ]);
+  // Nome de cada fonte no cadastro do servidor: base do crédito mostrado ao leitor (parecer 88, item c).
+  const nomes = new Map(
+    fontes.length
+      ? (await c.deps.db.select({ id: schema.sources.id, nome: schema.sources.nome }).from(schema.sources).where(inArray(schema.sources.id, fontes.map((f) => f.sourceId)))).map((s) => [s.id, s.nome])
+      : [],
+  );
   // Campos públicos explícitos: nada interno (id, status, versão, classe de dado) sai por aqui.
   const pub = {
     slug: a.slug,
@@ -451,7 +458,16 @@ export const publicGetArticle: RouteFn = async (_req, c) => {
     publicadoEm: a.publicadoEm,
   };
   return json(
-    { data: { ...pub, fontes: fontes.map((f) => ({ sourceId: f.sourceId, url: f.url, capturadoEm: f.capturadoEm, sha256: f.sha256 })), erratas } },
+    {
+      data: {
+        ...pub,
+        fontes: fontes.map((f) => ({
+          sourceId: f.sourceId, url: f.url, capturadoEm: f.capturadoEm, sha256: f.sha256,
+          atribuicao: atribuicaoDe(f.url, nomes.get(f.sourceId)), autor: autorDe(a.corpo, f.url),
+        })),
+        erratas,
+      },
+    },
     200,
     { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' },
   );

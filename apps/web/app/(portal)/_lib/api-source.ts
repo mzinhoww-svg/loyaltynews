@@ -38,7 +38,7 @@ export interface RawListItem {
 export interface RawArticle extends Omit<RawListItem, 'corrigida'> {
   corpo: string;
   imagem?: RawImage | null;
-  fontes?: { sourceId?: string; url: string; capturadoEm?: string }[];
+  fontes?: { sourceId?: string; url: string; capturadoEm?: string; atribuicao?: string | null; autor?: string | null }[];
   erratas?: { nota: string | null; em: string }[];
 }
 
@@ -146,7 +146,13 @@ export function mapArticle(r: RawArticle): Article {
     updatedAt: erratas.at(-1)?.em,
     image: mapImage(r.imagem),
     body: bodyToBlocks(r.corpo),
-    sources: fontes.map((f) => ({ label: host(f.url), url: httpHref(f.url) as string, publishedAt: isDate(f.capturadoEm) ? f.capturadoEm : undefined })),
+    // O crédito vem pronto do servidor (cadastro + assinatura exigida); o nome do site só cobre resposta sem esse campo.
+    sources: fontes.map((f) => ({
+      label: isStr(f.atribuicao) ? f.atribuicao : host(f.url),
+      url: httpHref(f.url) as string,
+      author: isStr(f.autor) ? f.autor : undefined,
+      accessedAt: isDate(f.capturadoEm) ? f.capturadoEm : undefined,
+    })),
     corrections: erratas.map((e) => ({ at: e.em, text: e.nota as string })),
   };
 }
