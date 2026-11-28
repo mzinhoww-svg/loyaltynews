@@ -12,6 +12,7 @@ import {
 } from '@ln/commercial';
 import { flagEnvFrom, type FlagEnv } from '@ln/contracts';
 import { schema } from '@ln/db';
+import { fonteDoEvento } from '../agenda';
 import { HttpError } from '../http';
 import { loadGaps, loadGapsInto } from './gaps';
 import type { Db } from '@ln/auth';
@@ -105,7 +106,7 @@ const DIA = 86_400_000;
 const CMS_METHODOLOGY = 'cms-1';
 
 /**
- * Cobertura do mídia kit (fonte `cms`): matérias publicadas nos últimos 30/90 dias e eventos futuros aprovados, contando SÓ conteúdo real: fora o seed de
+ * Cobertura do mídia kit (fonte `cms`): matérias publicadas nos últimos 30/90 dias e eventos futuros aprovados COM FONTE válida, contando SÓ conteúdo real: fora o seed de
  * staging (id `seed-stg-*` ou rótulo `[DEMO…`), rascunhos e o que não é público. Sem contagem real (zero), a métrica NÃO existe ("—" no portal): nunca um zero
  * que pareça medição. Período e `fetched_at` reais (o instante da contagem).
  */
@@ -122,17 +123,19 @@ export async function cmsCoverageMetrics(db: Db, now: Date): Promise<MetricRecor
   };
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now);
   const ev = schema.agendaEvents;
-  const [evs] = await db
-    .select({ n: sql<number>`count(*)::int` })
+  const eventos = await db
+    .select({ fonteUrl: ev.fonteUrl })
     .from(ev)
     .where(and(sql`${ev.moderacao} = 'aprovado'`, gte(ev.inicio, today), real(ev.id, ev.titulo)));
+  // mesmo critério da agenda pública (fail-closed): evento aprovado sem fonte válida não aparece lá, então não conta aqui
+  const eventosComFonte = eventos.filter((e) => fonteDoEvento(e.fonteUrl) !== null).length;
   const at = now.toISOString();
   const rec = (metric: string, value: number, start: Date, end: Date): MetricRecord[] =>
     value > 0 ? [{ source: 'cms', metric, value, period_start: start.toISOString(), period_end: end.toISOString(), fetched_at: at, status: 'available', methodology_version: CMS_METHODOLOGY }] : [];
   return [
     ...rec('articles_published_30d', await countArticles(30), new Date(now.getTime() - 30 * DIA), now),
     ...rec('articles_published_90d', await countArticles(90), new Date(now.getTime() - 90 * DIA), now),
-    ...rec('upcoming_events', evs?.n ?? 0, now, new Date(now.getTime() + 730 * DIA)),
+    ...rec('upcoming_events', eventosComFonte, now, new Date(now.getTime() + 730 * DIA)),
   ];
 }
 
