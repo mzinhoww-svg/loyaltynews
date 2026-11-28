@@ -255,6 +255,9 @@ describe('DELETE /api/studio/creative/cards/:id', () => {
     expect((await trans(rejeitado.id, { para: 'rejeitado', motivo: 'MOCK' }, chefe)).status).toBe(200);
     expect((await apagar(rejeitado.id, admin)).status).toBe(204);
     expect([await existe(emRevisao.id), await existe(rejeitado.id)]).toEqual([0, 0]);
+    // a trilha da exclusão guarda por que foi rejeitado e por quem (parecer 74): o card some, o motivo não
+    expect((await trilha(rejeitado.id))[0]!.detalhe).toMatchObject({ estado: 'rejeitado', motivo: 'MOCK', revisadoPor: chefe.id, revisadoEm: app.clock.now.toISOString() });
+    expect((await trilha(emRevisao.id))[0]!.detalhe).toMatchObject({ estado: 'em_revisao', motivo: null, revisadoPor: null, revisadoEm: null });
   });
 
   it('id inexistente: 404 JSON com código NOT_FOUND', async () => {

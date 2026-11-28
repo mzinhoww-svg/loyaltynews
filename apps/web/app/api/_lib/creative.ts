@@ -197,7 +197,7 @@ export const deleteCard: RouteFn = async (_req, c) => {
     if (!card) throw new HttpError(404, 'NOT_FOUND', 'Card não encontrado.');
     if (!APAGAVEIS.includes(card.estado)) throw new HttpError(409, 'CARD_LOCKED', 'Card aprovado ou publicado não pode ser apagado.', { estado: card.estado });
     await db.delete(schema.creativeCards).where(eq(schema.creativeCards.id, card.id));
-    await audit(db, { actorId: s.userId, actorRole: s.role, action: 'creative.card_excluido', resource: 'social', resourceId: card.id, ip: c.ip, detalhe: { requestId: c.requestId, estado: card.estado, articleId: card.articleId, kind: card.kind, format: card.format, svgSha256: card.svgSha256, criadoPor: card.criadoPor }, at: now });
+    await audit(db, { actorId: s.userId, actorRole: s.role, action: 'creative.card_excluido', resource: 'social', resourceId: card.id, ip: c.ip, detalhe: { requestId: c.requestId, estado: card.estado, articleId: card.articleId, kind: card.kind, format: card.format, svgSha256: card.svgSha256, criadoPor: card.criadoPor, motivo: card.motivo, revisadoPor: card.revisadoPor, revisadoEm: card.revisadoEm?.toISOString() ?? null }, at: now });
   });
   return json(null, 204);
 };
