@@ -9,14 +9,14 @@ const port = Number(process.env.FAKE_API_PORT ?? 3104);
 const forcedStatus = Number(process.env.FAKE_API_STATUS ?? 0);
 
 const corpoCorrigido =
-  'Parágrafo de teste da matéria corrigida (MOCK).\n\n## Subtítulo de teste\n\nSegundo parágrafo de teste (MOCK).\n\nAvisos:\n- Corrigimos o valor citado (MOCK).\n  Segunda linha do aviso.\n\nFontes:\n- https://fonte.example/mock';
+  'Parágrafo de teste da matéria corrigida (MOCK).\n\n## Subtítulo de teste\n\nSegundo parágrafo de teste (MOCK).\n\nAvisos:\n- Corrigimos o valor citado (MOCK).\n  Segunda linha do aviso.\n\nFontes:\n- https://fonte.example/mock\n- Agência Câmara (Câmara dos Deputados), reportagem de Pessoa de Teste (MOCK): https://www.camara.leg.br/noticias/mock (acessado em 2026-11-19)';
 
 const base = {
   subtitulo: null,
   assinatura: 'Redação Loyalty News',
   patrocinado: false,
   rotuloPublieditorial: null,
-  fontes: [{ url: 'https://www.fonte.example/mock', capturadoEm: '2026-11-19T10:00:00-03:00' }],
+  fontes: [{ nome: 'Fonte de teste (MOCK)', url: 'https://www.fonte.example/mock', capturadoEm: '2026-11-19T10:00:00-03:00' }],
   erratas: [],
 };
 
@@ -30,6 +30,13 @@ const articles = [
     tempoLeituraMin: 2,
     editoria: 'bancos',
     corpo: corpoCorrigido,
+    // Créditos como a API real os envia (parecer 88); endereços fictícios dentro dos sites oficiais.
+    fontes: [
+      ...base.fontes,
+      { nome: 'Agência Câmara (Câmara dos Deputados)', url: 'https://www.camara.leg.br/noticias/mock', capturadoEm: '2026-11-19T10:00:00-03:00' },
+      { nome: 'Presidência da República — Planalto', url: 'https://www.planalto.gov.br/ccivil_03/mock.htm', capturadoEm: '2026-11-19T10:00:00-03:00' },
+      { nome: 'Banco Central do Brasil', url: 'https://www.bcb.gov.br/detalhenoticia/mock', capturadoEm: '2026-11-19T10:00:00-03:00' },
+    ],
     imagem: {
       url: '/api/publico/midia/ilustracao-1',
       origem: 'ilustracao_gerada',

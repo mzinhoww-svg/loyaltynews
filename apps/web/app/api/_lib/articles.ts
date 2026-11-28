@@ -13,6 +13,7 @@ import { issueFromEditorial } from './editorial/receipt';
 import { issueCorrectionReceipt } from './editorial/fabrica-correction';
 import { evidenceIdsOf, gateFailures, PUBLISH_IDENTITY, rowContentSha, type ArticleRow } from './article-core';
 import { publicImageOf, publicImagesOf } from './midia';
+import { atribuicaoDe } from './atribuicao';
 import { issueRevisionReceipt, openRevision } from './correcao';
 import { HttpError, json, newId, parse, Paging, queryObject, readBody, type RouteFn } from './http';
 import type { Db } from '@ln/auth';
@@ -59,10 +60,13 @@ async function fontesOf(db: Db, articleId: string) {
 /** Fonte pública mínima: nome legível, URL e data em que a fonte foi capturada/validada. */
 export type FontePublica = { nome: string; url: string; capturadoEm: Date };
 
-/** Sem nome legível não há proveniência: a linha não entra no payload público (fail-closed). */
+/**
+ * Sem nome legível no cadastro não há proveniência: a linha não entra no payload público (fail-closed). O `nome` público é o do cadastro ou,
+ * quando os termos da fonte exigem, a assinatura pelo endereço (parecer 88, item c; ./atribuicao). Só a projeção pública passa por aqui.
+ */
 export function fontePublicaDe(r: { nome: string | null; url: string; capturadoEm: Date }): FontePublica | null {
   const nome = (r.nome ?? '').trim();
-  return nome ? { nome, url: r.url, capturadoEm: r.capturadoEm } : null;
+  return nome ? { nome: atribuicaoDe(r.url, nome) ?? nome, url: r.url, capturadoEm: r.capturadoEm } : null;
 }
 
 /**

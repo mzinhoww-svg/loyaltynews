@@ -16,7 +16,7 @@ parecer sobre este SHA.
 ```
 
 - Sem `sourceId`, `sha256`, `data` ou `coletadoEm` dentro de `fontes[]`.
-- Em matéria: `nome` = `sources.nome`, `url` = URL da evidência, `capturadoEm` = captura da evidência.
+- Em matéria: `nome` = `sources.nome` ou, quando os termos da fonte exigem, a assinatura pelo endereço (`_lib/atribuicao.ts`, 28/11), `url` = URL da evidência, `capturadoEm` = captura da evidência. A autoria não é campo da API: o portal a lê do bloco "Fontes:" da matéria.
 - Em evento: `nome` = host da `fonteUrl` (a agenda não tem vínculo com o registro de fontes nem coluna de
   nome), `url` = `fonteUrl`, `capturadoEm` = `null` (a agenda não registra captura).
 - Em Intelligence: `nome`/`url`/`capturadoEm` vêm de `intelligence.evidence` (`source_name`, `source_url`,
