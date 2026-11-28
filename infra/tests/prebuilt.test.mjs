@@ -300,7 +300,7 @@ test('health expõe buildId/buildCommit e recusa build_divergente (QA 5)', () =>
 
 test('caminhosNaoPortaveis: acha caminho de host Windows/usuário e ignora caminho /app', () => {
   assert.ok(caminhosNaoPortaveis(`{"appDir":"C:${BARRA}Users${BARRA}x${BARRA}proj"}`).length > 0);
-  assert.ok(caminhosNaoPortaveis('{"appDir":"/c/Users/mazin/OpenBot/x"}').length > 0);
+  assert.ok(caminhosNaoPortaveis('{"appDir":"/c/Users/usuario/OpenBot/x"}').length > 0);
   assert.ok(caminhosNaoPortaveis('{"appDir":"/home/runner/work/x"}').length > 0);
   assert.deepEqual(caminhosNaoPortaveis('{"appDir":"/app/apps/web","outputFileTracingRoot":"/app"}'), []);
 });

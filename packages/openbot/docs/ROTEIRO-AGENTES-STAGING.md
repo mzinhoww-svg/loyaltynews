@@ -22,7 +22,7 @@ Ambiente do comando: `LN_API_BASE` (`https://<staging>/api/openbot`), `LN_AGENT_
 - [ ] int/013 (ou superior) **no staging**, `LN_FLAGS_ON` e `LN_OPENBOT_PILOT` ainda **ausentes** (despacho desligado) e `/api/health` sem flags ligadas.
 - [ ] `env-contract` com `OPENBOT_HMAC_SECRET`, `OPENBOT_HMAC_SECRET_PREVIOUS`, `LN_FLAGS_ON`, `LN_OPENBOT_PILOT` (DevOps).
 - [ ] **Segredo HMAC** criado pelo proprietário e guardado no cofre do **staging** (`OPENBOT_HMAC_SECRET`) e no **cofre do OpenBot** (passo 3); o mesmo valor nos dois; nunca no chat, em arquivo versionado ou em prompt.
-- [ ] O cliente copiado para uma pasta fixa da máquina do OpenBot (ex.: `C:\Users\mazin\OpenBot\Shared\loyalty-news\piloto-agente\ln-openbot-agent.mjs`) e `node --version` ≥ 20 conferido.
+- [ ] O cliente copiado para uma pasta fixa da máquina do OpenBot (ex.: `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\piloto-agente\ln-openbot-agent.mjs`) e `node --version` ≥ 20 conferido.
 - [ ] Os prompts `editorial-0.3` (ft/editorial `b040e53`) e os esquemas de saída por classe (`packages/editorial/docs/schemas-saida-por-classe.json`) acessíveis ao agente (cópia na pasta do passo anterior).
 
 ## 2. Os cinco agentes (rascunhos do AgentOps, `buildPilotAgents`)
