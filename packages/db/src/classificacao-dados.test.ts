@@ -1,4 +1,4 @@
-// Toda tabela e todo campo de public/intelligence precisam estar classificados em docs/classificacao-dados.json.
+// Toda tabela e todo campo de public/intelligence precisam estar classificados em packages/db/classificacao-dados.json.
 // O schema vem do banco de teste migrado (createTestDb), não de uma lista escrita à mão: uma migração que cria tabela
 // ou coluna nova derruba este teste até a classificação ser atualizada.
 //
@@ -19,7 +19,7 @@ type Doc = {
   tabelas: Record<string, { schema: string; tabela: string; classificacao: Classe; motivo: string; fonte: string; campos: Record<string, Classe> }>;
 };
 
-const doc = JSON.parse(readFileSync(new URL('../../../docs/classificacao-dados.json', import.meta.url), 'utf8')) as Doc;
+const doc = JSON.parse(readFileSync(new URL('../classificacao-dados.json', import.meta.url), 'utf8')) as Doc;
 const CLASSES: Classe[] = ['publico', 'interno', 'restrito'];
 // Credencial/segredo, contato, identificador de conexão e nome pessoal. `chave_idem`/`chave_dedupe` NÃO entram aqui:
 // são chaves de idempotência (internas), não segredo.

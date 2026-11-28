@@ -1,6 +1,6 @@
 # Rotas `/api/publico/*` — o que cada uma expõe
 
-Levantamento em 26/11/2026 sobre `30debbc3`, reconferido em 28/11/2026 na junção sobre a main `41318dd3` (branch `ft/data-prov-main`); a regra "nenhuma rota leva `sourceId` nem hash de evidência" é verificada rota a rota em `apps/web/app/api/publico/sem-dados-internos.test.ts`. O `ETag` de `/midia/:id` é o hash do arquivo de imagem, não de evidência. Fonte: handlers em `apps/web/app/api/publico/**/route.ts` e libs em `apps/web/app/api/_lib/`. Classes conforme `docs/classificacao-dados.json` (publico / interno / restrito).
+Levantamento em 26/11/2026 sobre `30debbc3`, reconferido em 28/11/2026 na junção sobre a main `41318dd3` (branch `ft/data-prov-main`); a regra "nenhuma rota leva `sourceId` nem hash de evidência" é verificada rota a rota em `apps/web/app/api/publico/sem-dados-internos.test.ts`. O `ETag` de `/midia/:id` é o hash do arquivo de imagem, não de evidência. Fonte: handlers em `apps/web/app/api/publico/**/route.ts` e libs em `apps/web/app/api/_lib/`. Classes conforme `packages/db/classificacao-dados.json` (publico / interno / restrito).
 
 São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (agenda e correções). Nenhuma rota devolve `criado_por`, `estado`, `nota`, IP, token ou dado de contato.
 
@@ -30,6 +30,6 @@ São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (age
 
 **F2 — dado restrito exposto de forma autorizada, não vazamento.** Pessoas e Moves são **restrito** (dado pessoal profissional) e só saem com a flag `intelligencePessoas` ligada (padrão: desligada, `LN_FLAGS_ON` vazio), com fonte e data de validação por registro, supressão do titular respeitada e nenhum vínculo inferido. Enquanto a flag estiver desligada — como está hoje — as cinco rotas de pessoas/Moves devolvem lista vazia e detalhe 404. Se a flag for ligada sem base legal registrada, passa a ser exposição indevida: a condição está no contrato do Intelligence e nos testes.
 
-**Views:** `intelligence.graph_edge` (interno) e `intelligence.org_chart_view` (restrito) agora também estão em `docs/classificacao-dados.json` e cobertas pelo teste de classificação, que conta tabelas, views e campos.
+**Views:** `intelligence.graph_edge` (interno) e `intelligence.org_chart_view` (restrito) agora também estão em `packages/db/classificacao-dados.json` e cobertas pelo teste de classificação, que conta tabelas, views e campos.
 
 **Sem outros vazamentos de restrito:** as 15 rotas de leitura não devolvem `password`, `token`, `email`, `whatsapp`, IP, `actor_id` nem campos de moderação/auditoria.
