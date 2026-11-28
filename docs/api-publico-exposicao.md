@@ -1,6 +1,6 @@
 # Rotas `/api/publico/*` — o que cada uma expõe
 
-Levantamento em 26/11/2026 sobre `30debbc3` (branch `ft/data-classificacao`). Fonte: handlers em `apps/web/app/api/publico/**/route.ts` e libs em `apps/web/app/api/_lib/`. Classes conforme `docs/classificacao-dados.json` (publico / interno / restrito).
+Levantamento em 26/11/2026 sobre `30debbc3`, reconferido em 28/11/2026 na junção sobre a main `41318dd3` (branch `ft/data-prov-main`); a regra "nenhuma rota leva `sourceId` nem hash de evidência" é verificada rota a rota em `apps/web/app/api/publico/sem-dados-internos.test.ts`. O `ETag` de `/midia/:id` é o hash do arquivo de imagem, não de evidência. Fonte: handlers em `apps/web/app/api/publico/**/route.ts` e libs em `apps/web/app/api/_lib/`. Classes conforme `docs/classificacao-dados.json` (publico / interno / restrito).
 
 São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (agenda e correções). Nenhuma rota devolve `criado_por`, `estado`, `nota`, IP, token ou dado de contato.
 
@@ -19,10 +19,10 @@ São **17 arquivos de rota**: 15 `GET` de leitura e 2 `POST` de formulário (age
 | `POST /api/publico/correcoes` | recebe pedido do titular; responde `protocolo`, `prazoDias`, `prazoEm` | — | ok — sem `nome`, `contato`, `texto` na resposta |
 | `GET /api/publico/intelligence/empresas` | `id`, `nome`, `nomeLegal`, `tipo`, `relacoes` (contagem), `validadoEm`, `mock` | publico | ok; `validadoEm` é, na prática, a data de coleta (`retrieved_at`) — nome enganoso, não é vazamento |
 | `GET /api/publico/intelligence/empresas/:id` | `id`, `nome`, `nomeLegal`, `tipo`, `fonte`, `relacoes[]` (tipo, sentido, empresa, vigência, fonte, validação), `pessoas` | publico; `pessoas` = **restrito** | F2 — `pessoas` só com a flag `intelligencePessoas`; desligada vem `disponivel:false, itens:[]` |
-| `GET /api/publico/intelligence/pessoas` | nome + cargos (título, empresa, vigência, fonte, coleta, validação, não confirmado) | **restrito** (dado pessoal profissional) | F2 — flag desligada = 200 vazio e `disponivel:false`; detalhe 404 |
-| `GET /api/publico/intelligence/pessoas/:id` | perfil: nome, perfil público, fonte, cargos atuais/histórico, Moves | **restrito** | F2 — mesma flag; pessoa suprimida (DP-38) = 404 |
-| `GET /api/publico/intelligence/moves` | tipo, base, pessoa, datas, fonte/coleta/validação, leituras antes/depois, `naoConfirmado` | **restrito** | F2 — mesma flag; só Move confirmado com fonte e validação |
-| `GET /api/publico/intelligence/moves/:id` | mesmo item do feed | **restrito** | F2 — idem; id inválido 400, sem prova 404 |
+| `GET /api/publico/intelligence/pessoas` | nome + cargos (título, empresa, vigência, `fonte`, validação) + `fontes[] {nome,url,capturadoEm}` | **restrito** (dado pessoal profissional) | F2 — flag desligada = 200 vazio e `disponivel:false`; detalhe 404 |
+| `GET /api/publico/intelligence/pessoas/:id` | perfil: nome, perfil público, `fonte`, `fontes[]`, cargos atuais/histórico, Moves | **restrito** | F2 — mesma flag; pessoa suprimida (DP-38) = 404 |
+| `GET /api/publico/intelligence/moves` | tipo, base, pessoa, datas, `fontes[]` do Move, leituras antes/depois | **restrito** | F2 — mesma flag; só Move confirmado com leituras declaradas |
+| `GET /api/publico/intelligence/moves/:id` | mesmo item do feed | **restrito** | F2 — idem; id inválido 400 |
 
 ## Achados
 
