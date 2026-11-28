@@ -1,16 +1,18 @@
 /**
  * Rodada REAL do benchmark (Experimento B) sobre data/dataset.json. Executar destacado (nohup); retoma do checkpoint.
- * Segredos: lidos do cofre só dentro do processo; nunca impressos nem gravados. Resultados: só métricas, título, data, tamanho,
+ * Chaves: só por variável de ambiente LN_<PROVEDOR>_API_KEY (parecer 112); nunca impressas nem gravadas. Resultados: só métricas, título, data, tamanho,
  * hash e trecho ≤ 200 (DP-29/DP-32). Teto: abaixo da cota gratuita de cada provedor (DP-33: corte quando a cota acaba).
  * Uso: node --experimental-strip-types --import ./packages/scraping-benchmark/scripts/register.mjs \
  *        packages/scraping-benchmark/scripts/run-live.ts <runId> [provedores separados por vírgula]
  */
-import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { createReader, createRobotsGate, ScrapflyReader, ZyteReader, ApifyRagBrowserReader, ExaContentsReader, BrightDataUnlockerReader } from '@ln/intelligence';
 import type { KeyedReader } from '@ln/intelligence';
+import { keysFromEnv } from '../src/keys.ts';
 import { BudgetGuard, type ProviderBudget } from '../src/budget.ts';
 import { DirectReader } from '../src/direct-reader.ts';
 import { TavilyExtractReader } from '../src/tavily.ts';
@@ -20,25 +22,16 @@ import type { DatasetEntry } from '../src/types.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PKG = join(here, '..');
-const SHARED = 'C:/Users/mazin/OpenBot/Shared/loyalty-news/scraping-benchmark';
-const VAULT = process.env.LN_VAULT_DIR ?? 'C:/Users/mazin/AppData/Roaming/OpenBot/agent-api-keys/.vault/agent-2668b5a1-5627-4692-a689-8524a4d5d3ef';
+const SHARED = process.env.LN_BENCH_SHARED_DIR ?? join(homedir(), 'OpenBot', 'Shared', 'loyalty-news', 'scraping-benchmark');
 const runId = process.argv[2] ?? `run-${new Date().toISOString().slice(0, 10)}`;
 const only = process.argv[3]?.split(',');
+// Chave só por variável de ambiente explícita (parecer 112); sem ela o script para aqui, antes de escrever ou chamar a rede.
+const KEY_REFS: Record<string, string> = {
+  'scrapfly-basic': 'SCRAPFLY_API_KEY', 'zyte-http': 'ZYTE_API_KEY', 'exa-contents': 'EXA_API_KEY', 'tavily-extract': 'TAVILY_API_KEY_2',
+  'brightdata-unlocker': 'BRIGHTDATA_API_KEY_2', 'firecrawl-scrape': 'FIRECRAWL_API_KEY', 'apify-rag-web-browser': 'APIFY_API_TOKEN',
+};
+const secret = keysFromEnv(Object.entries(KEY_REFS).filter(([p]) => !only || only.includes(p)).map(([, ref]) => ref));
 
-function secret(name: string): string | undefined {
-  const f = join(VAULT, name);
-  if (!existsSync(f)) return undefined;
-  let v = readFileSync(f, 'utf8').trim();
-  if (v.startsWith('{')) {
-    try {
-      const j = JSON.parse(v) as Record<string, unknown>;
-      v = String(j.value ?? j.apiKey ?? j.key ?? j.secret ?? '');
-    } catch {
-      /* texto puro */
-    }
-  }
-  return v || undefined;
-}
 
 // Teto do benchmark por provedor (créditos no mês), abaixo da cota gratuita; preço só para custo EQUIVALENTE estimado.
 const BUDGETS: Record<string, ProviderBudget> = {

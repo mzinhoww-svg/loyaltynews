@@ -11,7 +11,7 @@
 | 3 | `travel` · notícia | Aviação brasileira passa de 100 milhões de passageiros em 2026 | [`panrotas`](https://www.panrotas.com.br/aviacao/empresas/2026/11/aviacao-brasileira-supera-marca-de-100-milhoes-de-passageiros-em-2026_233891.html) (23/11/2026) | **Não** |
 | 4 | `pontos` · Loyalty Flash | Transferência Livelo → LATAM Pass com 27% de bônus: campanha perto do fim | [`pontos-pra-voar`](https://pontospravoar.com/vai-acabar-transfira-pontos-livelo-latam-pass-27-porcento-bonus/) (24/11/2026) | **Parcial** |
 | 5 | `programas` · Loyalty Flash | Azul Fidelidade: compra de pontos com bônus de até 320% | [`passageiro-de-primeira`](https://passageirodeprimeira.com/ultimas-horas-receber-ate-320-bonus-compra-pontos-azul-fidelidade/) (24/11/2026) | **Não** |
-| 6 | `varejo` · Loyalty Flash | Shopping LATAM Pass: até 12 milhas por real na Magalu | [`passageiro-de-primeira`](https://passageirodeprimeira.com/shopping-latam-pass-oferece-ate-12-milhas-real-gasto-magalu/) (24/11/2026) | **Parcial** |
+| 6 | `varejo` · Loyalty Flash | Compras na Magalu via Shopping LATAM Pass: o acúmulo anunciado chega a 12 milhas a cada real | [`passageiro-de-primeira`](https://passageirodeprimeira.com/shopping-latam-pass-oferece-ate-12-milhas-real-gasto-magalu/) (24/11/2026) | **Parcial** |
 | 7 | `varejo` · notícia | Black Friday 2026 com consumidor mais endividado, segundo pesquisas | [`tiinside`](https://tiinside.com.br/23/11/2026/black-friday-deve-ter-menos-consumidores-e-mais-endividados-aponta-estudo-do-ibevar-fia-business-school/) (23/11/2026) | **Não** |
 | 8 | `regulacao` · notícia | Lei do ajuste fiscal sancionada: há efeito sobre cartões, crédito ou programas? | [`senado-noticias`](https://www12.senado.leg.br/noticias/materias/2026/11/24/lei-do-ajuste-fiscal-e-publicada-e-ja-esta-valendo) (24/11/2026) + [`camara-noticias`](https://www.camara.leg.br/noticias/1322586-lei-do-ajuste-fiscal-e-sancionada-sem-vetos-e-ja-esta-em-vigor) (24/11/2026) | **Sim** |
 | 9 | `global` · notícia | IATA: governos apoiam agenda global para transporte aéreo mais competitivo e sustentável | [`iata`](https://www.iata.org/en/pressroom/2026-releases/11-20-governments-back-global-agenda-for-more-competitive-sustainable-air-transport-industry/) (20/11/2026) | **Sim** |
@@ -62,16 +62,16 @@
 
 - **Editoria e formato:** `programas` · Loyalty Flash.
 - **Ângulo:** Flash com percentual, prazo e condições, se a Azul publicar a regra.
-- **Fonte-base:** Passageiro de Primeira (`passageiro-de-primeira`, blog): "Últimas horas para receber até 320% de bônus na compra de pontos do Azul Fidelidade", 24/11/2026, [link](https://passageirodeprimeira.com/ultimas-horas-receber-ate-320-bonus-compra-pontos-azul-fidelidade/).
+- **Fonte-base:** Passageiro de Primeira (`passageiro-de-primeira`, blog): "[título removido: parecer 64]", 24/11/2026, [link](https://passageirodeprimeira.com/ultimas-horas-receber-ate-320-bonus-compra-pontos-azul-fidelidade/).
 - **Pistas (outras fontes que falam do assunto; não bastam como fonte):** Pontos pra Voar: "Últimas horas: Compre pontos Azul Fidelidade com até 320% de bônus" (24/11/2026, [link](https://pontospravoar.com/ultimas-horas-compre-pontos-azul-fidelidade-ate-320-porcento-bonus/)).
 - **Âncora primária:** **Não.** A Azul não tem fonte primária no banco (tudoazul/voeazul não verificáveis, home 403). Sem âncora a matéria é bloqueada pelo gate.
 - **Risco:** Não publicar sem a página oficial da Azul; perecível (últimas horas).
 
-### 6. Shopping LATAM Pass: até 12 milhas por real na Magalu
+### 6. Compras na Magalu via Shopping LATAM Pass: o acúmulo anunciado chega a 12 milhas a cada real
 
 - **Editoria e formato:** `varejo` · Loyalty Flash.
 - **Ângulo:** Regra do acúmulo no varejo digital, com o que vale e até quando, conferida na LATAM Pass.
-- **Fonte-base:** Passageiro de Primeira (`passageiro-de-primeira`, blog): "Shopping LATAM Pass oferece até 12 milhas por real gasto na Magalu", 24/11/2026, [link](https://passageirodeprimeira.com/shopping-latam-pass-oferece-ate-12-milhas-real-gasto-magalu/).
+- **Fonte-base:** Passageiro de Primeira (`passageiro-de-primeira`, blog): "[título removido: parecer 64]", 24/11/2026, [link](https://passageirodeprimeira.com/shopping-latam-pass-oferece-ate-12-milhas-real-gasto-magalu/).
 - **Pistas (outras fontes que falam do assunto; não bastam como fonte):** Melhores Cartões: "Latam Pass oferece até 12 milhas por real em compras no Magalu" (24/11/2026, [link](https://www.melhorescartoes.com.br/latam-pass-magalu-12-milhas-nov26.html)).
 - **Âncora primária:** **Parcial.** LATAM Pass está no banco (latampass-novidades/regulamentos); conferir se a oferta consta ali. Magalu RI também está no banco.
 - **Risco:** Perecível; "até 12" depende de condições: citar a regra, não prometer ganho.
@@ -97,7 +97,7 @@
 
 - **Editoria e formato:** `global` · notícia.
 - **Ângulo:** Posição do setor e dos governos e o que ela sinaliza para companhias aéreas e programas de fidelidade (só o que o comunicado disser).
-- **Fonte-base:** IATA - Press Releases (Pressroom) (`iata`, association): "Governments Back Global Agenda for More Competitive and Sustainable Air Transport Industry", 20/11/2026, [link](https://www.iata.org/en/pressroom/2026-releases/11-20-governments-back-global-agenda-for-more-competitive-sustainable-air-transport-industry/).
+- **Fonte-base:** IATA - Press Releases (Pressroom) (`iata`, association): "[título removido: parecer 64]", 20/11/2026, [link](https://www.iata.org/en/pressroom/2026-releases/11-20-governments-back-global-agenda-for-more-competitive-sustainable-air-transport-industry/).
 - **Âncora primária:** **Sim.** IATA é fonte primária no banco (classe C: habilitada por decisão do proprietário, DP-51). Texto em inglês, reescrita em português.
 - **Risco:** Classe C: manter a reescrita curta, com link; sem imagem.
 

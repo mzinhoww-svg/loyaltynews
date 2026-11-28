@@ -141,8 +141,9 @@ export function evaluate(text: string | undefined, html: string | undefined, ref
  * a presença/qualidade do texto continua aproximada pelo tamanho e pela classe de erro original. Estimativa: o título gravado
  * pode estar truncado (≤ 300 caracteres).
  */
-export function rejudgeRecord<T extends { technicalSuccess: boolean; editorialSuccess: boolean; textLength: number; title?: string; titleMatch?: number; errorClass: string }>(r: T, referenceTitle: string): T & { criterion: 'v2' } {
-  const tm = titleSimilarity(r.title, referenceTitle);
+export function rejudgeRecord<T extends { technicalSuccess: boolean; editorialSuccess: boolean; textLength: number; title?: string; titleMatch?: number; textoRemovido?: boolean; titleMatchV2?: number; errorClass: string }>(r: T, referenceTitle: string): T & { criterion: 'v2' } {
+  // Registro com o texto removido: vale a nota calculada antes da remoção; sem ela, 0 (não aprova).
+  const tm = r.textoRemovido ? r.titleMatchV2 ?? 0 : titleSimilarity(r.title, referenceTitle);
   const blocked = ['login_required', 'paywall', 'captcha'].includes(r.errorClass);
   const ok = r.technicalSuccess && !blocked && r.textLength >= MIN_EDITORIAL_CHARS && tm >= 0.5;
   const errorClass = ok ? 'none' : blocked || !r.technicalSuccess ? r.errorClass : r.textLength < MIN_EDITORIAL_CHARS ? (r.errorClass === 'captcha' ? 'captcha' : 'empty_content') : 'title_mismatch';
