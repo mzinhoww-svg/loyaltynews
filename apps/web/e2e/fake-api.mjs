@@ -9,7 +9,7 @@ const port = Number(process.env.FAKE_API_PORT ?? 3104);
 const forcedStatus = Number(process.env.FAKE_API_STATUS ?? 0);
 
 const corpoCorrigido =
-  'Parágrafo de teste da matéria corrigida (MOCK).\n\n## Subtítulo de teste\n\nSegundo parágrafo de teste (MOCK).\n\nAvisos:\n- Corrigimos o valor citado (MOCK).\n  Segunda linha do aviso.\n\nFontes:\n- https://fonte.example/mock\n- Agência Câmara (Câmara dos Deputados), reportagem de Pessoa de Teste (MOCK): https://www.camara.leg.br/noticias/mock (acessado em 2026-11-19)';
+  'Parágrafo de teste da matéria corrigida (MOCK).\n\n## Subtítulo de teste\n\nSegundo parágrafo de teste (MOCK).\n\nAvisos:\n- Corrigimos o valor citado (MOCK).\n  Segunda linha do aviso.\n\nFontes:\n- https://fonte.example/mock\n- Agência Câmara (Câmara dos Deputados), reportagem de Pessoa Fictícia: https://www.camara.leg.br/noticias/mock (acessado em 2026-11-19)';
 
 const base = {
   subtitulo: null,

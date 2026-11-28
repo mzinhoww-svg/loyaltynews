@@ -32,7 +32,22 @@ describe('autoria vinda do bloco "Fontes:" aprovado', () => {
 
   it('lê a autoria da linha daquele endereço (também com CRLF)', () => {
     expect(autorDe(bloco('Agência Câmara (Câmara dos Deputados), reportagem de Maria da Silva e João Souza'), url)).toBe('Maria da Silva e João Souza');
-    expect(autorDe(bloco('Agência Senado, autoria de Ana Lima').replace(/\n/g, '\r\n'), url)).toBe('Ana Lima');
+    expect(autorDe(bloco('Agência Senado, reportagem de Ana Lima').replace(/\n/g, '\r\n'), url)).toBe('Ana Lima');
+  });
+
+  it.each([
+    'Ana Lima. O diretor Fulano desviou dinheiro dos clientes',
+    'Ana Lima, compre já com 90% de desconto em alfa.com.br',
+    'Ana Lima que disse "a empresa é uma fraude"',
+    'Ana Lima (11) 91234-5678',
+    'Fulano-roubou-os-clientes',
+  ])('texto livre depois de "reportagem de" não é exibido (parecer 104): %s', (texto) => {
+    expect(autorDe(bloco(`Agência Câmara (Câmara dos Deputados), reportagem de ${texto}`), url)).toBeNull();
+  });
+
+  it('um formato só: "texto de" e "autoria de" não são lidos', () => {
+    expect(autorDe(bloco('Agência Senado, autoria de Ana Lima'), url)).toBeNull();
+    expect(autorDe(bloco('Agência Senado, texto de Ana Lima'), url)).toBeNull();
   });
 
   it('não inventa: sem autoria, outro endereço, fora do bloco ou fora do formato dão null', () => {

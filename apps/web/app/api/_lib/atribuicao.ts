@@ -1,5 +1,6 @@
 // Crédito da lista pública "Fontes e referências" (parecer 88 da Security, item c): o nome que a fonte exige e a autoria, quando houver.
 // Só nomes e endereços; nenhum texto da fonte sai por aqui.
+import { separarAutoria } from '@ln/editorial/autoria';
 
 /**
  * Assinatura que os termos do publicador exigem, pelo endereço da evidência (vale para qualquer cadastro daquele site).
@@ -42,11 +43,10 @@ export function atribuicaoDe(url: string, nomeCadastro: string | null | undefine
 }
 
 const LINHA = /^- (.{1,300}): (https?:\/\/\S+) \(acessado em \d{4}-\d{2}-\d{2}\)$/;
-const AUTORIA = /, (?:reportagem|texto|autoria) de ([^:]{2,120})$/i;
-
 /**
  * Autoria só quando o bloco "Fontes:" aprovado da matéria a traz, na linha daquele endereço:
- * "- <nome>, reportagem de <autor>: <endereço> (acessado em AAAA-MM-DD)". Não há campo de autor no cadastro nem na evidência.
+ * "- <fonte>, reportagem de <nomes>: <endereço> (acessado em AAAA-MM-DD)", e só se o sufixo for formato de nome
+ * (parecer 104: o bloco fica fora das checagens, então texto livre não é exibido). Não há campo de autor no cadastro nem na evidência.
  */
 export function autorDe(corpo: string, url: string): string | null {
   const bloco = corpo.replace(/\r\n/g, '\n').split('\n\nFontes:\n')[1];
@@ -55,7 +55,7 @@ export function autorDe(corpo: string, url: string): string | null {
   for (const linha of bloco.split('\n')) {
     const m = LINHA.exec(linha.trim());
     if (m && parse(m[2]!)?.href === alvo) {
-      const autor = AUTORIA.exec(m[1]!)?.[1]?.trim();
+      const { autor } = separarAutoria(m[1]!);
       if (autor) return autor;
     }
   }
