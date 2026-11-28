@@ -1,6 +1,8 @@
 'use client';
 
 import { Button, Input } from '@ln/ui';
+import { Email } from '../_components/Email';
+import { CONTATO_EMAIL } from '../_lib/contato';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
@@ -105,7 +107,7 @@ export function PedidoTitularForm() {
         <p style={{ margin: 0 }}>
           <strong>O que este canal cobre:</strong> correção ou remoção de dados pessoais exibidos nas páginas do portal.{' '}
           <strong>Não cobre</strong> acesso, confirmação de tratamento, portabilidade, eliminação de dados fora do portal, revogação de
-          consentimento nem descadastro da newsletter; para esses direitos, escreva para contato@loyaltynews.com.br, como indica a página de{' '}
+          consentimento nem descadastro da newsletter; para esses direitos, escreva para <Email endereco={CONTATO_EMAIL} />, como indica a página de{' '}
           <Link href="/privacidade">Privacidade e LGPD</Link>.
         </p>
         <p className="pt-meta" data-testid="pedido-prazo" style={{ margin: 0 }}>

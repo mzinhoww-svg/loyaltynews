@@ -5,6 +5,7 @@ import { isUpcoming } from '../_lib/events';
 import { formatDateTime } from '../_lib/format';
 import { PositionMap } from '../_components/PositionMap';
 import { ScrollRegion } from '../_components/ScrollRegion';
+import { LinkEmail } from '../_components/Email';
 import { MockTag } from '../_components/ui';
 import { formulariosAtivos } from '../../../lib/portal-formularios';
 import { CONTATO_EMAIL } from '../_lib/contato';
@@ -174,7 +175,7 @@ export default async function MidiaKitPage() {
         <h2 id="mk-pre">05 · Preços e disponibilidade</h2>
         <p>
           Preços de referência e disponibilidade de inventário são informados na proposta. Um formato só é vendido quando há capacidade operacional para entregá-lo.{' '}
-          <Link href="/contato" style={{ textDecoration: 'underline', fontWeight: 700 }}>Fale com o comercial</Link>: <a href={`mailto:${CONTATO_EMAIL}`} style={{ textDecoration: 'underline' }} data-testid="mk-email">{CONTATO_EMAIL}</a>.
+          <Link href="/contato" style={{ textDecoration: 'underline', fontWeight: 700 }}>Fale com o comercial</Link>: <LinkEmail endereco={CONTATO_EMAIL} sublinhado testId="mk-email" />.
         </p>
         {kit && kit.formats.length > 0 && (
           <div data-testid="mk-precos">

@@ -5,7 +5,8 @@ import { flags } from '../_lib/flags';
 import { getSource } from '../_lib/source';
 import { indexingBlocked } from '../_lib/indexing';
 import { LinkPreferenciasCookies } from '../_consentimento/Consentimento';
-import { EMPRESA } from '../_lib/contato';
+import { CONTATO_EMAIL, EMPRESA } from '../_lib/contato';
+import { Email } from './Email';
 import type { SiteMenuItem } from '../_lib/types';
 
 /**
@@ -67,7 +68,7 @@ export async function SiteFooter() {
       ]}
       note={
         <>
-          {EMPRESA.razaoSocial} · CNPJ {EMPRESA.cnpj}. Contato comercial e de dados: contato@loyaltynews.com.br. Siga no{' '}
+          {EMPRESA.razaoSocial} · CNPJ {EMPRESA.cnpj}. Contato comercial e de dados: <Email endereco={CONTATO_EMAIL} />. Siga no{' '}
           <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', color: 'inherit' }} data-testid="footer-linkedin">
             LinkedIn<span className="pt-sr"> da Loyalty News (abre em nova aba)</span>
           </a>.

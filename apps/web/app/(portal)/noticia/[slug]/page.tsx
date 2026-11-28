@@ -2,10 +2,11 @@ import { Breadcrumb } from '@ln/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { cache } from 'react';
+import { Fragment, cache } from 'react';
 import { ListaFontes } from '../../_components/ListaFontes';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
+import { comEmails } from '../../_components/Email';
 import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
 import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
 import { flags } from '../../_lib/flags';
@@ -162,13 +163,13 @@ export default async function ArticlePage({ params }: Props) {
                 <h2 key={i}>{b.text}</h2>
               ) : b.type === 'quote' ? (
                 <blockquote key={i}>
-                  {b.text}
+                  {comEmails(b.text)}
                   {b.attribution && <footer className="pt-meta">— {b.attribution}</footer>}
                 </blockquote>
               ) : (
                 <p key={i}>
                   {linkTerms(b.text, linkRules, linked).map((part, j) =>
-                    typeof part === 'string' ? part : <Link key={j} href={part.href} data-testid="internal-link">{part.text}</Link>,
+                    typeof part === 'string' ? <Fragment key={j}>{comEmails(part)}</Fragment> : <Link key={j} href={part.href} data-testid="internal-link">{part.text}</Link>,
                   )}
                 </p>
               ),
