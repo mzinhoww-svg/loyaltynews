@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@ln/db';
+import { traduzirDetalhe } from '../../../lib/studio/erros';
 import { call, makeApp, type Actor } from '../_lib/testkit';
 import { MAX_SUGESTOES_PENDENTES } from '../_lib/agenda';
 import * as agenda from './route';
@@ -42,6 +43,42 @@ describe('evento da redação: nasce aprovado e auditável', () => {
     const e = pub.body.data.find((x: any) => x.titulo === 'Evento da redação');
     expect(e).toBeTruthy();
     for (const k of ['moderacao', 'origem', 'moderadoPor', 'motivoRejeicao', 'chaveDedupe', 'criadoEm']) expect(e[k]).toBeUndefined();
+  });
+});
+
+describe('evento da redação: fonte oficial obrigatória no servidor', () => {
+  // O formulário do Studio envia `fonteUrl` já aparado (vazio chega como ''). `required` no campo não substitui esta recusa.
+  const criar = (fonteUrl: unknown) => call(agenda.POST, 'POST', { body: sug({ titulo: 'Evento com fonte conferida', fonteUrl }), as: editor });
+  // texto que a tela mostra para o detalhe do erro: nome do campo como no formulário, não `fonteUrl`
+  const naTela = (body: any) => (body.error.details as { path: string; message: string }[]).map(traduzirDetalhe);
+  const recusa = async (fonteUrl: unknown, motivo: string) => {
+    const antes = (await rows()).length;
+    const r = await criar(fonteUrl);
+    const caso = JSON.stringify(fonteUrl) ?? 'campo ausente';
+    expect(r.status, caso).toBe(400);
+    expect(r.body.error.code, caso).toBe('VALIDATION_ERROR');
+    expect(naTela(r.body), caso).toContain(`URL da fonte oficial: ${motivo}`);
+    expect((await rows()).length, `${caso}: nada gravado`).toBe(antes);
+  };
+
+  it('vazio, só espaços ou ausente é recusado e nada é gravado', async () => {
+    await recusa('', 'URL inválida (use https://…).');
+    await recusa('   ', 'URL inválida (use https://…).');
+    await recusa(undefined, 'obrigatório.');
+  });
+
+  it('endereço inválido ou que não é http(s) é recusado e nada é gravado', async () => {
+    for (const u of ['congresso', 'www.exemplo.com.br']) await recusa(u, 'URL inválida (use https://…).');
+    for (const u of ['javascript:alert(1)', 'data:text/html,oi', 'ftp://exemplo.com.br/agenda', 'mailto:redacao@exemplo.com.br']) await recusa(u, 'apenas http ou https');
+  });
+
+  it('http(s) válido é aceito, gravado como veio e servido na agenda pública', async () => {
+    for (const [i, u] of ['http://exemplo.com.br/agenda', 'https://www.exemplo.com.br/agenda?ano=2026'].entries()) {
+      const r = await call(agenda.POST, 'POST', { body: sug({ titulo: `Evento com fonte válida ${i}`, fonteUrl: u }), as: editor });
+      expect(r.status, u).toBe(201);
+      expect(r.body.data.fonteUrl).toBe(u);
+      expect(await publicTitles()).toContain(`Evento com fonte válida ${i}`);
+    }
   });
 });
 
