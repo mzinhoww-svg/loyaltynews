@@ -185,13 +185,19 @@ describe('moderação (editor-chefe e admin)', () => {
 describe('GET /api/publico/agenda/:id (página do evento)', () => {
   const um = (id: string) => call(pubAgendaUm.GET, 'GET', { path: `/api/publico/agenda/${id}`, params: { id } });
   const ev = (id: string, over: Record<string, unknown> = {}) =>
-    app.db.insert(schema.agendaEvents).values({ id, titulo: `Evento ${id}`, inicio: '2099-05-01', fim: '2099-05-02', local: 'São Paulo', fonteUrl: 'https://example.org/e', editorias: ['pontos'], moderacao: 'aprovado', ...over } as any);
+    app.db.insert(schema.agendaEvents).values({ id, titulo: `Evento ${id}`, inicio: '2099-05-01', fim: '2099-05-02', local: 'São Paulo', fonteUrl: 'https://example.org/e', editorias: ['pontos'], moderacao: 'aprovado', moderadoEm: new Date('2026-11-22T12:00:00Z'), ...over } as any);
 
   it('aprovado abre com o mesmo formato público da lista (sem campos de moderação), com cache de 300 s', async () => {
     await ev('um-ok', { patrocinado: true, url: 'https://example.org/inscricao' });
     const r = await um('um-ok');
     expect(r.status).toBe(200);
-    expect(r.body.data).toEqual({ id: 'um-ok', titulo: 'Evento um-ok', inicio: '2099-05-01', fim: '2099-05-02', local: 'São Paulo', url: 'https://example.org/inscricao', editorias: ['pontos'], patrocinado: true, fonteUrl: 'https://example.org/e' });
+    expect(r.body.data).toEqual({
+      id: 'um-ok', titulo: 'Evento um-ok', inicio: '2099-05-01', fim: '2099-05-02', local: 'São Paulo', url: 'https://example.org/inscricao',
+      editorias: ['pontos'], patrocinado: true, fonteUrl: 'https://example.org/e',
+      // proveniência: fontes[] só com nome/url/capturadoEm; a agenda não registra captura (null)
+      fontes: [{ nome: 'example.org', url: 'https://example.org/e', capturadoEm: null }],
+      dataPublicacao: '2026-11-22T12:00:00.000Z', dataValidacao: '2026-11-22T12:00:00.000Z',
+    });
     expect(r.headers.get('cache-control')).toBe('public, max-age=300');
     const naLista = (await call(pubAgenda.GET, 'GET', {})).body.data.find((x: any) => x.id === 'um-ok');
     expect(r.body.data).toEqual(naLista); // exatamente o `publicView` da lista

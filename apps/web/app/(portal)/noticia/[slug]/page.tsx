@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { ListaFontes } from '../../_components/ListaFontes';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
@@ -176,18 +177,7 @@ export default async function ArticlePage({ params }: Props) {
           <AdSlot slot="in-article" />
           <section className="pt-sources" aria-labelledby="fontes">
             <h2 id="fontes" style={{ fontSize: 20 }}>Fontes e referências</h2>
-            {a.sources.length ? (
-              <ul>
-                {a.sources.map((s) => (
-                  <li key={s.url}>
-                    <a href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a>
-                    {s.publishedAt && <span className="pt-meta"> · {formatDate(s.publishedAt)}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="pt-meta">Fontes não informadas.</p>
-            )}
+            <ListaFontes fontes={a.sources} />
             <h3 style={{ marginTop: 16 }}>Histórico de correções</h3>
             {a.corrections.length ? (
               <ul>

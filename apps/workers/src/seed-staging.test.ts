@@ -3,7 +3,7 @@ import { eq, like } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import { createTestDb } from '@ln/db/testing';
 import type { Db } from '@ln/auth';
-import { HOME_TITULOS, SEED_LABEL, SEED_PREFIX, SeedRefused, applyStagingSeed, assertStaging, checkStagingSeed, fixStagingHome, removeStagingSeed, run } from './seed-staging';
+import { HOME_TITULOS, SEED_LABEL, SEED_PREFIX, SEED_SOURCE_ID, SeedRefused, applyStagingSeed, assertStaging, checkStagingSeed, fixStagingHome, removeStagingSeed, run } from './seed-staging';
 
 const STG = { APP_ENV: 'staging' };
 const NOW = new Date('2026-11-23T12:00:00Z');
@@ -34,11 +34,11 @@ describe('seed de staging', () => {
     try {
       const db = t.db as unknown as Db;
       const r1 = await applyStagingSeed(db, STG, NOW);
-      expect(r1).toEqual({ editoriasCriadas: 10, artigos: 6, eventos: 3, documentosSite: 2 });
+      expect(r1).toEqual({ editoriasCriadas: 10, artigos: 6, fontes: 6, eventos: 3, documentosSite: 2 });
       const r2 = await applyStagingSeed(db, STG, NOW);
-      expect(r2).toEqual({ editoriasCriadas: 0, artigos: 0, eventos: 0, documentosSite: 0 });
+      expect(r2).toEqual({ editoriasCriadas: 0, artigos: 0, fontes: 0, eventos: 0, documentosSite: 0 });
       const c = await checkStagingSeed(db);
-      expect(c).toEqual({ ok: true, linhas: { articles: 6, agenda_events: 3, site_documentos: 2 }, problemas: [] });
+      expect(c).toEqual({ ok: true, linhas: { articles: 6, article_sources: 6, agenda_events: 3, site_documentos: 2 }, problemas: [] });
       // toda linha do seed: id com prefixo e rótulo visível
       for (const a of await db.select().from(schema.articles)) {
         expect(a.id.startsWith(SEED_PREFIX)).toBe(true);
@@ -46,9 +46,14 @@ describe('seed de staging', () => {
         expect(a.assinatura).toBe('Redação Loyalty News'); // regra do banco; o rótulo vai no texto
       }
       for (const e of await db.select().from(schema.agendaEvents)) expect([e.id.startsWith(SEED_PREFIX), e.titulo.includes(SEED_LABEL), e.local.includes(SEED_LABEL)]).toEqual([true, true, true]);
-      // nada de recibo, fonte ou evidência inventados
-      expect(await db.select().from(schema.articleSources)).toHaveLength(0);
-      expect(await db.select().from(schema.evidences)).toHaveLength(0);
+      // uma única fonte, de demonstração: rotulada, endereço .invalid, inativa; uma evidência por matéria; nenhum recibo inventado
+      const fontes = await db.select().from(schema.sources);
+      expect(fontes.map((f) => [f.id, f.nome.includes(SEED_LABEL), new URL(f.url).hostname.endsWith('.invalid'), f.ativo])).toEqual([[SEED_SOURCE_ID, true, true, false]]);
+      const evidencias = await db.select().from(schema.evidences);
+      expect(evidencias).toHaveLength(6);
+      expect(evidencias.every((e) => e.sourceId === SEED_SOURCE_ID && new URL(e.url).hostname.endsWith('.invalid'))).toBe(true);
+      expect(await db.select().from(schema.articleSources)).toHaveLength(6);
+      expect(await db.select().from(schema.publicationReceipts)).toHaveLength(0);
       // N-02: títulos de seção da home e nomes de editoria SEM o rótulo (o rótulo fica no conteúdo)
       const [home] = await db.select().from(schema.siteDocumentos).where(eq(schema.siteDocumentos.id, `${SEED_PREFIX}site-home`));
       const titulos = (home!.conteudo as { blocos: { titulo: string }[] }).blocos.map((b) => b.titulo);
@@ -100,7 +105,30 @@ describe('seed de staging', () => {
     }
   });
 
-  it('a conferência também pega fonte/evidência ligada a matéria do seed (o seed não inventa fonte)', async () => {
+  it('a conferência exige a fonte de demonstração; staging semeado pela versão anterior é consertado ao repetir o apply', async () => {
+    const t = await createTestDb();
+    try {
+      const db = t.db as unknown as Db;
+      await applyStagingSeed(db, STG, NOW);
+      // estado da versão anterior: matérias sem fonte e com o texto antigo
+      await db.delete(schema.articleSources);
+      await db.delete(schema.evidences);
+      await db.delete(schema.sources);
+      const antigo = (await db.select().from(schema.articles).where(eq(schema.articles.id, `${SEED_PREFIX}art-1`)))[0]!.corpo.replace('A fonte listada é fictícia (demonstração): não há recibo', 'Não há fonte, recibo');
+      await db.update(schema.articles).set({ corpo: antigo }).where(like(schema.articles.id, `${SEED_PREFIX}%`));
+      const sem = await checkStagingSeed(db);
+      expect(sem.ok).toBe(false);
+      expect(sem.problemas).toHaveLength(6);
+      expect(sem.problemas[0]).toContain('sem a fonte de demonstração');
+      expect(await applyStagingSeed(db, STG, NOW)).toMatchObject({ artigos: 0, fontes: 6 });
+      expect((await checkStagingSeed(db)).ok).toBe(true);
+      for (const a of await db.select().from(schema.articles)) expect(a.corpo).not.toContain('Não há fonte');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('a conferência pega fonte que não é a de demonstração ligada a matéria do seed, e fonte de demonstração ativada ou com endereço real', async () => {
     const t = await createTestDb();
     try {
       const db = t.db as unknown as Db;
@@ -111,7 +139,15 @@ describe('seed de staging', () => {
       await db.insert(schema.articleSources).values({ articleId: `${SEED_PREFIX}art-2`, evidenceId: 'ev-x' });
       const c = await checkStagingSeed(db);
       expect(c.ok).toBe(false);
-      expect(c.problemas).toEqual([expect.stringContaining('seed-stg-art-2 do seed tem fonte/evidência ligada')]);
+      expect(c.problemas).toEqual([expect.stringContaining('seed-stg-art-2 do seed cita fonte que não é a de demonstração')]);
+      await db.delete(schema.articleSources).where(eq(schema.articleSources.evidenceId, 'ev-x'));
+      expect((await checkStagingSeed(db)).ok).toBe(true);
+      for (const quebra of [{ ativo: true }, { url: 'https://example.org' }, { nome: 'Fonte sem rótulo' }]) {
+        const [antes] = await db.select().from(schema.sources).where(eq(schema.sources.id, SEED_SOURCE_ID));
+        await db.update(schema.sources).set(quebra).where(eq(schema.sources.id, SEED_SOURCE_ID));
+        expect((await checkStagingSeed(db)).problemas, JSON.stringify(quebra)).toHaveLength(6);
+        await db.update(schema.sources).set(antes!).where(eq(schema.sources.id, SEED_SOURCE_ID));
+      }
     } finally {
       await t.close();
     }
@@ -128,7 +164,9 @@ describe('seed de staging', () => {
       expect(r.documentosSite).toBe(1); // só o SEO; a home real foi preservada
       expect((await db.select().from(schema.siteDocumentos).where(eq(schema.siteDocumentos.tipo, 'home'))).map((d) => d.id)).toEqual(['real-home']);
       const gone = await removeStagingSeed(db, STG, NOW);
-      expect(gone).toEqual({ site_documentos: 1, agenda_events: 3, articles: 6 });
+      expect(gone).toEqual({ site_documentos: 1, agenda_events: 3, articles: 6, evidences: 6, sources: 1 });
+      expect(await db.select().from(schema.evidences)).toHaveLength(0);
+      expect(await db.select().from(schema.sources)).toHaveLength(0);
       expect((await db.select().from(schema.articles)).map((a) => a.id)).toEqual(['real-art']);
       expect(await db.select().from(schema.siteDocumentos).where(like(schema.siteDocumentos.id, `${SEED_PREFIX}%`))).toHaveLength(0);
       expect((await db.select().from(schema.siteDocumentos)).map((d) => d.id)).toEqual(['real-home']);

@@ -32,9 +32,13 @@ export interface ArticleImage {
 }
 
 export interface ArticleSource {
+  /** Crédito exigido pela fonte. */
   label: string;
   url: string;
-  publishedAt?: string;
+  /** Autoria informada pela fonte, quando houver. */
+  author?: string;
+  /** Quando a redação acessou o endereço (não é a data de publicação da fonte). */
+  accessedAt?: string;
 }
 
 export interface ArticleCorrection {
