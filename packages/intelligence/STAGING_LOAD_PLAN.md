@@ -19,10 +19,10 @@ Conjunto `data/seed.public.v8.json` + `seed.public.v8.verification.json` (**105/
 ```
 # 1) --check: esperado (v7 carregada) persons 39, role_assignments 39, role_assignments_inferred 7, org_relations 36, evidence 325
 # 2) DRY-RUN com --with-persons: esperado ok true, create 1, exists 104, rejected 0 (exit 0)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.verification.json --with-persons
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.verification.json --with-persons
 
 # 3) APLICAR (OK do PM; só depois do parecer do QA 3 sobre a v8)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.verification.json --with-persons --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v8.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v8.verification.json --with-persons --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v8.manifest.json
 
 # 4) --check: esperado persons 40, role_assignments 40, role_assignments_inferred 7, role_assignments_without_evidence 0, org_relations 36, org_relations_not_declared 0, moves 0, evidence 401 (325 + 36 relações e 39 cargos revalidados + 1 novo)
 # 5) dry-run de novo: create 0, exists 105
@@ -34,10 +34,10 @@ Conjunto `data/seed.public.v7.json` + `seed.public.v7.verification.json` (**104/
 ```
 # 1) --check: esperado (v6 carregada) persons 39, role_assignments 39, role_assignments_inferred 7, org_relations 28, org_relations_not_declared 1 (a vencida), evidence 250
 # 2) DRY-RUN: esperado create 9, exists 95, rejected 0 (exit 0)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.verification.json --with-persons
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.verification.json --with-persons
 
 # 3) APLICAR (OK do PM; só depois do parecer do QA 3 sobre a v7)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.verification.json --with-persons --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v7.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v7.verification.json --with-persons --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v7.manifest.json
 
 # 4) --check: esperado persons 39, role_assignments 39, role_assignments_inferred 7, org_relations 36 (28 + 8 novas; a Santander→Esfera é a mesma linha), org_relations_not_declared 0, moves 0, evidence 325 (250 + 9 relações novas + 27 relações e 39 cargos revalidados)
 ```
@@ -48,10 +48,10 @@ Conjunto `data/seed.public.v6.json` + `seed.public.v6.verification.json` (**94/9
 ```
 # 1) --check: esperado (v5 carregada) persons 32, role_assignments 32, role_assignments_inferred 0, evidence 184
 # 2) DRY-RUN: esperado create 7, exists 88, rejected 0 (exit 0)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.verification.json --with-persons
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.verification.json --with-persons
 
 # 3) APLICAR (OK do PM; só depois do parecer do QA 3 sobre a v6)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.verification.json --with-persons --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v6.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v6.verification.json --with-persons --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v6.manifest.json
 
 # 4) --check: esperado persons 39, role_assignments 39, role_assignments_inferred 7, role_assignments_without_evidence 0, moves 0, evidence 250 (184 + 27 relações e 32 cargos revalidados + 7 novos)
 ```
@@ -63,10 +63,10 @@ Conjunto `data/seed.public.v5.json` + `seed.public.v5.verification.json` (**87/8
 # 0) compilar (igual à v4) e 1) --check: esperado organizations 29, org_relations 28, persons 20, role_assignments 20, evidence 125, moves 0
 
 # 2) DRY-RUN: esperado create 13 (12 cargos + a marcação da Santander→Esfera), exists 75, rejected 0 (exit 0). (Se a v4 NÃO tiver sido carregada, mas a v3 sim: create 33, exists 55.)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.verification.json --with-persons
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.verification.json --with-persons
 
 # 3) APLICAR (OK do PM + J-01)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.verification.json --with-persons --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v5.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v5.verification.json --with-persons --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v5.manifest.json
 
 # 4) --check: esperado persons 32, role_assignments 32, role_assignments_inferred 0, role_assignments_without_evidence 0, moves 0, evidence 184 (125 + 27 relações e 20 cargos revalidados + 12 novos), organizations 29, org_relations 28 e org_relations_not_declared 1 (a Santander→Esfera "validação vencida")
 ```
@@ -83,20 +83,20 @@ Leitura das 10 páginas (reprodução): `scripts/capture-leadership.ts` lê a p�
 Roteiro (mesmo formato; cada comando = uma execução do script de credenciais; caminhos absolutos):
 ```
 # 0) compilar (sem credenciais)
-cd C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence
+cd <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence
 npx esbuild packages/intelligence/scripts/load-seed.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/ln-intelligence/load-seed.mjs
 
 # 1) estado antes (só leitura): esperado organizations 29, org_relations 28, evidence 77, persons 0, role_assignments 0, moves 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 
 # 2) DRY-RUN com pessoas (só leitura): esperado create 20, exists 57, rejected 0 (exit 0). Sem --with-persons: rejected 20 (exit 1) = proteção funcionando
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.verification.json --with-persons
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.verification.json --with-persons
 
 # 3) APLICAR (só após o OK do PM sobre o dry-run e a decisão J-01 registrada; APP_ENV=staging). Manifesto na pasta de releases do DevOps
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.verification.json --with-persons --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v4.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v4.verification.json --with-persons --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v4.manifest.json
 
 # 4) estado depois: esperado organizations 29, org_relations 28, persons 20, role_assignments 20, role_assignments_inferred 0, role_assignments_without_evidence 0, moves 0, evidence 125, evidence_mock 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 ```
 Por que `evidence` vai de 77 a 125: +20 dos cargos novos e +28 das relações existentes, que **renovam a validação** (as 29 organizações existentes não ganham evidência). Desfazer a v4: `rollbackSeed` com o manifesto remove os cargos e as pessoas que a carga criou (se não têm outro cargo, Move, pedido de titular ou watchlist) e **restaura a evidência e a data de validação anteriores das 28 relações** (`relationsRevalidatedPrevious`; cargos revalidados voltam por `rolesRevalidatedPrevious`, com a certeza anterior). Pessoa suprimida a pedido do titular **não é recriada** (o plano recusa; o carregador pula). Valem as pré-condições, critérios de parada e a regra da senha das seções abaixo (agrupar check, dry-run, apply e check numa só janela).
 
@@ -110,20 +110,20 @@ Conjunto `data/seed.public.v3.json` + `seed.public.v3.verification.json`: **29 o
 Roteiro (mesmo formato do v2; cada comando = uma execução do script de credenciais; caminhos absolutos):
 ```
 # 0) compilar (sem credenciais)
-cd C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence
+cd <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence
 npx esbuild packages/intelligence/scripts/load-seed.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/ln-intelligence/load-seed.mjs
 
 # 1) estado antes (só leitura): esperado organizations 20, org_relations 20, evidence 40, persons 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 
 # 2) DRY-RUN: esperado create 17, exists 40, rejected 0 (exit 0)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.verification.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.verification.json
 
 # 3) APLICAR (só após o OK do PM sobre o dry-run; APP_ENV=staging). O manifesto vai para a pasta de releases do DevOps
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.verification.json --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v3.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v3.verification.json --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v3.manifest.json
 
 # 4) estado depois: esperado organizations 29, org_relations 28, org_relations_not_declared 0, evidence 77, evidence_mock 0, persons/role_assignments/moves 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 ```
 Por que `evidence` vai de 40 a 77: +17 dos registros novos e +20 das relações já existentes, que **renovam a validação** (nova evidência e nova data de validação; a evidência antiga fica sem uso até um eventual desfazer, que a recoloca). Desfazer a v3: `rollbackSeed` com o manifesto da v3 remove o que a v3 criou **e restaura a evidência e a data de validação anteriores das 20 relações que ela revalidou** (o manifesto guarda os valores antigos em `relationsRevalidatedPrevious`; coberto por teste que compara linha a linha e a contagem de evidências). Só vale para manifestos gerados por esta versão do carregador; o manifesto da v2 não revalidou nada e não precisa disso. O snapshot continua sendo o plano B. Valem as mesmas pré-condições, critérios de parada e a regra da senha das seções abaixo (o script de credenciais gira a senha a cada execução: agrupar check, dry-run, apply e check numa só janela).
 
@@ -155,26 +155,26 @@ Estado: **pronto para rodar quando o DevOps liberar; nada foi executado no stagi
 1. `ln-staging-db` com as migrações do produto aplicadas, **incluindo `0006_intelligence`** (`infra/scripts/migrate.mjs --env staging` e `verify-migrations`). O `load-seed` confere isso antes de qualquer coisa e para com `schema_intelligence_ausente` se faltar.
 2. Regra da senha do doc do DevOps: o script de credenciais **gira a senha a cada execução**. Antes de os apps usarem o banco (Fase 1) isso é inofensivo; **depois** (Fase 3) cada execução derruba web/worker até receberem a nova senha. Portanto: se o staging já tem apps conectados, o DevOps escolhe a variante da Fase 3 (gira, atualiza `DATABASE_URL` nos dois apps e reinicia) — **ou** rodamos a carga na mesma janela de uma migração, que já tem esse procedimento. Cada execução abaixo (check, dry-run, apply) é uma execução do script de credenciais: **agrupar em uma única janela** reduz giros.
 3. Snapshot/backup do banco antes do `--apply` (regra comum do DevOps).
-4. Checkout para compilar o carregador: este (`C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence`, com `node_modules`). O script de credenciais roda com `cwd = LN_CHECKOUT` (`wt-migrar`), então **os caminhos abaixo são absolutos**.
+4. Checkout para compilar o carregador: este (`<PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence`, com `node_modules`). O script de credenciais roda com `cwd = LN_CHECKOUT` (`wt-migrar`), então **os caminhos abaixo são absolutos**.
 5. Flags: `intelligencePessoas` desligada (padrão). A carga não toca pessoas.
 
 ### Roteiro (cada comando = uma execução do script de credenciais; "ln-com-credenciais.mjs" fica na pasta de scripts do PM)
 ```
 # 0) compilar o carregador (sem credenciais; uma vez)
-cd C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence
+cd <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence
 npx esbuild packages/intelligence/scripts/load-seed.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/ln-intelligence/load-seed.mjs
 
 # 1) estado antes (só leitura): esperado tudo 0, extended_personal_data_enabled=false
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 
 # 2) DRY-RUN (padrão, só leitura): esperado create 40, exists 0, rejected 0; exit 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.verification.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.verification.json
 
 # 3) APLICAR — só depois do OK do PM sobre o dry-run (exige APP_ENV=staging; em produção é recusado)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.json --verification C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.verification.json --apply --manifest C:/Users/mazin/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v2.manifest.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --dataset <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.json --verification <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/data/seed.public.v2.verification.json --apply --manifest <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/releases/staging/intelligence-seed-v2.manifest.json
 
 # 4) estado depois (só leitura): esperado organizations 20, org_relations 20, org_relations_not_declared 0, evidence_mock 0, persons/role_assignments/moves 0
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/load-seed.mjs --check
 ```
 O manifesto (só IDs, nenhum segredo) fica com o DevOps; sem ele não há desfazer automático (a alternativa é restaurar o snapshot).
 
