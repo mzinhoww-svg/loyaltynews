@@ -26,6 +26,26 @@ test('texto livre não passa (casos do parecer 104 e variações)', () => {
   ]) assert.equal(autoriaValida(texto), false, JSON.stringify(texto));
 });
 
+// parecer 106, ressalva 1: um teste por exemplo
+for (const [nome, autor] of [
+  ['letra maiúscula solta', 'Fulano É Ladrão'], ['artigo em maiúscula solto', 'O Banco Alfa Está Falido'], ['frase toda em maiúsculas', 'COMPRE JÁ NA ALFA'],
+  ['uma palavra em maiúsculas', 'Ana LIMA'], ['parte entre hífens em maiúsculas', 'Ana-LIMA'], ['frase em título colada por hífens', 'Ana-Lima-Roubou-Os-Clientes-Da-Alfa'],
+  ['quatro nomes', 'Ana Lima e Fulano e Corrupto e Ladrão'], ['letras matemáticas', '𝐀𝐧𝐚 𝐋𝐢𝐦𝐚'], ['letra cirílica no meio', '\u0410na Lima'], ['alfabeto grego', 'Άννα Λίμα'],
+  ['letras de largura total', 'Ａna Lima'], ['sinais de sobrepor repetidos', 'Ana L\u0335\u0335\u0335ima'], ['um sinal de sobrepor', 'Ana L\u0335ima'],
+  ['mesmo acento duas vezes', 'Jos\u00e9\u0301 Lima'], ['três acentos na mesma letra', 'Ana Li\u0301\u0302\u0303ma'],
+] as const) {
+  test(`parecer 106: recusa ${nome}`, () => assert.equal(autoriaValida(autor), false, autor));
+}
+
+test('parecer 106: nomes reais continuam passando, com até três nomes e acentos comuns', () => {
+  for (const autor of ['Ana Lima, Rui Souza e Zé Santos', 'Łukasz Šimek', 'Nguyễn Thị Hoa', 'Joa\u0303o Souza', 'É. Silva']) assert.equal(autoriaValida(autor), true, autor);
+});
+
+// resíduo declarado e aceito pelo PM: frase em formato de título passa na regra (e a matéria vai a uma pessoa na publicação pelo robô)
+for (const autor of ['Compre Já, Ligue Agora, Oferta Alfa', 'Diretor Fulano Desviou Dinheiro']) {
+  test(`parecer 106, resíduo aceito: "${autor}" passa na regra`, () => assert.equal(autoriaValida(autor), true));
+}
+
 test('separa fonte e autoria só quando tudo depois do primeiro separador é nome', () => {
   assert.deepEqual(separarAutoria(`${FONTE}, reportagem de Ana Lima`), { fonte: FONTE, autor: 'Ana Lima' });
   for (const rotulo of [
