@@ -20,7 +20,7 @@
 | Risco | Medida | Teste |
 |---|---|---|
 | SSRF | `ssrfCheck`: só http/https, sem credencial na URL, sem host interno, sem IP privado/loopback/link-local/CGNAT/multicast/metadados; reavaliado a cada redirect; máx. 5 | `recusa IP privado…`, `redirect para rede interna é bloqueado` |
-| Vazamento de segredo | segredos lidos do cofre só dentro do processo; resultado traz só o rótulo da conta; nada impresso/gravado | `segredo nunca aparece no resultado` |
+| Vazamento de segredo | chave só por variável de ambiente explícita (nenhum script lê cofre); resultado traz só o rótulo da conta; nada impresso/gravado | `segredo nunca aparece no resultado` |
 | URL maliciosa/corpo enorme | teto de 3 MB no leitor direto; timeout 30 s; provedores com timeout próprio | — |
 | Loop/consumo | `maxAttempts` (800) no runner; checkpoint idempotente; circuit breaker; Retry-After longo não é esperado | `circuit breaker…`, `Retry-After…` |
 | Integridade do banco | o benchmark não escreve no banco nem cria migration | — |
