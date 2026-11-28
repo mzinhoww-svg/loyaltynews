@@ -75,6 +75,9 @@ export interface AttemptRecord {
   longParagraphs?: number;
   bodyExcerpt?: string;
   titleMatch?: number; // 0..1 vs referenceTitle
+  /** Parecer 64: título, trecho e autor esvaziados no repositório público. `titleMatchV2` guarda a nota calculada antes. */
+  textoRemovido?: boolean;
+  titleMatchV2?: number;
   sourceMatch?: boolean;
   dateMatch?: boolean | null; // null = não verificável
   creditsUsed: number;
