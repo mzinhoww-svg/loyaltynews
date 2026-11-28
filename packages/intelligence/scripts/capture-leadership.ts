@@ -13,22 +13,18 @@ import { join } from 'node:path';
 import { ZyteReader, createReader } from '../src/index';
 // @ts-expect-error módulo JS de scripts (sem tipos aqui); só as duas funções abaixo
 import { fetchText, robotsAllows } from './verify-dataset.mjs';
+import { NOMES_DE_CHAVE, avisoDeChave, chaveDeEntrada } from './chave-de-entrada.mjs';
 
 const DIR = 'packages/intelligence/data/captures';
-const VAULT = process.env.LN_VAULT_DIR ?? 'C:/Users/mazin/AppData/Roaming/OpenBot/agent-api-keys/.vault/agent-2668b5a1-5627-4692-a689-8524a4d5d3ef';
 const args = process.argv.slice(2);
 const showAt = args.indexOf('--show');
 const show = showAt >= 0 ? new RegExp(args[showAt + 1]!, 'i') : null;
 const targets = (showAt >= 0 ? args.filter((_, i) => i !== showAt && i !== showAt + 1) : args).map((a) => { const i = a.indexOf('='); return { id: a.slice(0, i), url: a.slice(i + 1) }; });
 mkdirSync(DIR, { recursive: true });
 
-function zyteKey(): string | undefined {
-  const f = join(VAULT, 'ZYTE_API_KEY');
-  if (!existsSync(f)) return undefined;
-  let v = readFileSync(f, 'utf8').trim();
-  if (v.startsWith('{')) { try { const j = JSON.parse(v) as Record<string, unknown>; v = String(j.value ?? j.key ?? v); } catch { /* usa o texto */ } }
-  return v || undefined;
-}
+// parecer Security 112: a chave da reserva por provedor vem por entrada; sem ela o script não roda
+const ZYTE = chaveDeEntrada(NOMES_DE_CHAVE.zyte);
+if (!ZYTE) { console.error(avisoDeChave([NOMES_DE_CHAVE.zyte])); process.exit(2); }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 for (const t of targets) {
@@ -45,7 +41,7 @@ for (const t of targets) {
   }
   // 2) por provedor (DP-32)
   if (!text) {
-    const key = zyteKey();
+    const key = ZYTE;
     if (key) {
       const reader = createReader({ keyed: new ZyteReader(process.env.LN_ZYTE_MODE === 'browser' ? 'browser' : 'http'), keys: [{ label: 'conta-1', secretRef: 'K', monthlyCreditCap: 50_000 }], resolveSecret: () => key }, { enabled: true, pace: false });
       const r = await reader.read({ url: t.url });

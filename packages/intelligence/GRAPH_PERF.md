@@ -113,11 +113,11 @@ PostgreSQL 18.6 (staging), 114.990 arestas sintéticas, rodando da máquina do P
 ## Como medir no PostgreSQL real (o PM roda; o agente de dados não recebe a credencial)
 ```
 # 0) compilar (sem credenciais)
-cd C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence
+cd <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence
 npx esbuild packages/intelligence/scripts/bench-pg.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/ln-intelligence/bench-pg.mjs
 
 # 1) medição completa COM o comparativo da versão recursiva antiga no mesmo servidor (minutos)
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --with-reference --with-indexes --out C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/bench/results/pg-staging-single.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --with-reference --with-indexes --out <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/bench/results/pg-staging-single.json
 ```
 Como ler (2ª rodada): `network.select1_roundtrip.p50_ms` = custo de cada ida; `results.*` = consulta única (1 ida) com `db_roundtrips_median` e `estimate_colocated_p95_ms`; `reference_batched` e `reference_recursive` = as variantes anteriores no mesmo servidor; `with_indexes.*` = o produto depois dos índices cobrindo; `server_side` = tempo de planejamento+execução no servidor. `schema_dropped: true`. Se `meets_criterion` vier `false`, o `explain` traz o plano da maior fronteira de cada série (próximo passo: os índices acima, depois a adjacência materializada).
 
