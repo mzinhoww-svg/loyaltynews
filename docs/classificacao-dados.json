@@ -1,0 +1,1646 @@
+{
+  "versao": 2,
+  "atualizadoEm": "2026-11-26T22:04:22.690Z",
+  "descricao": "Classificação de dados do Loyalty News: toda tabela, view e campo de public/intelligence recebem uma classe (publico, interno, restrito). Dado pessoal profissional só entra com fonte pública e data de validação (LGPD art. 7, §3º; contratos do Intelligence e DP-38).",
+  "regras": {
+    "classes": {
+      "publico": "Pode ser exposto sem autenticação; publicação de conteúdo ainda depende do gate editorial (status publicado/corrigido).",
+      "interno": "Uso operacional ou de apoio; não sai em rota pública.",
+      "restrito": "Dado pessoal, credencial, segurança ou jurídico; acesso somente por papel e com base legal registrada."
+    },
+    "campo": "A classificação da tabela/view é o padrão dos campos; toda coluna está listada em `campos` com sua classe efetiva.",
+    "guarda": [
+      {
+        "padrao": "(password|token|secret|backup_codes|hmac|api_key|chave)",
+        "minimo": "restrito",
+        "motivo": "Credencial ou segredo de autenticação."
+      },
+      {
+        "padrao": "(email|whatsapp|telefone|phone|cpf|cnpj|ip_address|user_agent)",
+        "minimo": "restrito",
+        "motivo": "Dado de contato ou identificador de conexão."
+      },
+      {
+        "padrao": "^(content|conteudo|payload|texto|corpo|record|row|resumo|mensagem)$",
+        "regra": "nunca publico em tabela nao publica",
+        "motivo": "Conteúdo livre pode carregar dado pessoal."
+      }
+    ]
+  },
+  "totais": {
+    "tabelas": 85,
+    "views": 2,
+    "objetos": 87,
+    "campos": 733,
+    "porClasse": {
+      "publico": 13,
+      "interno": 42,
+      "restrito": 32
+    }
+  },
+  "tabelas": {
+    "intelligence.alert": {
+      "schema": "intelligence",
+      "tabela": "alert",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Alerta de watchlist com revisor e status.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "restrito",
+        "watchlist_id": "restrito",
+        "move_id": "restrito",
+        "status": "restrito",
+        "reviewed_by": "restrito",
+        "reviewed_at": "restrito",
+        "created_at": "restrito"
+      }
+    },
+    "intelligence.data_subject_request": {
+      "schema": "intelligence",
+      "tabela": "data_subject_request",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Pedido de titular (DP-38): dado pessoal e decisão.",
+      "fonte": "DP-38 — pedidos do titular e supressão de perfil",
+      "campos": {
+        "id": "restrito",
+        "person_id": "restrito",
+        "kind": "restrito",
+        "status": "restrito",
+        "note": "restrito",
+        "opened_at": "restrito",
+        "closed_at": "restrito"
+      }
+    },
+    "intelligence.evidence": {
+      "schema": "intelligence",
+      "tabela": "evidence",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Fonte pública (URL, nome, data da coleta); hash e flag de mock são operacionais.",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "id": "interno",
+        "source_url": "publico",
+        "source_name": "publico",
+        "source_class": "publico",
+        "retrieved_at": "publico",
+        "content_hash": "interno",
+        "excerpt": "publico",
+        "is_mock": "interno",
+        "created_at": "interno"
+      }
+    },
+    "intelligence.graph_edge": {
+      "schema": "intelligence",
+      "tabela": "graph_edge",
+      "tipo": "VIEW",
+      "classificacao": "interno",
+      "motivo": "View do knowledge graph derivada; não é publicada diretamente.",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "src_type": "interno",
+        "src_id": "interno",
+        "dst_type": "interno",
+        "dst_id": "interno",
+        "edge_kind": "interno",
+        "edge_id": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "certainty": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "interno",
+        "label": "interno"
+      }
+    },
+    "intelligence.intel_settings": {
+      "schema": "intelligence",
+      "tabela": "intel_settings",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Configuração do Intelligence (flags como extended_personal_data).",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "key": "interno",
+        "bool_value": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "intelligence.move": {
+      "schema": "intelligence",
+      "tabela": "move",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Movimento de carreira de pessoa; exige fonte própria e leitura validada.",
+      "fonte": "Contrato de proveniência do Data (fonte, coletadoEm, validadoEm; vínculo não confirmado nunca vira fato)",
+      "campos": {
+        "id": "interno",
+        "person_id": "restrito",
+        "kind": "restrito",
+        "basis": "restrito",
+        "from_role_id": "restrito",
+        "to_role_id": "restrito",
+        "effective_date": "restrito",
+        "observed_on": "restrito",
+        "evidence_id": "interno",
+        "status": "restrito",
+        "detected_at": "interno"
+      }
+    },
+    "intelligence.org_chart_edge": {
+      "schema": "intelligence",
+      "tabela": "org_chart_edge",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Aresta de organograma ligando cargos de pessoas.",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "restrito",
+        "organization_id": "restrito",
+        "superior_role_id": "restrito",
+        "subordinate_role_id": "restrito",
+        "valid_from": "restrito",
+        "valid_to": "restrito",
+        "certainty": "restrito",
+        "inference_basis": "restrito",
+        "evidence_id": "restrito",
+        "observed_at": "restrito",
+        "validated_at": "restrito"
+      }
+    },
+    "intelligence.org_chart_view": {
+      "schema": "intelligence",
+      "tabela": "org_chart_view",
+      "tipo": "VIEW",
+      "classificacao": "restrito",
+      "motivo": "View de organograma com nome e cargo de pessoas (dado pessoal profissional).",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "interno",
+        "organization_id": "interno",
+        "superior_person_id": "interno",
+        "superior_name": "restrito",
+        "superior_title": "restrito",
+        "subordinate_person_id": "interno",
+        "subordinate_name": "restrito",
+        "subordinate_title": "restrito",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "certainty": "restrito",
+        "display_label": "restrito",
+        "inference_basis": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "restrito"
+      }
+    },
+    "intelligence.org_relation": {
+      "schema": "intelligence",
+      "tabela": "org_relation",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Vínculo declarado entre organizações; inferido nunca é publicado.",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "id": "interno",
+        "from_org_id": "interno",
+        "to_org_id": "interno",
+        "relation_type": "publico",
+        "valid_from": "publico",
+        "valid_to": "publico",
+        "certainty": "publico",
+        "inference_basis": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "publico"
+      }
+    },
+    "intelligence.organization": {
+      "schema": "intelligence",
+      "tabela": "organization",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Organização do Entity Intelligence exposta no portal com fonte.",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "id": "interno",
+        "legal_name": "publico",
+        "trade_name": "publico",
+        "normalized_name": "publico",
+        "kind": "publico",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "created_at": "interno"
+      }
+    },
+    "intelligence.person": {
+      "schema": "intelligence",
+      "tabela": "person",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Dado pessoal profissional; entra só com fonte pública e data de validação, e pode ser suprimido.",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "interno",
+        "full_name": "restrito",
+        "normalized_name": "restrito",
+        "public_profile_url": "restrito",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "suppressed_at": "restrito",
+        "created_at": "interno"
+      }
+    },
+    "intelligence.person_extended": {
+      "schema": "intelligence",
+      "tabela": "person_extended",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Atributos pessoais estendidos, bloqueados por padrão (extended_personal_data desligado).",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "person_id": "restrito",
+        "attributes": "restrito",
+        "evidence_id": "restrito",
+        "observed_at": "restrito"
+      }
+    },
+    "intelligence.role_assignment": {
+      "schema": "intelligence",
+      "tabela": "role_assignment",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Cargo de pessoa (dado pessoal profissional) com fonte e validação; nunca inferido no público.",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "interno",
+        "person_id": "interno",
+        "organization_id": "interno",
+        "title": "restrito",
+        "normalized_title": "restrito",
+        "valid_from": "restrito",
+        "valid_to": "restrito",
+        "certainty": "restrito",
+        "inference_basis": "interno",
+        "evidence_id": "interno",
+        "observed_at": "interno",
+        "validated_at": "restrito"
+      }
+    },
+    "intelligence.suppression_tombstone": {
+      "schema": "intelligence",
+      "tabela": "suppression_tombstone",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Supressão de titular: hash de chave e referência do pedido.",
+      "fonte": "DP-38 — pedidos do titular e supressão de perfil",
+      "campos": {
+        "key_kind": "restrito",
+        "key_hash": "restrito",
+        "request_id": "restrito",
+        "created_at": "restrito"
+      }
+    },
+    "intelligence.watchlist": {
+      "schema": "intelligence",
+      "tabela": "watchlist",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Watchlist de um dono: preferência de monitoramento.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "restrito",
+        "name": "restrito",
+        "owner_ref": "restrito",
+        "created_at": "restrito"
+      }
+    },
+    "intelligence.watchlist_item": {
+      "schema": "intelligence",
+      "tabela": "watchlist_item",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Item de watchlist: entidade monitorada por um dono.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "watchlist_id": "restrito",
+        "entity_type": "restrito",
+        "entity_id": "restrito",
+        "added_at": "restrito"
+      }
+    },
+    "public.action_items": {
+      "schema": "public",
+      "tabela": "action_items",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Item de ação de reunião de agentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "decision_id": "interno",
+        "run_id": "interno",
+        "title": "interno",
+        "owner_agent_id": "interno",
+        "due_date": "interno",
+        "status": "interno",
+        "created_at": "interno",
+        "closed_at": "interno",
+        "evidence_ref": "interno"
+      }
+    },
+    "public.ad_creatives": {
+      "schema": "public",
+      "tabela": "ad_creatives",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Criativo de anúncio em revisão; não é conteúdo editorial.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "campanha_id": "interno",
+        "slot_id": "interno",
+        "peso": "interno",
+        "inicio": "interno",
+        "fim": "interno",
+        "aprovado": "interno",
+        "arquivo_ref": "interno",
+        "destino_url": "interno",
+        "criado_em": "interno",
+        "arquivo_mime": "interno",
+        "largura": "interno",
+        "altura": "interno",
+        "tamanho_kb": "interno",
+        "arquivo_sha256": "interno",
+        "texto_alternativo": "interno"
+      }
+    },
+    "public.ad_delivery_daily": {
+      "schema": "public",
+      "tabela": "ad_delivery_daily",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Métricas diárias de entrega de anúncio.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "criativo_id": "interno",
+        "dia": "interno",
+        "servidas": "interno",
+        "visiveis": "interno",
+        "cliques": "interno",
+        "ignoradas_bot_interno": "interno",
+        "refresh_suprimido": "interno",
+        "atualizado_em": "interno"
+      }
+    },
+    "public.ad_delivery_flushes": {
+      "schema": "public",
+      "tabela": "ad_delivery_flushes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Registro de flush de entrega.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "flush_id": "interno",
+        "creative_id": "interno",
+        "day": "interno",
+        "at": "interno"
+      }
+    },
+    "public.ad_delivery_gaps": {
+      "schema": "public",
+      "tabela": "ad_delivery_gaps",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Lacunas de contagem de entrega.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "reason": "interno",
+        "from": "interno",
+        "served_until": "interno",
+        "to": "interno",
+        "detected_at": "interno",
+        "uncounted_serves": "interno",
+        "ignored_events": "interno"
+      }
+    },
+    "public.ad_formats": {
+      "schema": "public",
+      "tabela": "ad_formats",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Tabela comercial de formatos, divulgada na página de mídia kit.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "publico",
+        "secao": "publico",
+        "nome": "publico",
+        "referencia_brl": "publico",
+        "escopo": "publico",
+        "disponibilidade": "publico",
+        "preco_tipo": "publico",
+        "preco_valor_brl": "publico",
+        "unidade": "publico",
+        "taxa_pct": "publico",
+        "motivo_disponibilidade": "publico",
+        "fonte_linha": "publico"
+      }
+    },
+    "public.ad_redis_watermark": {
+      "schema": "public",
+      "tabela": "ad_redis_watermark",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Marca d’água de entrega de anúncios.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "value": "interno",
+        "at": "interno"
+      }
+    },
+    "public.ad_reservations": {
+      "schema": "public",
+      "tabela": "ad_reservations",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Reserva de posição de anúncio por conta.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "slot_id": "interno",
+        "conta_id": "interno",
+        "campanha_id": "interno",
+        "inicio": "interno",
+        "fim": "interno",
+        "status": "interno",
+        "criado_em": "interno"
+      }
+    },
+    "public.ad_slots": {
+      "schema": "public",
+      "tabela": "ad_slots",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Posições de anúncio com dimensões e limites, divulgadas no mídia kit.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "publico",
+        "posicao": "publico",
+        "formato_id": "publico",
+        "dimensao_desktop": "publico",
+        "variantes_mobile": "publico",
+        "limite_cotas": "publico",
+        "peso_max_kb": "publico",
+        "contrato_minimo_dias": "publico",
+        "tipos_permitidos": "publico"
+      }
+    },
+    "public.ad_takeovers": {
+      "schema": "public",
+      "tabela": "ad_takeovers",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Takeover de anúncio por conta.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "dia": "interno",
+        "conta_id": "interno",
+        "campanhas_acordadas": "interno",
+        "criado_em": "interno"
+      }
+    },
+    "public.agenda_events": {
+      "schema": "public",
+      "tabela": "agenda_events",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Evento de agenda aprovado; campos de moderação ficam internos.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "publico",
+        "titulo": "publico",
+        "inicio": "publico",
+        "fim": "publico",
+        "local": "publico",
+        "url": "publico",
+        "editorias": "publico",
+        "patrocinado": "publico",
+        "fonte_url": "publico",
+        "moderacao": "interno",
+        "origem": "interno",
+        "motivo_rejeicao": "interno",
+        "moderado_por": "interno",
+        "moderado_em": "interno",
+        "chave_dedupe": "restrito",
+        "criado_em": "interno"
+      }
+    },
+    "public.article_revisions": {
+      "schema": "public",
+      "tabela": "article_revisions",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Revisão de matéria (rascunho/correção) e hash de conteúdo.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "base_versao": "interno",
+        "versao": "interno",
+        "caso_id": "interno",
+        "titulo": "interno",
+        "subtitulo": "interno",
+        "resumo": "interno",
+        "corpo": "interno",
+        "imagem": "interno",
+        "aviso": "interno",
+        "estado": "interno",
+        "conteudo_sha256": "interno",
+        "receipt_id": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno",
+        "publicado_em": "interno"
+      }
+    },
+    "public.article_sources": {
+      "schema": "public",
+      "tabela": "article_sources",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Ligação matéria ↔ evidência usada no gate.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "article_id": "interno",
+        "evidence_id": "interno"
+      }
+    },
+    "public.article_transitions": {
+      "schema": "public",
+      "tabela": "article_transitions",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Histórico de transição de status da matéria; a nota vira errata pública quando aplicável.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "de": "interno",
+        "para": "interno",
+        "actor_id": "interno",
+        "nota": "publico",
+        "receipt_id": "interno",
+        "at": "publico"
+      }
+    },
+    "public.articles": {
+      "schema": "public",
+      "tabela": "articles",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Matéria pública; só sai com status publicado/corrigido e classe public (gate editorial).",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "slug": "publico",
+        "titulo": "publico",
+        "subtitulo": "publico",
+        "editoria": "publico",
+        "status": "interno",
+        "assinatura": "publico",
+        "corpo": "publico",
+        "imagem": "publico",
+        "classe_de_dado": "interno",
+        "patrocinado": "publico",
+        "rotulo_publieditorial": "publico",
+        "versao": "interno",
+        "publicado_em": "publico",
+        "criado_em": "interno",
+        "resumo": "publico",
+        "tipo_conteudo": "publico"
+      }
+    },
+    "public.audit_log": {
+      "schema": "public",
+      "tabela": "audit_log",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Auditoria com ator, IP e detalhe de ação.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "at": "restrito",
+        "actor_id": "restrito",
+        "actor_role": "restrito",
+        "action": "restrito",
+        "resource": "restrito",
+        "resource_id": "restrito",
+        "ip": "restrito",
+        "detalhe": "restrito"
+      }
+    },
+    "public.auth_account": {
+      "schema": "public",
+      "tabela": "auth_account",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Credencial de provedor: tokens, escopo e senha.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "account_id": "restrito",
+        "provider_id": "restrito",
+        "user_id": "restrito",
+        "access_token": "restrito",
+        "refresh_token": "restrito",
+        "id_token": "restrito",
+        "access_token_expires_at": "restrito",
+        "refresh_token_expires_at": "restrito",
+        "scope": "restrito",
+        "password": "restrito",
+        "created_at": "restrito",
+        "updated_at": "restrito"
+      }
+    },
+    "public.auth_attempt": {
+      "schema": "public",
+      "tabela": "auth_attempt",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Tentativas de autenticação e bloqueio por sujeito.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "kind": "restrito",
+        "subject": "restrito",
+        "failures": "restrito",
+        "window_start": "restrito",
+        "locked_until": "restrito"
+      }
+    },
+    "public.auth_session": {
+      "schema": "public",
+      "tabela": "auth_session",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Sessão: token, IP, user agent e impersonação.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "expires_at": "restrito",
+        "token": "restrito",
+        "created_at": "restrito",
+        "updated_at": "restrito",
+        "ip_address": "restrito",
+        "user_agent": "restrito",
+        "user_id": "restrito",
+        "impersonated_by": "restrito"
+      }
+    },
+    "public.auth_two_factor": {
+      "schema": "public",
+      "tabela": "auth_two_factor",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Segredo de segundo fator e códigos de recuperação.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "secret": "restrito",
+        "backup_codes": "restrito",
+        "user_id": "restrito",
+        "verified": "restrito",
+        "failed_verification_count": "restrito",
+        "locked_until": "restrito"
+      }
+    },
+    "public.auth_user": {
+      "schema": "public",
+      "tabela": "auth_user",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Usuário do Studio: nome, e-mail, papel, banimento.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "name": "restrito",
+        "email": "restrito",
+        "email_verified": "restrito",
+        "image": "restrito",
+        "created_at": "restrito",
+        "updated_at": "restrito",
+        "role": "restrito",
+        "banned": "restrito",
+        "ban_reason": "restrito",
+        "ban_expires": "restrito",
+        "two_factor_enabled": "restrito"
+      }
+    },
+    "public.auth_verification": {
+      "schema": "public",
+      "tabela": "auth_verification",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Código de verificação e identificador.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "identifier": "restrito",
+        "value": "restrito",
+        "expires_at": "restrito",
+        "created_at": "restrito",
+        "updated_at": "restrito"
+      }
+    },
+    "public.budget_kill_switch": {
+      "schema": "public",
+      "tabela": "budget_kill_switch",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Interruptor de orçamento.",
+      "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
+      "campos": {
+        "scope": "interno",
+        "active": "interno",
+        "reason": "interno",
+        "at": "interno"
+      }
+    },
+    "public.budget_ledger": {
+      "schema": "public",
+      "tabela": "budget_ledger",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Ledger append-only de orçamento.",
+      "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
+      "campos": {
+        "id": "interno",
+        "month_key": "interno",
+        "reservation_id": "interno",
+        "kind": "interno",
+        "delta_microusd": "interno",
+        "idempotency_key": "interno",
+        "at": "interno",
+        "evidence": "interno"
+      }
+    },
+    "public.budget_refill_fees": {
+      "schema": "public",
+      "tabela": "budget_refill_fees",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Taxa de recarga de orçamento.",
+      "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
+      "campos": {
+        "id": "interno",
+        "month_key": "interno",
+        "amount_microusd": "interno",
+        "idempotency_key": "interno",
+        "at": "interno"
+      }
+    },
+    "public.budget_reservations": {
+      "schema": "public",
+      "tabela": "budget_reservations",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Reserva de orçamento por execução.",
+      "fonte": "ADR-020 — ledger append-only; dados de orçamento são operacionais",
+      "campos": {
+        "id": "interno",
+        "task_id": "interno",
+        "idempotency_key": "interno",
+        "month_key": "interno",
+        "route": "interno",
+        "provider": "interno",
+        "model": "interno",
+        "max_estimated_microusd": "interno",
+        "state": "interno",
+        "actual_microusd": "interno",
+        "generation_id": "interno",
+        "reserved_at": "interno",
+        "pool": "interno",
+        "task_class": "interno",
+        "lane": "interno",
+        "escalation": "interno",
+        "seq": "interno"
+      }
+    },
+    "public.campaign_positions": {
+      "schema": "public",
+      "tabela": "campaign_positions",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Posições de uma campanha.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "campanha_id": "interno",
+        "slot_id": "interno",
+        "ordem": "interno"
+      }
+    },
+    "public.campaigns": {
+      "schema": "public",
+      "tabela": "campaigns",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Campanha comercial com histórico.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "nome": "interno",
+        "conta_id": "interno",
+        "oportunidade_id": "interno",
+        "formato_id": "interno",
+        "slot_id": "interno",
+        "inicio": "interno",
+        "fim": "interno",
+        "status": "interno",
+        "rotulada": "interno",
+        "historico": "interno",
+        "criado_em": "interno"
+      }
+    },
+    "public.commercial_lead_deletions": {
+      "schema": "public",
+      "tabela": "commercial_lead_deletions",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Exclusão de lead: hash de referência e ator.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "lead_ref_hash": "restrito",
+        "at": "restrito",
+        "actor_id": "restrito",
+        "actor_role": "restrito",
+        "origin": "restrito"
+      }
+    },
+    "public.commercial_metrics": {
+      "schema": "public",
+      "tabela": "commercial_metrics",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Métrica comercial coletada (origem, metodologia).",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "origem": "interno",
+        "metrica": "interno",
+        "valor": "interno",
+        "periodo_inicio": "interno",
+        "periodo_fim": "interno",
+        "coletado_em": "interno",
+        "status": "interno",
+        "versao_metodologia": "interno"
+      }
+    },
+    "public.companies": {
+      "schema": "public",
+      "tabela": "companies",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Cadastro público simples de empresas (nome, site, setor).",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "id": "publico",
+        "nome": "publico",
+        "nome_legal": "publico",
+        "site": "publico",
+        "setor": "publico"
+      }
+    },
+    "public.creative_cards": {
+      "schema": "public",
+      "tabela": "creative_cards",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Card criativo em produção/revisão; SVG e texto alternativo só saem após publicação.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "kind": "interno",
+        "format": "interno",
+        "autoral_formato": "interno",
+        "estado": "interno",
+        "svg": "publico",
+        "svg_sha256": "interno",
+        "alt_text": "publico",
+        "width": "publico",
+        "height": "publico",
+        "mock": "interno",
+        "brand_status": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno",
+        "revisado_por": "interno",
+        "revisado_em": "interno",
+        "motivo": "interno"
+      }
+    },
+    "public.crm_accounts": {
+      "schema": "public",
+      "tabela": "crm_accounts",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Conta de CRM (comercial).",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "nome": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.crm_contacts": {
+      "schema": "public",
+      "tabela": "crm_contacts",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Contato comercial: nome, e-mail, WhatsApp, base legal e consentimento.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "conta_id": "restrito",
+        "nome": "restrito",
+        "email": "restrito",
+        "whatsapp": "restrito",
+        "cargo": "restrito",
+        "base_legal": "restrito",
+        "consentimento_em": "restrito",
+        "registrado_por": "restrito",
+        "classe_de_dado": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.crm_leads": {
+      "schema": "public",
+      "tabela": "crm_leads",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Lead comercial com contato, consentimento e mensagem.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "nome": "restrito",
+        "empresa": "restrito",
+        "email": "restrito",
+        "whatsapp": "restrito",
+        "formato_ids": "restrito",
+        "objetivo": "restrito",
+        "mensagem": "restrito",
+        "opt_in_newsletter": "restrito",
+        "consentimento_em": "restrito",
+        "classe_de_dado": "restrito",
+        "status": "restrito",
+        "conta_id": "restrito",
+        "criado_em": "restrito",
+        "ultimo_contato_em": "restrito",
+        "descartado_em": "restrito"
+      }
+    },
+    "public.crm_opportunities": {
+      "schema": "public",
+      "tabela": "crm_opportunities",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Oportunidade comercial com valores e proposta.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "conta_id": "restrito",
+        "lead_id": "restrito",
+        "titulo": "restrito",
+        "formato_ids": "restrito",
+        "estagio": "restrito",
+        "motivo_perda": "restrito",
+        "proxima_acao": "restrito",
+        "proxima_acao_prazo": "restrito",
+        "valor_brl": "restrito",
+        "versoes_proposta": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.crm_opportunity_history": {
+      "schema": "public",
+      "tabela": "crm_opportunity_history",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Histórico de estágio de oportunidade comercial.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "oportunidade_id": "restrito",
+        "de": "restrito",
+        "para": "restrito",
+        "em": "restrito"
+      }
+    },
+    "public.editorial_article": {
+      "schema": "public",
+      "tabela": "editorial_article",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Estado do CMS do piloto (status, editoria, record).",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "article_id": "interno",
+        "status": "interno",
+        "editoria": "interno",
+        "updated_at": "interno",
+        "record": "interno"
+      }
+    },
+    "public.editorial_audit": {
+      "schema": "public",
+      "tabela": "editorial_audit",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Trilha de auditoria editorial.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "at": "interno",
+        "record": "interno"
+      }
+    },
+    "public.editorial_correction": {
+      "schema": "public",
+      "tabela": "editorial_correction",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Caso de correção/réplica pode conter dado pessoal do titular.",
+      "fonte": "DP-38 — pedidos do titular e supressão de perfil",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "state": "interno",
+        "kind": "interno",
+        "received_at": "interno",
+        "record": "restrito"
+      }
+    },
+    "public.editorial_evidencias": {
+      "schema": "public",
+      "tabela": "editorial_evidencias",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Evidência em elaboração de matéria (trecho e hash).",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "source_id": "interno",
+        "url": "interno",
+        "trecho": "interno",
+        "trecho_sha256": "interno",
+        "estado": "interno",
+        "chave_idem": "restrito",
+        "criado_por": "interno",
+        "criado_em": "interno"
+      }
+    },
+    "public.editorial_source_state": {
+      "schema": "public",
+      "tabela": "editorial_source_state",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Estado operacional de fonte editorial (termos, habilitação).",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "source_id": "interno",
+        "enabled": "interno",
+        "terms_status": "interno",
+        "updated_at": "interno",
+        "record": "interno"
+      }
+    },
+    "public.editorias": {
+      "schema": "public",
+      "tabela": "editorias",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Catálogo de editorias exibido no portal.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "slug": "publico",
+        "nome": "publico"
+      }
+    },
+    "public.effect_ledger": {
+      "schema": "public",
+      "tabela": "effect_ledger",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Ledger de efeitos idempotentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "idempotency_key": "interno",
+        "effect": "interno",
+        "ref_id": "interno",
+        "at": "interno"
+      }
+    },
+    "public.evidences": {
+      "schema": "public",
+      "tabela": "evidences",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Evidência pública legada (URL e data de captura).",
+      "fonte": "Contrato público do Intelligence v1 (fast-track/decisoes/contrato-publico-intelligence-portal.md)",
+      "campos": {
+        "id": "interno",
+        "source_id": "interno",
+        "url": "publico",
+        "capturado_em": "publico",
+        "sha256": "interno"
+      }
+    },
+    "public.growth_media_uploads": {
+      "schema": "public",
+      "tabela": "growth_media_uploads",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Upload de mídia de growth.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "key": "interno",
+        "image_id": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.media": {
+      "schema": "public",
+      "tabela": "media",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Mídia: armazenamento, direitos e licença; a URL pública é servida pela rota própria.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "tipo": "interno",
+        "direitos": "interno",
+        "sha256": "interno",
+        "criado_em": "interno",
+        "blob_key": "interno",
+        "mime": "interno",
+        "bytes": "interno",
+        "licenca_expira_em": "interno",
+        "licenca_evidencia": "interno"
+      }
+    },
+    "public.meeting_decisions": {
+      "schema": "public",
+      "tabela": "meeting_decisions",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Decisão de reunião de agentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "run_id": "interno",
+        "text": "interno",
+        "proposed_by": "interno",
+        "authority": "interno",
+        "status": "interno",
+        "needs_human_approval": "interno",
+        "evidence_refs": "interno"
+      }
+    },
+    "public.meeting_inputs": {
+      "schema": "public",
+      "tabela": "meeting_inputs",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Entrada de reunião de agentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "meeting_id": "interno",
+        "local_date": "interno",
+        "instance": "interno",
+        "agent_id": "interno",
+        "payload": "interno"
+      }
+    },
+    "public.meeting_minutes": {
+      "schema": "public",
+      "tabela": "meeting_minutes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Ata de reunião de agentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "run_id": "interno",
+        "summary": "interno",
+        "blockers": "interno",
+        "evidence_refs": "interno",
+        "outputs": "interno",
+        "notes": "interno"
+      }
+    },
+    "public.meeting_runs": {
+      "schema": "public",
+      "tabela": "meeting_runs",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Execução de reunião de agentes.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "meeting_id": "interno",
+        "local_date": "interno",
+        "instance": "interno",
+        "scheduled_for": "interno",
+        "executed_at": "interno",
+        "status": "interno",
+        "reason": "interno",
+        "route": "interno",
+        "delay_minutes": "interno",
+        "model_calls": "interno",
+        "recovered": "interno",
+        "chair": "interno",
+        "participants_present": "interno",
+        "participants_absent": "interno",
+        "quorum_minimum": "interno",
+        "rescheduled_date": "interno",
+        "reschedule_reason": "interno",
+        "idempotency_keys": "interno"
+      }
+    },
+    "public.moves": {
+      "schema": "public",
+      "tabela": "moves",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Movimento de carreira (tabela legada).",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "restrito",
+        "person_id": "restrito",
+        "de_company_id": "restrito",
+        "para_company_id": "restrito",
+        "cargo_novo": "restrito",
+        "data": "restrito",
+        "evidence_id": "restrito",
+        "origem": "restrito"
+      }
+    },
+    "public.openbot_callbacks": {
+      "schema": "public",
+      "tabela": "openbot_callbacks",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Callback do OpenBot já visto.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "callback_id": "interno",
+        "seen_at": "interno"
+      }
+    },
+    "public.openbot_cost_entries": {
+      "schema": "public",
+      "tabela": "openbot_cost_entries",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Custo por execução/modelo.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "execution_id": "interno",
+        "task_id": "interno",
+        "lease_id": "interno",
+        "lane": "interno",
+        "account": "interno",
+        "model": "interno",
+        "generation_ids": "interno",
+        "prompt_tokens": "restrito",
+        "completion_tokens": "restrito",
+        "cache_read_tokens": "restrito",
+        "cache_write_tokens": "restrito",
+        "cost_micro": "interno",
+        "overrun": "interno",
+        "month_key": "interno",
+        "recorded_at": "interno"
+      }
+    },
+    "public.openbot_health": {
+      "schema": "public",
+      "tabela": "openbot_health",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Heartbeat do worker.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "worker_id": "interno",
+        "at": "interno"
+      }
+    },
+    "public.openbot_io": {
+      "schema": "public",
+      "tabela": "openbot_io",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Conteúdo de IO do agente (prompt/resultado) pode conter dado pessoal ou segredo.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "ref": "interno",
+        "direction": "interno",
+        "content": "restrito",
+        "task_class": "interno",
+        "prompt_version": "interno",
+        "meta": "restrito",
+        "task_id": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.openbot_pilot_resolutions": {
+      "schema": "public",
+      "tabela": "openbot_pilot_resolutions",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Resolução do piloto com motivo e responsável.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "task_id": "interno",
+        "attempt": "interno",
+        "resolvido_por": "restrito",
+        "resolvido_em": "restrito",
+        "motivo": "restrito",
+        "acao_tomada": "restrito"
+      }
+    },
+    "public.openbot_pilot_rows": {
+      "schema": "public",
+      "tabela": "openbot_pilot_rows",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Linha do piloto: conteúdo de tarefa e resultado por tentativa.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "task_id": "interno",
+        "attempt": "interno",
+        "stage": "interno",
+        "account": "interno",
+        "outcome": "interno",
+        "started_at": "interno",
+        "row": "restrito",
+        "updated_at": "interno"
+      }
+    },
+    "public.openbot_pilot_state": {
+      "schema": "public",
+      "tabela": "openbot_pilot_state",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Estado do piloto (motivos de parada).",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "reasons": "interno",
+        "stopped_at": "interno"
+      }
+    },
+    "public.openbot_tasks": {
+      "schema": "public",
+      "tabela": "openbot_tasks",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Tarefa do agente: fila, tentativas, limites e classe de dado.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "seq": "interno",
+        "kind": "interno",
+        "profile_id": "interno",
+        "ref_id": "interno",
+        "idempotency_key": "interno",
+        "data_class": "interno",
+        "max_cost_micro": "interno",
+        "max_attempts": "interno",
+        "status": "interno",
+        "attempts": "interno",
+        "created_at": "interno",
+        "lease_id": "interno",
+        "lease_holder": "interno",
+        "lease_expires_at": "interno",
+        "available_at": "interno",
+        "result_ref": "interno",
+        "last_error": "restrito",
+        "route": "interno",
+        "route_index": "interno",
+        "limit_hits": "interno",
+        "accounts_limited": "interno"
+      }
+    },
+    "public.outbox": {
+      "schema": "public",
+      "tabela": "outbox",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Fila de eventos para o worker.",
+      "fonte": "Regra interna de operação OpenBot (orçamento, filas, IO, piloto)",
+      "campos": {
+        "id": "interno",
+        "queue": "interno",
+        "ref_id": "interno",
+        "idempotency_key": "interno",
+        "status": "interno",
+        "attempts": "interno",
+        "enqueued_at": "interno",
+        "last_error": "interno",
+        "created_at": "interno",
+        "updated_at": "interno",
+        "meta": "interno"
+      }
+    },
+    "public.people": {
+      "schema": "public",
+      "tabela": "people",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Pessoa (tabela legada): nome, cargo e empresa.",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "restrito",
+        "nome": "restrito",
+        "cargo": "restrito",
+        "empresa_id": "restrito",
+        "evidence_id": "restrito"
+      }
+    },
+    "public.publication_receipts": {
+      "schema": "public",
+      "tabela": "publication_receipts",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Recibo de publicação; aprovador e identidade são restritos.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "versao": "interno",
+        "conteudo_sha256": "interno",
+        "checagens": "interno",
+        "aprovador": "restrito",
+        "identidade_publicacao": "restrito",
+        "emitido_em": "interno"
+      }
+    },
+    "public.roles": {
+      "schema": "public",
+      "tabela": "roles",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Cargo de pessoa (tabela legada) com fonte.",
+      "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
+      "campos": {
+        "id": "restrito",
+        "person_id": "restrito",
+        "company_id": "restrito",
+        "cargo": "restrito",
+        "valid_from": "restrito",
+        "valid_to": "restrito",
+        "evidence_id": "restrito",
+        "origem": "restrito",
+        "observado_em": "restrito"
+      }
+    },
+    "public.sector_memory": {
+      "schema": "public",
+      "tabela": "sector_memory",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Memória setorial (conteúdo de apoio editorial).",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "editoria": "interno",
+        "kind": "interno",
+        "key": "interno",
+        "version": "interno",
+        "content": "interno",
+        "source_refs": "interno",
+        "author_agent_id": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.site_documentos": {
+      "schema": "public",
+      "tabela": "site_documentos",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Home, menus e SEO em versão publicada; rascunho não é servido pela rota pública.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "publico",
+        "tipo": "publico",
+        "versao": "interno",
+        "estado": "interno",
+        "conteudo": "publico",
+        "publicar_em": "interno",
+        "publicado_em": "publico",
+        "nota": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno"
+      }
+    },
+    "public.site_redirects": {
+      "schema": "public",
+      "tabela": "site_redirects",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Redirecionamentos públicos do portal.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "publico",
+        "origem": "publico",
+        "destino": "publico",
+        "codigo": "publico",
+        "ativo": "publico",
+        "criado_por": "publico",
+        "criado_em": "publico"
+      }
+    },
+    "public.social_packages": {
+      "schema": "public",
+      "tabela": "social_packages",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Pacote social derivado de matéria.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "channel": "interno",
+        "status": "interno",
+        "updated_at": "interno",
+        "record": "interno"
+      }
+    },
+    "public.source_editorias": {
+      "schema": "public",
+      "tabela": "source_editorias",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Mapeamento fonte ↔ editoria.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "source_id": "interno",
+        "editoria": "interno"
+      }
+    },
+    "public.sources": {
+      "schema": "public",
+      "tabela": "sources",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Catálogo de fontes públicas; termos e licença são operacionais.",
+      "fonte": "Gate editorial determinístico e política de publicação (packages/editorial; artigos publicados/corrigidos)",
+      "campos": {
+        "id": "interno",
+        "nome": "publico",
+        "url": "publico",
+        "tipo": "publico",
+        "acesso": "interno",
+        "termos_revisados": "interno",
+        "ativo": "interno",
+        "origem": "publico",
+        "revisao": "interno",
+        "licenca": "interno",
+        "chave_idem": "restrito",
+        "criado_por": "interno"
+      }
+    },
+    "public.titular_pedidos": {
+      "schema": "public",
+      "tabela": "titular_pedidos",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Pedido de titular: nome, contato, texto e decisão.",
+      "fonte": "DP-38 — pedidos do titular e supressão de perfil",
+      "campos": {
+        "id": "restrito",
+        "tipo": "restrito",
+        "estado": "restrito",
+        "nome": "restrito",
+        "contato": "restrito",
+        "url": "restrito",
+        "texto": "restrito",
+        "alvo_tipo": "restrito",
+        "alvo_id": "restrito",
+        "responsavel": "restrito",
+        "prazo_em": "restrito",
+        "decisao": "restrito",
+        "decidido_por": "restrito",
+        "decidido_em": "restrito",
+        "chave_dedupe": "restrito",
+        "recebido_em": "restrito",
+        "atualizado_em": "restrito"
+      }
+    }
+  }
+}

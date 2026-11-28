@@ -35,19 +35,79 @@ async function load(db: Db, id: string): Promise<ArticleRow> {
   return row;
 }
 
+const fonteSelect = {
+  articleId: schema.articleSources.articleId,
+  id: schema.evidences.id,
+  sourceId: schema.evidences.sourceId,
+  nome: schema.sources.nome,
+  url: schema.evidences.url,
+  capturadoEm: schema.evidences.capturadoEm,
+  sha256: schema.evidences.sha256,
+};
+
+/** Fontes de UMA matéria com o nome legível da fonte (`sources.nome`), link e data de captura. */
 async function fontesOf(db: Db, articleId: string) {
   return db
-    .select({
-      id: schema.evidences.id,
-      sourceId: schema.evidences.sourceId,
-      url: schema.evidences.url,
-      capturadoEm: schema.evidences.capturadoEm,
-      sha256: schema.evidences.sha256,
-    })
+    .select(fonteSelect)
     .from(schema.articleSources)
     .innerJoin(schema.evidences, eq(schema.evidences.id, schema.articleSources.evidenceId))
+    .innerJoin(schema.sources, eq(schema.sources.id, schema.evidences.sourceId))
     .where(eq(schema.articleSources.articleId, articleId))
     .orderBy(asc(schema.evidences.id));
+}
+
+/** Fonte pública mínima: nome legível, URL e data em que a fonte foi capturada/validada. */
+export type FontePublica = { nome: string; url: string; capturadoEm: Date };
+
+/** Sem nome legível não há proveniência: a linha não entra no payload público (fail-closed). */
+export function fontePublicaDe(r: { nome: string | null; url: string; capturadoEm: Date }): FontePublica | null {
+  const nome = (r.nome ?? '').trim();
+  return nome ? { nome, url: r.url, capturadoEm: r.capturadoEm } : null;
+}
+
+/**
+ * Projeção PÚBLICA das fontes: só `nome`, `url` e `capturadoEm`. `sourceId` (id interno da fonte) e `sha256` (hash de
+ * captura) são metadados internos e não saem em rota pública (achado F1 da classificação de dados). Recebe as linhas
+ * mesmo com campos a mais e devolve só os três permitidos.
+ */
+export function fontesPublicas<T extends { nome: string; url: string; capturadoEm: unknown }>(
+  rows: readonly T[],
+): { nome: string; url: string; capturadoEm: T['capturadoEm'] }[] {
+  return rows.map((f) => ({ nome: f.nome, url: f.url, capturadoEm: f.capturadoEm }));
+}
+
+/** Fontes de várias matérias numa consulta (listagem), agrupadas por articleId. */
+export async function fontesOfMany(db: Db, articleIds: string[]): Promise<Map<string, FontePublica[]>> {
+  const out = new Map<string, FontePublica[]>();
+  if (!articleIds.length) return out;
+  const rows = await db
+    .select(fonteSelect)
+    .from(schema.articleSources)
+    .innerJoin(schema.evidences, eq(schema.evidences.id, schema.articleSources.evidenceId))
+    .innerJoin(schema.sources, eq(schema.sources.id, schema.evidences.sourceId))
+    .where(inArray(schema.articleSources.articleId, articleIds))
+    .orderBy(asc(schema.evidences.id));
+  for (const r of rows) {
+    const fonte = fontePublicaDe(r);
+    if (!fonte) continue;
+    const list = out.get(r.articleId) ?? [];
+    list.push(fonte);
+    out.set(r.articleId, list);
+  }
+  return out;
+}
+
+/** Primeira fonte nomeada do item; null quando não sobra nenhuma. */
+export function fontePrincipal(fontes: readonly FontePublica[]): { nome: string; url: string } | null {
+  const f = fontes[0];
+  return f ? { nome: f.nome, url: f.url } : null;
+}
+
+/** Data de validação da proveniência: a captura mais recente entre as fontes citadas (com sha256). */
+export function dataDeValidacao(fontes: readonly FontePublica[]): Date | null {
+  let maior: Date | null = null;
+  for (const f of fontes) if (!maior || f.capturadoEm > maior) maior = f.capturadoEm;
+  return maior;
 }
 
 /** Imagem só sai pública com base de direito (D08): 'pendente' ou inválida vira null. */
@@ -363,29 +423,67 @@ const PUBLIC_STATUS = ['publicado', 'corrigido'] as const;
 
 type ArticleRow2 = typeof schema.articles.$inferSelect;
 
-/** Cartão público da matéria (o MESMO formato da listagem `/api/publico/materias`): serve a listagem e a home resolvida em `/api/publico/site`. */
-export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
-  const imagens = await publicImagesOf(db, rows.map((r) => publishableImage(r.imagem)), now);
-  return rows.map((r, i) => ({
-    slug: r.slug,
-    titulo: r.titulo,
-    subtitulo: r.subtitulo,
-    resumo: r.resumo,
-    tipoConteudo: r.tipoConteudo,
-    tempoLeituraMin: readingTimeMinutes(r.corpo),
-    editoria: r.editoria,
-    assinatura: r.assinatura,
-    patrocinado: r.patrocinado,
-    rotuloPublieditorial: r.rotuloPublieditorial,
-    publicadoEm: r.publicadoEm,
-    corrigida: r.status === 'corrigido',
-    imagem: imageCard(imagens[i]),
-  }));
+/** Proveniência mínima do item público: uma fonte nomeada, a data de publicação e a data de validação. */
+export type Proveniencia = {
+  fonte: { nome: string; url: string };
+  dataPublicacao: Date;
+  dataValidacao: Date;
+};
+
+/** Proveniência do artigo, ou null quando falta fonte nomeada/publicação — nesse caso o item não sai. */
+export function provenienciaDoArtigo(row: { publicadoEm: Date | null }, fontes: readonly FontePublica[]): Proveniencia | null {
+  const fonte = fontePrincipal(fontes);
+  const dataValidacao = dataDeValidacao(fontes);
+  if (!fonte || !dataValidacao || !row.publicadoEm) return null;
+  return { fonte, dataPublicacao: row.publicadoEm, dataValidacao };
 }
 
-/** Matérias que o público pode ver: publicado/corrigido, classe `public`. */
+/** Cartão público da matéria (o MESMO formato da listagem `/api/publico/materias`): serve a listagem e a home resolvida em `/api/publico/site`. */
+export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
+  const [imagens, fontes] = await Promise.all([
+    publicImagesOf(db, rows.map((r) => publishableImage(r.imagem)), now),
+    fontesOfMany(db, rows.map((r) => r.id)),
+  ]);
+  return rows.map((r, i) => {
+    const fontesDaMateria = fontes.get(r.id) ?? [];
+    return {
+      slug: r.slug,
+      titulo: r.titulo,
+      subtitulo: r.subtitulo,
+      resumo: r.resumo,
+      tipoConteudo: r.tipoConteudo,
+      tempoLeituraMin: readingTimeMinutes(r.corpo),
+      editoria: r.editoria,
+      assinatura: r.assinatura,
+      patrocinado: r.patrocinado,
+      rotuloPublieditorial: r.rotuloPublieditorial,
+      publicadoEm: r.publicadoEm,
+      dataPublicacao: r.publicadoEm,
+      dataValidacao: dataDeValidacao(fontesDaMateria),
+      corrigida: r.status === 'corrigido',
+      imagem: imageCard(imagens[i]),
+      fontes: fontesDaMateria,
+    };
+  });
+}
+
+/**
+ * Matéria publicada só aparece se tiver ao menos uma fonte COMPLETA: vínculo em `article_sources`, evidência e
+ * `sources.nome` legível. `evidences.source_id` é anulável, então o vínculo sozinho não basta (a leitura não
+ * confia no fluxo de escrita): sem nome de fonte a matéria não sai.
+ */
+const HAS_SOURCE = sql`EXISTS (
+  SELECT 1
+  FROM ${schema.articleSources}
+  JOIN ${schema.evidences} ON ${schema.evidences.id} = ${schema.articleSources.evidenceId}
+  JOIN ${schema.sources} ON ${schema.sources.id} = ${schema.evidences.sourceId}
+  WHERE ${schema.articleSources.articleId} = ${schema.articles.id}
+    AND btrim(${schema.sources.nome}) <> ''
+)`;
+
+/** Matérias que o público pode ver: publicado/corrigido, classe `public` e com ao menos uma fonte nomeada. */
 export const publicArticlesWhere = (...extra: Array<ReturnType<typeof eq> | undefined>) =>
-  and(inArray(schema.articles.status, [...PUBLIC_STATUS]), sql`${schema.articles.classeDeDado} = 'public'`, ...extra);
+  and(inArray(schema.articles.status, [...PUBLIC_STATUS]), sql`${schema.articles.classeDeDado} = 'public'`, HAS_SOURCE, ...extra);
 
 export const publicListArticles: RouteFn = async (_req, c) => {
   // `tipo` (tipo de conteúdo: noticia, flash, analise…) combina com editoria, q, limit e offset; o `total` já reflete todos os filtros
@@ -396,6 +494,8 @@ export const publicListArticles: RouteFn = async (_req, c) => {
   const where = and(
     inArray(schema.articles.status, [...PUBLIC_STATUS]),
     sql`${schema.articles.classeDeDado} = 'public'`,
+    sql`${schema.articles.publicadoEm} IS NOT NULL`, // sem data de publicação não há proveniência completa
+    HAS_SOURCE, // sem fonte nomeada o item não sai (fail-closed)
     q.editoria ? eq(schema.articles.editoria, q.editoria) : undefined,
     q.tipo ? eq(schema.articles.tipoConteudo, q.tipo) : undefined,
     like ? or(ilike(schema.articles.titulo, like), ilike(schema.articles.resumo, like)) : undefined, // a busca casa título OU resumo
@@ -408,13 +508,12 @@ export const publicListArticles: RouteFn = async (_req, c) => {
     .limit(q.limit)
     .offset(q.offset);
   const [total] = await c.deps.db.select({ n: count() }).from(schema.articles).where(where);
+  // Defesa em profundidade: além do filtro SQL, só sai card com fonte nomeada e as duas datas.
+  const data = (await publicCards(c.deps.db, rows, c.deps.now())).flatMap((card) =>
+    card.fontes.length > 0 && card.dataPublicacao && card.dataValidacao ? [card] : [],
+  );
   return json(
-    {
-      data: await publicCards(c.deps.db, rows, c.deps.now()),
-      total: total?.n ?? 0,
-      limit: q.limit,
-      offset: q.offset,
-    },
+    { data, total: total?.n ?? 0, limit: q.limit, offset: q.offset },
     200,
     { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' },
   );
@@ -434,6 +533,14 @@ export const publicGetArticle: RouteFn = async (_req, c) => {
       .where(and(eq(schema.articleTransitions.articleId, a.id), eq(schema.articleTransitions.para, 'corrigido')))
       .orderBy(asc(schema.articleTransitions.at)),
   ]);
+  // A leitura não confia no fluxo: fonte sem nome legível não é proveniência; sem ela (ou sem data de
+  // publicação) o item não sai — o mesmo 404 de inexistente.
+  const fontesCompletas = fontes.flatMap((f) => {
+    const fonte = fontePublicaDe(f);
+    return fonte ? [fonte] : [];
+  });
+  const prov = provenienciaDoArtigo(a, fontesCompletas);
+  if (!prov) throw new HttpError(404, 'NOT_FOUND', 'Matéria não encontrada.');
   // Campos públicos explícitos: nada interno (id, status, versão, classe de dado) sai por aqui.
   const pub = {
     slug: a.slug,
@@ -451,7 +558,16 @@ export const publicGetArticle: RouteFn = async (_req, c) => {
     publicadoEm: a.publicadoEm,
   };
   return json(
-    { data: { ...pub, fontes: fontes.map((f) => ({ sourceId: f.sourceId, url: f.url, capturadoEm: f.capturadoEm, sha256: f.sha256 })), erratas } },
+    {
+      data: {
+        ...pub,
+        dataPublicacao: prov.dataPublicacao,
+        dataValidacao: prov.dataValidacao,
+        // F1 (classificação de dados): fonte pública só com nome, url e capturadoEm — sem sourceId/sha256.
+        fontes: fontesPublicas(fontesCompletas),
+        erratas,
+      },
+    },
     200,
     { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' },
   );

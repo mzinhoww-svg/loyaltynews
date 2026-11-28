@@ -30,6 +30,12 @@ const like = (q: string) => `%${q.replace(/[%_\\]/g, (c) => `\\${c}`).toLowerCas
 const NOME = `coalesce(o.trade_name, o.legal_name)`;
 const QFILTER = `($1::text IS NULL OR lower(o.legal_name) LIKE $1 OR lower(coalesce(o.trade_name, '')) LIKE $1 OR o.normalized_name LIKE $1)`;
 
+/** Fonte legada do detalhe (campo `fonte`): nome, url e data de coleta. */
+const fonte = (r: { ev_name: string; ev_url: string; ev_retrieved: string }) => ({ nome: r.ev_name, url: r.ev_url, coletadoEm: iso(r.ev_retrieved), data: iso(r.ev_retrieved) });
+
+/** Fonte no formato público único: nome, url e capturadoEm (sem ids/hashes internos). */
+const fontePublica = (r: { ev_name: string; ev_url: string; ev_retrieved: string }) => ({ nome: r.ev_name, url: r.ev_url, capturadoEm: iso(r.ev_retrieved) });
+
 export const publicListEmpresas: RouteFn = async (_req, c) => {
   const parsed = Lista.safeParse(queryObject(c.url));
   if (!parsed.success) return fail(400, 'invalid_input', 'Parâmetros inválidos.', parsed.error.issues.map((i) => i.path.join('.') || '(raiz)'));
@@ -37,8 +43,8 @@ export const publicListEmpresas: RouteFn = async (_req, c) => {
   const db = intelDb(c.deps.db);
   const term = q ? like(q) : null;
   const asOf = hoje(c.deps.now());
-  const rows = await db.query<{ id: string; nome: string; legal_name: string; kind: string; retrieved_at: string; is_mock: boolean; relacoes: number }>(
-    `SELECT o.id, ${NOME} AS nome, o.legal_name, o.kind, ev.retrieved_at, ev.is_mock,
+  const rows = await db.query<{ id: string; nome: string; legal_name: string; kind: string; retrieved_at: string; ev_name: string; ev_url: string; is_mock: boolean; relacoes: number }>(
+    `SELECT o.id, ${NOME} AS nome, o.legal_name, o.kind, ev.retrieved_at, ev.source_name AS ev_name, ev.source_url AS ev_url, ev.is_mock,
             (SELECT count(*)::int FROM ${S}.org_relation x
               WHERE (x.from_org_id = o.id OR x.to_org_id = o.id) AND x.certainty = 'declared'
                 AND x.valid_from <= $3::date AND (x.valid_to IS NULL OR x.valid_to > $3::date)) AS relacoes
@@ -51,7 +57,7 @@ export const publicListEmpresas: RouteFn = async (_req, c) => {
   const tipos = await db.query<{ kind: string; n: number }>(`SELECT o.kind, count(*)::int AS n FROM ${S}.organization o WHERE ${QFILTER} GROUP BY o.kind ORDER BY o.kind`, [term]);
   return json(
     {
-      data: rows.rows.map((r) => ({ id: r.id, nome: r.nome, nomeLegal: r.legal_name, tipo: r.kind, relacoes: r.relacoes, validadoEm: iso(r.retrieved_at), mock: r.is_mock })),
+      data: rows.rows.map((r) => ({ id: r.id, nome: r.nome, nomeLegal: r.legal_name, tipo: r.kind, relacoes: r.relacoes, validadoEm: iso(r.retrieved_at), mock: r.is_mock, fontes: [fontePublica({ ev_name: r.ev_name, ev_url: r.ev_url, ev_retrieved: r.retrieved_at })] })),
       total: total.rows[0]?.n ?? 0,
       tipos: tipos.rows.map((t) => ({ tipo: t.kind, total: t.n })),
     },
@@ -59,8 +65,6 @@ export const publicListEmpresas: RouteFn = async (_req, c) => {
     CACHE,
   );
 };
-
-const fonte = (r: { ev_name: string; ev_url: string; ev_retrieved: string }) => ({ nome: r.ev_name, url: r.ev_url, coletadoEm: iso(r.ev_retrieved) });
 
 export const publicGetEmpresa: RouteFn = async (_req, c) => {
   const id = c.params.id ?? '';
@@ -107,7 +111,7 @@ export const publicGetEmpresa: RouteFn = async (_req, c) => {
         .filter((r) => !ef.pessoaOculta(r.person_id) && !ef.cargoOculto(r.role_id)) // pedidos do titular decididos (DP-38)
         .map((r) => ({
           id: r.person_id, nome: ef.campo('pessoa', r.person_id, 'nome') ?? r.full_name, cargo: ef.campo('cargo', r.role_id, 'cargo', 'titulo') ?? r.title, vigenteDesde: r.valid_from,
-          validadoEm: iso(r.validated_at), mock: r.is_mock, fonte: fonte(r), ...(ef.corrigido('pessoa', r.person_id) || ef.corrigido('cargo', r.role_id) ? { corrigidoPeloTitular: true } : {}),
+          validadoEm: iso(r.validated_at), mock: r.is_mock, fonte: fonte(r), fontes: [fontePublica(r)], ...(ef.corrigido('pessoa', r.person_id) || ef.corrigido('cargo', r.role_id) ? { corrigidoPeloTitular: true } : {}),
         }))
     : [];
   return json(
@@ -119,6 +123,7 @@ export const publicGetEmpresa: RouteFn = async (_req, c) => {
         tipo: o.kind,
         mock: o.is_mock,
         fonte: fonte(o),
+        fontes: [fontePublica(o)],
         relacoes: rel.rows.map((r) => ({
           id: r.id,
           tipo: r.relation_type,
@@ -128,6 +133,7 @@ export const publicGetEmpresa: RouteFn = async (_req, c) => {
           validadoEm: iso(r.validated_at),
           mock: r.is_mock,
           fonte: fonte(r),
+          fontes: [fontePublica(r)],
         })),
         pessoas: { disponivel: pessoasLigadas, itens: pessoas },
       },

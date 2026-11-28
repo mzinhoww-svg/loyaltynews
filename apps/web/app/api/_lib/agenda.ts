@@ -20,10 +20,39 @@ const range = (q: { from?: string; to?: string }) =>
   and(q.from ? gte(schema.agendaEvents.fim, q.from) : undefined, q.to ? lte(schema.agendaEvents.inicio, q.to) : undefined);
 const order = [asc(schema.agendaEvents.inicio), asc(schema.agendaEvents.id)] as const;
 
-/** Visão pública: só o que o leitor precisa (nada de moderação, autor ou chave interna). */
-export const publicView = (e: Row) => ({
-  id: e.id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, url: e.url, editorias: e.editorias, patrocinado: e.patrocinado, fonteUrl: e.fonteUrl,
-});
+/**
+ * Fonte pública do evento. A agenda guarda só a URL da fonte (não há vínculo com o registro de fontes), então o
+ * nome legível é o host da URL — derivado, nunca inventado. URL ausente/inválida/não http(s) não é proveniência.
+ */
+export function fonteDoEvento(fonteUrl: string | null): { nome: string; url: string } | null {
+  if (!fonteUrl) return null;
+  try {
+    const u = new URL(fonteUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const nome = u.hostname.replace(/^www\./, '');
+    return nome ? { nome, url: u.toString() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Visão pública: só o que o leitor precisa (nada de moderação, autor ou chave interna) mais a proveniência.
+ * A agenda guarda só a URL da fonte (não há vínculo com o registro de fontes), então o nome é o host da URL —
+ * derivado, nunca inventado; `capturadoEm` é null porque a agenda não registra captura. URL ausente, inválida ou
+ * não http(s) deixa `fontes` vazio e o item não é servido. O carimbo de aprovação (moderadoEm; evento interno nasce
+ * aprovado na criação) serve de data de validação e, para o evento aprovado, da data em que ficou público.
+ */
+export const publicView = (e: Row) => {
+  const fonte = fonteDoEvento(e.fonteUrl);
+  const carimbo = e.moderadoEm ?? e.criadoEm;
+  return {
+    id: e.id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, url: e.url, editorias: e.editorias,
+    patrocinado: e.patrocinado, fonteUrl: e.fonteUrl,
+    fontes: fonte ? [{ ...fonte, capturadoEm: null }] : [],
+    dataPublicacao: carimbo, dataValidacao: carimbo,
+  };
+};
 
 export const listAgenda: RouteFn = async (_req, c) => {
   const q = parse(AgendaQuery, queryObject(c.url));
@@ -40,7 +69,9 @@ export const publicListAgenda: RouteFn = async (_req, c) => {
     .from(schema.agendaEvents)
     .where(and(range({ from, to: q.to }), eq(schema.agendaEvents.moderacao, 'aprovado')))
     .orderBy(...order);
-  return json({ data: rows.map(publicView) }, 200, { 'cache-control': 'public, max-age=300' });
+  // Fail-closed: evento aprovado sem fonte válida não vai ao público.
+  const data = rows.map(publicView).filter((e) => e.fontes.length > 0);
+  return json({ data }, 200, { 'cache-control': 'public, max-age=300' });
 };
 
 /**
@@ -51,7 +82,10 @@ export const publicGetAgenda: RouteFn = async (_req, c) => {
   const id = c.params.id ?? '';
   const [e] = id.length > 0 && id.length <= 200 ? await c.deps.db.select().from(schema.agendaEvents).where(and(eq(schema.agendaEvents.id, id), eq(schema.agendaEvents.moderacao, 'aprovado'))) : [];
   if (!e) throw new HttpError(404, 'NOT_FOUND', 'Evento não encontrado.');
-  return json({ data: publicView(e) }, 200, { 'cache-control': 'public, max-age=300' });
+  const view = publicView(e);
+  // Mesmo fail-closed da lista: sem fonte válida o evento não abre.
+  if (!view.fontes.length) throw new HttpError(404, 'NOT_FOUND', 'Evento não encontrado.');
+  return json({ data: view }, 200, { 'cache-control': 'public, max-age=300' });
 };
 
 export const getAgenda: RouteFn = async (_req, c) => {
