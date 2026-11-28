@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { rejudgeRecord } from '../quality.ts';
+import { rejudgeRecord } from '../quality';
 
 const arquivo = (nome: string) => readFileSync(fileURLToPath(new URL(`../../data/runs/run-20261123-01/${nome}`, import.meta.url)), 'utf8');
 const FONTES = /(^|\.)(passageirodeprimeira\.com|iata\.org)$/i;
