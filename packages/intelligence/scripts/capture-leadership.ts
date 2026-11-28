@@ -1,19 +1,17 @@
 /**
  * Captura de páginas PÚBLICAS de diretoria/administração (RI e "quem somos") para a seed v4.
- * Estratégia: 1) HTTP direto (robots respeitado; mesma leitura que o verificador refaz); 2) se recusar/estiver vazio, leitura por
- * provedor (Zyte; DP-32, página pública sem login, ritmo baixo, cota gratuita). Grava:
+ * Estratégia (ADR-007): só HTTP direto, com robots.txt respeitado. Recusa, CAPTCHA ou página vazia = não captura (a antiga reserva pela
+ * Zyte, que desbloqueia sites, saiu). Grava:
  *   data/captures/<id>.json       texto da página (LOCAL, ignorado pelo git: não reproduzimos página de terceiros no repositório)
  *   data/captures/<id>.meta.json  metadados SEM texto (url, data, método, tamanho, sha256) — este vai para o git
  * Imprime só metadados e, com --show, um trecho curto do texto para triagem humana (nunca o texto inteiro, nunca segredo).
  * Uso: node node_modules/.cache/ln-intelligence/capture-leadership.mjs [--show <regex>] <id>=<url> …
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ZyteReader, createReader } from '../src/index';
 // @ts-expect-error módulo JS de scripts (sem tipos aqui); só as duas funções abaixo
 import { fetchText, robotsAllows } from './verify-dataset.mjs';
-import { NOMES_DE_CHAVE, avisoDeChave, chaveDeEntrada } from './chave-de-entrada.mjs';
 
 const DIR = 'packages/intelligence/data/captures';
 const args = process.argv.slice(2);
@@ -22,9 +20,6 @@ const show = showAt >= 0 ? new RegExp(args[showAt + 1]!, 'i') : null;
 const targets = (showAt >= 0 ? args.filter((_, i) => i !== showAt && i !== showAt + 1) : args).map((a) => { const i = a.indexOf('='); return { id: a.slice(0, i), url: a.slice(i + 1) }; });
 mkdirSync(DIR, { recursive: true });
 
-// parecer Security 112: a chave da reserva por provedor vem por entrada; sem ela o script não roda
-const ZYTE = chaveDeEntrada(NOMES_DE_CHAVE.zyte);
-if (!ZYTE) { console.error(avisoDeChave([NOMES_DE_CHAVE.zyte])); process.exit(2); }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 for (const t of targets) {
@@ -39,20 +34,9 @@ for (const t of targets) {
     status = f.status;
     if (f.estado === 'ok' && f.text.length >= 800) { text = f.text; method = 'http'; }
   }
-  // 2) por provedor (DP-32)
-  if (!text) {
-    const key = ZYTE;
-    if (key) {
-      const reader = createReader({ keyed: new ZyteReader(process.env.LN_ZYTE_MODE === 'browser' ? 'browser' : 'http'), keys: [{ label: 'conta-1', secretRef: 'K', monthlyCreditCap: 50_000 }], resolveSecret: () => key }, { enabled: true, pace: false });
-      const r = await reader.read({ url: t.url });
-      status = r.httpStatus ?? status;
-      if (r.ok && r.text && r.text.length >= 800) { text = r.text; method = process.env.LN_ZYTE_MODE === 'browser' ? 'zyte-browser' : 'zyte-http'; }
-      else console.log(JSON.stringify({ id: t.id, url: t.url, erro: r.failure ?? 'texto curto', httpStatus: r.httpStatus ?? null }));
-    }
-  }
   if (!text) { console.log(JSON.stringify({ id: t.id, url: t.url, capturado: false, httpStatusDireto: status })); continue; }
   const sha = createHash('sha256').update(text).digest('hex');
-  const meta = { method, id: t.id, url: t.url, finalUrl: t.url, capturedAt: new Date().toISOString(), robots: rb.allowed ? rb.note : 'não consultado/ignorado por DP-32 (leitura por provedor de página pública)', length: text.length, sha256Claimed: sha };
+  const meta = { method, id: t.id, url: t.url, finalUrl: t.url, capturedAt: new Date().toISOString(), robots: rb.note, length: text.length, sha256Claimed: sha };
   writeFileSync(join(DIR, `${t.id}.json`), JSON.stringify({ ...meta, text }, null, 2) + '\n');
   writeFileSync(join(DIR, `${t.id}.meta.json`), JSON.stringify(meta, null, 2) + '\n');
   console.log(JSON.stringify({ id: t.id, capturado: true, metodo: method, caracteres: text.length, sha256: sha.slice(0, 12) }));

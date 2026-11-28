@@ -50,10 +50,15 @@ describe('sem caminho do computador nem cofre no pacote', () => {
     expect(avisoDeChave([NOMES_DE_CHAVE.exa])).toContain('LN_EXA_API_KEY');
   });
 
-  it.each(['discover-leadership.ts', 'capture-leadership.ts', 'reader-live-test.ts'])('%s usa a entrada e para sem a chave', (nome) => {
+  it.each(['discover-leadership.ts', 'reader-live-test.ts'])('%s usa a entrada e para sem a chave', (nome) => {
     const fonte = readFileSync(join(RAIZ, 'scripts', nome), 'utf8');
     expect(fonte).toContain("from './chave-de-entrada.mjs'");
     expect(fonte).toMatch(/console\.error\(avisoDeChave\([^\n]*\);\s*process\.exit\(2\)/);
     expect(fonte).not.toMatch(/readFileSync\(f|join\(VAULT/);
+  });
+
+  it('capture-leadership.ts não usa chave nenhuma (ADR-007: só HTTP direto)', () => {
+    const fonte = readFileSync(join(RAIZ, 'scripts', 'capture-leadership.ts'), 'utf8');
+    expect(fonte).not.toMatch(/chaveDeEntrada|resolveSecret|API_KEY|API_TOKEN|readFileSync/);
   });
 });
