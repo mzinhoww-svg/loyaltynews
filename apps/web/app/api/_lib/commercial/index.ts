@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { audit, can } from '@ln/auth';
 import { apiError } from '@ln/contracts';
 import { makeCtx, type CommercialCtx } from '@ln/commercial';
-import { deleteContactById, deleteLeadById, leadAuditSalt } from '@ln/commercial';
+import { deleteAccountById, deleteContactById, deleteLeadById, leadAuditSalt } from '@ln/commercial';
 import { ROUTES, type Route } from '@ln/commercial/api';
 import type { Db } from '@ln/auth';
 import { AVISO_VENDA_DESLIGADA, vendaLiberadaNoAmbiente } from '../../../../lib/studio/comercial';
@@ -105,6 +105,36 @@ export async function runContactDeletion(
   return deleted ? { status: 204, body: null } : { status: 404, body: apiError('NOT_FOUND', 'Contato não encontrado.') };
 }
 
+/**
+ * DELETE /api/commercial/studio/accounts/:accountId — apaga a conta de anunciante SEM vínculo. Restrita a quem gerencia o comercial.
+ * Com contato, lead, oportunidade (proposta), campanha, reserva ou takeover ligado, responde 409 e não apaga nada. A trilha (quem,
+ * quando e o id da conta, sem o nome) é gravada NA MESMA transação do apagamento: ou apaga e registra, ou nada.
+ */
+export async function runAccountDeletion(
+  input: unknown,
+  c: RouteCtx,
+  actor: { id: string; canManageCommercial: boolean } | undefined,
+  now: Date,
+): Promise<{ status: number; body: unknown }> {
+  if (!actor?.canManageCommercial) return { status: 403, body: apiError('FORBIDDEN', 'Sem permissão para o módulo comercial.') };
+  const accountId = input && typeof input === 'object' ? (input as { accountId?: unknown }).accountId : undefined;
+  if (typeof accountId !== 'string' || accountId.length < 1 || accountId.length > 128) {
+    return { status: 400, body: apiError('VALIDATION_ERROR', 'Entrada inválida.') };
+  }
+  const r = await c.deps.db.transaction(async (tx) => {
+    const db = tx as unknown as Db;
+    await db.execute(sql`select pg_advisory_xact_lock(${COMMERCIAL_LOCK})`);
+    const done = await deleteAccountById(db, accountId);
+    if (done.result === 'deleted') {
+      await audit(db, { actorId: actor.id, actorRole: c.session?.role, action: 'comercial.conta.excluida', resource: 'comercial', resourceId: accountId, ip: c.ip, detalhe: { requestId: c.requestId }, at: now });
+    }
+    return done;
+  });
+  if (r.result === 'deleted') return { status: 204, body: null };
+  if (r.result === 'not_found') return { status: 404, body: apiError('NOT_FOUND', 'Conta não encontrada.') };
+  return { status: 409, body: apiError('ACCOUNT_HAS_LINKS', 'A conta tem registros ligados a ela e não foi apagada.', { links: r.links }) };
+}
+
 /** Listas pedidas pelo Studio (aec1612), do adaptador do Backend: somente leitura, mesmo contexto hidratado das demais GET. */
 const EXTRA: readonly Route[] = [
   { method: 'GET', path: '/api/commercial/studio/campaigns', auth: 'studio', handler: listCampaigns },
@@ -113,6 +143,8 @@ const EXTRA: readonly Route[] = [
   { method: 'DELETE', path: '/api/commercial/studio/leads/:leadId', auth: 'studio', handler: () => ({ status: 500, body: apiError('INTERNAL_ERROR', 'Exclusão de lead tratada no adaptador.') }) },
   // Exclusão de contato direto (LGPD): idem, tratada em `runContactDeletion`.
   { method: 'DELETE', path: '/api/commercial/studio/accounts/contacts/:contactId', auth: 'studio', handler: () => ({ status: 500, body: apiError('INTERNAL_ERROR', 'Exclusão de contato tratada no adaptador.') }) },
+  // Exclusão de conta sem vínculo: idem, tratada em `runAccountDeletion`.
+  { method: 'DELETE', path: '/api/commercial/studio/accounts/:accountId', auth: 'studio', handler: () => ({ status: 500, body: apiError('INTERNAL_ERROR', 'Exclusão de conta tratada no adaptador.') }) },
 ];
 
 const routes: readonly PureRoute<Route['handler']>[] = [...ROUTES, ...EXTRA].map((r) => ({ method: r.method, path: r.path, auth: r.auth, handler: r.handler }));
@@ -138,6 +170,9 @@ export const dispatchCommercial = createDispatcher({
     }
     if (route.method === 'DELETE' && route.path === '/api/commercial/studio/accounts/contacts/:contactId') {
       return runContactDeletion(input, c, actor, now);
+    }
+    if (route.method === 'DELETE' && route.path === '/api/commercial/studio/accounts/:accountId') {
+      return runAccountDeletion(input, c, actor, now);
     }
     // DP-43 por ambiente: onde a venda não foi liberada, aprovar e ativar são recusados antes de tocar o banco
     if (vendaTravadaNaApi(route.method, route.path, input, actor) && !vendaLiberadaNoAmbiente()) {

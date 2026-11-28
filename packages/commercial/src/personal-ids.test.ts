@@ -1,4 +1,4 @@
-// Ids de lead e contato nunca são reaproveitados, mesmo depois de apagar o registro e recarregar o estado do banco (dados MOCK).
+// Ids de lead, contato e conta nunca são reaproveitados, mesmo depois de apagar o registro e recarregar o estado do banco (dados MOCK).
 import { describe, expect, it } from 'vitest';
 import { Crm } from './crm';
 import { SNAPSHOT_VERSION, maxSeq } from './snapshot';
@@ -29,6 +29,17 @@ describe('id de dado pessoal', () => {
     const apagado = crm.addContact({ ...base, name: 'A', email: 'a@example.invalid' }, NOW);
     const novo = recarregar(crm, apagado.id).addContact({ ...base, name: 'B', email: 'b@example.invalid' }, NOW);
     expect(novo.id).not.toBe(apagado.id);
+  });
+  it('apagar a última conta não devolve o id dela à próxima (criada direto ou vinda de um lead)', () => {
+    const crm = new Crm();
+    const apagada = crm.createAccount('Conta MOCK apagada', NOW);
+    const s = crm.snapshot();
+    const recarregado = () => { const c = new Crm(); c.load({ ...s, seq: 0, accounts: [] }); return c; };
+    const direta = recarregado().createAccount('Conta MOCK nova', NOW);
+    expect(direta.id).not.toBe(apagada.id);
+    expect(direta.id).toMatch(/^acc-\d+-r[0-9a-f]{12}$/);
+    const outro = recarregado();
+    expect(outro.convertLead(outro.captureLead(pessoa(1), NOW).id, NOW).account.id).toMatch(/^acc-\d+-r[0-9a-f]{12}$/);
   });
   it('o contador segue crescendo e lê os dois formatos de id; ids antigos continuam válidos', () => {
     expect(maxSeq(['lead-3', 'ctt-9-r0123456789ab', 'acc-7', 'uuid-sem-numero'])).toBe(9);

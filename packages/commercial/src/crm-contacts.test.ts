@@ -15,7 +15,7 @@ describe('conta criada direto (createAccount)', () => {
     const crm = new Crm();
     const a = crm.createAccount('  Acme   Fidelidade \t Ltda ', NOW);
     expect(a).toMatchObject({ name: 'Acme Fidelidade Ltda', leadIds: [], createdAt: NOW });
-    expect(a.id).toMatch(/^acc-\d+$/);
+    expect(a.id).toMatch(/^acc-\d+-r[0-9a-f]{12}$/);
     expect(crm.accounts.get(a.id)).toBe(a);
   });
   it('quebra de linha e tabulação dentro do nome viram espaço (nome seguro, sem rejeitar)', () => {
