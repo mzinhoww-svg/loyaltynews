@@ -117,7 +117,7 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   'agenda': { chamar: () => get(agenda, 'agenda'), prova: (b) => b.data[0]?.fontes[0] },
   'agenda/[id]': { chamar: () => get(agendaUm, 'agenda/evt-1', { params: { id: 'evt-1' } }), prova: (b) => b.data.fontes[0] },
   'agenda/sugestoes': {
-    chamar: () => call(sugestoes.POST, 'POST', { path: '/api/publico/agenda/sugestoes', body: { titulo: 'Congresso sugerido', inicio: '2099-06-01', fim: '2099-06-02', local: 'Rio', fonteUrl: 'https://fonte.example/s' } }),
+    chamar: () => call(sugestoes.POST, 'POST', { path: '/api/publico/agenda/sugestoes', body: { titulo: 'Congresso sugerido', inicio: '2026-12-10', fim: '2026-12-11', local: 'Rio', fonteUrl: 'https://fonte.example/s' } }),
     prova: (b) => b,
   },
   'correcoes': {
