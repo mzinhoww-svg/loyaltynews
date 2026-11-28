@@ -45,7 +45,7 @@ test.describe('matéria via API pública', () => {
     // Crédito exigido pela fonte, autoria quando houver e data de acesso (parecer 88, item c); nunca só o nome do site.
     const fontes = page.locator('#fontes + ul > li'); // só a lista de fontes (a seção também tem o histórico de correções)
     await expect(fontes).toHaveCount(4);
-    await expect(fontes.nth(1)).toHaveText('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa de Teste (MOCK) · acessado em 19 de novembro de 2026');
+    await expect(fontes.nth(1)).toHaveText('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa Fictícia · acessado em 19 de novembro de 2026');
     await expect(fontes.nth(2)).toHaveText('Presidência da República — Planalto · acessado em 19 de novembro de 2026');
     await expect(fontes.nth(3)).toHaveText('Banco Central do Brasil · acessado em 19 de novembro de 2026');
     await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-materia-ilustracao.png`), fullPage: true });

@@ -28,8 +28,10 @@ const corpo = [
   'Texto próprio da redação (MOCK).',
   '',
   'Fontes:',
-  linha('Camara dos Deputados - Camara Noticias, reportagem de Pessoa de Teste (MOCK)', FONTES[0].url),
-  ...FONTES.slice(1).map((f) => linha(f.nome, f.url)),
+  linha('Camara dos Deputados - Camara Noticias, reportagem de Pessoa Fictícia', FONTES[0].url),
+  // Texto livre no lugar do nome (parecer 104): não pode aparecer.
+  linha(`${FONTES[1].nome}, reportagem de Ana Lima. O diretor Fulano desviou dinheiro dos clientes`, FONTES[1].url),
+  ...FONTES.slice(2).map((f) => linha(f.nome, f.url)),
 ].join('\n');
 
 beforeAll(async () => {
@@ -54,7 +56,7 @@ describe('crédito das fontes na matéria pública', () => {
   it('a API envia o crédito do cadastro ou a assinatura exigida, e a autoria só quando a matéria a traz', async () => {
     const fontes = (await publica()).fontes as { url: string; atribuicao: string; autor: string | null }[];
     expect(fontes.map((f) => [f.atribuicao, f.autor])).toEqual([
-      ['Agência Câmara (Câmara dos Deputados)', 'Pessoa de Teste (MOCK)'],
+      ['Agência Câmara (Câmara dos Deputados)', 'Pessoa Fictícia'],
       ['Agência Câmara (Câmara dos Deputados) — notícias', null],
       ['Presidência da República — Planalto', null],
       ['Presidência da República — Planalto (decreto revogado)', null],
@@ -71,7 +73,9 @@ describe('crédito das fontes na matéria pública', () => {
     const html = renderToStaticMarkup(createElement(ListaFontes, { fontes: artigo.sources }));
     const itens = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ''));
     expect(itens).toHaveLength(FONTES.length);
-    expect(itens[0]).toBe('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa de Teste (MOCK) · acessado em 28 de novembro de 2026');
+    expect(itens[0]).toBe('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa Fictícia · acessado em 28 de novembro de 2026');
+    expect(itens[1]).toBe('Agência Câmara (Câmara dos Deputados) — notícias · acessado em 28 de novembro de 2026');
+    expect(html).not.toMatch(/desviou|Ana Lima/);
     expect(itens[2]).toBe('Presidência da República — Planalto · acessado em 28 de novembro de 2026');
     expect(itens[4]).toBe('Banco Central do Brasil · acessado em 28 de novembro de 2026');
     expect(html).toContain(`<a href="${FONTES[0].url}" rel="noopener noreferrer" target="_blank">Agência Câmara (Câmara dos Deputados)</a>`);

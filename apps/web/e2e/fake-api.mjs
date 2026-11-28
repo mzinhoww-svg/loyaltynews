@@ -33,7 +33,7 @@ const articles = [
     // Créditos como a API real os envia (parecer 88); endereços fictícios dentro dos sites oficiais.
     fontes: [
       ...base.fontes,
-      { sourceId: 's2', url: 'https://www.camara.leg.br/noticias/mock', capturadoEm: '2026-11-19T10:00:00-03:00', sha256: 'b'.repeat(64), atribuicao: 'Agência Câmara (Câmara dos Deputados)', autor: 'Pessoa de Teste (MOCK)' },
+      { sourceId: 's2', url: 'https://www.camara.leg.br/noticias/mock', capturadoEm: '2026-11-19T10:00:00-03:00', sha256: 'b'.repeat(64), atribuicao: 'Agência Câmara (Câmara dos Deputados)', autor: 'Pessoa Fictícia' },
       { sourceId: 's3', url: 'https://www.planalto.gov.br/ccivil_03/mock.htm', capturadoEm: '2026-11-19T10:00:00-03:00', sha256: 'c'.repeat(64), atribuicao: 'Presidência da República — Planalto', autor: null },
       { sourceId: 's4', url: 'https://www.bcb.gov.br/detalhenoticia/mock', capturadoEm: '2026-11-19T10:00:00-03:00', sha256: 'd'.repeat(64), atribuicao: 'Banco Central do Brasil', autor: null },
     ],
