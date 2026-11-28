@@ -4,22 +4,18 @@
  * Hosts e motivo do problema vêm das notas do cadastro (packages/editorial/src/sources/seed.ts) e da rodada de descoberta.
  * Uso: npx tsx packages/scraping-benchmark/scripts/discover-problem.ts
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ExaDiscoverer } from '@ln/intelligence';
+import { keysFromEnv } from '../src/keys.ts';
 import { BudgetGuard } from '../src/budget.ts';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHARED = 'C:/Users/mazin/OpenBot/Shared/loyalty-news/scraping-benchmark';
-const VAULT = process.env.LN_VAULT_DIR ?? 'C:/Users/mazin/AppData/Roaming/OpenBot/agent-api-keys/.vault/agent-2668b5a1-5627-4692-a689-8524a4d5d3ef';
-const secret = (n: string) => {
-  const f = join(VAULT, n);
-  if (!existsSync(f)) return undefined;
-  let v = readFileSync(f, 'utf8').trim();
-  if (v.startsWith('{')) try { const j = JSON.parse(v); v = String(j.value ?? j.apiKey ?? j.key ?? ''); } catch { /* texto */ }
-  return v || undefined;
-};
+const SHARED = process.env.LN_BENCH_SHARED_DIR ?? join(homedir(), 'OpenBot', 'Shared', 'loyalty-news', 'scraping-benchmark');
+// Chave só por variável de ambiente explícita (parecer 112); sem ela o script para aqui, antes de escrever ou chamar a rede.
+const secret = keysFromEnv(['EXA_API_KEY']);
 
 export const PROBLEM_HOSTS: Array<{ host: string; category: 'fintech' | 'restritivo'; country: string; language: string; problem: string; feed: 'sem-feed' | 'feed-quebrado' | 'bloqueado' }> = [
   // fintech (5): sem feed ou bloqueados
