@@ -174,7 +174,8 @@ if (provaPng) INCLUDE.push('infra/scripts/prova-png.mjs');
 // As CLIs do worker (bench-graph, staging-admin, prod-admin, seed-staging) importam infra/vertra/bindings.json NO BUILD (esbuild). Sem ele o build do pacote morre com
 // "Could not resolve ../../../infra/vertra/bindings.json" (24/11/2026: derrubou o app descartável do benchmark). Só host e nome do banco, nenhum segredo.
 if (appKey === 'workers') INCLUDE.push('infra/vertra/bindings.json');
-const EXCLUDE = [':(exclude)apps/web/e2e', ':(exclude)apps/web/playwright.config.ts', ':(exclude)apps/web/app/api/e2e'];
+// packages/scraping-benchmark/data guarda medições de páginas de terceiros (URL, título, trecho): nenhum app a lê, então não vai para a Vertra (Security, parecer 64).
+const EXCLUDE = [':(exclude)apps/web/e2e', ':(exclude)apps/web/playwright.config.ts', ':(exclude)apps/web/app/api/e2e', ':(exclude)packages/scraping-benchmark/data'];
 const pathspec = [...INCLUDE, ...EXCLUDE];
 const missing = INCLUDE.filter((p) => !gitText(['ls-tree', '--name-only', sha, '--', p]));
 if (missing.length) fail(`faltam no commit: ${missing.join(', ')}`);
@@ -216,7 +217,7 @@ try {
   })(folder);
   if (appKey === 'workers' && !files.includes('infra/vertra/bindings.json')) fail('pacote de worker sem infra/vertra/bindings.json: o build das CLIs (bench-graph etc.) não resolveria o import');
   if (provaPng && !files.includes('infra/scripts/prova-png.mjs')) fail('--prova-png: infra/scripts/prova-png.mjs não entrou no pacote (o build e o start do worker o chamam)');
-  const bad = files.filter((f) => /(^|\/)\.env(\.|$)/.test(f) || /\.(pem|key|crt|p12)$/i.test(f) || /(^|\/)(node_modules|\.next|\.git)\//.test(f) || /playwright\.config\./.test(f) || /(^|\/)e2e\//.test(f));
+  const bad = files.filter((f) => /(^|\/)\.env(\.|$)/.test(f) || /\.(pem|key|crt|p12)$/i.test(f) || /(^|\/)(node_modules|\.next|\.git)\//.test(f) || /playwright\.config\./.test(f) || /(^|\/)e2e\//.test(f) || /^packages\/scraping-benchmark\/data\//.test(f));
   if (bad.length) fail(`arquivos proibidos no pacote: ${bad.slice(0, 5).join(', ')}`);
   // índice do ZIP lido em Node puro: o tar GNU do Ubuntu (runner do Actions) não lê ZIP e dava 0 entradas
   let zipEntries;

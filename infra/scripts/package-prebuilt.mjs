@@ -157,7 +157,7 @@ async function main() {
   // verificações: nada de .next/node_modules no caminho (o painel os remove), ci-checks do pacote, ZIP íntegro e dentro do limite
   let files = listar(folder).map((f) => relative(folder, f).split(sep).join('/'));
   // pastas que o painel e o deploy_app removem do upload (get_docs: node_modules, .local, venv, .venv, __pycache__, .next, vendor, .bundle, target, .gradle, .npm) não podem aparecer no caminho
-  const ruins = files.filter((f) => /(^|\/)(\.next|node_modules|vendor|target|venv|\.venv|__pycache__|\.bundle|\.gradle|\.local|\.npm)\//.test(f) || /(^|\/)\.env(\.|$)/.test(f) || /\.(pem|key|crt|p12)$/i.test(f));
+  const ruins = proibidos(files);
   if (ruins.length) fail(`arquivos proibidos no pacote: ${ruins.slice(0, 5).join(', ')}`);
   // ambiente SANEADO + o declarado do pacote (infra/vertra/environments.json do próprio pacote): o CI=true do runner não é variável do app (lib/ambiente-pacote.mjs)
   let declarado = {};
@@ -195,7 +195,7 @@ async function main() {
 }
 
 /** Pastas que o painel/deploy_app removem do upload e arquivos que nunca podem ir no pacote (mesma regra do web). */
-const proibidos = (files) => files.filter((f) => /(^|\/)(\.next|node_modules|vendor|target|venv|\.venv|__pycache__|\.bundle|\.gradle|\.local|\.npm)\//.test(f) || /(^|\/)\.env(\.|$)/.test(f) || /\.(pem|key|crt|p12)$/i.test(f));
+const proibidos = (files) => files.filter((f) => /(^|\/)(\.next|node_modules|vendor|target|venv|\.venv|__pycache__|\.bundle|\.gradle|\.local|\.npm)\//.test(f) || /(^|\/)\.env(\.|$)/.test(f) || /\.(pem|key|crt|p12)$/i.test(f) || /^packages\/scraping-benchmark\/data\//.test(f));
 
 /** ZIP portátil: `zip` (runner Ubuntu e macOS) e, sem ele, o bsdtar (Windows/macOS). O tar GNU não escreve ZIP. */
 function criarZip(folder, zip) {
