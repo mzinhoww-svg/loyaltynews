@@ -113,6 +113,19 @@ test.describe('Agenda (/api/agenda)', () => {
     await page.getByLabel('Título').fill('Congresso sem fonte');
     await page.getByLabel(/Início/).fill('2099-12-01');
     await page.getByLabel('Local').fill('São Paulo');
+    // o campo é obrigatório no formulário: sem a fonte o navegador não envia
+    const fonte = page.getByLabel(/Fonte oficial \(URL/);
+    await expect(fonte).toHaveAttribute('required', '');
+    const envios: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST') envios.push(r.url());
+    });
+    await page.getByRole('button', { name: 'Criar evento' }).click();
+    expect(await fonte.evaluate((el) => (el as HTMLInputElement).validity.valueMissing)).toBe(true);
+    await page.waitForTimeout(400);
+    expect(envios).toEqual([]);
+    // sem a trava do navegador, o servidor recusa do mesmo jeito
+    await fonte.evaluate((el) => el.removeAttribute('required'));
     await enviar(page, page.getByRole('button', { name: 'Criar evento' }));
     await erro(page, /URL da fonte oficial/); // nome do campo como na tela, não fonteUrl
 

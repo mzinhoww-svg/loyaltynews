@@ -194,7 +194,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
             </div>
             <div className="st-field">
               <label htmlFor="fonteUrl">Fonte oficial (URL, obrigatória)</label>
-              <input id="fonteUrl" name="fonteUrl" type="url" />
+              <input id="fonteUrl" name="fonteUrl" type="url" required />
             </div>
             <fieldset className="st-field">
               <legend>Editorias</legend>
