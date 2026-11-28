@@ -43,7 +43,7 @@ test.describe(`hidratação com a troca de e-mail do Cloudflare (${mode})`, () =
       await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('footer *')].some((e) => Object.keys(e).some((k) => k.startsWith('__reactFiber'))))).toBe(true);
       await page.waitForTimeout(800);
       expect(erros, rota).toEqual([]);
-      await expect(page.locator('footer')).toContainText('contato@loyaltynews.com.br');
+      await expect(page.getByRole('contentinfo')).toContainText('contato@loyaltynews.com.br');
       await expect(page.getByText('[email protected]')).toHaveCount(0);
     });
   }
