@@ -22,6 +22,8 @@ const like = (q: string) => `%${q.replace(/[%_\\]/g, (c) => `\\${c}`).toLowerCas
 const fail = (status: number, code: string, message: string, details?: unknown) =>
   json({ error: { code, message, ...(details === undefined ? {} : { details }) } }, status, { 'cache-control': 'no-store' });
 const fonte = (r: { ev_name: string; ev_url: string; ev_retrieved: string }) => ({ nome: r.ev_name, url: r.ev_url, coletadoEm: iso(r.ev_retrieved) });
+/** Fonte no formato público único (`fontes[]`): nome, url e capturadoEm, sem ids/hashes internos. */
+const fontePublica = (r: { ev_name: string; ev_url: string; ev_retrieved: string }) => ({ nome: r.ev_name, url: r.ev_url, capturadoEm: iso(r.ev_retrieved) });
 const off = () => json({ data: [], total: 0, disponivel: false }, 200, CACHE);
 const ligada = (c: Parameters<RouteFn>[1]) => c.deps.flags.intelligencePessoas === true;
 
@@ -77,8 +79,8 @@ export const publicListPessoas: RouteFn = async (_req, c) => {
      AND EXISTS (SELECT 1 FROM ${S}.role_assignment r WHERE r.person_id = p.id AND r.certainty = 'declared' AND r.id::text <> ALL($5::text[])
                   AND ($3::uuid IS NULL OR (r.organization_id = $3 AND r.valid_from <= $2::date AND (r.valid_to IS NULL OR r.valid_to > $2::date))))`;
   const base = [term, asOf, empresa ?? null, ef.pessoas, ef.cargos];
-  const people = await db.query<{ id: string; full_name: string; is_mock: boolean }>(
-    `SELECT p.id, p.full_name, pev.is_mock${FROM} ORDER BY p.full_name, p.id LIMIT $6 OFFSET $7`,
+  const people = await db.query<{ id: string; full_name: string; is_mock: boolean; ev_name: string; ev_url: string; ev_retrieved: string }>(
+    `SELECT p.id, p.full_name, pev.is_mock, pev.source_name AS ev_name, pev.source_url AS ev_url, pev.retrieved_at AS ev_retrieved${FROM} ORDER BY p.full_name, p.id LIMIT $6 OFFSET $7`,
     [...base, limit, offset],
   );
   const total = await db.query<{ n: number }>(`SELECT count(*)::int AS n${FROM}`, base);
@@ -95,7 +97,7 @@ export const publicListPessoas: RouteFn = async (_req, c) => {
   return json(
     {
       data: people.rows.map((p) => ({
-        id: p.id, nome: ef.campo('pessoa', p.id, 'nome') ?? p.full_name, cargos: byPerson.get(p.id) ?? [], mock: p.is_mock, ...(ef.corrigido('pessoa', p.id) ? { corrigidoPeloTitular: true } : {}),
+        id: p.id, nome: ef.campo('pessoa', p.id, 'nome') ?? p.full_name, cargos: byPerson.get(p.id) ?? [], mock: p.is_mock, fontes: [fontePublica(p)], ...(ef.corrigido('pessoa', p.id) ? { corrigidoPeloTitular: true } : {}),
       })),
       total: total.rows[0]?.n ?? 0,
       disponivel: totalUniverso > 0,
@@ -108,6 +110,7 @@ export const publicListPessoas: RouteFn = async (_req, c) => {
 // ---------- moves ----------
 type MoveRow = {
   id: string; kind: string; basis: string; person_id: string; person_name: string; effective_date: string | null; observed_on: string; is_mock: boolean; from_role_id: string | null; to_role_id: string | null;
+  mev_name: string; mev_url: string; mev_retrieved: string;
 };
 type Leitura = { titulo: string; empresa: { id: string; nome: string }; vigenteDesde: string; vigenteAte: string | null; validadoEm: string; fonte: ReturnType<typeof fonte> };
 
@@ -129,7 +132,7 @@ const MOVE_FROM = `
 async function moves(db: ReturnType<typeof intelDb>, ef: EfeitosPublicos, f: { pessoa?: string; empresa?: string; id?: string }, limit: number, offset: number) {
   const filtro = [f.pessoa ?? null, f.empresa ?? null, f.id ?? null, ef.pessoas, ef.moves, ef.cargos];
   const rows = await db.query<MoveRow>(
-    `SELECT m.id, m.kind, m.basis, m.person_id, p.full_name AS person_name, m.effective_date::text, m.observed_on::text, mev.is_mock, m.from_role_id, m.to_role_id${MOVE_FROM}
+    `SELECT m.id, m.kind, m.basis, m.person_id, p.full_name AS person_name, m.effective_date::text, m.observed_on::text, mev.is_mock, mev.source_name AS mev_name, mev.source_url AS mev_url, mev.retrieved_at AS mev_retrieved, m.from_role_id, m.to_role_id${MOVE_FROM}
       ORDER BY m.observed_on DESC, m.detected_at DESC, m.id LIMIT $7 OFFSET $8`,
     [...filtro, limit, offset],
   );
@@ -146,6 +149,7 @@ async function moves(db: ReturnType<typeof intelDb>, ef: EfeitosPublicos, f: { p
   const data = rows.rows.map((m) => ({
     id: m.id, tipo: m.kind, base: m.basis, pessoa: { id: m.person_id, nome: ef.campo('pessoa', m.person_id, 'nome') ?? m.person_name }, dataEfetiva: m.effective_date, observadoEm: m.observed_on,
     antes: m.from_role_id ? read.get(m.from_role_id) ?? null : null, depois: m.to_role_id ? read.get(m.to_role_id) ?? null : null, mock: m.is_mock,
+    fontes: [fontePublica({ ev_name: m.mev_name, ev_url: m.mev_url, ev_retrieved: m.mev_retrieved })],
   }));
   return { data, total: total.rows[0]?.n ?? 0 };
 }
@@ -198,6 +202,7 @@ export const publicGetPessoa: RouteFn = async (_req, c) => {
     {
       data: {
         id: pessoa.id, nome: ef.campo('pessoa', id, 'nome') ?? pessoa.full_name, ...(ef.corrigido('pessoa', id) ? { corrigidoPeloTitular: true } : {}), perfilPublico: pessoa.public_profile_url, fonte: fonte(pessoa), mock: pessoa.is_mock,
+        fontes: [fontePublica(pessoa)],
         cargosAtuais: todos.filter(atual).map((r) => cargo(r, ef)),
         historico: todos.filter((r) => !atual(r)).map((r) => cargo(r, ef)),
         moves: m.data,

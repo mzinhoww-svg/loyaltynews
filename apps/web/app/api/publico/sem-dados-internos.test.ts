@@ -1,0 +1,176 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
+// Classificação de dados (F1): NENHUMA resposta de /api/publico leva identificador interno de fonte (`sourceId`) nem hash de evidência
+// (`sha256`/`contentHash`), por nome de chave ou por valor. Cada rota é chamada com dados que CONTÊM esses valores-marcadores, e o teste
+// falha se surgir rota pública nova sem caso aqui. O ETag de /midia é o hash do ARQUIVO de imagem (não é evidência) e fica fora da regra.
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { addEvidence, addOrgRelation, ingestBatch, INGEST_SCHEMA_VERSION, reviewMove, upsertOrganization } from '@ln/intelligence';
+import { schema } from '@ln/db';
+import { call, makeApp, MemoryBlobStore, type Actor } from '../_lib/testkit';
+import { intelDb } from '../_lib/intelligence';
+import * as rascunho from '../site/documentos/[tipo]/rascunho/route';
+import * as publicar from '../site/documentos/[tipo]/publicar/route';
+import * as redirectsStudio from '../site/redirects/route';
+import * as agenda from './agenda/route';
+import * as agendaUm from './agenda/[id]/route';
+import * as sugestoes from './agenda/sugestoes/route';
+import * as correcoes from './correcoes/route';
+import * as editorias from './editorias/route';
+import * as empresas from './intelligence/empresas/route';
+import * as empresa from './intelligence/empresas/[id]/route';
+import * as moves from './intelligence/moves/route';
+import * as move from './intelligence/moves/[id]/route';
+import * as pessoas from './intelligence/pessoas/route';
+import * as pessoa from './intelligence/pessoas/[id]/route';
+import * as materias from './materias/route';
+import * as materia from './materias/[slug]/route';
+import * as midia from './midia/[id]/route';
+import * as site from './site/route';
+import * as redirects from './site/redirects/route';
+import * as sitemap from './site/sitemap/route';
+
+const FONTE_INTERNA = 'SENTINELA-fonte-interna';
+const HASH_EVIDENCIA = '5e'.repeat(32);
+const HASH_INTEL = '7f'.repeat(32);
+const SENTINELAS = [FONTE_INTERNA, HASH_EVIDENCIA, HASH_INTEL];
+const CHAVE_INTERNA = /^(source_?id|(content_?)?sha_?256|content_?hash)$/i;
+
+/** Caminhos onde a resposta vaza chave interna ou valor-marcador. */
+function vazamentos(valor: unknown, caminho = '$'): string[] {
+  if (typeof valor === 'string') return SENTINELAS.filter((s) => valor.includes(s)).map((s) => `${caminho} contém ${s.slice(0, 12)}`);
+  if (Array.isArray(valor)) return valor.flatMap((v, i) => vazamentos(v, `${caminho}[${i}]`));
+  if (valor && typeof valor === 'object') {
+    return Object.entries(valor).flatMap(([k, v]) => [...(CHAVE_INTERNA.test(k) ? [`${caminho}.${k}`] : []), ...vazamentos(v, `${caminho}.${k}`)]);
+  }
+  return [];
+}
+
+let app: Awaited<ReturnType<typeof makeApp>>;
+let chefe: Actor;
+const ids: Record<string, string> = {};
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 1, 2, 3, 4]);
+const T = '2026-11-01T00:00:00Z';
+
+beforeAll(async () => {
+  app = await makeApp({ intelligencePessoas: true });
+  chefe = await app.actor('editor_chefe');
+  const blob = new MemoryBlobStore();
+  app.deps.blob = blob;
+
+  // mídia citada pela matéria
+  const direitos = { url: 'http://localhost:3000/api/midia/m-1/arquivo', origem: 'propria', credito: 'Loyalty News', baseDeDireito: 'propria', textoAlternativo: 'Ilustração', edicoes: [] };
+  await blob.put('midia/m-1', PNG, 'image/png');
+  await app.db.insert(schema.media).values({ id: 'm-1', tipo: 'imagem', direitos, sha256: '9a'.repeat(32), blobKey: 'midia/m-1', mime: 'image/png', bytes: PNG.length });
+  // matéria publicada, com errata, citando uma evidência com os marcadores
+  await app.db.insert(schema.sources).values({ id: FONTE_INTERNA, nome: 'Fonte pública', url: 'https://fonte.example', tipo: 'site' });
+  await app.db.insert(schema.evidences).values({ id: 'ev-1', sourceId: FONTE_INTERNA, url: 'https://fonte.example/a', capturadoEm: new Date(T), sha256: HASH_EVIDENCIA });
+  await app.db.insert(schema.articles).values({
+    id: 'art-1', slug: 'materia-no-ar', titulo: 'Matéria no ar', resumo: 'Resumo', corpo: 'Corpo', editoria: 'pontos', status: 'corrigido', imagem: direitos,
+    publicadoEm: new Date('2026-11-20T10:00:00Z'), classeDeDado: 'public',
+  } as any);
+  await app.db.insert(schema.articleSources).values({ articleId: 'art-1', evidenceId: 'ev-1' });
+  await app.db.insert(schema.agendaEvents).values({
+    id: 'evt-1', titulo: 'Seminário', inicio: '2099-05-01', fim: '2099-05-02', local: 'São Paulo', fonteUrl: 'https://fonte.example/evento',
+    moderacao: 'aprovado', origem: 'interno', criadoEm: new Date(T), moderadoEm: new Date(T),
+  });
+
+  // Intelligence: empresa, relação declarada, pessoa e um Move confirmado, tudo com hash de conteúdo marcado
+  const db = intelDb(app.db);
+  const ev = (nome: string, url: string) => addEvidence(db, { sourceUrl: url, sourceName: nome, retrievedAt: T, isMock: true, excerpt: 'trecho', contentHash: HASH_INTEL } as any);
+  ids.alfa = await upsertOrganization(db, { legalName: 'Alfa Programa S.A.', evidenceId: await ev('Alfa RI', 'https://ri.alfa.example.invalid/q'), observedAt: T });
+  const beta = await upsertOrganization(db, { legalName: 'Beta Banco S.A.', evidenceId: await ev('Beta RI', 'https://beta.example.invalid/g'), observedAt: T });
+  await addOrgRelation(db, { fromOrgId: ids.alfa, toOrgId: beta, type: 'other', validFrom: '2026-01-01', evidenceId: await ev('Relação', 'https://ri.alfa.example.invalid/r'), observedAt: T, validatedAt: T } as any);
+  const lote = (title: string, at: string) => ({
+    schemaVersion: INGEST_SCHEMA_VERSION,
+    evidence: { sourceUrl: `https://ri.alfa.example.invalid/eva-${title}`, sourceName: 'Alfa RI', retrievedAt: at, isMock: true, contentHash: HASH_INTEL },
+    observations: [{ personName: 'MOCK Eva', orgName: 'Alfa Programa S.A.', title, kind: 'present' as const, observedAt: at }],
+  });
+  const ON = { personIngestion: true, extendedPersonalData: false } as any;
+  await ingestBatch(db, lote('Gerente', '2026-10-01T00:00:00Z') as any, ON);
+  await ingestBatch(db, lote('Diretora', '2026-11-10T00:00:00Z') as any, ON);
+  const m = (await db.query<{ id: string; person_id: string }>('SELECT id, person_id FROM intelligence.move')).rows[0]!;
+  await reviewMove(db, m.id, 'confirmed');
+  ids.move = m.id;
+  ids.pessoa = m.person_id;
+
+  // site publicado (home com a matéria e a agenda, SEO indexável) e um redirect
+  const doc = async (tipo: string, conteudo: unknown) => {
+    expect((await call(rascunho.PUT, 'PUT', { params: { tipo }, body: { conteudo }, as: chefe })).status, `rascunho ${tipo}`).toBe(200);
+    expect((await call(publicar.POST, 'POST', { params: { tipo }, body: {}, as: chefe })).status, `publicar ${tipo}`).toBe(200);
+  };
+  await doc('home', { blocos: [{ tipo: 'destaque', id: 'topo', titulo: 'Destaques', materiaSlugs: ['materia-no-ar'] }, { tipo: 'ultimas', id: 'ultimas', limite: 5 }, { tipo: 'agenda', id: 'agenda', limite: 5 }] });
+  await doc('seo_global', {
+    tituloPadrao: 'Loyalty News', descricaoPadrao: 'Notícias de fidelidade.', indexacao: 'indexar', sitemap: { incluirMaterias: true },
+    dadosEstruturados: { organizacao: { nome: 'Loyalty News', url: 'https://loyaltynews.example', logoUrl: 'https://loyaltynews.example/logo.png', sameAs: [] } },
+  });
+  expect((await call(redirectsStudio.POST, 'POST', { body: { origem: '/velho', destino: '/novo' }, as: chefe })).status).toBe(201);
+}, 180_000);
+afterAll(async () => {
+  await app?.close();
+});
+
+type Resposta = { status: number; body: any; headers: Headers };
+const get = (h: any, path: string, extra: { params?: Record<string, string> } = {}) => call(h.GET, 'GET', { path: `/api/publico/${path}`, ...extra });
+/** Um caso por arquivo de rota: chama e devolve a resposta mais a prova de que ela veio com conteúdo (senão o teste não provaria nada). */
+const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) => unknown }> = {
+  'agenda': { chamar: () => get(agenda, 'agenda'), prova: (b) => b.data[0]?.fontes[0] },
+  'agenda/[id]': { chamar: () => get(agendaUm, 'agenda/evt-1', { params: { id: 'evt-1' } }), prova: (b) => b.data.fontes[0] },
+  'agenda/sugestoes': {
+    chamar: () => call(sugestoes.POST, 'POST', { path: '/api/publico/agenda/sugestoes', body: { titulo: 'Congresso sugerido', inicio: '2026-12-10', fim: '2026-12-11', local: 'Rio', fonteUrl: 'https://fonte.example/s' } }),
+    prova: (b) => b,
+  },
+  'correcoes': {
+    chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
+    prova: (b) => b,
+  },
+  'editorias': { chamar: () => get(editorias, 'editorias'), prova: (b) => b.data[0] },
+  'intelligence/empresas': { chamar: () => get(empresas, 'intelligence/empresas'), prova: (b) => b.data[0] },
+  'intelligence/empresas/[id]': { chamar: () => get(empresa, `intelligence/empresas/${ids.alfa}`, { params: { id: ids.alfa! } }), prova: (b) => b.data.relacoes[0] },
+  'intelligence/pessoas': { chamar: () => get(pessoas, 'intelligence/pessoas'), prova: (b) => b.data[0]?.cargos[0] },
+  'intelligence/pessoas/[id]': { chamar: () => get(pessoa, `intelligence/pessoas/${ids.pessoa}`, { params: { id: ids.pessoa! } }), prova: (b) => b.data.moves[0] },
+  'intelligence/moves': { chamar: () => get(moves, 'intelligence/moves'), prova: (b) => b.data[0] },
+  'intelligence/moves/[id]': { chamar: () => get(move, `intelligence/moves/${ids.move}`, { params: { id: ids.move! } }), prova: (b) => b.data },
+  'materias': { chamar: () => get(materias, 'materias'), prova: (b) => b.data[0]?.fontes[0] },
+  'materias/[slug]': { chamar: () => get(materia, 'materias/materia-no-ar', { params: { slug: 'materia-no-ar' } }), prova: (b) => b.data.fontes[0] },
+  'midia/[id]': {
+    chamar: async () => {
+      const r = await midia.GET(new Request('http://localhost:3000/api/publico/midia/m-1', { headers: { 'x-forwarded-for': '10.9.0.2' } }), { params: Promise.resolve({ id: 'm-1' }) });
+      return { status: r.status, body: Buffer.from(await r.arrayBuffer()).toString('latin1'), headers: r.headers };
+    },
+    prova: (b) => (b as string).length === PNG.length,
+  },
+  'site': { chamar: () => get(site, 'site'), prova: (b) => b.data.home?.blocos[0]?.materias?.[0] ?? b.data.home?.blocos[0] },
+  'site/redirects': { chamar: () => get(redirects, 'site/redirects'), prova: (b) => b.data[0] },
+  'site/sitemap': { chamar: () => get(sitemap, 'site/sitemap'), prova: (b) => b.data.urls[0] },
+};
+
+describe('/api/publico sem dados internos de evidência', () => {
+  it('todo arquivo de rota pública tem um caso aqui (rota nova sem caso reprova)', () => {
+    const base = fileURLToPath(new URL('.', import.meta.url));
+    const arquivos = (readdirSync(base, { recursive: true }) as string[])
+      .map((f) => f.replace(/\\/g, '/'))
+      .filter((f) => /(^|\/)route\.tsx?$/.test(f))
+      .map((f) => f.replace(/\/route\.tsx?$/, ''))
+      .sort();
+    expect(arquivos).toEqual(Object.keys(ROTAS).sort());
+  });
+
+  it.each(Object.keys(ROTAS))('%s: 0 sourceId e 0 hash de evidência no corpo e nos cabeçalhos', async (nome) => {
+    const { chamar, prova } = ROTAS[nome]!;
+    const r = await chamar();
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeGreaterThanOrEqual(200);
+    expect(r.status).toBeLessThan(300);
+    expect(prova(r.body), `${nome} respondeu sem conteúdo`).toBeTruthy();
+    expect(vazamentos(r.body)).toEqual([]);
+    expect(vazamentos(Object.fromEntries(r.headers.entries()), 'cabeçalhos')).toEqual([]);
+  });
+
+  it('controle negativo: o verificador acusa cada chave interna e cada valor-marcador', () => {
+    for (const chave of ['sourceId', 'source_id', 'sha256', 'SHA256', 'contentSha256', 'content_sha256', 'contentHash', 'content_hash']) {
+      expect(vazamentos({ data: [{ fontes: [{ [chave]: 'x' }] }] }), chave).toEqual([`$.data[0].fontes[0].${chave}`]);
+    }
+    for (const s of SENTINELAS) expect(vazamentos({ qualquer: `prefixo ${s}` })).toHaveLength(1);
+    expect(vazamentos({ fontes: [{ nome: 'F', url: 'https://f.example', capturadoEm: 'x' }] })).toEqual([]);
+  });
+});

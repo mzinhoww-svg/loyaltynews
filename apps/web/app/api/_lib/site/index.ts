@@ -288,7 +288,8 @@ async function resolverHome(db: RouteCtx['deps']['db'], h: HomeContentT, now: Da
             .where(and(gte(schema.agendaEvents.fim, hoje(now)), eq(schema.agendaEvents.moderacao, 'aprovado')))
             .orderBy(asc(schema.agendaEvents.inicio), asc(schema.agendaEvents.id))
             .limit(b.limite);
-          return { ...b, eventos: eventos.map(agendaPublicView) };
+          // Fail-closed também na home: evento aprovado sem fonte válida não aparece.
+          return { ...b, eventos: eventos.map(agendaPublicView).filter((e) => e.fontes.length > 0) };
         }
         case 'publicidade':
           return { ...b, dimensao: dimensaoReservada(b.posicao) };

@@ -44,11 +44,18 @@ const seo = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const artigo = (slug: string, status: string, extra: Record<string, unknown> = {}) =>
-  app.db.insert(schema.articles).values({
+const artigo = async (slug: string, status: string, extra: Record<string, unknown> = {}) => {
+  await app.db.insert(schema.articles).values({
     id: slug, slug, titulo: `Título ${slug}`, editoria: 'pontos', corpo: 'Corpo', resumo: 'Resumo da matéria', status: status as any,
     publicadoEm: status === 'publicado' ? new Date('2026-11-20T10:00:00Z') : null, ...extra,
   } as any);
+  // Matéria publicada só aparece com fonte vinculada (regra da leitura pública); a home também.
+  if (status === 'publicado' || status === 'corrigido') {
+    await app.db.insert(schema.sources).values({ id: 'src-site', nome: 'Fonte site', url: 'https://example.org', tipo: 'site' }).onConflictDoNothing();
+    await app.db.insert(schema.evidences).values({ id: `ev-site-${slug}`, sourceId: 'src-site', url: `https://example.org/${slug}`, capturadoEm: new Date('2026-11-20T09:00:00Z'), sha256: 'd'.repeat(64) }).onConflictDoNothing();
+    await app.db.insert(schema.articleSources).values({ articleId: slug, evidenceId: `ev-site-${slug}` }).onConflictDoNothing();
+  }
+};
 
 beforeAll(async () => {
   app = await makeApp();
@@ -204,7 +211,7 @@ describe('publicar, versionar, agendar e rollback', () => {
     const dest = h.blocos.find((b: any) => b.tipo === 'destaque');
     expect(dest.materias).toHaveLength(1);
     // mesmo cartão público da listagem /api/publico/materias (F-29): nada interno (id, status, versão, classe de dado, corpo) sai por aqui
-    expect(Object.keys(dest.materias[0]).sort()).toEqual(['assinatura', 'corrigida', 'editoria', 'imagem', 'patrocinado', 'publicadoEm', 'resumo', 'rotuloPublieditorial', 'slug', 'subtitulo', 'tempoLeituraMin', 'tipoConteudo', 'titulo']);
+    expect(Object.keys(dest.materias[0]).sort()).toEqual(['assinatura', 'corrigida', 'dataPublicacao', 'dataValidacao', 'editoria', 'fontes', 'imagem', 'patrocinado', 'publicadoEm', 'resumo', 'rotuloPublieditorial', 'slug', 'subtitulo', 'tempoLeituraMin', 'tipoConteudo', 'titulo']);
     expect(h.blocos.find((b: any) => b.tipo === 'publicidade').dimensao).toEqual({ desktop: '1280x150', mobile: ['320x100', '300x250'] });
     await app.db.update(schema.articles).set({ status: 'despublicado' as any }).where(eq(schema.articles.slug, 'materia-no-ar'));
     const h2 = (await publico()).body.data.home;
@@ -441,11 +448,14 @@ describe('home pública resolvida (F-29)', () => {
     const datas = por('ultimas').materias.map((m: any) => Date.parse(m.publicadoEm));
     expect(datas).toEqual([...datas].sort((a: number, b: number) => b - a));
     expect(por('agenda').eventos.map((e: any) => e.id)).toEqual(['ag-ok-1', 'ag-ok-2']); // só aprovados que ainda não terminaram
-    expect(Object.keys(por('agenda').eventos[0]).sort()).toEqual(['editorias', 'fim', 'fonteUrl', 'id', 'inicio', 'local', 'patrocinado', 'titulo', 'url']);
-    // o cartão da home é o da listagem pública
+    expect(Object.keys(por('agenda').eventos[0]).sort()).toEqual(['dataPublicacao', 'dataValidacao', 'editorias', 'fim', 'fonteUrl', 'fontes', 'id', 'inicio', 'local', 'patrocinado', 'titulo', 'url']);
+    // o cartão da home é exatamente o da listagem pública (mesma função publicCards)
     const lista = await call(pubMaterias.GET, 'GET', { query: { editoria: 'pontos' } });
     const igual = lista.body.data.find((m: any) => m.slug === 'ed-a3');
-    expect(por('pontos').materias.find((m: any) => m.slug === 'ed-a3')).toEqual(igual);
+    expect(igual).toEqual(por('pontos').materias.find((m: any) => m.slug === 'ed-a3'));
+    expect(igual.fontes).toEqual([{ nome: 'Fonte site', url: 'https://example.org/ed-a3', capturadoEm: '2026-11-20T09:00:00.000Z' }]);
+    expect(typeof igual.dataPublicacao).toBe('string');
+    expect(typeof igual.dataValidacao).toBe('string');
   });
 });
 

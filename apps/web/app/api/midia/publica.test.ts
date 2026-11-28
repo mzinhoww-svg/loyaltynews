@@ -33,6 +33,10 @@ async function materia(status: string, imagem: unknown, over: Record<string, unk
     id, slug: id, titulo: 'T', editoria: 'pontos', corpo: 'C', resumo: 'R', status: status as any, imagem,
     publicadoEm: status === 'publicado' || status === 'corrigido' ? new Date('2026-11-20T10:00:00Z') : null, ...over,
   } as any);
+  // A leitura pública só entrega matéria com fonte nomeada (fail-closed): cada matéria do teste cita uma.
+  await app.db.insert(schema.sources).values({ id: 'src-midia', nome: 'Fonte', url: 'https://example.org', tipo: 'site' }).onConflictDoNothing();
+  await app.db.insert(schema.evidences).values({ id: `ev-${id}`, sourceId: 'src-midia', url: `https://example.org/${id}`, capturadoEm: new Date('2026-11-20T09:00:00Z'), sha256: 'e'.repeat(64) });
+  await app.db.insert(schema.articleSources).values({ articleId: id, evidenceId: `ev-${id}` });
   return id;
 }
 

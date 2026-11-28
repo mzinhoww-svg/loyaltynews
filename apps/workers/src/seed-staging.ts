@@ -5,10 +5,13 @@
 //   node dist/seed-staging.js fix-home acerta NO LUGAR os títulos de seção da home do seed (sem o rótulo de demonstração); idempotente, só staging
 // Regras: (1) toda linha tem id `seed-stg-*`; (2) todo texto de CONTEÚDO visível ao leitor (matéria: título, subtítulo, resumo, corpo; evento:
 // título, local; nota e SEO) começa com `[DEMO · staging]` ou o traz; o rótulo NUNCA vai em nome de seção (título de bloco da home) nem de
-// editoria: o que é fictício é o conteúdo, não a estrutura do site (reauditoria do staging N-02); (3) a matéria fictícia NUNCA tem fonte ou recibo inventado; (4) o SEO do seed é `noindex` (staging não indexa);
+// editoria: o que é fictício é o conteúdo, não a estrutura do site (reauditoria do staging N-02); (3) a matéria fictícia NUNCA tem recibo inventado e só cita a fonte de
+// DEMONSTRAÇÃO do próprio seed (nome com o rótulo, endereço `.invalid`, inativa), como os eventos: a leitura pública só mostra matéria com fonte
+// nomeada (fail-closed; decisão do PM, 28/11); nunca fonte real; (4) o SEO do seed é `noindex` (staging não indexa);
 // (5) nada de e-mail, pessoa ou empresa real; (6) o seed não toca em linha que não seja dele. As dez editorias são dado de referência
 // oficial (@ln/contracts), não demonstração: entram só se faltarem e não contam como seed.
 // Build: npm run build:seed-staging -w @ln/workers. Nunca imprime URL, senha nem PEM.
+import { createHash } from 'node:crypto';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -21,6 +24,13 @@ import { pgPoolConfig } from '@ln/db/tls';
 export const SEED_PREFIX = 'seed-stg-';
 export const SEED_LABEL = '[DEMO · staging]';
 const NOTICE = 'Conteúdo fictício de demonstração do ambiente de staging. Não é notícia nem informação real.';
+/** Fonte FICTÍCIA do seed: `.invalid` nunca resolve (RFC 2606), então não há como confundi-la com fonte real nem coletá-la. */
+export const SEED_SOURCE_ID = `${SEED_PREFIX}src-demo`;
+export const SEED_SOURCE_NAME = `${SEED_LABEL} Fonte fictícia`;
+export const SEED_SOURCE_URL = 'https://example.invalid/seed-staging';
+const corpoDoSeed = `${SEED_LABEL} ${NOTICE}\n\nEste texto existe só para o staging exercitar listas, páginas e rotas. A fonte listada é fictícia (demonstração): não há recibo de revisão nem fato verificado por trás dele.`;
+/** Texto das versões anteriores do seed (dizia não haver fonte): trocado no lugar quando a fonte de demonstração é ligada. */
+const corpoAntigo = `${SEED_LABEL} ${NOTICE}\n\nEste texto existe só para o staging exercitar listas, páginas e rotas. Não há fonte, recibo de revisão nem fato verificado por trás dele.`;
 
 export class SeedRefused extends Error {}
 
@@ -54,6 +64,8 @@ const artigoSlug = (n: number, editoria: string) => `demo-staging-${n}-${editori
 export interface SeedReport {
   editoriasCriadas: number;
   artigos: number;
+  /** Ligações matéria → fonte de demonstração criadas nesta chamada. */
+  fontes: number;
   eventos: number;
   documentosSite: number;
 }
@@ -61,7 +73,7 @@ export interface SeedReport {
 /** Cria o conjunto (idempotente). Devolve o que foi criado nesta chamada (0 em chamadas repetidas). */
 export async function applyStagingSeed(db: Db, env: Record<string, string | undefined>, now: Date = new Date()): Promise<SeedReport> {
   assertStaging(env);
-  const report: SeedReport = { editoriasCriadas: 0, artigos: 0, eventos: 0, documentosSite: 0 };
+  const report: SeedReport = { editoriasCriadas: 0, artigos: 0, fontes: 0, eventos: 0, documentosSite: 0 };
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     // dado de referência oficial: só as que faltam
@@ -83,11 +95,22 @@ export async function applyStagingSeed(db: Db, env: Record<string, string | unde
         resumo: `${SEED_LABEL} ${NOTICE}`,
         editoria: a.editoria,
         status: a.publicada ? 'publicado' : 'rascunho',
-        corpo: `${SEED_LABEL} ${NOTICE}\n\nEste texto existe só para o staging exercitar listas, páginas e rotas. Não há fonte, recibo de revisão nem fato verificado por trás dele.`,
+        corpo: corpoDoSeed,
         classeDeDado: 'public',
         publicadoEm: a.publicada ? new Date(now.getTime() - a.n * 86_400_000) : null,
       }).onConflictDoNothing().returning({ id: schema.articles.id });
       report.artigos += feito.length;
+
+      // fonte de demonstração (também em staging já semeado pela versão anterior: repetir o `apply` liga a fonte)
+      await t.insert(schema.sources).values({ id: SEED_SOURCE_ID, nome: SEED_SOURCE_NAME, url: SEED_SOURCE_URL, tipo: 'site' }).onConflictDoNothing();
+      const evidenceId = `${SEED_PREFIX}evd-${a.n}`;
+      await t.insert(schema.evidences).values({
+        id: evidenceId, sourceId: SEED_SOURCE_ID, url: `${SEED_SOURCE_URL}/materia-${a.n}`, capturadoEm: now,
+        sha256: createHash('sha256').update(`${id}\n${corpoDoSeed}`).digest('hex'),
+      }).onConflictDoNothing();
+      const ligada = await t.insert(schema.articleSources).values({ articleId: id, evidenceId }).onConflictDoNothing().returning({ articleId: schema.articleSources.articleId });
+      report.fontes += ligada.length;
+      await t.update(schema.articles).set({ corpo: corpoDoSeed }).where(and(eq(schema.articles.id, id), eq(schema.articles.corpo, corpoAntigo)));
     }
 
     for (const e of EVENTOS) {
@@ -171,10 +194,24 @@ export async function checkStagingSeed(db: Db): Promise<SeedCheck> {
   const arts = await db.select().from(schema.articles).where(like(schema.articles.id, `${SEED_PREFIX}%`));
   linhas.articles = arts.length;
   for (const a of arts) if (!rotulado(a.titulo, a.subtitulo, a.resumo, a.corpo)) problemas.push(`matéria ${a.id} sem rótulo em título/subtítulo/resumo/corpo`);
-  // O seed NÃO inventa fonte: matéria do seed com fonte/evidência ligada (alguém acrescentou depois) faz a conferência falhar.
+  // Toda matéria do seed cita a fonte de demonstração (sem ela some do portal) e SÓ ela: fonte real ou de terceiro faz a conferência falhar.
   if (arts.length > 0) {
-    const ligadas = await db.select({ articleId: schema.articleSources.articleId }).from(schema.articleSources).where(inArray(schema.articleSources.articleId, arts.map((a) => a.id)));
-    for (const id of new Set(ligadas.map((l) => l.articleId))) problemas.push(`matéria ${id} do seed tem fonte/evidência ligada (o seed não inventa fonte)`);
+    const ligadas = await db
+      .select({ articleId: schema.articleSources.articleId, evidenceId: schema.evidences.id, url: schema.evidences.url, sourceId: schema.sources.id, nome: schema.sources.nome, base: schema.sources.url, ativo: schema.sources.ativo })
+      .from(schema.articleSources)
+      .innerJoin(schema.evidences, eq(schema.evidences.id, schema.articleSources.evidenceId))
+      .innerJoin(schema.sources, eq(schema.sources.id, schema.evidences.sourceId))
+      .where(inArray(schema.articleSources.articleId, arts.map((a) => a.id)));
+    const ficticia = (u: string) => { try { return new URL(u).hostname.endsWith('.invalid'); } catch { return false; } };
+    for (const a of arts) {
+      const doArtigo = ligadas.filter((l) => l.articleId === a.id);
+      if (doArtigo.length === 0) problemas.push(`matéria ${a.id} do seed sem a fonte de demonstração (rode apply)`);
+      for (const l of doArtigo) {
+        const ok = l.sourceId === SEED_SOURCE_ID && l.evidenceId.startsWith(SEED_PREFIX) && rotulado(l.nome) && ficticia(l.base) && ficticia(l.url) && !l.ativo;
+        if (!ok) problemas.push(`matéria ${a.id} do seed cita fonte que não é a de demonstração (rótulo, endereço .invalid, inativa): ${l.evidenceId}`);
+      }
+    }
+    linhas.article_sources = ligadas.length;
   }
 
   const evs = await db.select().from(schema.agendaEvents).where(like(schema.agendaEvents.id, `${SEED_PREFIX}%`));
@@ -254,7 +291,11 @@ export async function removeStagingSeed(db: Db, env: Record<string, string | und
     const t = tx as unknown as Db;
     out.site_documentos = (await t.delete(schema.siteDocumentos).where(like(schema.siteDocumentos.id, `${SEED_PREFIX}%`)).returning({ id: schema.siteDocumentos.id })).length;
     out.agenda_events = (await t.delete(schema.agendaEvents).where(like(schema.agendaEvents.id, `${SEED_PREFIX}%`)).returning({ id: schema.agendaEvents.id })).length;
+    await t.delete(schema.articleSources).where(like(schema.articleSources.articleId, `${SEED_PREFIX}%`));
     out.articles = (await t.delete(schema.articles).where(like(schema.articles.id, `${SEED_PREFIX}%`)).returning({ id: schema.articles.id })).length;
+    // evidência/fonte de demonstração só saem se nada fora do seed as estiver usando (o seed não toca em linha alheia)
+    out.evidences = (await t.delete(schema.evidences).where(and(like(schema.evidences.id, `${SEED_PREFIX}%`), sql`NOT EXISTS (SELECT 1 FROM ${schema.articleSources} WHERE ${schema.articleSources.evidenceId} = ${schema.evidences.id})`)).returning({ id: schema.evidences.id })).length;
+    out.sources = (await t.delete(schema.sources).where(and(eq(schema.sources.id, SEED_SOURCE_ID), sql`NOT EXISTS (SELECT 1 FROM ${schema.evidences} WHERE ${schema.evidences.sourceId} = ${schema.sources.id})`)).returning({ id: schema.sources.id })).length;
     await audit(t, { actorId: 'seed-staging', actorRole: 'cli', action: 'staging.seed_removido', resource: 'staging', resourceId: 'seed', detalhe: { ...out }, at: now });
   });
   return out;

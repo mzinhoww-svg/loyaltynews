@@ -312,14 +312,73 @@ describe('API pública: só publicado e corrigido, com errata', () => {
     expect(slugs).not.toContain(draftOnly.slug);
     expect(slugs).not.toContain(gone.slug);
     expect(list.headers.get('cache-control')).toContain('public');
+    // a listagem expõe a fonte com nome legível, URL e data
+    const card = list.body.data.find((m: { slug: string }) => m.slug === pub.slug);
+    expect(card.fontes).toHaveLength(1);
+    expect(card.fontes[0]).toMatchObject({ nome: 'Fonte', url: expect.stringContaining('example.org') });
+    expect(typeof card.fontes[0].capturadoEm).toBe('string');
 
     const one = await call(pubOne.GET, 'GET', { params: { slug: pub.slug } });
     expect(one.body.data.erratas[0].nota).toBe('Errata: data ajustada.');
     expect(one.body.data.fontes).toHaveLength(1);
+    expect(one.body.data.fontes[0]).toMatchObject({ nome: 'Fonte', url: expect.stringContaining('example.org') });
+    expect(typeof one.body.data.fontes[0].capturadoEm).toBe('string');
     expect(one.body.data.assinatura).toBe('Redação Loyalty News');
     for (const k of ['id', 'status', 'classeDeDado', 'versao', 'criadoEm']) expect(one.body.data[k]).toBeUndefined();
     expect((await call(pubOne.GET, 'GET', { params: { slug: draftOnly.slug } })).status).toBe(404);
     expect((await call(pubOne.GET, 'GET', { params: { slug: gone.slug } })).status).toBe(404);
+  });
+
+  it('matéria publicada SEM nenhuma fonte não aparece na lista nem no detalhe (QA 3: estado inconsistente no banco)', async () => {
+    const before = await call(pubList.GET, 'GET', { path: '/api/publico/materias' });
+    const totalAntes = before.body.total as number;
+    await app.db.insert(schema.articles).values({
+      id: 'art-sem-fonte', slug: 'materia-sem-fonte', titulo: 'Matéria sem fonte', resumo: 'Resumo sintético.',
+      editoria: 'pontos', status: 'publicado', corpo: 'Texto sem nenhuma evidência vinculada.', publicadoEm: app.deps.now(),
+    });
+    // nenhum vínculo em article_sources: é exatamente o controle que o QA inseriu no banco
+    const after = await call(pubList.GET, 'GET', { path: '/api/publico/materias' });
+    const slugs = after.body.data.map((m: { slug: string }) => m.slug);
+    expect(slugs).not.toContain('materia-sem-fonte');
+    expect(after.body.total).toBe(totalAntes);
+    expect((await call(pubOne.GET, 'GET', { params: { slug: 'materia-sem-fonte' } })).status).toBe(404);
+  });
+
+  it('materia com fonte sem nome legivel (origem incompleta) tambem fica fora: proveniencia e fail-closed', async () => {
+    await app.db.insert(schema.sources).values({ id: 'src-sem-nome', nome: '   ', url: 'https://example.org', tipo: 'site' });
+    await app.db.insert(schema.evidences).values({
+      id: 'ev-fonte-vazia',
+      sourceId: 'src-sem-nome',
+      url: 'https://example.org/orfa',
+      capturadoEm: app.deps.now(),
+      sha256: 'd'.repeat(64),
+    });
+    await app.db.insert(schema.articles).values({
+      id: 'art-fonte-vazia',
+      slug: 'materia-fonte-vazia',
+      titulo: 'Materia com fonte sem nome',
+      resumo: 'Resumo.',
+      editoria: 'pontos',
+      status: 'publicado',
+      corpo: 'Texto.',
+      publicadoEm: app.deps.now(),
+    });
+    await app.db.insert(schema.articleSources).values({ articleId: 'art-fonte-vazia', evidenceId: 'ev-fonte-vazia' });
+    const list = await call(pubList.GET, 'GET', { path: '/api/publico/materias' });
+    expect(list.body.data.map((m: { slug: string }) => m.slug)).not.toContain('materia-fonte-vazia');
+    expect((await call(pubOne.GET, 'GET', { params: { slug: 'materia-fonte-vazia' } })).status).toBe(404);
+  });
+
+  it('nenhum payload publico traz excerpt/trecho da fonte (0 excerpt)', async () => {
+    const list = await call(pubList.GET, 'GET', { path: '/api/publico/materias' });
+    const slug = list.body.data[0]?.slug as string | undefined;
+    expect(slug).toBeTruthy();
+    const one = await call(pubOne.GET, 'GET', { params: { slug: slug as string } });
+    for (const body of [list.body, one.body]) {
+      const raw = JSON.stringify(body ?? {});
+      expect(raw).not.toContain('"excerpt"');
+      expect(raw).not.toContain('"trecho"');
+    }
   });
 });
 
