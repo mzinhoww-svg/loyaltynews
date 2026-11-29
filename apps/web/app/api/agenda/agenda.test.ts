@@ -34,15 +34,88 @@ afterAll(async () => {
   await app.close();
 });
 
-describe('evento da redação: nasce aprovado e auditável', () => {
-  it('criar pela redação ⇒ aprovado, origem interno, com o moderador; aparece na agenda pública sem campos internos', async () => {
-    const r = await call(agenda.POST, 'POST', { body: sug({ titulo: 'Evento da redação' }), as: editor });
+describe('evento da redação: moderação por papel', () => {
+  const criar = (titulo: string, as: Actor | null) => call(agenda.POST, 'POST', { body: sug({ titulo }), as });
+  const editar = (id: string, body: unknown, as: Actor | null) => call(agendaUma.PATCH, 'PATCH', { params: { id }, body, as });
+  const linha = async (id: string) => (await rows()).find((e) => e.id === id)!;
+  const publicoUm = (id: string) => call(pubAgendaUm.GET, 'GET', { path: `/api/publico/agenda/${id}`, params: { id } });
+  const daChefia = (papel: string) => (papel === 'admin' ? admin : chefe);
+
+  it.each([['editor_chefe'], ['admin']])('criado por %s ⇒ aprovado, com o moderador, e público sem campos internos', async (papel) => {
+    const quem = daChefia(papel);
+    const titulo = `Evento da chefia ${papel}`;
+    const r = await call(agenda.POST, 'POST', { body: sug({ titulo }), as: quem });
     expect(r.status).toBe(201);
-    expect(r.body.data).toMatchObject({ moderacao: 'aprovado', origem: 'interno', moderadoPor: editor.id, patrocinado: false });
+    expect(r.body.data).toMatchObject({ moderacao: 'aprovado', origem: 'interno', moderadoPor: quem.id, patrocinado: false });
+    expect(r.body.data.moderadoEm).toBeTruthy();
     const pub = await call(pubAgenda.GET, 'GET', {});
-    const e = pub.body.data.find((x: any) => x.titulo === 'Evento da redação');
+    const e = pub.body.data.find((x: any) => x.titulo === titulo);
     expect(e).toBeTruthy();
     for (const k of ['moderacao', 'origem', 'moderadoPor', 'motivoRejeicao', 'chaveDedupe', 'criadoEm']) expect(e[k]).toBeUndefined();
+  });
+
+  it('criado por editor ⇒ pendente, sem moderador, fora da lista e da página pública; público só depois de a chefia aprovar', async () => {
+    const r = await criar('Evento do editor', editor);
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ moderacao: 'pendente', origem: 'interno', moderadoPor: null, moderadoEm: null });
+    const id = r.body.data.id as string;
+    expect(await publicTitles()).not.toContain('Evento do editor');
+    expect((await publicoUm(id)).status).toBe(404);
+    expect((await decide(id, { estado: 'aprovado' }, editor)).status).toBe(403); // o próprio editor não aprova
+    expect((await decide(id, { estado: 'aprovado' }, chefe)).status).toBe(200);
+    expect(await publicTitles()).toContain('Evento do editor');
+  });
+
+  it('o editor não escolhe a moderação pelo corpo, nem na criação nem na edição', async () => {
+    expect((await call(agenda.POST, 'POST', { body: sug({ titulo: 'Forçado', moderacao: 'aprovado' }), as: editor })).status).toBe(400);
+    const id = (await criar('Sem atalho', editor)).body.data.id as string;
+    expect((await editar(id, { moderacao: 'aprovado' }, editor)).status).toBe(400);
+    expect((await linha(id)).moderacao).toBe('pendente');
+  });
+
+  it.each([['titulo', { titulo: 'Título trocado' }], ['fonte', { fonteUrl: 'https://example.net/outra' }], ['patrocinio', { patrocinado: true }]])(
+    'editor altera %s de evento aprovado ⇒ volta a pendente e sai do público', async (nome, mudanca) => {
+      const id = (await criar(`Aprovado a editar ${nome}`, chefe)).body.data.id as string;
+      expect((await publicoUm(id)).status).toBe(200);
+      const p = await editar(id, mudanca, editor);
+      expect(p.status).toBe(200);
+      expect(p.body.data).toMatchObject({ ...mudanca, moderacao: 'pendente', moderadoPor: null, moderadoEm: null });
+      expect((await publicoUm(id)).status).toBe(404);
+      expect((await decide(id, { estado: 'aprovado' }, chefe)).body.data).toMatchObject({ moderacao: 'aprovado', moderadoPor: chefe.id });
+      expect((await publicoUm(id)).status).toBe(200);
+    });
+
+  it.each([['editor_chefe'], ['admin']])('edição por %s mantém aprovado e o carimbo anterior', async (papel) => {
+    const quem = daChefia(papel);
+    const id = (await criar(`Chefia edita ${papel}`, quem)).body.data.id as string;
+    const antes = await linha(id);
+    const p = await editar(id, { local: 'Outro local' }, quem);
+    expect(p.body.data).toMatchObject({ local: 'Outro local', moderacao: 'aprovado', moderadoPor: quem.id });
+    expect((await linha(id)).moderadoEm).toEqual(antes.moderadoEm);
+  });
+
+  it('rejeitado editado pelo editor continua rejeitado, com motivo; leitor e sem sessão não criam nem editam', async () => {
+    const id = (await criar('Rejeitado editado', editor)).body.data.id as string;
+    await decide(id, { estado: 'rejeitado', motivo: 'Fonte não confirma' }, chefe);
+    const p = await editar(id, { local: 'Novo local' }, editor);
+    expect(p.body.data).toMatchObject({ moderacao: 'rejeitado', motivoRejeicao: 'Fonte não confirma', moderadoPor: chefe.id });
+    for (const [quem, status] of [[leitor, 403], [null, 401]] as const) {
+      expect((await criar('Sem permissão', quem)).status).toBe(status);
+      expect((await editar(id, { local: 'X1' }, quem)).status).toBe(status);
+    }
+  });
+
+  it('sugestão pública aprovada e editada pelo editor volta à fila, mesmo com sugestão idêntica pendente (sem colidir a chave)', async () => {
+    const s = sug({ titulo: 'Sugestão repetida na volta', inicio: '2026-12-27', fim: '2026-12-27' });
+    await suggest(s);
+    const primeira = (await rows()).find((e) => e.titulo === s.titulo)!;
+    await decide(primeira.id, { estado: 'aprovado' }, chefe);
+    await suggest(s); // idêntica: a primeira já não está pendente
+    const p = await editar(primeira.id, { local: 'Local revisado' }, editor);
+    expect(p.status).toBe(200);
+    expect(p.body.data).toMatchObject({ moderacao: 'pendente', origem: 'publico', chaveDedupe: null });
+    expect((await rows()).filter((e) => e.titulo === s.titulo && e.moderacao === 'pendente')).toHaveLength(2);
+    await app.db.delete(schema.agendaEvents).where(eq(schema.agendaEvents.origem, 'publico'));
   });
 });
 

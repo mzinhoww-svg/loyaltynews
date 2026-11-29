@@ -21,7 +21,8 @@ export async function criarEventoAction(fd: FormData): Promise<void> {
     patrocinado: fd.get('patrocinado') === 'on',
     fonteUrl: texto(fd, 'fonteUrl'),
   });
-  voltar(BASE, ehErro(r) ? falha(r) : { ok: true }, 'Evento criado.');
+  const pendente = !ehErro(r) && r.body.data.moderacao === 'pendente';
+  voltar(BASE, ehErro(r) ? falha(r) : { ok: true }, pendente ? 'Evento criado. Aguarda a aprovação da chefia para aparecer no portal.' : 'Evento criado.');
 }
 
 export async function removerEventoAction(fd: FormData): Promise<void> {
