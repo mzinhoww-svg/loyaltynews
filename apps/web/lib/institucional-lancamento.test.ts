@@ -121,6 +121,13 @@ describe('institucional do lançamento', () => {
     expect(handler).not.toMatch(/detalhe: \{ email\b/);
   });
 
+  it('correções: não afirma que o portal não publicou matérias nem quantas correções existem; diz onde cada uma aparece', () => {
+    expect(texto('correcoes')).not.toMatch(/não publicou|não há correções|nenhuma correção/i);
+    expect(texto('correcoes')).toContain('Cada correção aparece na própria matéria, com data e descrição, em “Histórico de correções”. Esta página ainda não reúne as correções numa lista.');
+    // A frase só vale enquanto a matéria mostrar o histórico com esse título.
+    expect(ler('../app/(portal)/noticia/[slug]/page.tsx')).toContain('Histórico de correções');
+  });
+
   it('as outras páginas não contradizem o texto: correções, contato, The Loyal, aviso de cookies, formulário, rodapé e termos', () => {
     expect(texto('correcoes')).toMatch(/Correção e remoção são pedidas pelo formulário desta página; o direito de resposta, por contato@loyaltynews\.com\.br/);
     expect(texto('correcoes')).not.toMatch(/canal do encarregado/);
