@@ -23,7 +23,8 @@ describe('política de modelos', () => {
     expect(r.block_unknown_cost).toBe(true);
     expect(r.no_cross_provider_for_restricted_data).toBe(true);
     expect(p.data_classes).toMatchObject({ restricted: [], secret: [] });
-    const { cross_provider_independent_review: _fora, ...semRegra } = original.rules;
+    const semRegra = { ...original.rules };
+    delete semRegra.cross_provider_independent_review;
     expect(ModelPolicy.safeParse({ ...original, rules: semRegra }).success).toBe(false);
   });
   it('recusa teto diferente de 50 e rota com modelo inexistente', () => {
