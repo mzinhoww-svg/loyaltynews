@@ -4,12 +4,15 @@ import { leitorDoRedis, statusDosWorkers } from '../../_lib/status-workers';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET() {
-  let leitor: ReturnType<typeof leitorDoRedis> = null;
+/** Sem leitor (banco de dados desligado no ambiente ou configuração inválida): a rota responde indisponível, sem dizer por quê. */
+function leitorDoAmbiente(): ReturnType<typeof leitorDoRedis> {
   try {
-    leitor = process.env.APP_MODE === 'nodb' ? null : leitorDoRedis(process.env);
+    return process.env.APP_MODE === 'nodb' ? null : leitorDoRedis(process.env);
   } catch {
-    leitor = null; // configuração inválida: indisponível, sem dizer por quê
+    return null;
   }
-  return statusDosWorkers(leitor);
+}
+
+export async function GET() {
+  return statusDosWorkers(leitorDoAmbiente());
 }
