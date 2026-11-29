@@ -41,7 +41,7 @@ test.describe(`SEO técnico (${mode}, APP_ENV=${appEnv}${semInterruptor ? ', sem
   });
 
   test('as páginas institucionais ESTÁTICAS seguem o interruptor em tempo de execução: indexáveis em produção com PORTAL_INDEXAVEL=1, noindex fora', async ({ page }) => {
-    for (const rota of ['/sobre', '/privacidade', '/contato', '/metodologia']) {
+    for (const rota of ['/sobre', '/privacidade', '/contato', '/politica-editorial']) {
       await page.goto(rota);
       const robots = (await meta(page, 'meta[name="robots"]')) ?? '';
       if (bloqueado) expect(robots, `${rota}: bloqueado`).toMatch(/noindex/);
@@ -55,7 +55,7 @@ test.describe(`SEO técnico (${mode}, APP_ENV=${appEnv}${semInterruptor ? ', sem
 
   test('títulos e descrições únicos nas páginas principais; canonical sempre no domínio do release', async ({ page }) => {
     test.slow(); // 24 páginas em sequência
-    const rotas = ['/noticias', '/flash', '/analises', '/entrevistas', '/opiniao', '/em-alta', '/agenda', '/midia-kit', '/moves', '/intelligence', '/sobre', '/contato', '/privacidade', '/metodologia', ...['mercado', 'programas', 'pontos', 'bancos', 'varejo', 'travel', 'tech', 'crm', 'global', 'regulacao'].map((e) => `/editoria/${e}`)];
+    const rotas = ['/noticias', '/flash', '/analises', '/entrevistas', '/opiniao', '/em-alta', '/agenda', '/midia-kit', '/moves', '/intelligence', '/sobre', '/contato', '/privacidade', ...['mercado', 'programas', 'pontos', 'bancos', 'varejo', 'travel', 'tech', 'crm', 'global', 'regulacao'].map((e) => `/editoria/${e}`)];
     const titulos = new Map<string, string>();
     const descricoes = new Map<string, string>();
     for (const rota of rotas) {

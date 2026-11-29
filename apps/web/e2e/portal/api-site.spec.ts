@@ -60,7 +60,7 @@ test.describe('site publicado (full)', () => {
     await expect(bar.getByRole('link', { name: 'Intelligence' })).toHaveCount(0);
     const footer = page.locator('footer');
     // no celular e no tablet os grupos vêm fechados (<details>): confere o link no DOM, sem exigir que esteja visível
-    await expect(footer.locator('a', { hasText: 'Nossa metodologia' })).toHaveAttribute('href', '/metodologia');
+    await expect(footer.locator('a', { hasText: 'Nossa política editorial' })).toHaveAttribute('href', '/politica-editorial');
     await expect(footer.getByRole('navigation', { name: 'Institucional MOCK' })).toBeVisible();
     await expect(footer.locator('a', { hasText: 'Fale com a redação' })).toHaveAttribute('href', '/contato');
     // Grupos padrão não aparecem quando o rodapé foi publicado

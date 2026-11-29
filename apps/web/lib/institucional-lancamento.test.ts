@@ -16,8 +16,8 @@ const titulos = (slug: string) => INFO_DOCS[slug]!.sections.map((s) => s.heading
 describe('institucional do lançamento', () => {
   it('as seis páginas pedidas existem com as seções esperadas', () => {
     expect(INFO_DOCS['sobre']!.title).toBe('Quem somos');
-    expect(titulos('sobre')).toEqual(expect.arrayContaining(['O que cobrimos', 'Quem produz', 'De onde vem a informação', 'Independência']));
-    expect(titulos('politica-editorial')).toEqual(expect.arrayContaining(['Princípios', 'Fontes e atribuição', 'Autoria e uso de inteligência artificial', 'Formatos', 'Imagens e ilustrações', 'Conteúdo patrocinado', 'Erros e correções']));
+    expect(titulos('sobre')).toEqual(expect.arrayContaining(['O que cobrimos', 'Assinatura', 'De onde vem a informação', 'Independência']));
+    expect(titulos('politica-editorial')).toEqual(expect.arrayContaining(['Princípios', 'Fontes e atribuição', 'Autoria', 'Formatos', 'Imagens e ilustrações', 'Conteúdo patrocinado', 'Erros e correções']));
     expect(titulos('correcoes')).toEqual(expect.arrayContaining(['Correções', 'Direito de resposta e pedidos de remoção', 'Créditos e direitos autorais', 'Pedidos de titulares de dados']));
     expect(titulos('privacidade')).toEqual([
       '1. Quem responde pelos seus dados', '2. Quais dados tratamos', '3. Pedidos comerciais', '4. Correção e remoção de dados', '5. Direito de resposta', '6. Seus direitos',
@@ -147,11 +147,10 @@ describe('institucional do lançamento', () => {
     expect(EMPRESA).toEqual({ razaoSocial: 'REINERS MEDIA LTDA', cnpj: '66.084.338/0001-87' });
   });
 
-  it('a política não contradiz o processo real: fonte secundária é só pista, número e citação só com fonte, IA declarada com checagem independente', () => {
+  it('a política não contradiz o produto: fonte primária priorizada, número e citação só com fonte (o processo não é descrito: D09)', () => {
     const pe = texto('politica-editorial');
-    expect(pe).toMatch(/Blogs e imprensa especializada servem de pista de pauta[^]*fonte primária/);
+    expect(texto('sobre')).toMatch(/Priorizamos fontes primárias e públicas/);
     expect(pe).toMatch(/Números, datas, valores e citações só entram no texto quando constam na fonte/);
-    expect(pe).toMatch(/inteligência artificial[^]*checagem das afirmações é feita por um processo independente/);
-    expect(texto('sobre')).toMatch(/automação e inteligência artificial/);
+    expect(pe).toContain('A equipe editorial responde pelo que é publicado.');
   });
 });

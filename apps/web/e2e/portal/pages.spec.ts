@@ -30,7 +30,6 @@ const PAGES: PageSpec[] = [
   { name: 'podcast', path: '/podcast', empty: /Loyalty Talks em breve/ },
   { name: 'indicadores', path: '/indicadores', empty: /Market Data em breve/ },
   { name: 'sobre', path: '/sobre' },
-  { name: 'metodologia', path: '/metodologia' },
   { name: 'politica-editorial', path: '/politica-editorial' },
   { name: 'correcoes', path: '/correcoes' },
   { name: 'privacidade', path: '/privacidade' },
