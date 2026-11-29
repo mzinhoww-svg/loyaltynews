@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   test: {
+    // Nome do projeto no vitest.config.ts da raiz: sem ele vale o nome do pacote e "--project ui" não encontra nada.
+    name: 'ui',
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
