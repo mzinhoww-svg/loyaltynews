@@ -275,6 +275,27 @@ describe('correção de matéria do CMS publicada: revisão → recibo → publi
     expect((await call(pubOne.GET, 'GET', { params: { slug: a.slug } })).body.data.erratas).toHaveLength(2);
   });
 
+  it('CRLF: revisão sem corpo novo de matéria antiga e segunda correção com corpo CRLF gravam só LF e preservam o aviso anterior', async () => {
+    const a = await published();
+    const caso1 = await acceptedCase(a.id);
+    const r0 = await revise(a.id, 1, { corpo: 'Primeira linha.\r\n\r\nSegunda linha.', casoCorrecaoId: caso1 });
+    expect(r0.status, JSON.stringify(r0.body)).toBe(200);
+    expect(r0.body.data.corpo).toBe('Primeira linha.\n\nSegunda linha.');
+    expect((await publish(a.id, (await receipt(a.id, 2)).body.data.id)).status).toBe(201);
+
+    // registro gravado antes desta correção: CRLF no banco (a API não grava mais assim)
+    const atual = (await row(a.id)).corpo;
+    const antigo = atual.replace(/\n/g, '\r\n');
+    await app.db.update(schema.articles).set({ corpo: antigo }).where(eq(schema.articles.id, a.id));
+    const caso2 = await acceptedCase(a.id, { corrected: 'prazo de 24 meses, contados da emissão' });
+    // sem corpo novo, o corpo carregado da matéria antiga entra na revisão já com LF, e o aviso anterior continua reconhecido
+    const r2 = await revise(a.id, 2, { titulo: 'Título corrigido', casoCorrecaoId: caso2 });
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
+    expect(r2.body.data.corpo).toBe(atual);
+    expect((await publish(a.id, (await receipt(a.id, 3)).body.data.id)).status).toBe(201);
+    expect((await row(a.id)).corpo).not.toContain('\r');
+  });
+
   it('descartar a revisão não toca a página; a nova revisão usa uma versão que nunca teve recibo', async () => {
     const a = await published();
     const caso = await acceptedCase(a.id);

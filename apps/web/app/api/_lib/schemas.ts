@@ -15,6 +15,7 @@ import {
   Sha256,
   Source,
 } from '@ln/contracts';
+import { paraLF } from '../../../lib/quebras-de-linha';
 
 const isHttp = (u: string) => /^https?:\/\//i.test(u);
 /** URL http(s): recusa javascript:, data: e afins. */
@@ -27,17 +28,20 @@ export const SafeImage = ImageRights.refine((i) => isHttp(i.url) && (!i.link || 
 
 export const Slug = z.string().min(1).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
+/** Texto escrito por pessoa: gravado só com LF (a conversão vem antes dos limites de tamanho). */
+const Texto = z.string().overwrite(paraLF);
+
 const ArticleBase = {
-  titulo: z.string().min(1).max(200),
-  subtitulo: z.string().max(300).optional(),
+  titulo: Texto.min(1).max(200),
+  subtitulo: Texto.max(300).optional(),
   editoria: EditoriaSlug,
-  resumo: z.string().min(1).max(300).optional(),
+  resumo: Texto.min(1).max(300).optional(),
   tipoConteudo: ContentType.default('noticia'),
-  corpo: z.string().min(1),
+  corpo: Texto.min(1),
   imagem: SafeImage.optional(),
   classeDeDado: DataClass.default('public'),
   patrocinado: z.boolean().default(false),
-  rotuloPublieditorial: z.string().min(1).optional(),
+  rotuloPublieditorial: Texto.min(1).optional(),
 };
 
 export const ArticleCreate = z
@@ -55,15 +59,15 @@ export const ArticleUpdate = z
   .strictObject({
     versaoEsperada: z.number().int().positive(),
     titulo: ArticleBase.titulo.optional(),
-    subtitulo: z.string().max(300).nullable().optional(),
+    subtitulo: Texto.max(300).nullable().optional(),
     editoria: EditoriaSlug.optional(),
-    resumo: z.string().min(1).max(300).nullable().optional(),
+    resumo: Texto.min(1).max(300).nullable().optional(),
     tipoConteudo: ContentType.optional(),
     corpo: ArticleBase.corpo.optional(),
     imagem: SafeImage.nullable().optional(),
     classeDeDado: DataClass.optional(),
     patrocinado: z.boolean().optional(),
-    rotuloPublieditorial: z.string().min(1).nullable().optional(),
+    rotuloPublieditorial: Texto.min(1).nullable().optional(),
     /** Matéria já publicada: id do caso de correção aceito que autoriza a revisão (ADR-019 §c.5). */
     casoCorrecaoId: z.string().min(1).max(128).optional(),
   })
@@ -76,7 +80,7 @@ export const ArticleSources = z.strictObject({
 
 export const ArticleTransition = z.strictObject({
   para: ArticleStatus,
-  nota: z.string().min(3).max(1000).optional(),
+  nota: Texto.min(3).max(1000).optional(),
   versaoEsperada: z.number().int().positive().optional(),
 });
 

@@ -1,3 +1,4 @@
+import { paraLF } from '../../../lib/quebras-de-linha';
 import { imageLabel } from '@ln/contracts';
 import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
 import { autorDe } from '../../api/_lib/atribuicao';
@@ -51,8 +52,10 @@ const FONTES = '\n\nFontes:\n';
  * (errata em destaque, fontes com link), então aqui eles saem do texto corrido.
  */
 export function mainBody(corpo: string): string {
-  const cuts = [AVISOS, FONTES].map((m) => corpo.indexOf(m)).filter((i) => i >= 0);
-  return (cuts.length ? corpo.slice(0, Math.min(...cuts)) : corpo).trim();
+  // Matéria já gravada com CRLF ou CR (formulário do Studio) é lida como as demais, sem precisar editar.
+  const texto = paraLF(corpo);
+  const cuts = [AVISOS, FONTES].map((m) => texto.indexOf(m)).filter((i) => i >= 0);
+  return (cuts.length ? texto.slice(0, Math.min(...cuts)) : texto).trim();
 }
 
 /** Texto simples em blocos: "## título" vira subtítulo, "> citação" vira citação, o resto é parágrafo. */

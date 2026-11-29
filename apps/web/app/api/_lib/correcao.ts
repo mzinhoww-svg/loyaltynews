@@ -12,6 +12,7 @@ import { gateFailures, evidenceIdsOf, PUBLISH_IDENTITY, rowContentSha, receiptOf
 import { HttpError, json, newId, type RouteCtx, type RouteFn } from './http';
 import type { z } from 'zod';
 import type { ArticleUpdate, ReceiptInput } from './schemas';
+import { paraLF } from '../../../lib/quebras-de-linha';
 
 export type Revision = typeof schema.articleRevisions.$inferSelect;
 
@@ -78,15 +79,16 @@ export async function openRevision(c: RouteCtx, a: ArticleRow, b: z.output<typeo
   if (!isAcceptedCase(rec.case)) throw new HttpError(409, 'CASE_NOT_ACCEPTED', `Caso em ${rec.case.state}: só caso aceito autoriza corrigir a matéria.`);
 
   const now = c.deps.now();
-  const aviso = noticeOf(rec, now);
-  const corpo = b.corpo ?? a.corpo;
-  if (a.corpo.includes(aviso) || corpo.includes(aviso)) throw new HttpError(409, 'NOTICE_ALREADY_APPLIED', 'O aviso deste caso já está no corpo; escreva só a correção.');
+  // Só LF: também quando o corpo vem da matéria já gravada ou o aviso vem do caso. As comparações valem para registros antigos com CRLF.
+  const aviso = paraLF(noticeOf(rec, now));
+  const corpo = paraLF(b.corpo ?? a.corpo);
+  if (paraLF(a.corpo).includes(aviso) || corpo.includes(aviso)) throw new HttpError(409, 'NOTICE_ALREADY_APPLIED', 'O aviso deste caso já está no corpo; escreva só a correção.');
   const prior = await c.deps.db
     .select({ nota: schema.articleTransitions.nota })
     .from(schema.articleTransitions)
     .where(and(eq(schema.articleTransitions.articleId, a.id), eq(schema.articleTransitions.para, 'corrigido')));
   for (const p of prior) {
-    if (p.nota && !corpo.includes(p.nota)) throw new HttpError(422, 'PRIOR_NOTICE_REMOVED', 'Avisos de correções anteriores não podem sair do corpo.', [{ path: 'corpo', message: 'aviso anterior removido' }]);
+    if (p.nota && !corpo.includes(paraLF(p.nota))) throw new HttpError(422, 'PRIOR_NOTICE_REMOVED', 'Avisos de correções anteriores não podem sair do corpo.', [{ path: 'corpo', message: 'aviso anterior removido' }]);
   }
   const fields = {
     titulo: b.titulo ?? a.titulo,
