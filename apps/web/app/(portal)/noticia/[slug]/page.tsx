@@ -90,6 +90,7 @@ export default async function ArticlePage({ params }: Props) {
     // Rich results de matéria exigem imagem: a da matéria ou, sem ela, a da editoria.
     image: [new URL(a.image ? a.image.src : ogImagemDaEditoria(a.editoriaSlug).url, SITE_URL).toString()],
   };
+  const primeiroParagrafo = a.body.findIndex((b) => b.type === 'paragraph');
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 
   return (
@@ -158,28 +159,37 @@ export default async function ArticlePage({ params }: Props) {
             </figure>
           )}
           <div className="pt-body">
-            {a.body.map((b, i) =>
-              b.type === 'heading' ? (
-                <h2 key={i}>{b.text}</h2>
-              ) : b.type === 'quote' ? (
-                <blockquote key={i}>
-                  {comEmails(b.text)}
-                  {b.attribution && <footer className="pt-meta">— {b.attribution}</footer>}
-                </blockquote>
-              ) : (
-                <p key={i}>
-                  {linkTerms(b.text, linkRules, linked).map((part, j) =>
-                    typeof part === 'string' ? <Fragment key={j}>{comEmails(part)}</Fragment> : <Link key={j} href={part.href} data-testid="internal-link">{part.text}</Link>,
-                  )}
-                </p>
-              ),
-            )}
+            {a.body.map((b, i) => (
+              <Fragment key={i}>
+                {b.type === 'heading' ? (
+                  <h2>{b.text}</h2>
+                ) : b.type === 'quote' ? (
+                  <blockquote>
+                    {comEmails(b.text)}
+                    {b.attribution && <footer className="pt-meta">— {b.attribution}</footer>}
+                  </blockquote>
+                ) : (
+                  <p>
+                    {linkTerms(b.text, linkRules, linked).map((part, j) =>
+                      typeof part === 'string' ? <Fragment key={j}>{comEmails(part)}</Fragment> : <Link key={j} href={part.href} data-testid="internal-link">{part.text}</Link>,
+                    )}
+                  </p>
+                )}
+                {/* "Em resumo": o campo resumo, uma vez, depois do 1º parágrafo (não empurra o texto nem repete a linha fina logo abaixo). */}
+                {i === primeiroParagrafo && a.summary && (
+                  <aside className="pt-resumo" aria-labelledby="em-resumo">
+                    <h2 id="em-resumo">Em resumo</h2>
+                    <p>{a.summary}</p>
+                  </aside>
+                )}
+              </Fragment>
+            ))}
           </div>
           <AdSlot slot="in-article" />
           <section className="pt-sources" aria-labelledby="fontes">
-            <h2 id="fontes" style={{ fontSize: 20 }}>Fontes e referências</h2>
+            <h2 id="fontes">Fontes e referências</h2>
             <ListaFontes fontes={a.sources} />
-            <h3 style={{ marginTop: 16 }}>Histórico de correções</h3>
+            <h3>Histórico de correções</h3>
             {a.corrections.length ? (
               <ul>
                 {a.corrections.map((c) => (

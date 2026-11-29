@@ -304,3 +304,59 @@
   .pt-hero:not(.pt-hero--text) .pt-hero-side:not(:has(> :nth-child(3))) .ln-card--sm .ln-card__media { aspect-ratio: 16 / 6; }
   .pt-hero:not(.pt-hero--text) .pt-hero-side:not(:has(> :nth-child(3))) .ln-card--sm .ln-card__title { font-size: var(--ln-text-lg); line-height: 1.3; }
 }
+
+/* Leitura da matéria (especificação do LN UI/UX Director, 28/11/2026). Só tokens. O prefixo ".pt .pt-article" vence as regras
+ * anteriores da matéria acima (.pt-article-sub, .pt-body, .pt-sources). */
+.pt .pt-article { max-width: 40rem; } /* medida de leitura: ~70 caracteres por linha no desktop */
+
+/* trilha: o último item (a própria matéria) repete o título; sai da vista, continua para leitor de tela */
+.pt .pt-article .ln-breadcrumb__item:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pt .pt-article .ln-breadcrumb__item:nth-last-child(2)::after { content: none; }
+
+/* abertura: chapéu, título, linha fina, assinatura */
+.pt .pt-article .pt-kicker { margin: 0 0 var(--ln-space-2); }
+.pt .pt-article h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; margin: 0 0 var(--ln-space-3); }
+.pt .pt-article .pt-article-sub { font-family: var(--ln-font-editorial); font-size: 1.125rem; line-height: 1.5; color: var(--ln-color-text-muted); margin: 0 0 var(--ln-space-4); }
+.pt .pt-article .pt-byline { display: flex; flex-wrap: wrap; gap: 2px var(--ln-space-4); margin: 0 0 var(--ln-space-5); padding: var(--ln-space-3) 0; border-block: 1px solid var(--ln-color-border); font-size: var(--ln-text-sm); line-height: var(--ln-leading-sm); color: var(--ln-color-text-muted); }
+.pt .pt-article .pt-byline > span:first-child { flex-basis: 100%; font-weight: var(--ln-weight-bold); color: var(--ln-color-primary); }
+
+/* imagem (opcional). Sem imagem não há caixa, espaço reservado nem arte genérica: a assinatura encosta no texto. */
+.pt .pt-article .pt-figure { margin: 0 0 var(--ln-space-5); }
+.pt .pt-article .pt-figure img { aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* corpo */
+.pt .pt-article .pt-body { font-family: var(--ln-font-editorial); font-size: 1.125rem; line-height: 1.65; color: var(--ln-color-black); overflow-wrap: break-word; }
+.pt .pt-article .pt-body p { margin: 0 0 1.25em; }
+.pt .pt-article .pt-body h2 { position: relative; margin: 2.5rem 0 0.75rem; padding-top: 0.875rem; font-family: var(--ln-font-ui); font-size: 1.3125rem; line-height: 1.3; color: var(--ln-color-primary); text-wrap: balance; }
+.pt .pt-article .pt-body h2::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 3px; background: var(--ln-color-primary); }
+.pt .pt-article .pt-body a { color: var(--ln-color-primary); text-decoration: underline; text-underline-offset: 3px; }
+.pt .pt-article .pt-body ul, .pt .pt-article .pt-body ol { margin: 0 0 1.25em; padding-left: 1.25em; }
+.pt .pt-article .pt-body li { margin-bottom: 0.5em; }
+/* destaque: só quando a Editorial marcar a citação no corpo ("> "); o portal nunca escolhe frase sozinho */
+.pt .pt-article .pt-body blockquote { margin: var(--ln-space-5) 0; padding: var(--ln-space-1) 0 var(--ln-space-1) var(--ln-space-4); border-left: 4px solid var(--ln-color-secondary); font-size: 1.3125rem; line-height: 1.45; font-style: normal; color: var(--ln-color-primary); }
+
+/* "Em resumo": o campo resumo da matéria, depois do 1º parágrafo */
+.pt .pt-article .pt-resumo { margin: var(--ln-space-2) 0 var(--ln-space-5); padding: var(--ln-space-4); background: var(--ln-color-surface-subtle); border-left: 4px solid var(--ln-color-secondary); border-radius: var(--ln-radius-md); font-family: var(--ln-font-ui); font-size: var(--ln-text-md); line-height: 1.55; }
+.pt .pt-article .pt-body .pt-resumo h2 { position: static; margin: 0 0 var(--ln-space-1); padding: 0; font-size: var(--ln-text-xs); line-height: var(--ln-leading-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ln-color-secondary-strong); }
+.pt .pt-article .pt-body .pt-resumo h2::before { content: none; }
+.pt .pt-article .pt-body .pt-resumo p { margin: 0; }
+
+/* fontes e correções */
+.pt .pt-article .pt-sources { margin-top: var(--ln-space-6); padding-top: var(--ln-space-4); border-top: 3px solid var(--ln-color-primary); font-family: var(--ln-font-ui); font-size: var(--ln-text-md); line-height: 1.5; }
+.pt .pt-article .pt-sources h2 { font-size: var(--ln-text-lg); line-height: var(--ln-leading-lg); margin: 0 0 var(--ln-space-2); }
+.pt .pt-article .pt-sources h3 { font-size: var(--ln-text-md); margin: var(--ln-space-5) 0 var(--ln-space-1); }
+.pt .pt-article .pt-sources ul { list-style: none; margin: 0; padding: 0; }
+.pt .pt-article .pt-sources li { padding: var(--ln-space-2) 0 var(--ln-space-3); border-bottom: 1px solid var(--ln-color-border); }
+/* uma linha por informação só na lista de fontes: no histórico de correções a data e o texto seguem na mesma frase */
+.pt .pt-article .pt-sources #fontes + ul > li { display: grid; }
+.pt .pt-article .pt-sources li > a { display: flex; align-items: center; min-height: var(--ln-touch-target); font-weight: var(--ln-weight-bold); color: var(--ln-color-primary); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pt .pt-article .pt-sources .pt-meta { display: block; overflow-wrap: anywhere; }
+
+@media (min-width: 768px) {
+  .pt .pt-article h1 { font-size: 2.5rem; line-height: 1.15; }
+  .pt .pt-article .pt-article-sub { font-size: 1.3125rem; line-height: 1.45; }
+  .pt .pt-article .pt-byline > span:first-child { flex-basis: auto; }
+  .pt .pt-article .pt-body { font-size: 1.1875rem; line-height: 1.7; }
+  .pt .pt-article .pt-body h2 { font-size: 1.5rem; margin-top: 3rem; }
+  .pt .pt-article .pt-sources li > a { min-height: 32px; }
+}
