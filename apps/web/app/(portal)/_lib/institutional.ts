@@ -177,7 +177,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
       },
       {
         heading: 'Histórico de correções',
-        paragraphs: ['Ainda não há correções registradas: o portal não publicou matérias.'],
+        paragraphs: ['Cada correção aparece na própria matéria, com data e descrição, em “Histórico de correções”. Esta página ainda não reúne as correções numa lista.'],
       },
     ],
   },
