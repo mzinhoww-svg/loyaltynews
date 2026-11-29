@@ -37,16 +37,15 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
         ],
       },
       {
-        heading: 'Quem produz',
+        heading: 'Assinatura',
         paragraphs: [
           'As matérias são assinadas pela instituição, como Redação Loyalty News. A assinatura é institucional: não criamos repórteres, entrevistas ou apuração presencial que não existam.',
-          'Usamos automação e inteligência artificial em etapas do processo: leitura das fontes públicas, redação, checagem e revisão. A equipe editorial define as fontes, a pauta e os limites, acompanha o resultado e corrige ou retira o que estiver errado. Detalhes na metodologia e na política editorial.',
         ],
       },
       {
         heading: 'De onde vem a informação',
         paragraphs: [
-          'Priorizamos fontes primárias e públicas: comunicados oficiais, relações com investidores, regulamentos de programas, órgãos reguladores, governo e associações do setor. Blogs e a imprensa especializada ajudam a descobrir assuntos, mas um fato só vira matéria quando há fonte primária. Cada matéria lista as fontes, com link e data.',
+          'Priorizamos fontes primárias e públicas: comunicados oficiais, relações com investidores, regulamentos de programas, órgãos reguladores, governo e associações do setor. Cada matéria lista as fontes, com link e data.',
         ],
       },
       {
@@ -58,40 +57,6 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
       {
         heading: 'Fale com a gente',
         paragraphs: ['Correções, direito de resposta, pedidos sobre dados pessoais e demais assuntos: veja a página de contato e o formulário de pedidos em correções.'],
-      },
-    ],
-  },
-  metodologia: {
-    slug: 'metodologia',
-    title: 'Metodologia editorial',
-    lead: 'Como uma informação vira matéria no Loyalty News: da captura da fonte à verificação e à correção.',
-    sections: [
-      {
-        heading: 'Fontes',
-        items: [
-          'Priorizamos fontes primárias: comunicados oficiais, relações com investidores, regulamentos de programas, órgãos reguladores e associações do setor.',
-          'A coleta usa páginas públicas, sem contornar paywall ou login e respeitando termos de uso e limites técnicos. Registramos URL, data e fonte.',
-        ],
-      },
-      {
-        heading: 'Verificação',
-        items: [
-          'Cada afirmação material precisa de uma fonte. Sem lastro, a pauta não é publicada.',
-          'A verificação de afirmações é feita por um processo independente da redação do texto.',
-          'Não reproduzimos expressão textual protegida por mera substituição de palavras: compomos o texto a partir de fatos verificados e contexto próprio, com créditos e links.',
-        ],
-      },
-      {
-        heading: 'Imagens e direitos',
-        paragraphs: [
-          'Imagens exigem base de utilização demonstrável (licença, autorização, domínio público ou exceção validada), com crédito e link. Na dúvida, não publicamos.',
-        ],
-      },
-      {
-        heading: 'Uso de automação',
-        paragraphs: [
-          'O Loyalty News usa automação e ferramentas de inteligência artificial em etapas do processo editorial. Perguntas diretas sobre esse uso são respondidas com transparência pelo responsável. Quando a lei, uma plataforma ou a relevância material exigir, o uso é informado na própria matéria.',
-        ],
       },
     ],
   },
@@ -114,14 +79,13 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
         items: [
           'Toda matéria lista as fontes usadas, com link, e atribui cada afirmação a quem a fez ("segundo...").',
           'Números, datas, valores e citações só entram no texto quando constam na fonte. O que não está na fonte não é afirmado.',
-          'Citação literal é curta, entre aspas e atribuída. Não copiamos o texto das fontes nem o disfarçamos trocando palavras: escrevemos com palavras próprias a partir dos fatos.',
-          'Blogs e imprensa especializada servem de pista de pauta. Para virar matéria, o fato precisa de fonte primária citada.',
+          'Citação literal é curta, entre aspas e atribuída. Não copiamos o texto das fontes nem o disfarçamos trocando palavras.',
         ],
       },
       {
-        heading: 'Autoria e uso de inteligência artificial',
+        heading: 'Autoria',
         paragraphs: [
-          'As matérias levam a assinatura Redação Loyalty News. Não inventamos autores, entrevistas, falas ou métricas. Usamos automação e inteligência artificial para ler fontes públicas, redigir, checar e revisar; a checagem das afirmações é feita por um processo independente do que redigiu o texto, e a equipe editorial responde pelo que é publicado.',
+          'As matérias levam a assinatura Redação Loyalty News. Não inventamos autores, entrevistas, falas ou métricas. A equipe editorial responde pelo que é publicado.',
         ],
       },
       {

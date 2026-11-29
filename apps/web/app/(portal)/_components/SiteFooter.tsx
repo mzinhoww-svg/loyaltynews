@@ -50,7 +50,6 @@ export async function SiteFooter() {
           title: 'Institucional',
           links: [
             { label: 'Sobre', href: '/sobre' },
-            { label: 'Metodologia', href: '/metodologia' },
             { label: 'Política editorial', href: '/politica-editorial' },
             { label: 'Direitos, créditos e correções', href: '/correcoes' },
             { label: 'Privacidade e LGPD', href: '/privacidade' },

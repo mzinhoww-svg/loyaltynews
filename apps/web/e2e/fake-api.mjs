@@ -135,7 +135,7 @@ const siteFull = () => ({
     principal: { itens: [{ rotulo: 'Agenda', destino: '/agenda', filhos: [] }, { rotulo: 'Parceiro MOCK', destino: 'https://parceiro.example/mock', filhos: [] }] },
     rodape: {
       itens: [
-        { rotulo: 'Institucional MOCK', destino: '/sobre', filhos: [{ rotulo: 'Sobre nós', destino: '/sobre' }, { rotulo: 'Nossa metodologia', destino: '/metodologia' }] },
+        { rotulo: 'Institucional MOCK', destino: '/sobre', filhos: [{ rotulo: 'Sobre nós', destino: '/sobre' }, { rotulo: 'Nossa política editorial', destino: '/politica-editorial' }] },
         { rotulo: 'Fale com a redação', destino: '/contato', filhos: [] },
       ],
     },

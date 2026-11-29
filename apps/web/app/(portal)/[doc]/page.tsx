@@ -51,7 +51,6 @@ export default async function InfoPage({ params }: Props) {
       )}
       {d.slug === 'sobre' && (
         <p>
-          <Link href="/metodologia" className="pt-more">Metodologia<Arrow /></Link>{' '}
           <Link href="/politica-editorial" className="pt-more">Política editorial<Arrow /></Link>{' '}
           <Link href="/correcoes" className="pt-more">Correções<Arrow /></Link>
         </p>

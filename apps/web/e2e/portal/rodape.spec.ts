@@ -42,7 +42,7 @@ test.describe('rodapé: texto e links', () => {
     const linkedin = rodape.getByRole('link', { name: 'LinkedIn da Loyalty News (abre em nova aba)' });
     await expect(linkedin).toHaveAttribute('href', 'https://www.linkedin.com/company/loyalty-news');
     await expect(linkedin).toHaveCSS('text-decoration-line', 'underline');
-    const um = rodape.getByRole('link', { name: mode === 'api' ? 'Nossa metodologia' : 'Sobre', exact: true });
+    const um = rodape.getByRole('link', { name: mode === 'api' ? 'Nossa política editorial' : 'Sobre', exact: true });
     await um.hover();
     await expect(um).toHaveCSS('text-decoration-line', 'underline');
     await page.mouse.move(0, 0);
@@ -75,10 +75,10 @@ test.describe('rodapé: grupos por largura', () => {
     });
   }
 
-  test('a 1280 px os 27 links estão visíveis sem clique, sem botão "+/−" e com alvo de 32 px', async ({ page }) => {
+  test('a 1280 px os 26 links estão visíveis sem clique, sem botão "+/−" e com alvo de 32 px', async ({ page }) => {
     const rodape = await pronto(page, 1280);
     const links = rodape.locator('.ln-footer__list a');
-    expect(await links.count()).toBe(27);
+    expect(await links.count()).toBe(26); // sem o link da metodologia (D09)
     for (const l of await links.all()) {
       await expect(l).toBeVisible();
       expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(31.5);
@@ -91,7 +91,7 @@ test.describe('rodapé: grupos por largura', () => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
     const page = await ctx.newPage();
     await page.goto('/');
-    expect(await page.locator('footer .ln-footer__list a').count()).toBe(27);
+    expect(await page.locator('footer .ln-footer__list a').count()).toBe(26);
     expect(await page.locator('footer details[open]').count()).toBe(4);
     await expect(page.locator('footer').getByRole('link', { name: 'Sobre', exact: true })).toBeVisible();
     await ctx.close();
