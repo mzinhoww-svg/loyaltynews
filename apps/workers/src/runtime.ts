@@ -7,7 +7,7 @@ import { Queue, Worker, type ConnectionOptions } from 'bullmq';
 import type { Db } from '@ln/auth';
 import { DEFAULT_JOB_OPTIONS, QUEUE_NAMES, type JobPayload, type QueueName } from './queues';
 import { PgEffectStore, PgOutboxStore } from './pg-stores';
-import { processJob, reconcileOutbox, type QueueSink, type ReconcileResult } from './reconciler';
+import { processJob, reconcileOutbox, type Exhausted, type QueueSink, type ReconcileResult } from './reconciler';
 
 export class BullQueueSink implements QueueSink {
   private readonly queues = new Map<QueueName, Queue>();
@@ -23,9 +23,15 @@ export class BullQueueSink implements QueueSink {
     return q;
   }
 
-  /** O jobId determinístico faz o BullMQ ignorar um add repetido (idempotente). */
-  async add(queue: QueueName, jobId: string, payload: JobPayload): Promise<void> {
-    await this.queue(queue).add(queue, payload, { ...DEFAULT_JOB_OPTIONS, jobId });
+  /**
+   * O jobId determinístico faz o BullMQ ignorar um add repetido (idempotente). Isso vale também para o job retido em `failed`
+   * (tentativas gastas): nesse caso nada é enfileirado e o reconciliador é avisado, para encerrar a linha do outbox.
+   */
+  async add(queue: QueueName, jobId: string, payload: JobPayload): Promise<Exhausted | void> {
+    const q = this.queue(queue);
+    const existing = await q.getJob(jobId);
+    if (existing && (await existing.isFailed())) return { exhaustedAttempts: existing.attemptsMade };
+    await q.add(queue, payload, { ...DEFAULT_JOB_OPTIONS, jobId });
   }
 
   async close(): Promise<void> {
@@ -72,7 +78,10 @@ export function startReconciler(opts: {
     if (running) return;
     running = true;
     try {
-      const r = await reconcileOutbox(store, opts.sink, { staleMs: opts.staleMs });
+      const r = await reconcileOutbox(store, opts.sink, {
+        staleMs: opts.staleMs,
+        onExhausted: (i) => console.error(`[workers] fila ${i.queue}: item ${i.id} esgotou as tentativas (${i.attempts}); marcado failed no outbox`),
+      });
       if (r.enqueued || r.retry || r.failed) opts.onResult?.(r);
     } catch (e) {
       opts.onError?.(e);
