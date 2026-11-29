@@ -24,7 +24,7 @@ function reescrever(html: string): string {
     .join('');
 }
 
-const ROTAS = ['/', '/editoria/mercado', ...(mode === 'mock' ? ['/noticia/mock-mercado-1'] : []), '/contato', '/privacidade', '/correcoes', '/midia-kit'];
+const ROTAS = ['/', '/editoria/mercado', ...(mode === 'mock' ? ['/noticia/mock-mercado-1'] : []), '/sobre', '/contato', '/privacidade', '/correcoes', '/midia-kit'];
 
 test.describe(`hidratação com a troca de e-mail do Cloudflare (${mode})`, () => {
   test.skip(mode === 'api', 'a fonte vazia e a mock cobrem as páginas');
