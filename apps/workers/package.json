@@ -14,7 +14,8 @@
     "./redis-tls": "./src/redis-tls.ts",
     "./seed-staging": "./src/seed-staging.ts",
     "./openbot-pg": "./src/openbot-pg.ts",
-    "./queues": "./src/queues.ts"
+    "./queues": "./src/queues.ts",
+    "./batimento": "./src/batimento.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {

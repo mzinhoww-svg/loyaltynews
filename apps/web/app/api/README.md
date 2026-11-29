@@ -20,6 +20,7 @@ Envelope de erro: `{ "error": { "code", "message", "details?", "requestId" } }` 
 |---|---|---|
 | `GET/POST /api/editorias`, `GET/PATCH/DELETE /api/editorias/{slug}` | editorias:read/create/update/delete | slug é um dos 10 oficiais; excluir só sem matérias |
 | `GET /api/status/coleta` | pública | `{ estado, ultimaRodadaBoaEm }` para o vigia externo; 200 só em `ok`, senão 503 (ver `packages/editorial/docs/coleta-rodada-boa.md`) |
+| `GET /api/status/workers` | pública (pede parecer da Security antes de publicar) | `{ estado, motivo, ultimoBatimentoEm, falhasDefinitivas }` para o vigia externo; 200 em `ok`, 424 em `alerta` (falha definitiva nova em 24 h, fila ligada sem worker ou contagem ilegível), 503 em `parado` (sem batimento há mais de 60 s) e `indisponivel` (sem Redis). O alerta de falha só some quando o job sai de `failed` (repetir ou tratar no Redis; não há comando) ou depois de 24 h, e a contagem continua mostrando os retidos |
 | `GET /api/materias?editoria&status&q&limit&offset` | materias:read | lista sem corpo |
 | `POST /api/materias` | materias:create | `{slug,titulo,editoria,corpo,evidenceIds[],imagem?,classeDeDado?,patrocinado?,rotuloPublieditorial?}`; assinatura é sempre "Redação Loyalty News" |
 | `GET /api/materias/{id}` | materias:read | + fontes, recibo da versão atual, histórico de transições |
