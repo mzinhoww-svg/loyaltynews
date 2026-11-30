@@ -5,6 +5,7 @@
 // para quem trocou); limite de senha atual errada: 5 por 15 min, bloqueio de 15 min, por usuário e por IP (pré-cobrado, atômico,
 // compartilhado com as rotas do 2º fator que conferem a senha);
 // auditoria `change_password` em todo resultado, sem senha (o detalhe só leva o resultado).
+import { forgetTrustedDevices } from './two-factor-sessions';
 import { audit } from './audit';
 import { chargePasswordAttempt, passwordNotChecked, passwordOk } from './password-attempts';
 import { SessionLookupError, sessionFromHeaders } from './guard';
@@ -120,6 +121,7 @@ export async function changeOwnPassword(deps: ChangeOwnPasswordDeps, input: Chan
 
   // senha certa: zera o contador do usuário e devolve a cobrança do IP
   await passwordOk(db, gate.charge);
+  await forgetTrustedDevices(db, session.userId);
   await registrar('ok', { outrasSessoesRevogadas: true });
   return { ok: true, status: 200, mensagem: 'Senha trocada. As outras sessões foram encerradas.', setCookies };
 }
