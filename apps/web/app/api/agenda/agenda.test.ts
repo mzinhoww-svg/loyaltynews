@@ -145,12 +145,18 @@ describe('evento da redação: fonte oficial obrigatória no servidor', () => {
     for (const u of ['javascript:alert(1)', 'data:text/html,oi', 'ftp://exemplo.com.br/agenda', 'mailto:redacao@exemplo.com.br']) await recusa(u, 'apenas http ou https');
   });
 
-  it('http(s) válido é aceito, gravado como veio e servido na agenda pública', async () => {
+  it('http(s) válido é aceito, gravado como veio e servido na agenda pública depois da aprovação', async () => {
     for (const [i, u] of ['http://exemplo.com.br/agenda', 'https://www.exemplo.com.br/agenda?ano=2026'].entries()) {
-      const r = await call(agenda.POST, 'POST', { body: sug({ titulo: `Evento com fonte válida ${i}`, fonteUrl: u }), as: editor });
+      const titulo = `Evento com fonte válida ${i}`;
+      const r = await call(agenda.POST, 'POST', { body: sug({ titulo, fonteUrl: u }), as: editor });
       expect(r.status, u).toBe(201);
       expect(r.body.data.fonteUrl).toBe(u);
-      expect(await publicTitles()).toContain(`Evento com fonte válida ${i}`);
+      // evento do editor nasce pendente: a fonte válida não basta para ir ao público
+      expect(r.body.data.moderacao, u).toBe('pendente');
+      expect(await publicTitles()).not.toContain(titulo);
+      expect((await decide(r.body.data.id, { estado: 'aprovado' }, chefe)).status, u).toBe(200);
+      const servido = (await call(pubAgenda.GET, 'GET', {})).body.data.find((e: any) => e.titulo === titulo);
+      expect(servido?.fontes.map((f: { url: string }) => f.url), u).toEqual([u]);
     }
   });
 });
