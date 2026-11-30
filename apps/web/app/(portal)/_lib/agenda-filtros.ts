@@ -32,11 +32,13 @@ export function cidadeDoLocal(local: string): string | undefined {
   return cidade;
 }
 
-/** Modalidade e cidade lidas do local publicado; `undefined` = a fonte não informa (não é palpite). */
-export function lerLocal(local: string | undefined): { modalidade?: Modalidade; cidade?: string } {
+/** Modalidade e cidade lidas do local publicado; `undefined` = a fonte não informa (não é palpite).
+ *  `declarado` só é true quando o próprio local diz online: é o único caso em que o portal pode afirmar a modalidade
+ *  em dado estruturado; presencial é conclusão de filtro, não declaração da fonte. */
+export function lerLocal(local: string | undefined): { modalidade?: Modalidade; cidade?: string; declarado?: boolean } {
   const texto = (local ?? '').trim();
   if (!texto) return {};
-  if (URL.test(texto) || ONLINE.test(texto)) return { modalidade: 'online' };
+  if (URL.test(texto) || ONLINE.test(texto)) return { modalidade: 'online', declarado: true };
   return { modalidade: 'presencial', cidade: cidadeDoLocal(texto) };
 }
 

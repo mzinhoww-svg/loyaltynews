@@ -208,6 +208,7 @@ export function mapEvent(r: RawEvent): EventItem {
     place: r.local,
     city: local.cidade,
     online: local.modalidade === undefined ? undefined : local.modalidade === 'online',
+    onlineDeclared: local.declarado === true ? true : undefined,
     segments: segments.length ? segments : undefined,
     officialUrl: httpHref(r.url),
     sourceUrl: httpHref(r.fonteUrl),

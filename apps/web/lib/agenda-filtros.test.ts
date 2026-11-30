@@ -15,9 +15,9 @@ describe('P31: modalidade e cidade lidas do local publicado', () => {
     expect(lerLocal('São Paulo (MOCK)')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo' });
     expect(lerLocal('São Paulo, SP')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo' });
     expect(lerLocal('Rio de Janeiro - RJ')).toEqual({ modalidade: 'presencial', cidade: 'Rio de Janeiro' });
-    expect(lerLocal('Online')).toEqual({ modalidade: 'online' });
-    expect(lerLocal('Ao vivo pelo YouTube')).toEqual({ modalidade: 'online' });
-    expect(lerLocal('https://evento.example/sala')).toEqual({ modalidade: 'online' });
+    expect(lerLocal('Online')).toEqual({ modalidade: 'online', declarado: true });
+    expect(lerLocal('Ao vivo pelo YouTube')).toEqual({ modalidade: 'online', declarado: true });
+    expect(lerLocal('https://evento.example/sala')).toEqual({ modalidade: 'online', declarado: true });
   });
 
   it('dado ausente não vira palpite: sem local, modalidade e cidade ficam indefinidas', () => {
