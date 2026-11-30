@@ -162,7 +162,7 @@ test.describe('Comercial (@ln/commercial)', () => {
     expect(diario.headers()['content-type']).toBe('text/csv; charset=utf-8');
     expect(diario.headers()['content-disposition']).toMatch(/^attachment; filename="relatorio-diario-[a-z0-9-]+-2099-01-10-2099-01-20\.csv"$/);
     expect(diario.headers()['x-content-type-options']).toBe('nosniff');
-    expect(diario.headers()['cache-control']).toBe('no-store');
+    expect(diario.headers()['cache-control']).toBe('no-store, no-transform');
     const corpo = await diario.text();
     expect(corpo.charCodeAt(0)).toBe(0xfeff);
     expect(corpo.replace(/^\uFEFF/, '').trimEnd().split('\r\n')).toEqual(['campanha_id,campanha,anunciante,data,posicao,criativo_id,impressoes_servidas,impressoes_visiveis,cliques_validos,taxa_visibilidade,ctr,origem,coletado_em,periodo_auditavel']);

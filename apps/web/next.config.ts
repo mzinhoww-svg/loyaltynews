@@ -26,6 +26,11 @@ import type { NextConfig } from 'next';
 // stale-while-revalidate=30 (DevOps): o pior caso depois de uma despublicação fica em ~90 s (60 s de s-maxage + 30 s servindo a cópia velha).
 export const CACHE_60S = 'public, s-maxage=60, stale-while-revalidate=30';
 export const NO_STORE = 'no-store';
+// F-CSP-STUDIO: o Studio mostra e-mails (a conta da sessão, o CRM). O Cloudflare na frente do site trocava cada e-mail do HTML e injetava
+// /cdn-cgi/scripts/.../email-decode.min.js, sem o nonce da política de conteúdo (relato `script-src-elem` no staging). Pela documentação dele,
+// `no-transform` desliga essa troca. Vale para todo o Studio, inclusive o que chega em partes (streaming); a política não muda.
+export const NO_STORE_STUDIO = 'no-store, no-transform';
+const STUDIO = '/studio/:path*';
 
 /** Páginas SEM pessoas, cacheáveis por 60 s. */
 export const PAGINAS_CACHEAVEIS = ['/', '/editoria/:slug', '/noticias', '/flash', '/analises', '/entrevistas', '/opiniao', '/em-alta', '/agenda'] as const;
@@ -44,7 +49,7 @@ export interface PortalHeaderRule {
 export function portalCacheHeaders(): PortalHeaderRule[] {
   return [
     ...PAGINAS_CACHEAVEIS.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: CACHE_60S }] })),
-    ...PAGINAS_NO_STORE.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: NO_STORE }] })),
+    ...PAGINAS_NO_STORE.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: source === STUDIO ? NO_STORE_STUDIO : NO_STORE }] })),
   ];
 }
 
