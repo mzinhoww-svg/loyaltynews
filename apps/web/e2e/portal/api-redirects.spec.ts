@@ -25,6 +25,12 @@ test.describe('redirecionamentos do Studio aplicados pelo portal', () => {
     expect(r.status()).toBe(404);
   });
 
+  test('ciclo entre duas regras válidas também é descartado (não redireciona nem gira)', async ({ request }) => {
+    const a = await request.get('/ciclo-a', { maxRedirects: 0 });
+    const b = await request.get('/ciclo-b', { maxRedirects: 0 });
+    expect([a.status(), b.status()]).toEqual([404, 404]);
+  });
+
   test('rota reservada (Studio) nunca é interceptada por redirecionamento de conteúdo', async ({ request }) => {
     const r = await request.get('/studio/antiga', { maxRedirects: 0 });
     expect(r.status()).not.toBe(301);

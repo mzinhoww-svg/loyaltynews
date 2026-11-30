@@ -271,6 +271,8 @@ http
           { origem: '/destino-externo', destino: 'https://exemplo.example/fora', codigo: 302 },
           { origem: '/laco', destino: '/laco', codigo: 301 },
           { origem: '/studio/antiga', destino: '/noticia/api-ilustracao-corrigida', codigo: 301 },
+          { origem: '/ciclo-a', destino: '/ciclo-b', codigo: 301 },
+          { origem: '/ciclo-b', destino: '/ciclo-a', codigo: 301 },
         ],
       });
     }

@@ -26,6 +26,12 @@ describe('P31: modalidade e cidade lidas do local publicado', () => {
     expect(cidadeDoLocal('(só observação)')).toBeUndefined();
     expect(cidadeDoLocal('Sala 302, prédio A')).toBeUndefined();
   });
+
+  it('local com o lugar antes da cidade: a cidade não é o primeiro trecho', () => {
+    expect(cidadeDoLocal('Auditório, São Paulo')).toBe('São Paulo');
+    expect(cidadeDoLocal('Hotel Fasano, Rio de Janeiro - RJ')).toBe('Rio de Janeiro');
+    expect(cidadeDoLocal('São Paulo, SP')).toBe('São Paulo');
+  });
 });
 
 describe('P31: filtro combina modalidade, cidade, mês e segmento', () => {

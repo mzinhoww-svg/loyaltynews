@@ -48,12 +48,34 @@ export function regraValida(v: unknown): v is RegraRedirect {
   return !RESERVADOS.some((p) => origem === p || origem.startsWith(`${p}/`));
 }
 
-/** Regra do pedido: caminho com consulta tem prioridade sobre o caminho puro. */
+/**
+ * O pedido entra num ciclo quando, seguindo só as regras internas, volta ao mesmo caminho antes de sair (ou passa
+ * de 10 saltos). Um ciclo A->B->A entre duas regras válidas gira o navegador; aqui ele é descartado e a página serve.
+ */
+function entraEmCiclo(inicio: string, regras: RegraRedirect[]): boolean {
+  const mapa = new Map<string, string>();
+  for (const r of regras) {
+    if (r.destino.startsWith('/') && !r.destino.startsWith('//')) mapa.set(caminhoDe(r.origem), caminhoDe(r.destino));
+  }
+  let at = inicio;
+  for (let i = 0; i < 10; i++) {
+    const proximo = mapa.get(at);
+    if (!proximo) return false;
+    if (proximo === inicio) return true;
+    at = proximo;
+  }
+  return true;
+}
+
+/** Regra do pedido: caminho com consulta tem prioridade sobre o caminho puro; ciclo entre regras não é aplicado. */
 export function regraPara(pedido: { pathname: string; search: string }, regras: RegraRedirect[]): RegraRedirect | undefined {
   const { pathname, search } = pedido;
   if (rotaReservada(pathname)) return undefined;
   const comConsulta = search ? regras.find((r) => r.origem === `${pathname}${search}`) : undefined;
-  return comConsulta ?? regras.find((r) => r.origem === pathname);
+  const regra = comConsulta ?? regras.find((r) => r.origem === pathname);
+  if (!regra) return undefined;
+  if (regra.destino.startsWith('/') && !regra.destino.startsWith('//') && entraEmCiclo(caminhoDe(pathname), regras)) return undefined;
+  return regra;
 }
 
 /** Extrai as regras do envelope público (`{ data: [...] }`), descartando item malformado. */

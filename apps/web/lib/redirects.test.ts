@@ -35,6 +35,17 @@ describe('P53: redirecionamentos salvos no Studio aplicados pelo portal', () => 
     expect(rotaReservada('/agenda')).toBe(false);
   });
 
+  it('ciclo entre duas (ou três) regras válidas não é aplicado: o navegador não gira', () => {
+    const ciclo = [regra({ origem: '/a', destino: '/b' }), regra({ origem: '/b', destino: '/a' })];
+    expect(regraPara({ pathname: '/a', search: '' }, ciclo)).toBeUndefined();
+    expect(regraPara({ pathname: '/b', search: '' }, ciclo)).toBeUndefined();
+    const tres = [regra({ origem: '/x', destino: '/y' }), regra({ origem: '/y', destino: '/z' }), regra({ origem: '/z', destino: '/x' })];
+    expect(regraPara({ pathname: '/x', search: '' }, tres)).toBeUndefined();
+    // cadeia sem ciclo continua valendo
+    const cadeia = [regra({ origem: '/um', destino: '/dois' }), regra({ origem: '/dois', destino: '/tres' })];
+    expect(regraPara({ pathname: '/um', search: '' }, cadeia)?.destino).toBe('/dois');
+  });
+
   it('envelope público: só lista, e item malformado não derruba os demais', () => {
     expect(
       regrasDoEnvelope({ data: [regra(), { origem: '/x' }, null, regra({ origem: '/b', destino: '/c', codigo: 302 })] }).map((r) => r.origem),

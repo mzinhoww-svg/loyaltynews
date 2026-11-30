@@ -19,13 +19,20 @@ export type Modalidade = 'online' | 'presencial';
 const URL = /^https?:\/\//i;
 const ONLINE = /\b(on-?line|virtual|remot[oa]s?|ao vivo|transmiss[aã]o|webinar|h[ií]brid[oa]s?)\b/i;
 const UF = /\s*[,\-/|]\s*([A-Z]{2})\.?$/;
+/** Trecho que nomeia o lugar (não a cidade): "Auditório, São Paulo" tem a cidade depois do lugar. */
+const NAO_CIDADE = /^(audit[oó]rio|sala|hotel|centro de conven[çc]|pavilh|expo|arena|teatro|campus|espa[çc]o|rua|r\.|av\.|avenida|est[áa]dio|clube|resort|shopping|parque|pr[ée]dio|bloco|andar|online|virtual)\b/i;
+const UF_SO = /^[A-Z]{2}$/;
 
-/** "São Paulo, SP" -> "São Paulo"; "Belo Horizonte (MOCK)" -> "Belo Horizonte"; "Online" -> undefined. */
+/** "São Paulo, SP" -> "São Paulo"; "Belo Horizonte (MOCK)" -> "Belo Horizonte"; "Auditório, São Paulo" -> "São Paulo". */
 export function cidadeDoLocal(local: string): string | undefined {
   const semParenteses = local.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   if (!semParenteses) return undefined;
-  let cidade = semParenteses.split(/\s*[,|]\s*|\s+[-–—]\s+/)[0]?.trim() ?? '';
-  cidade = cidade.replace(UF, '').trim();
+  // Divide em trechos e descarta o que nomeia lugar/sala/UF: sobra o trecho com a cidade.
+  const partes = semParenteses
+    .split(/\s*[,|]\s*|\s+[-–—]\s+/)
+    .map((p) => p.trim())
+    .filter((p) => p && !UF_SO.test(p) && !/^\d+$/.test(p) && !NAO_CIDADE.test(p));
+  let cidade = (partes[0] ?? '').replace(UF, '').trim();
   if (!cidade || cidade.length > 60) return undefined;
   if (!/[A-Za-zÀ-ÿ]/.test(cidade)) return undefined;
   if (/\d{3,}/.test(cidade)) return undefined;
