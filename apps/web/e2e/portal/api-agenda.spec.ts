@@ -14,7 +14,7 @@ test.describe('agenda do Studio', () => {
   test('lista os eventos aprovados com data, local, patrocínio e link para a página interna; sem organizador inventado', async ({ page }, info) => {
     await page.goto('/agenda');
     const rows = page.getByTestId('event-row');
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(3);
     const ev1 = rows.filter({ hasText: 'Congresso publicado' });
     await expect(ev1.getByRole('link', { name: /Congresso publicado/ })).toHaveAttribute('href', '/agenda/ev-1');
     await expect(ev1).toContainText('São Paulo (MOCK)');
@@ -26,12 +26,37 @@ test.describe('agenda do Studio', () => {
     await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-agenda.png`), fullPage: true });
   });
 
-  test('filtros online/presencial não classificam por palpite: modalidade desconhecida só aparece em "Todos"', async ({ page }) => {
-    for (const f of ['online', 'presencial']) {
-      await page.goto(`/agenda?filtro=${f}`);
-      await expect(page.getByTestId('event-row')).toHaveCount(0);
-      await expect(page.getByText('Nenhum evento verificado por enquanto')).toBeVisible();
-    }
+  test('filtros da agenda: modalidade, cidade, mês e segmento (P31)', async ({ page }) => {
+    // Modalidade: o Studio declara "Online" no local publicado; o endereço físico é presencial.
+    await page.goto('/agenda?filtro=online');
+    await expect(page.getByTestId('event-row')).toHaveCount(1);
+    await expect(page.getByTestId('event-row')).toContainText('Webinar online');
+    await page.goto('/agenda?filtro=presencial');
+    await expect(page.getByTestId('event-row')).toHaveCount(2);
+    await expect(page.getByTestId('agenda-filtro-resumo')).toContainText('Limpar filtros');
+
+    // Cidade: lida do local publicado, sem o parêntese de observação.
+    await page.goto('/agenda?cidade=S%C3%A3o%20Paulo');
+    await expect(page.getByTestId('event-row')).toHaveCount(1);
+    await expect(page.getByTestId('event-row')).toContainText('Congresso publicado');
+    await expect(page.getByRole('link', { name: 'São Paulo', exact: true })).toHaveAttribute('aria-current', 'true');
+
+    // Segmento: editoria publicada no evento.
+    await page.goto('/agenda?segmento=bancos');
+    await expect(page.getByTestId('event-row')).toHaveCount(1);
+    await expect(page.getByTestId('event-row')).toContainText('Fórum patrocinado');
+
+    // Mês: o mesmo mês de início publicado dos eventos do servidor MOCK (day(n) = hoje + n dias).
+    const mes = (n: number) => new Date(Date.now() - 3 * 3600e3 + n * 864e5).toISOString().slice(0, 7);
+    const noMes = [5, 10, 20].filter((n) => mes(n) === mes(10)).length;
+    await page.goto(`/agenda?mes=${mes(10)}`);
+    await expect(page.getByTestId('event-row')).toHaveCount(noMes);
+
+    // Combinação sem resultado: estado vazio honesto, não lista completa nem erro.
+    await page.goto('/agenda?filtro=online&segmento=bancos');
+    await expect(page.getByTestId('event-row')).toHaveCount(0);
+    await expect(page.getByText('Nenhum evento com esses filtros')).toBeVisible();
+    await expect(page.getByTestId('error-state')).toHaveCount(0);
   });
 
   test('página do evento: só campos publicados, link oficial, fonte, calendário e JSON-LD sem organizador', async ({ page }, info) => {

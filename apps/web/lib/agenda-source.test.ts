@@ -18,14 +18,18 @@ const raw = (over: Record<string, unknown> = {}) => ({
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('agenda pública: formato e mapeamento', () => {
-  it('mapeia só o que o Studio publica e NÃO inventa organizador, modalidade, fuso nem preço', () => {
+  it('mapeia só o que o Studio publica e NÃO inventa organizador, fuso nem preço; modalidade e cidade saem do local publicado (P31)', () => {
     const ev = mapEvent(raw() as never);
     expect(ev).toMatchObject({ slug: 'ev-1', title: 'Congresso de teste', startsAt: '2026-12-04', endsAt: '2026-12-05', place: 'São Paulo', status: 'validado', sponsored: false, dateOnly: true });
     expect(ev.officialUrl).toBe('https://evento.example/a');
     expect(mapEvent(raw({ url: 'https://x.example/?q=</script>' }) as never).officialUrl).toBe('https://x.example/?q=%3C/script%3E');
     expect(ev.sourceUrl).toBe('https://fonte.example/evento');
     expect(ev.organizer).toBeUndefined();
-    expect(ev.online).toBeUndefined();
+    expect(ev.online).toBe(false);
+    expect(ev.city).toBe('São Paulo');
+    expect(ev.segments).toEqual(['bancos']);
+    expect(mapEvent(raw({ local: 'Online' }) as never)).toMatchObject({ online: true, city: undefined });
+    expect(mapEvent(raw({ local: '' }) as never).online).toBeUndefined();
     expect(ev.timezone).toBeUndefined();
     expect(ev.priceNote).toBeUndefined();
     expect(ev.mock).toBeUndefined();
@@ -125,7 +129,7 @@ describe('formatação de eventos só com data', () => {
 
   it('onde: só o que a fonte informa', () => {
     expect(eventWhere(ev())).toBe('São Paulo');
-    expect(eventWhere({ ...ev(), place: undefined })).toBe('Local a confirmar');
+    expect(eventWhere({ ...ev(), place: undefined, city: undefined })).toBe('Local a confirmar');
     expect(eventWhere({ ...ev(), online: true })).toBe('Online');
   });
 
