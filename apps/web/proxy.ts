@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { caminhoDoPedido } from './lib/studio/login';
 import { NOINDEX_HEADER, indexingBlocked } from './app/(portal)/_lib/indexing';
-import { regrasDoEnvelope, regraPara, type RegraRedirect } from './app/(portal)/_lib/redirects';
+import { regrasDoEnvelope, regraPara, rotaReservada, type RegraRedirect } from './app/(portal)/_lib/redirects';
 
 /**
  * Redirecionamentos salvos no Studio (P53): a lista vem de `/api/publico/site/redirects`, que tem cache público de
@@ -42,7 +42,7 @@ async function regrasDeRedirect(): Promise<RegraRedirect[]> {
  */
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (process.env.PORTAL_SOURCE === 'api' && (req.method === 'GET' || req.method === 'HEAD')) {
+  if (process.env.PORTAL_SOURCE === 'api' && !rotaReservada(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
     const regra = regraPara({ pathname, search }, await regrasDeRedirect());
     if (regra) {
       const res = NextResponse.redirect(new URL(regra.destino, req.url), regra.codigo);

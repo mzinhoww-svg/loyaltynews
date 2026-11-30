@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regraPara, regraValida, regrasDoEnvelope, type RegraRedirect } from '../app/(portal)/_lib/redirects';
+import { regraPara, regraValida, regrasDoEnvelope, rotaReservada, type RegraRedirect } from '../app/(portal)/_lib/redirects';
 
 describe('P53: redirecionamentos salvos no Studio aplicados pelo portal', () => {
   const regra = (over: Partial<RegraRedirect> = {}): RegraRedirect => ({ origem: '/antigo', destino: '/noticia/nova', codigo: 301, ...over });
@@ -26,6 +26,13 @@ describe('P53: redirecionamentos salvos no Studio aplicados pelo portal', () => 
     expect(regraPara({ pathname: '/antigo', search: '?de=news' }, regras)?.destino).toBe('/noticia/news');
     expect(regraPara({ pathname: '/studio/antigo', search: '' }, regras)).toBeUndefined();
     expect(regraPara({ pathname: '/outra', search: '' }, regras)).toBeUndefined();
+  });
+
+  it('rota reservada e a própria consulta de redirects não passam pelo proxy (evita laço)', () => {
+    expect(rotaReservada('/api/publico/site/redirects')).toBe(true);
+    expect(rotaReservada('/_next/static/a.js')).toBe(true);
+    expect(rotaReservada('/studio/agenda')).toBe(true);
+    expect(rotaReservada('/agenda')).toBe(false);
   });
 
   it('envelope público: só lista, e item malformado não derruba os demais', () => {

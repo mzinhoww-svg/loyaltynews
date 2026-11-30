@@ -18,6 +18,11 @@ export interface RegraRedirect {
 /** Prefixos que nunca são redirecionados: painel, API, estáticos e arquivos de infraestrutura. */
 const RESERVADOS = ['/studio', '/api', '/_next', '/_vercel', '/favicon.ico', '/robots.txt', '/sitemap.xml'];
 
+/** Rota que o portal não intercepta (inclusive a própria consulta de redirects: consultá-la pelo proxy seria laço). */
+export function rotaReservada(pathname: string): boolean {
+  return RESERVADOS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function caminhoDe(u: string): string {
   return u.split(/[?#]/)[0] ?? u;
 }
@@ -46,7 +51,7 @@ export function regraValida(v: unknown): v is RegraRedirect {
 /** Regra do pedido: caminho com consulta tem prioridade sobre o caminho puro. */
 export function regraPara(pedido: { pathname: string; search: string }, regras: RegraRedirect[]): RegraRedirect | undefined {
   const { pathname, search } = pedido;
-  if (RESERVADOS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return undefined;
+  if (rotaReservada(pathname)) return undefined;
   const comConsulta = search ? regras.find((r) => r.origem === `${pathname}${search}`) : undefined;
   return comConsulta ?? regras.find((r) => r.origem === pathname);
 }
