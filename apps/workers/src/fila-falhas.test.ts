@@ -92,7 +92,7 @@ const gastaTentativas = async () => { for (let i = 0; i < 5; i++) await umaTenta
 
 const linha = async () => (await db.select().from(schema.outbox))[0]!;
 const novoItem = () => enqueueOutbox(db, { queue: 'entidades', refId: 'ref-1', idempotencyKey: 'k-1' });
-const logTexto = () => log.mock.calls.map((c) => c.join(' ')).join('\n');
+const logTexto = () => log.mock.calls.map((c: unknown[]) => c.join(' ')).join('\n');
 
 describe('fila de falhas (O44)', () => {
   it('item que esgota as tentativas vira failed no outbox, é registrado uma vez no log e não volta', async () => {
