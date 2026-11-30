@@ -5,6 +5,7 @@ import * as fonte from './fontes/[id]/route';
 import * as evidencias from './fontes/[id]/evidencias/route';
 import * as agenda from './agenda/route';
 import * as agendaUma from './agenda/[id]/route';
+import * as agendaModeracao from './agenda/[id]/moderacao/route';
 import * as pubAgenda from './publico/agenda/route';
 import * as materias from './materias/route';
 
@@ -71,6 +72,9 @@ describe('agenda', () => {
     const id = c.body.data.id;
     expect((await call(agendaUma.PATCH, 'PATCH', { params: { id }, body: { fim: '2026-12-01' }, as: editor })).status).toBe(422);
     expect((await call(agendaUma.PATCH, 'PATCH', { params: { id }, body: { patrocinado: true }, as: editor })).body.data.patrocinado).toBe(true);
+    // criado pelo editor, nasce pendente: só fica público depois de a chefia aprovar
+    expect((await call(pubAgenda.GET, 'GET', {})).body.data).toEqual([]);
+    expect((await call(agendaModeracao.POST, 'POST', { params: { id }, body: { estado: 'aprovado' }, as: chefe })).status).toBe(200);
     const priv = await call(agenda.GET, 'GET', { query: { from: '2026-12-01', to: '2026-12-31' }, as: leitor });
     expect(priv.body.data.map((e: { titulo: string }) => e.titulo)).toEqual(['Congresso de Fidelidade']);
     const pub = await call(pubAgenda.GET, 'GET', {}); // sem login; hoje = 2026-11-22

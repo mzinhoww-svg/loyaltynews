@@ -132,7 +132,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       <p>Evento só entra com fonte oficial (URL). Evento encerrado sai da lista de próximos e fica no arquivo. Hoje (São Paulo): {hoje}.</p>
       <Flash tipo={tipo} aviso={aviso} />
       <p data-pendentes={pendentes}>
-        Pendentes de moderação: <strong>{pendentes}</strong>. Evento da redação nasce aprovado; sugestão pública entra pendente e só aparece no portal depois de aprovada.
+        Pendentes de moderação: <strong>{pendentes}</strong>. Evento criado pela chefia nasce aprovado; criado ou editado por editor e sugestão pública ficam pendentes e só aparecem no portal depois de aprovados.
       </p>
       <form className="st-filters" method="get" role="search" aria-label="Filtrar eventos">
         <div className="st-field">
