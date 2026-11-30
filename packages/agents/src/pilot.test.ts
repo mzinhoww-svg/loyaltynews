@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadRegistries } from './config';
-import { applyRowPatch, authorOfDeclaredModel, BLOCKING_GATE_REASONS, PATCHABLE_ROW_FIELDS, buildPilotAgents, configInvalidOf, canDispatchNext, CLASS_C_EXCLUDED, EDITORIAL_PROMPTS_REF, evaluatePilot, highFactOf, INDEPENDENT_STAGES, missingVerdictStreak, PILOT_SHEET_COLUMNS, PILOT_SOURCES, PILOT_STAGES, PilotSession, sheetCsvHeader, stopReasonsOf, validatePilotRow, VERDICT_STREAK_LIMIT, verdictStreakReasons, type PilotRow } from './pilot';
+import { applyRowPatch, authorOfDeclaredModel, BLOCKING_GATE_REASONS, PATCHABLE_ROW_FIELDS, buildPilotAgents, canDispatchNext, CLASS_C_EXCLUDED, EDITORIAL_PROMPTS_REF, evaluatePilot, highFactOf, INDEPENDENT_STAGES, missingVerdictStreak, PILOT_SHEET_COLUMNS, PILOT_SOURCES, PILOT_STAGES, PilotSession, sheetCsvHeader, stopReasonsOf, validatePilotRow, VERDICT_STREAK_LIMIT, verdictStreakReasons, type PilotRow } from './pilot';
 
 const reg = loadRegistries();
 
