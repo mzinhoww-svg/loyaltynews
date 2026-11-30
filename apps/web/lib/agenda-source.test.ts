@@ -127,9 +127,11 @@ describe('formatação de eventos só com data', () => {
     expect(t).not.toMatch(/\d{2}:\d{2}/);
   });
 
-  it('onde: só o que a fonte informa', () => {
+  it('onde: o local publicado manda; a cidade derivada é só reserva', () => {
     expect(eventWhere(ev())).toBe('São Paulo');
+    expect(eventWhere({ ...ev(), place: undefined })).toBe('São Paulo');
     expect(eventWhere({ ...ev(), place: undefined, city: undefined })).toBe('Local a confirmar');
+    expect(eventWhere({ ...ev(), place: 'São Paulo (MOCK)', city: 'São Paulo' })).toBe('São Paulo (MOCK)');
     expect(eventWhere({ ...ev(), online: true })).toBe('Online');
   });
 

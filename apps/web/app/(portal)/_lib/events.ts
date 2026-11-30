@@ -27,8 +27,8 @@ export function eventWhen(ev: EventItem): string {
   return a === b ? a : `${a} a ${b}`;
 }
 
-/** Onde: só o que a fonte informa. */
+/** Onde: o local publicado tem prioridade; cidade derivada (filtro) é só reserva. */
 export function eventWhere(ev: EventItem): string {
   if (ev.online === true) return 'Online';
-  return ev.city ?? ev.place ?? 'Local a confirmar';
+  return ev.place ?? ev.city ?? 'Local a confirmar';
 }
