@@ -12,8 +12,8 @@ import { makeApp, type Actor } from './_lib/testkit';
 import { EDITORIAL_ROUTES } from './_lib/editorial';
 import { INTELLIGENCE_ROUTES } from './_lib/intelligence';
 import { SOCIAL_ROUTES } from './_lib/social';
-import * as editorias from './editorias/route';
-import * as editoria from './editorias/[slug]/route';
+import * as redirects from './site/redirects/route';
+import * as redirect from './site/redirects/[id]/route';
 
 const h = vi.hoisted(() => ({ rt: null as unknown, cookie: '' }));
 vi.mock('@ln/auth/runtime', () => ({ getRuntime: () => h.rt }));
@@ -177,13 +177,15 @@ describe('escrita com a sessão do Studio: origem e tipo de conteúdo', () => {
     // conta própria: a rodada de controle acima encerra a sessão do administrador pelas rotas de conta
     const quem = await app.actor('admin', 'ponte' as never);
     h.cookie = quem.cookie;
+    let id = '';
     try {
-      const criada = await chamar<{ data: { slug: string } }>(editorias.POST, '/api/editorias', { metodo: 'POST', corpo: { slug: 'ponte-interna', nome: 'Ponte interna' } });
+      const criada = await chamar<{ data: { id: string } }>(redirects.POST, '/api/site/redirects', { metodo: 'POST', corpo: { origem: '/ponte-interna', destino: '/noticias', codigo: 301 } });
       expect(criada.status, JSON.stringify(criada.body)).toBe(201);
+      id = (criada.body as { data: { id: string } }).data.id;
     } finally {
       h.cookie = '';
     }
-    const apagar = await editoria.DELETE(new Request(`${SITE}/api/editorias/ponte-interna`, { method: 'DELETE', headers: { cookie: quem.cookie, origin: SITE, host: 'localhost:3000' } }), { params: Promise.resolve({ slug: 'ponte-interna' }) });
+    const apagar = await redirect.DELETE(new Request(`${SITE}/api/site/redirects/${id}`, { method: 'DELETE', headers: { cookie: quem.cookie, origin: SITE, host: 'localhost:3000' } }), { params: Promise.resolve({ id }) });
     expect(apagar.status).toBeLessThan(300);
   });
 
