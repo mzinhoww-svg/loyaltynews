@@ -282,6 +282,22 @@ describe('GET /api/publico/agenda/:id (página do evento)', () => {
     expect((await call(pubAgenda.GET, 'GET', {})).body.data.map((x: any) => x.id)).not.toContain('um-passado');
   });
 
+  // D06/R3-04: programa nomeado que o dossiê manda repetir no SHA do depósito (o critério literal é
+  // "Evento só com fonte oficial"; o teste do backlog é "Evento passado sai da lista").
+  it('R3-04-TEST: passado sai da lista, evento sem fonte oficial não é servido e pendente não é público', async () => {
+    await ev('r304-ok');
+    await ev('r304-passado', { inicio: '2020-01-01', fim: '2020-01-02' });
+    await ev('r304-sem-fonte', { fonteUrl: 'ftp://arquivo.invalido/e' });
+    await ev('r304-pendente', { moderacao: 'pendente', origem: 'publico' });
+    const ids = (await call(pubAgenda.GET, 'GET', {})).body.data.map((x: any) => x.id);
+    expect(ids).toContain('r304-ok');
+    expect(ids).not.toContain('r304-passado');
+    expect(ids).not.toContain('r304-sem-fonte');
+    expect(ids).not.toContain('r304-pendente');
+    expect((await um('r304-sem-fonte')).status).toBe(404);
+    expect((await um('r304-pendente')).status).toBe(404);
+  });
+
   it('pendente, rejeitado e inexistente dão o MESMO 404 NOT_FOUND (não revela sugestão em moderação)', async () => {
     await ev('um-pendente', { moderacao: 'pendente', origem: 'publico' });
     await ev('um-rejeitado', { moderacao: 'rejeitado', motivoRejeicao: 'duplicado' });
