@@ -31,7 +31,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
         `DTSTART:${utc(ev.startsAt)}`,
         `DTEND:${utc(ev.endsAt ?? new Date(new Date(ev.startsAt).getTime() + 60 * 60 * 1000).toISOString())}`,
       ];
-  const where = ev.online === true ? 'Online' : ev.city ?? ev.place ?? '';
+  const where = ev.online === true ? 'Online' : ev.place ?? ev.city ?? '';
   const body = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

@@ -126,6 +126,9 @@ const day = (n) => new Date(Date.now() - 3 * 3600e3 + n * 864e5).toISOString().s
 const agendaEvents = [
   { id: 'ev-1', titulo: '[MOCK] Congresso publicado', inicio: day(10), fim: day(11), local: 'São Paulo (MOCK)', url: 'https://evento.example/mock', editorias: [], patrocinado: false, fonteUrl: 'https://fonte.example/evento-mock' },
   { id: 'ev-2', titulo: '[MOCK] Fórum patrocinado', inicio: day(20), fim: day(20), local: 'Rio de Janeiro (MOCK)', url: null, editorias: ['bancos'], patrocinado: true, fonteUrl: 'https://fonte.example/forum-mock' },
+  // Evento cuja modalidade o Studio declara no local ("Online", como a redação publica hoje): filtro de modalidade e de
+  // segmento têm o que provar sem inventar campo.
+  { id: 'ev-3', titulo: '[MOCK] Webinar online', inicio: day(5), fim: day(5), local: 'Online', url: 'https://evento.example/online', editorias: ['tech'], patrocinado: false, fonteUrl: 'https://fonte.example/webinar-mock' },
 ];
 // Evento encerrado: só a rota por id (Backend: aprovado em qualquer data) o devolve; a lista pública traz só os que não terminaram.
 const eventoPassado = { id: 'ev-passado', titulo: '[MOCK] Evento encerrado', inicio: day(-30), fim: day(-29), local: 'Belo Horizonte (MOCK)', url: 'https://evento.example/passado', editorias: [], patrocinado: false, fonteUrl: 'https://fonte.example/passado-mock' };
@@ -281,6 +284,19 @@ http
     if (forcedStatus && u.pathname.startsWith('/api/publico/')) return send(res, forcedStatus, { error: { code: 'NOT_CONFIGURED', message: 'Banco não configurado (detalhe interno de teste).' } });
     if (u.pathname === '/api/commercial/ads/plan') return send(res, 200, adPlan((u.searchParams.get('positions') ?? '').split(',').filter(Boolean)));
     if (u.pathname === '/api/publico/site') return send(res, 200, sitePayload());
+    // Redirecionamentos salvos no Studio (P53). A regra de laço é inválida e existe para provar que o portal a descarta.
+    if (u.pathname === '/api/publico/site/redirects') {
+      return send(res, 200, {
+        data: [
+          { origem: '/pagina-antiga', destino: '/noticia/api-ilustracao-corrigida', codigo: 301 },
+          { origem: '/destino-externo', destino: 'https://exemplo.example/fora', codigo: 302 },
+          { origem: '/laco', destino: '/laco', codigo: 301 },
+          { origem: '/studio/antiga', destino: '/noticia/api-ilustracao-corrigida', codigo: 301 },
+          { origem: '/ciclo-a', destino: '/ciclo-b', codigo: 301 },
+          { origem: '/ciclo-b', destino: '/ciclo-a', codigo: 301 },
+        ],
+      });
+    }
     if (u.pathname === '/api/publico/agenda') return send(res, 200, { data: agendaMode === 'vazia' ? [] : agendaEvents });
     const ev = /^\/api\/publico\/agenda\/([^/]+)$/.exec(u.pathname);
     if (ev) {

@@ -52,7 +52,7 @@ export default defineConfig({
             ? /api-ads\.spec\.ts/
           : apiIntel
             ? /intelligence\.spec\.ts/
-          : /(api|api-site|api-agenda|api-tipos|env|intelligence|correcoes|seo-dados|cls-dados|header-busca|sem-js|seo|rodape|materia-leitura)\.spec\.ts/
+          : /(api|api-site|api-agenda|api-redirects|api-tipos|env|intelligence|correcoes|seo-dados|cls-dados|header-busca|sem-js|seo|rodape|materia-leitura)\.spec\.ts/
       : indexavel
         ? /.*\.spec\.ts/
         : /env\.spec\.ts/,
