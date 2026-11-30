@@ -117,9 +117,9 @@ describe.skipIf(!real)('ledger de orçamento em PostgreSQL real, com instâncias
   it('kill switch acionado por uma instância vale para as outras na hora', async () => {
     const a = gateOn(DBNAME);
     const b = gateOn(DBNAME);
-    await a.gate.setKill('global', true, 'teste de parada real', NOW, 'u1');
+    await a.gate.setKill('global', true, 'teste de parada real', NOW);
     expect(await b.gate.reserve(req({ taskId: 'wf08_correction', taskClass: 'reserve', amountUsd: 1 }))).toMatchObject({ ok: false, reason: 'kill_switch' });
-    await a.gate.setKill('global', false, 'fim do teste real', NOW, 'u1');
+    await a.gate.setKill('global', false, 'fim do teste real', NOW);
     expect((await b.gate.reserve(req({ taskId: 'wf08_correction', taskClass: 'reserve', amountUsd: 1 }))).ok).toBe(true);
   }, 60_000);
 });
