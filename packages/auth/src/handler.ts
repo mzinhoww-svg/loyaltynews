@@ -2,6 +2,8 @@
 // lista de rotas permitidas (o resto é 404), cadastro público = 404, limite de tentativas por conta e por IP,
 // auditoria de login. Não confie em x-forwarded-for fora de um proxy da Vertra que o reescreva.
 import { apiError } from '@ln/contracts';
+// o leitor de cookies que a própria biblioteca usa (dependência do better-auth, versão fixada por ele)
+import { parseCookies } from 'better-call';
 import { audit } from './audit';
 import { acquireAttempt, auditEmail, releaseAttempt, resetAccount, type Acquire } from './attempts';
 import { chargePasswordAttempt, passwordNotChecked, passwordOk, type PasswordCharge } from './password-attempts';
@@ -72,9 +74,10 @@ async function twoFactorUserId(auth: Auth, request: Request): Promise<string | n
   try {
     const ctx = await auth.$context;
     const name = ctx.createAuthCookie('two_factor').name;
-    const raw = (request.headers.get('cookie') ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
-    if (raw) {
-      const identifier = decodeURIComponent(raw).split('.')[0] ?? '';
+    // lido pelo MESMO leitor da biblioteca: com outro, uma grafia que só ela entende escapa do limite
+    const signed = parseCookies(request.headers.get('cookie') ?? '').get(name);
+    if (signed) {
+      const identifier = signed.slice(0, Math.max(0, signed.lastIndexOf('.')));
       const found = identifier ? await ctx.internalAdapter.findVerificationValue(identifier) : null;
       if (found && new Date(found.expiresAt).getTime() > Date.now() && found.value) return String(found.value);
     }
@@ -116,6 +119,20 @@ async function beforeEnrollment(auth: Auth, db: Db, request: Request, challengeU
   return pending;
 }
 
+/**
+ * Corpo do login lido UMA vez pelo app: só `application/json`, com e-mail e senha em texto. A biblioteca recebe um pedido REMONTADO do que
+ * foi lido, para o limite por conta valer sobre o mesmo e-mail que ela vai conferir. 415: outro formato; 400: corpo inválido.
+ */
+async function loginRequest(request: Request): Promise<{ email: string; forward: Request } | 415 | 400> {
+  if ((request.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase() !== 'application/json') return 415;
+  const body = (await request.clone().json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.email !== 'string' || typeof body.password !== 'string') return 400;
+  const headers = new Headers(request.headers);
+  headers.set('content-type', 'application/json');
+  headers.delete('content-length');
+  return { email: body.email.trim().toLowerCase(), forward: new Request(request.url, { method: request.method, headers, body: JSON.stringify(body) }) };
+}
+
 export interface AuthHandlerOptions {
   auth: Auth;
   db: Db;
@@ -136,13 +153,10 @@ export function createAuthHandler({ auth, db, basePath = '/api/auth', now = () =
     const t = now();
 
     if (path === '/sign-in/email') {
-      let email: string;
-      try {
-        const body = (await request.clone().json()) as { email?: unknown };
-        email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-      } catch {
-        return Response.json(apiError('INVALID_REQUEST', 'Corpo JSON inválido.'), { status: 400 });
-      }
+      const login = await loginRequest(request);
+      if (login === 415) return Response.json(apiError('UNSUPPORTED_MEDIA_TYPE', 'Envie o pedido como application/json.'), { status: 415 });
+      if (login === 400) return Response.json(apiError('INVALID_REQUEST', 'Corpo JSON inválido.'), { status: 400 });
+      const { email } = login;
       // A auditoria nunca recebe o e-mail digitado: só o código (auditEmail), que é diferente do sujeito do limite.
       const emailRef = auditEmail(email);
       // Pré-cobra a tentativa (atômico por sujeito) ANTES de verificar a senha: N simultâneas não passam de 5.
@@ -160,7 +174,7 @@ export function createAuthHandler({ auth, db, basePath = '/api/auth', now = () =
           headers: { 'Retry-After': String(retry) },
         });
       }
-      const res = await auth.handler(await withoutTrustedDeviceCookie(auth, request));
+      const res = await auth.handler(await withoutTrustedDeviceCookie(auth, login.forward));
       if (res.status === 200) {
         if (email) await resetAccount(db, email);
         if (ip) await releaseAttempt(db, 'ip', ip);
