@@ -3,14 +3,16 @@
 //   GET  /api/studio/correcoes/{id}                          detalhe + texto + nome + contato + trilha de auditoria (a consulta é auditada)
 //   POST /api/studio/correcoes/{id}/atribuir {responsavel}   recebido|em_analise → em_analise
 //   POST /api/studio/correcoes/{id}/decidir  {acao,...}      → corrigido | removido | negado; 409 ALREADY_DECIDED se já decidido
-// A decisão é REGISTRADA aqui. Aplicar o efeito na exibição pública (ocultar pessoa/cargo, corrigir campo) é passo seguinte do
-// Intelligence: o pedido decidido traz `efeitoPublico: 'pendente'` até isso existir. Nada apaga evidência.
+// A decisão é REGISTRADA aqui. O efeito na exibição pública (ocultar pessoa/cargo, corrigir campo) é aplicado pelas rotas do
+// Intelligence (`efeitoPublico`). `remover_pessoa` com pessoa identificada aplica também a supressão do domínio, na mesma transação
+// (G11): ver `intelligence/titular-supressao`. Nada apaga evidência.
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit, authorize, clientIp, sanitizeAuditRow } from '@ln/auth';
 import { schema } from '@ln/db';
 import { getDeps } from './deps';
 import { EFEITO_APLICADO } from './titular-efeito';
+import { suprimirPessoaDoPedido } from './intelligence/titular-supressao';
 import { protocoloDe } from './titular';
 import { HttpError, json, parse, queryObject, readBody, requestIdDe, toResponse } from './http';
 
@@ -128,15 +130,23 @@ export async function dispatchTitular(req: Request, next?: Next): Promise<Respon
       const r = await load(path[0]!);
       const estado = ESTADO_DA_ACAO[b.acao];
       const decisao = { acao: b.acao, ...(b.motivo ? { motivo: b.motivo } : {}), ...('campos' in b ? { campos: b.campos } : {}) };
-      const [upd] = await db
-        .update(t)
-        .set({ estado, decisao, decididoPor: s.userId, decididoEm: now, atualizadoEm: now, responsavel: r.responsavel ?? s.userId })
-        .where(and(eq(t.id, r.id), inArray(t.estado, ABERTOS)))
-        .returning();
-      if (!upd) throw new HttpError(409, 'ALREADY_DECIDED', 'Pedido já decidido.');
+      const { upd, supressao } = await db.transaction(async (tx) => {
+        const [decidido] = await tx
+          .update(t)
+          .set({ estado, decisao, decididoPor: s.userId, decididoEm: now, atualizadoEm: now, responsavel: r.responsavel ?? s.userId })
+          .where(and(eq(t.id, r.id), inArray(t.estado, ABERTOS)))
+          .returning();
+        if (!decidido) throw new HttpError(409, 'ALREADY_DECIDED', 'Pedido já decidido.');
+        const efeito = b.acao === 'remover_pessoa'
+          ? await suprimirPessoaDoPedido(tx as unknown as typeof db, { protocolo: protocoloDe(r.id), alvoTipo: decidido.alvoTipo, alvoId: decidido.alvoId }, s.userId)
+          : null;
+        return { upd: decidido, supressao: efeito };
+      });
       await trail(r.id, 'pedido_decidido', {
         acao: b.acao, estado, ...(b.motivo ? { motivo: b.motivo } : {}), ...('campos' in b ? { campos: Object.keys(b.campos) } : {}),
       });
+      // aparece na trilha do pedido: `supressao_sem_alvo` quer dizer que a supressão precisa ser feita à mão
+      if (supressao) await trail(r.id, `supressao_${supressao}`, {});
       res = json(itemTitularCompleto(upd));
     } else {
       throw new HttpError(404, 'NOT_FOUND', 'Rota não encontrada.');
