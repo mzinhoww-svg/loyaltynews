@@ -62,6 +62,39 @@ describe('posts publicados', () => {
     assert.equal(mapPublishedPost({ likes: Number.NaN }).likes, null);
   });
 
+  // SIMULADO: mesma forma do mLabs (`interactions` em lista {name, value}); todos os números, ids e datas são inventados.
+  const interacoes = (unicas: number, curtidas: number, impressoes: number, comentarios: number, cliques = 0) => [
+    { name: 'uniqueimpressions', value: unicas }, { name: 'share', value: 0 }, { name: 'engagement', value: 0.5 },
+    { name: 'click', value: cliques }, { name: 'like', value: curtidas }, { name: 'impression', value: impressoes }, { name: 'comment', value: comentarios },
+  ];
+  const simulado = (i: number, interactions: unknown) => ({ id: `SIMULADO-${i}`, type: 'NONE', date: '2030-01-15T10:00:00.000Z', tags: [], interactions });
+
+  test('SIMULADO: interactions em LISTA vira curtidas, comentários e visualizações; zero informado continua 0', async () => {
+    const { src } = mk({ posts: [simulado(1, interacoes(4000, 5, 9100, 3, 7)), simulado(2, interacoes(5100, 0, 8200, 0)), simulado(3, interacoes(600, 2, 1300, 0, 4))] });
+    const m = await src.read();
+    assert.deepEqual(m.published.items.map((i) => [i.likes, i.comments, i.views]), [[5, 3, 9100], [0, 0, 8200], [2, 0, 1300]]);
+    assert.deepEqual(m.published.totals, { likes: 7, comments: 3, views: 18600 });
+    assert.deepEqual([m.published.items[0]!.publishedAt, m.published.items[0]!.type], ['2030-01-15T10:00:00.000Z', 'NONE']);
+  });
+
+  test('formato antigo (objeto) continua valendo', () => {
+    const m = mapPublishedPost({ id: 'x', interactions: { likes: 4, comments: 0, impressions: 90 } });
+    assert.deepEqual([m.likes, m.comments, m.views], [4, 0, 90]);
+  });
+
+  test('lista: campo ausente, vazio, inválido ou repetido com valores diferentes fica null, nunca 0; total não soma parcial', async () => {
+    const campos = (interactions: unknown) => {
+      const m = mapPublishedPost({ id: 'x', interactions });
+      return [m.likes, m.comments, m.views];
+    };
+    assert.deepEqual(campos([]), [null, null, null]);
+    assert.deepEqual(campos([{ name: 'uniqueimpressions', value: 4000 }]), [null, null, null]);
+    assert.deepEqual(campos([null, 7, 'like', { value: 3 }, { name: 'like' }, { name: 'comment', value: '2' }, { name: 'impression', value: -1 }]), [null, null, null]);
+    assert.deepEqual(campos([{ name: 'like', value: 1 }, { name: 'like', value: 2 }, { name: 'comment', value: 5 }, { name: 'comment', value: 5 }]), [null, 5, null]);
+    const { src } = mk({ posts: [simulado(1, interacoes(4000, 0, 9100, 1)), simulado(2, [{ name: 'like', value: 2 }])] });
+    assert.deepEqual((await src.read()).published.totals, { likes: 2, comments: null, views: null });
+  });
+
   test('paginação: segue nextCursor até acabar; no limite de páginas marca truncated e mantém o total informado', async () => {
     const posts = Array.from({ length: 250 }, (_, i) => post(i));
     const full = await mk({ posts, pageSize: 100 }).src.read();

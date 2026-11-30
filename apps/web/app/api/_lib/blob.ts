@@ -2,6 +2,9 @@
 // Sem credencial no repositório: tudo vem do ambiente (BLOB_S3_ENDPOINT, BLOB_S3_BUCKET, BLOB_S3_REGION, BLOB_S3_ACCESS_KEY_ID,
 // BLOB_S3_SECRET_ACCESS_KEY; os mesmos nomes sem o prefixo BLOB_ também valem). Sem a configuração completa, getBlobStore() devolve null e as rotas de arquivo respondem
 // 503 NOT_CONFIGURED: nunca há armazenamento em memória ou em disco "de mentira" em produção.
+// PREFIXO POR AMBIENTE (opcional): BLOB_S3_PREFIX (ex.: `ln-staging/`) é posto na frente de TODA chave ao gravar, ler e apagar. O banco
+// guarda a chave sem prefixo: o prefixo é do ambiente, não do arquivo. Prefixo escrito errado desliga o armazenamento (falha fechada),
+// em vez de gravar fora da pasta.
 import { createHash, createHmac } from 'node:crypto';
 
 export interface BlobObject {
@@ -75,7 +78,12 @@ export interface S3Config {
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /** Pasta do ambiente, com barra no final (ver PREFIXO_VALIDO). Ausente = sem prefixo. */
+  prefix?: string;
 }
+
+/** De 1 a 4 pastas de letras minúsculas, números, `-` e `_`, cada uma terminada em `/`. Sem `..`, ponto, espaço ou barra inicial. */
+export const PREFIXO_VALIDO = /^(?:[a-z0-9][a-z0-9_-]{0,62}\/){1,4}$/;
 
 export class S3BlobStore implements BlobStore {
   constructor(
@@ -86,7 +94,7 @@ export class S3BlobStore implements BlobStore {
 
   private async send(method: 'PUT' | 'GET' | 'DELETE', key: string, body?: Uint8Array, contentType?: string): Promise<Response> {
     const u = new URL(this.cfg.endpoint);
-    const path = `/${awsEncode(this.cfg.bucket)}/${awsEncode(key, true)}`;
+    const path = `/${awsEncode(this.cfg.bucket)}/${awsEncode(`${this.cfg.prefix ?? ''}${key}`, true)}`;
     const amzDate = this.now().toISOString().replace(/[:-]|\.\d{3}/g, '');
     const payloadSha256 = sha256hex(body ?? '');
     const headers: Record<string, string> = { host: u.host, 'x-amz-content-sha256': payloadSha256, 'x-amz-date': amzDate };
@@ -128,5 +136,7 @@ export function getBlobStore(env: Record<string, string | undefined> = process.e
   const S3_SECRET_ACCESS_KEY = env.BLOB_S3_SECRET_ACCESS_KEY || env.S3_SECRET_ACCESS_KEY;
   if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) return null;
   if (!/^https?:\/\//i.test(S3_ENDPOINT)) return null;
-  return new S3BlobStore({ endpoint: S3_ENDPOINT, bucket: S3_BUCKET, region: S3_REGION || 'us-east-1', accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY });
+  const prefix = env.BLOB_S3_PREFIX || env.S3_PREFIX || undefined;
+  if (prefix !== undefined && !PREFIXO_VALIDO.test(prefix)) return null;
+  return new S3BlobStore({ endpoint: S3_ENDPOINT, bucket: S3_BUCKET, region: S3_REGION || 'us-east-1', accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY, prefix });
 }
