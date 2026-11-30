@@ -12,6 +12,14 @@ import { PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotRowS
 const STAGING = { APP_ENV: 'staging', LN_OPENBOT_PILOT: '1', LN_FLAGS_ON: 'openbotDispatch' } as const;
 const SECRET = 'segredo-de-teste-fiacao';
 const NOW = new Date('2026-11-23T12:00:00.000Z');
+// Emenda de 26/11 à DP-41: no piloto a conta designada é a opencode (DeepSeek). O agente de mentira tem de puxar por ela: tarefa que ninguém
+// puxa fica na fila até o prazo do gateway, medido no relógio REAL (10 min por padrão), e três testes assim seguravam a suíte por 30 min.
+const CICLO = { ...STAGING, LN_OPENBOT_GATEWAY_TIMEOUT_MS: '15000' }; // via errada vira falha com motivo em segundos, antes do limite do teste (30 s)
+/** Espera injetada no gateway: devolve a vez ao laço de eventos (sem isso o limite de tempo do teste não dispara) e roda o próximo passo do agente. */
+const espera = (passo?: () => Promise<unknown>) => async () => {
+  await new Promise<void>((r) => setImmediate(r));
+  await passo?.();
+};
 const kitOk: LoadAgentsKit = async () => ({
   canDispatchNext: () => ({ allowed: true, reasons: [] }),
   verdictStreakReasons: () => [], // critério 3 do PM (2 falhas seguidas do patch do veredito): sem falha
@@ -42,11 +50,11 @@ function agentFor(db: Db) {
   const io = new PgTaskIo(db, () => NOW);
   const sign = (o: unknown) => { const body = JSON.stringify(o); return { body, signature: signBody(SECRET, NOW.getTime(), body), timestampMs: NOW.getTime() }; };
   let n = 0;
-  return async (account: 'claude' | 'codex', model: string, stage: string) => {
+  return async (account: 'claude' | 'codex' | 'opencode', model: string, stage: string) => {
     const [t] = ((await handlePull(deps, sign({ workerId: `fake-${account}`, account }))).body as PullResult).tasks;
     if (!t) return null;
     await io.putResultFor(resultRefFor(t.id, t.attempt), t.id, { de: account });
-    const usage = { executionId: `ex-${t.id}-${t.attempt}`, taskId: t.id, leaseId: t.leaseId, model, lane: 'subscription' as const, account, costMicro: 0 };
+    const usage = { executionId: `ex-${t.id}-${t.attempt}`, taskId: t.id, leaseId: t.leaseId, model, lane: account === 'opencode' ? ('opencode' as const) : ('subscription' as const), account, costMicro: 0 };
     await handleCallback(deps, sign({
       callbackId: `cb-${++n}-${t.id}`, taskId: t.id, leaseId: t.leaseId, outcome: 'completed', resultRef: resultRefFor(t.id, t.attempt), usage,
       trace: { stage, account, startedAt: NOW.toISOString(), endedAt: NOW.toISOString(), articleId: 'art-9', promptVersion: 'editorial-0.3' },
@@ -81,19 +89,20 @@ describe('createPilotWiring: falha fechada (nada é criado)', () => {
 });
 
 describe('createPilotWiring: o ciclo da Fábrica', () => {
-  it('invoke despacha pelo perfil do piloto, só na claude (DP-41), devolve taskId e attempt com a linha já gravada, e o sink grava o veredito pelo applyRowPatch', async () => {
+  it('invoke despacha pelo perfil do piloto, pela conta designada (opencode), devolve taskId e attempt com a linha já gravada, e o sink grava o veredito pelo applyRowPatch', async () => {
     const db = await fresh();
     const agent = agentFor(db);
     let ran = false;
-    const { gateway, sink } = await createPilotWiring({ ...STAGING }, db, {
-      loadKit: kitOk, now: () => NOW, sleep: async () => { if (!ran) { ran = true; await agent('claude', 'claude-haiku-5-5', 'triage'); } },
+    const { gateway, sink } = await createPilotWiring(CICLO, db, {
+      loadKit: kitOk, now: () => NOW, sleep: espera(async () => { if (!ran) { ran = true; await agent('opencode', 'deepseek-v4-flash', 'triage'); } }),
     });
     const r = await gateway.invoke(req('triage', 'art-9:triage:1', { pauta: 'x' }));
     expect(r.ok, JSON.stringify(r)).toBe(true);
     if (!r.ok) return;
-    expect([r.attempt, r.provider, r.output]).toEqual([1, 'anthropic', { de: 'claude' }]);
+    expect([r.attempt, r.provider, r.output]).toEqual([1, 'deepseek', { de: 'opencode' }]);
     const [t] = await db.select().from(schema.openbotTasks);
-    expect(t).toMatchObject({ id: r.taskId, profileId: PILOT_PROFILES.triage, route: ['claude'], status: 'completed' });
+    // a pauta mantém a claude como reserva; as demais etapas ficam só na designada
+    expect(t).toMatchObject({ id: r.taskId, profileId: PILOT_PROFILES.triage, route: ['opencode', 'claude'], status: 'completed' });
     const rows = await new PgPilotRowStore(db, () => NOW).all();
     expect(rows.map((x) => [x.task_id, x.attempt, x.article_id, x.stage])).toEqual([[r.taskId, 1, 'art-9', 'triage']]);
 
@@ -101,24 +110,24 @@ describe('createPilotWiring: o ciclo da Fábrica', () => {
     expect((await new PgPilotRowStore(db, () => NOW).all())[0]!.output_valid).toBe(true);
     await expect(sink.patch({ taskId: r.taskId, attempt: r.attempt, stage: 'triage', patch: { declared_model: 'outro' } })).rejects.toThrow(/patch recusado/);
     await expect(sink.patch({ taskId: 'nao-existe', attempt: 1, stage: 'triage', patch: { output_valid: true } })).rejects.toThrow(/linha do piloto inexistente/);
-    expect((await new PgPilotRowStore(db, () => NOW).all())[0]!.declared_model).toBe('claude-haiku-5-5'); // o patch recusado não mudou nada
+    expect((await new PgPilotRowStore(db, () => NOW).all())[0]!.declared_model).toBe('deepseek-v4-flash'); // o patch recusado não mudou nada
   });
 
-  it('a checagem vai só ao codex e leva o id da tarefa do rascunho em meta; a Editorial pode usar o taskId devolvido', async () => {
+  it('a checagem é outra tarefa, de outro perfil, só na conta designada, e leva o id da tarefa do rascunho em meta; a Editorial pode usar o taskId devolvido', async () => {
     const db = await fresh();
     const agent = agentFor(db);
     const steps: Array<() => Promise<unknown>> = [
-      () => agent('claude', 'claude-sonnet-5-5', 'draft'),
-      () => agent('codex', 'gpt-5.1-codex', 'factcheck'),
+      () => agent('opencode', 'deepseek-v4-pro', 'draft'),
+      () => agent('opencode', 'deepseek-v4-pro', 'factcheck'),
     ];
-    const { gateway } = await createPilotWiring({ ...STAGING }, db, { loadKit: kitOk, now: () => NOW, sleep: async () => { const s = steps.shift(); if (s) await s(); } });
+    const { gateway } = await createPilotWiring(CICLO, db, { loadKit: kitOk, now: () => NOW, sleep: espera(async () => { const s = steps.shift(); if (s) await s(); }) });
     const draft = await gateway.invoke(req('draft', 'art-9:draft:1'));
     expect(draft.ok).toBe(true);
     if (!draft.ok) return;
     const check = await gateway.invoke(req('factcheck', 'art-9:factcheck:1', { reviewedDraftTaskId: draft.taskId }));
     expect(check.ok, JSON.stringify(check)).toBe(true);
     const tasks = await db.select().from(schema.openbotTasks);
-    expect(tasks.map((x) => [x.kind, x.route, x.profileId])).toEqual(expect.arrayContaining([['editorial_draft', ['claude'], 'ln_pilot_redator'], ['fact_check', ['codex'], 'ln_pilot_checador']]));
+    expect(tasks.map((x) => [x.kind, x.route, x.profileId])).toEqual(expect.arrayContaining([['editorial_draft', ['opencode'], 'ln_pilot_redator'], ['fact_check', ['opencode'], 'ln_pilot_checador']]));
     const io = (await db.select().from(schema.openbotIo)).find((x) => x.direction === 'input' && x.taskClass === 'factcheck');
     expect(io?.meta).toMatchObject({ reviewedDraftTaskId: draft.taskId });
   });
@@ -126,7 +135,7 @@ describe('createPilotWiring: o ciclo da Fábrica', () => {
   it('kill switch da rota openbot: a chamada é recusada (kill_switch) antes de criar tarefa, e voltar a funcionar quando solto', async () => {
     const db = await fresh();
     const store = new PostgresLedgerStore(db as unknown as SqlDatabase);
-    const { gateway } = await createPilotWiring({ ...STAGING, LN_OPENBOT_GATEWAY_TIMEOUT_MS: '60' }, db, { loadKit: kitOk, now: () => NOW, sleep: async () => undefined });
+    const { gateway } = await createPilotWiring({ ...STAGING, LN_OPENBOT_GATEWAY_TIMEOUT_MS: '60' }, db, { loadKit: kitOk, now: () => NOW, sleep: espera() });
     await store.setKill('route:openbot', true, 'ensaio', NOW);
     const r = await gateway.invoke(req('triage', 'art-9:triage:1'));
     expect(r).toMatchObject({ ok: false, refusal: 'kill_switch' });
@@ -137,6 +146,16 @@ describe('createPilotWiring: o ciclo da Fábrica', () => {
     expect(!again.ok && again.refusal).toBe('model_disabled');
     expect(await db.select().from(schema.openbotTasks)).toHaveLength(1);
   }, 60_000);
+
+  it('agente na conta errada não recebe a tarefa: a chamada termina em pending_timeout, dizendo a via, sem travar', async () => {
+    const db = await fresh();
+    const agent = agentFor(db);
+    let recebido: unknown = 'não chamado';
+    const { gateway } = await createPilotWiring({ ...STAGING, LN_OPENBOT_GATEWAY_TIMEOUT_MS: '300' }, db, { loadKit: kitOk, now: () => NOW, sleep: espera(async () => { recebido = await agent('claude', 'claude-sonnet-5-5', 'draft'); }) });
+    const r = await gateway.invoke(req('draft', 'art-9:draft:1'));
+    expect(recebido).toBeNull();
+    expect(r).toMatchObject({ ok: false, refusal: 'model_disabled', detail: expect.stringMatching(/^pending_timeout: .*via opencode/) });
+  });
 });
 
 // Com o kit REAL do AgentOps (gate e applyRowPatch de @ln/agents): só roda quando o pacote da árvore os exporta; senão fica PULADO (nunca aprovado).
@@ -146,7 +165,7 @@ describe.skipIf(typeof real.canDispatchNext !== 'function' || typeof real.applyR
     const db = await fresh();
     const agent = agentFor(db);
     let ran = false;
-    const { gateway, sink } = await createPilotWiring({ ...STAGING }, db, { now: () => NOW, sleep: async () => { if (!ran) { ran = true; await agent('claude', 'claude-haiku-5-5', 'triage'); } } });
+    const { gateway, sink } = await createPilotWiring(CICLO, db, { now: () => NOW, sleep: espera(async () => { if (!ran) { ran = true; await agent('opencode', 'deepseek-v4-flash', 'triage'); } }) });
     const r = await gateway.invoke(req('triage', 'art-9:triage:1', { pauta: 'x' }));
     expect(r.ok, JSON.stringify(r)).toBe(true);
     if (!r.ok) return;

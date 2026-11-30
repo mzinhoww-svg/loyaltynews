@@ -16,7 +16,8 @@ export default defineConfig({
           include: [
             'packages/*/src/**/*.test.{ts,tsx}',
             'apps/workers/src/**/*.test.ts',
-            'apps/web/lib/**/*.test.ts',
+            // .tsx também: renderização no servidor, sem DOM (sem isto, midia-kit-loading.test.tsx não pertencia a projeto nenhum e nunca rodava)
+            'apps/web/lib/**/*.test.{ts,tsx}',
             'apps/web/app/api/**/*.test.ts',
           ],
           exclude: ['**/node_modules/**', 'apps/web/e2e/**', 'packages/ui/**'],
