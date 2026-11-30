@@ -110,7 +110,7 @@ describe('S41 - correcao de materia publicada (CMS, sem registro na Fabrica)', (
     // Antes do caso aceito, a materia publicada nao aceita edicao por correcao.
     expect((await revise(a.id, 1, { corpo: 'texto novo' })).body.error.code).toBe('CORRECTION_CASE_REQUIRED');
 
-    const caso = await casoAceito(a.id, ev[0]);
+    const caso = await casoAceito(a.id, ev[0]!);
     const rev = await revise(a.id, 1, { corpo: 'O prazo de validade e de 24 meses.', casoCorrecaoId: caso });
     expect(rev.status, JSON.stringify(rev.body)).toBe(200);
     const aviso = rev.body.data.aviso as string;
@@ -147,7 +147,7 @@ describe('S41 - correcao de materia publicada (CMS, sem registro na Fabrica)', (
 
   it('papeis: leitor nao abre revisao; editor abre, mas nao publica a correcao (403)', async () => {
     const a = await publicadoCms();
-    const caso = await casoAceito(a.id, ev[0]);
+    const caso = await casoAceito(a.id, ev[0]!);
     expect((await revise(a.id, 1, { corpo: 'x', casoCorrecaoId: caso }, leitor)).status).toBe(403);
     expect((await revise(a.id, 1, { corpo: 'O prazo de validade e de 24 meses.', casoCorrecaoId: caso }, editor)).status).toBe(200);
     const r = await receipt(a.id, 2);
