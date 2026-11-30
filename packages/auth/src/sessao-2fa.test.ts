@@ -144,7 +144,7 @@ describe('M-2FA: ativação encerra as sessões anteriores, no servidor', () => 
     expect(await sessionFromHeaders(auth, cab(cookieOf(segundo)))).toMatchObject({ mfa: true });
   });
 
-  it('reativação depois de um reset, concluída por um desafio pendente (sem sessão): as sessões só de senha caem do mesmo jeito', async () => {
+  it('um desafio pendente de antes do reset não reativa o 2º fator: nada é ativado e nenhuma sessão vira verificada', async () => {
     const u = await ativado();
     const desafio = cookieOf(await senha(u.email));
     // reset do 2º fator por fora da API (o que um administrador ou a recuperação fazem)
@@ -155,14 +155,10 @@ describe('M-2FA: ativação encerra as sessões anteriores, no servidor', () => 
     const ativadora = await entrar(u.email);
     const raw = await iniciarAtivacao(ativadora);
     const r = await verificar(raw, desafio);
-    if (await doisFatores(u.id)) {
-      expect(await sessionFromHeaders(auth, cab(antiga))).toBeNull();
-      expect(await sessionFromHeaders(auth, cab(ativadora))).toBeNull();
-      expect(await sessoes(u.id)).toBeLessThanOrEqual(1);
-    } else {
-      expect(r.ok).toBe(false);
-      expect(await sessionFromHeaders(auth, cab(antiga))).toMatchObject({ mfa: false });
-    }
+    expect(r.ok).toBe(false);
+    expect(await doisFatores(u.id)).toBe(false);
+    expect(await sessionFromHeaders(auth, cab(antiga))).toMatchObject({ mfa: false });
+    expect(await sessionFromHeaders(auth, cab(ativadora))).toMatchObject({ mfa: false });
   });
 
   it('desligar o 2º fator encerra as outras sessões e apaga os aparelhos confiáveis; senha errada não encerra nada', async () => {
