@@ -12,7 +12,7 @@ import { schema } from '@ln/db';
 import { getDeps } from './deps';
 import { EFEITO_APLICADO } from './titular-efeito';
 import { protocoloDe } from './titular';
-import { HttpError, json, parse, queryObject, readBody, requestIdDe, toResponse } from './http';
+import { HttpError, exigirEscritaDoProprioSite, json, parse, queryObject, readBody, requestIdDe, toResponse } from './http';
 
 const t = schema.titularPedidos;
 type Row = typeof t.$inferSelect;
@@ -61,6 +61,7 @@ export async function dispatchTitular(req: Request, next?: Next): Promise<Respon
   try {
     const raw = ((await next?.params) as { path?: string[] | string } | undefined)?.path;
     const path = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String);
+    exigirEscritaDoProprioSite(req);
     const deps = getDeps();
     if (!deps) throw new HttpError(503, 'NOT_CONFIGURED', 'Banco não configurado neste ambiente.');
     const m = req.method;

@@ -3,6 +3,7 @@
 // auditoria e erros são exatamente os da API. Sem DATABASE_URL a API responde 503 NOT_CONFIGURED e as telas mostram
 // "banco não configurado" (nunca dados falsos). Só para Server Components e server actions.
 import { headers } from 'next/headers';
+import { marcarPedidoInterno } from '@/app/api/_lib/escrita';
 
 import { traduzirDetalhe } from './erros';
 
@@ -29,7 +30,8 @@ export async function chamar<T = unknown>(
     headers: { ...(opts.form ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}) },
     ...(opts.form ? { body: opts.form } : opts.corpo !== undefined && metodo !== 'GET' ? { body: JSON.stringify(opts.corpo) } : {}),
   });
-  const res = await despachar(req);
+  // pedido montado aqui, em memória: não passa pela conferência de origem das escritas que vêm da rede
+  const res = await despachar(marcarPedidoInterno(req));
   const body = await res.json().catch(() => null);
   return (res.status >= 400 ? { status: res.status, ok: false, body: body ?? { error: { code: 'UNKNOWN', message: `Erro ${res.status}` } } } : { status: res.status, ok: true, body }) as RespostaApi<T>;
 }
