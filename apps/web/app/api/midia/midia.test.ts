@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq, isNotNull } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@ln/db';
+import { S3BlobStore } from '../_lib/blob';
 import { call, makeApp, MemoryBlobStore, type Actor } from '../_lib/testkit';
 import { hoje, licencaStatus, sniff } from '../_lib/midia';
 import * as midia from './route';
@@ -166,6 +167,64 @@ describe('metadados, licença e deduplicação', () => {
   });
 });
 
+describe('chave do arquivo no armazenamento (extensão pelo conteúdo e prefixo do ambiente)', () => {
+  const amostras: [string, string, Uint8Array][] = [
+    ['jpg', 'image/jpeg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])],
+    ['png', 'image/png', png(7)],
+    ['gif', 'image/gif', new TextEncoder().encode('GIF89a-amostra')],
+    ['webp', 'image/webp', new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 amostra')],
+    ['pdf', 'application/pdf', new TextEncoder().encode('%PDF-1.7 amostra')],
+  ];
+  // cada caso grava no banco de teste: sem limpar, o PDF daqui entraria na contagem de documentos dos testes de recusa
+  afterEach(async () => {
+    await app.db.delete(schema.media).where(isNotNull(schema.media.blobKey));
+  });
+
+  it.each(amostras)('%s: a extensão vem do conteúdo, não do nome enviado', async (ext, mime, bytes) => {
+    resetBlob();
+    const r = await send(upload.POST, bytes, metaUpload(), editor, 'qualquer-nome.exe');
+    expect(r.status).toBe(201);
+    const chave = `midia/${createHash('sha256').update(bytes).digest('hex')}.${ext}`;
+    expect([...blob.objects.keys()]).toEqual([chave]);
+    expect(blob.objects.get(chave)?.contentType).toBe(mime);
+  });
+
+  it('armazenamento S3 falso com prefixo: envia, lê e apaga sob a pasta do ambiente; o banco guarda a chave sem prefixo', async () => {
+    const objetos = new Map<string, { bytes: Uint8Array; tipo: string }>();
+    const pedidos: string[] = [];
+    const falso = (async (url: string, init: RequestInit) => {
+      pedidos.push(`${init.method} ${url}`);
+      if (init.method === 'PUT') {
+        objetos.set(url, { bytes: new Uint8Array(init.body as Uint8Array), tipo: (init.headers as Record<string, string>)['content-type']! });
+        return new Response(null, { status: 200 });
+      }
+      const o = objetos.get(url);
+      if (init.method === 'DELETE') {
+        objetos.delete(url);
+        return new Response(null, { status: 204 });
+      }
+      return o ? new Response(o.bytes as BodyInit, { status: 200, headers: { 'content-type': o.tipo } }) : new Response(null, { status: 404 });
+    }) as unknown as typeof fetch;
+    app.deps.blob = new S3BlobStore({ endpoint: 'https://s3.example.test', bucket: 'private', region: 'auto', accessKeyId: 'AKTEST', secretAccessKey: 'segredo-de-teste', prefix: 'ln-staging/' }, falso);
+    const bytes = png(11);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    const up = await send(upload.POST, bytes, metaUpload(), editor);
+    expect(up.status).toBe(201);
+    const url = `https://s3.example.test/private/ln-staging/midia/${hash}.png`;
+    expect([...objetos.keys()]).toEqual([url]);
+    const id = up.body.data.id as string;
+    const [linha] = await app.db.select().from(schema.media).where(eq(schema.media.id, id));
+    expect(linha!.blobKey).toBe(`midia/${hash}.png`);
+    const res = await arquivo.GET(new Request(`http://localhost:3000/api/midia/${id}/arquivo`, { headers: { cookie: leitor.cookie } }), { params: Promise.resolve({ id }) });
+    expect(res.status).toBe(200);
+    expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([...bytes]);
+    expect((await call(midiaUma.DELETE, 'DELETE', { params: { id }, as: chefe })).status).toBe(204);
+    expect(objetos.size).toBe(0);
+    expect(pedidos).toEqual([`PUT ${url}`, `GET ${url}`, `DELETE ${url}`]);
+    resetBlob();
+  });
+});
+
 describe('upload do arquivo', () => {
   it('RBAC: sem sessão 401, leitor 403, sem armazenamento configurado 503', async () => {
     resetBlob();
@@ -186,8 +245,8 @@ describe('upload do arquivo', () => {
     const expectedSha = createHash('sha256').update(bytes).digest('hex');
     expect(r.body.data).toMatchObject({ tipo: 'imagem', sha256: expectedSha, mime: 'image/png', bytes: bytes.length, temArquivo: true, publicavel: true });
     expect(r.body.data.direitos.url).toBe(`http://localhost:3000/api/midia/${r.body.data.id}/arquivo`);
-    expect([...blob.objects.keys()]).toEqual([`midia/${expectedSha}`]);
-    expect(blob.objects.get(`midia/${expectedSha}`)?.contentType).toBe('image/png');
+    expect([...blob.objects.keys()]).toEqual([`midia/${expectedSha}.png`]);
+    expect(blob.objects.get(`midia/${expectedSha}.png`)?.contentType).toBe('image/png');
     const again = await send(upload.POST, bytes, metaUpload(), chefe);
     expect(again.status).toBe(200);
     expect(again.body).toMatchObject({ deduplicada: true });
