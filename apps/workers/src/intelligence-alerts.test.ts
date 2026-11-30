@@ -87,7 +87,7 @@ describe('ciclo de alertas: só Move CONFIRMADO gera alerta, uma vez, só dentro
 
     // idempotente (e sem auditoria nova)
     expect((await runAlertCycle(db, { now })).created).toBe(0);
-    expect((await t.client.query(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'intelligence.alerta_gerado'`)).rows[0].n).toBe(r1.created);
+    expect(((await t.client.query(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'intelligence.alerta_gerado'`)).rows[0] as { n: number }).n).toBe(r1.created);
     expect((await listAlerts(db)).length).toBe(alertas.length);
 
     // fora da janela: o Move detectado há mais de 30 dias não entra
