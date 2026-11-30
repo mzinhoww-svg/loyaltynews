@@ -24,7 +24,8 @@ for (const p of [...new Set(recs.map((r) => r.provider))].sort()) {
   const pass = shuffle(mine.filter((r) => r.editorialSuccess)).slice(0, 3);
   const fail = shuffle(mine.filter((r) => !r.editorialSuccess)).slice(0, 2);
   const pick = [...pass, ...fail, ...shuffle(mine.filter((r) => r.editorialSuccess && !pass.includes(r)))].slice(0, 5);
-  for (const r of pick) rows.push([p, r.urlId, r.url, byId.get(r.urlId)!.referenceTitle, r.title ?? '', String(r.textLength), r.snippet ?? '', String(r.editorialSuccess), r.errorClass, '', '', '', '']);
+  // texto removido no repositório público (parecer 64): a amostra também não recebe o título de referência
+  for (const r of pick) rows.push([p, r.urlId, r.url, r.textoRemovido ? '' : byId.get(r.urlId)!.referenceTitle, r.title ?? '', String(r.textLength), r.snippet ?? '', String(r.editorialSuccess), r.errorClass, '', '', '', '']);
 }
 const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""').replace(/\s+/g, ' ')}"`).join(',')).join('\n');
 writeFileSync(join(dir, 'label-sample.csv'), '﻿' + csv + '\n');

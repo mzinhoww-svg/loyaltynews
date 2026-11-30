@@ -286,9 +286,10 @@ async function resolverHome(db: RouteCtx['deps']['db'], h: HomeContentT, now: Da
             .select()
             .from(schema.agendaEvents)
             .where(and(gte(schema.agendaEvents.fim, hoje(now)), eq(schema.agendaEvents.moderacao, 'aprovado')))
-            .orderBy(asc(schema.agendaEvents.inicio), asc(schema.agendaEvents.id))
-            .limit(b.limite);
-          return { ...b, eventos: eventos.map(agendaPublicView) };
+            .orderBy(asc(schema.agendaEvents.inicio), asc(schema.agendaEvents.id));
+          // Fail-closed também na home: evento aprovado sem fonte válida não aparece. O limite vem DEPOIS do filtro (a validade da fonte
+          // não é decidida no SQL), para evento sem fonte não ocupar a vaga de um que pode aparecer.
+          return { ...b, eventos: eventos.map(agendaPublicView).filter((e) => e.fontes.length > 0).slice(0, b.limite) };
         }
         case 'publicidade':
           return { ...b, dimensao: dimensaoReservada(b.posicao) };

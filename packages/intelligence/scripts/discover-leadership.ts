@@ -1,17 +1,14 @@
 /**
  * Descoberta (só links) das páginas de diretoria/administração de cada fonte, pelo Exa restrito ao domínio (≈ US$ 0,004 por busca,
- * cota gratuita mensal). Imprime URL e título; NUNCA texto de página nem segredo. Chave lida do cofre só dentro do processo.
+ * cota gratuita mensal). Imprime URL e título; NUNCA texto de página nem segredo. A chave vem por entrada (LN_EXA_API_KEY).
  * Uso: node node_modules/.cache/ln-intelligence/discover-leadership.mjs host1 host2 …
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ExaDiscoverer } from '../src/index';
+import { NOMES_DE_CHAVE, avisoDeChave, chaveDeEntrada } from './chave-de-entrada.mjs';
 
-const VAULT = process.env.LN_VAULT_DIR ?? 'C:/Users/mazin/AppData/Roaming/OpenBot/agent-api-keys/.vault/agent-2668b5a1-5627-4692-a689-8524a4d5d3ef';
-const f = join(VAULT, 'EXA_API_KEY');
-if (!existsSync(f)) { console.error('chave do Exa ausente'); process.exit(2); }
-let key = readFileSync(f, 'utf8').trim();
-if (key.startsWith('{')) { try { const j = JSON.parse(key) as Record<string, unknown>; key = String(j.value ?? j.key ?? key); } catch { /* usa o texto */ } }
+const entrada = chaveDeEntrada(NOMES_DE_CHAVE.exa);
+if (!entrada) { console.error(avisoDeChave([NOMES_DE_CHAVE.exa])); process.exit(2); }
+const key: string = entrada;
 const scrub = (s: string) => s.split(key).join('***');
 
 const d = new ExaDiscoverer({ keys: [{ label: 'conta-1', secretRef: 'K', monthlyCreditCap: 10_000 }], resolveSecret: () => key });

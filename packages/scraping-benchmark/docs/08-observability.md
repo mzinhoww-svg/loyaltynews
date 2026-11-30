@@ -15,7 +15,7 @@ Cada tentativa tem `correlationId` (UUID), `runId`, `experimentId`, `codeVersion
 
 ## Status do bot
 
-`C:\Users\mazin\OpenBot\Shared\loyalty-news\scraping-benchmark\status.json` (campos da seção 7 do Prompt-Mestre). Estado `RUNNING` só enquanto o processo destacado da rodada existe; entre turnos sem processo, `PAUSED`. Heartbeat = `lastHeartbeat`, atualizado a cada turno e a cada checkpoint.
+`<PASTA_DO_USUARIO>\OpenBot\Shared\loyalty-news\scraping-benchmark\status.json` (campos da seção 7 do Prompt-Mestre). Estado `RUNNING` só enquanto o processo destacado da rodada existe; entre turnos sem processo, `PAUSED`. Heartbeat = `lastHeartbeat`, atualizado a cada turno e a cada checkpoint.
 
 Checkpoint da rodada: `checkpoints/<runId>.json` a cada 10 tentativas (tentativas, último horário, ledger). Reinício: rodar o mesmo `runId`; pares já gravados são pulados.
 

@@ -1,5 +1,6 @@
 import { imageLabel } from '@ln/contracts';
 import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
+import { autorDe } from '../../api/_lib/atribuicao';
 
 /**
  * Adaptador `api`: lê as rotas públicas do Backend (`/api/publico/*`, sem login).
@@ -38,7 +39,7 @@ export interface RawListItem {
 export interface RawArticle extends Omit<RawListItem, 'corrigida'> {
   corpo: string;
   imagem?: RawImage | null;
-  fontes?: { sourceId?: string; url: string; capturadoEm?: string }[];
+  fontes?: { nome?: string; url: string; capturadoEm?: string }[];
   erratas?: { nota: string | null; em: string }[];
 }
 
@@ -146,7 +147,14 @@ export function mapArticle(r: RawArticle): Article {
     updatedAt: erratas.at(-1)?.em,
     image: mapImage(r.imagem),
     body: bodyToBlocks(r.corpo),
-    sources: fontes.map((f) => ({ label: host(f.url), url: httpHref(f.url) as string, publishedAt: isDate(f.capturadoEm) ? f.capturadoEm : undefined })),
+    // `nome` já vem do servidor com a assinatura exigida pela fonte; o nome do site só cobre resposta sem ele. A autoria sai do bloco
+    // "Fontes:" da própria matéria (a API pública não tem campo para ela).
+    sources: fontes.map((f) => ({
+      label: isStr(f.nome) && f.nome.trim() ? f.nome : host(f.url),
+      url: httpHref(f.url) as string,
+      author: autorDe(r.corpo, f.url) ?? undefined,
+      accessedAt: isDate(f.capturadoEm) ? f.capturadoEm : undefined,
+    })),
     corrections: erratas.map((e) => ({ at: e.em, text: e.nota as string })),
   };
 }

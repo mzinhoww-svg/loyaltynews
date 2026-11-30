@@ -13,14 +13,14 @@ Critério (ADR-009): **p95 ≤ 300 ms com 100 mil arestas** nas consultas de gra
 ## Comandos (o PM roda; o agente de dados não recebe a credencial)
 ```
 # 0) compilar (sem credenciais)
-cd C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence
+cd <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence
 npx esbuild packages/intelligence/scripts/bench-pg.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/ln-intelligence/bench-pg.mjs
 
 # 1) FUMAÇA (1/50 do tamanho; segundos; confirma permissão, criação e DROP): esperado "schema_dropped": true, meets_criterion: null
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --scale 0.02
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --scale 0.02
 
 # 2) MEDIÇÃO COMPLETA (~100 mil arestas; minutos). O relatório vai para o arquivo e para a tela
-node ln-com-credenciais.mjs staging -- node C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --out C:/Users/mazin/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/bench/results/pg-staging.json
+node ln-com-credenciais.mjs staging -- node <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/node_modules/.cache/ln-intelligence/bench-pg.mjs --migration <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/db/drizzle/0006_intelligence.sql --out <PASTA_DO_USUARIO>/OpenBot/Shared/loyalty-news/code/wt-intelligence/packages/intelligence/bench/results/pg-staging.json
 ```
 Se uma execução anterior foi interrompida e deixou `ln_bench_<data>` (com a marca do script), repita com `--replace`. Qualquer outro schema com esse nome **não** é apagado (erro `bench_schema_existe`).
 

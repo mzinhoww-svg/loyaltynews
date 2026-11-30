@@ -43,6 +43,10 @@ export type ErrorClass =
   | 'title_mismatch'
   | 'not_found'
   | 'ssrf_blocked'
+  /** robots.txt proíbe ou não pôde ser lido (ADR-007) */
+  | 'robots'
+  /** sem chamada: a URL já foi recusada a outro provedor (ADR-007) */
+  | 'source_refused'
   | 'disabled';
 
 /** Uma tentativa URL × provedor (Diretiva V3 §9 e §13). `content` NUNCA é gravado: só hash, tamanho e trecho ≤ 200. */
@@ -75,6 +79,9 @@ export interface AttemptRecord {
   longParagraphs?: number;
   bodyExcerpt?: string;
   titleMatch?: number; // 0..1 vs referenceTitle
+  /** Parecer 64: título, trecho e autor esvaziados no repositório público. `titleMatchV2` guarda a nota calculada antes. */
+  textoRemovido?: boolean;
+  titleMatchV2?: number;
   sourceMatch?: boolean;
   dateMatch?: boolean | null; // null = não verificável
   creditsUsed: number;

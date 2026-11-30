@@ -48,7 +48,7 @@ describe('roteiro da 4ª rodada do bench-graph', () => {
 
   it('a leitura do resultado usa o LOG misturado salvo (get_logs mistura stdout e stderr), com caminho absoluto e extensão .log', () => {
     const secao5 = ROTEIRO.slice(ROTEIRO.indexOf('## 5.'), ROTEIRO.indexOf('## 6.'));
-    expect(secao5).toContain('C:\\Users\\mazin\\OpenBot\\Shared\\loyalty-news\\releases\\staging\\bench-graph-relatorio-AAAAMMDD.log');
+    expect(secao5).toContain('<PASTA_DO_USUARIO>\\OpenBot\\Shared\\loyalty-news\\releases\\staging\\bench-graph-relatorio-AAAAMMDD.log');
     expect(secao5).toMatch(/mistura stdout e stderr/);
     expect(secao5).not.toMatch(/AAAAMMDD\.json/);
     // sem caracteres de controle (sinal de barras invertidas perdidas): CR, BS e outros abaixo de 0x20, exceto tab e quebra de linha
