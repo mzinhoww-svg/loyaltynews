@@ -32,7 +32,7 @@ export function cidadeDoLocal(local: string): string | undefined {
     .split(/\s*[,|]\s*|\s+[-–—]\s+/)
     .map((p) => p.trim())
     .filter((p) => p && !UF_SO.test(p) && !/^\d+$/.test(p) && !NAO_CIDADE.test(p));
-  let cidade = (partes[0] ?? '').replace(UF, '').trim();
+  const cidade = (partes[0] ?? '').replace(UF, '').trim();
   if (!cidade || cidade.length > 60) return undefined;
   if (!/[A-Za-zÀ-ÿ]/.test(cidade)) return undefined;
   if (/\d{3,}/.test(cidade)) return undefined;
