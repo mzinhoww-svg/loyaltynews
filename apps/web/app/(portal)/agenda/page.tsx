@@ -141,9 +141,9 @@ async function AgendaList({ atual }: { atual: FiltroAgenda }) {
                 {upcoming.map((e) => <EventRow key={e.slug} ev={e} />)}
               </ul>
             ) : (
-              <EmptyState title={temFiltro(filtro) ? 'Nenhum evento com esses filtros' : 'Nenhum evento verificado por enquanto'}>
+              <EmptyState title={temFiltro(filtro) ? (past.length ? 'Nenhum próximo evento com esses filtros' : 'Nenhum evento com esses filtros') : 'Nenhum evento verificado por enquanto'}>
                 {temFiltro(filtro) ? (
-                  <>Não há evento publicado que atenda a estes filtros. <Link href="/agenda">Veja todos os eventos.</Link></>
+                  <>Não há evento publicado que atenda a estes filtros. {past.length > 0 ? 'Os eventos passados que atendem estão abaixo. ' : null}<Link href="/agenda">Veja todos os eventos.</Link></>
                 ) : (
                   'A agenda começa vazia de propósito: eventos só entram depois de aprovação da redação. Organizadores poderão sugerir eventos para moderação quando o cadastro for ativado.'
                 )}
