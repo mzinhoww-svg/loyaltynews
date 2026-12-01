@@ -134,6 +134,9 @@ describe('escrita com a sessão do Studio: origem e tipo de conteúdo', () => {
       ['sem origem', (c) => ({ host: 'localhost:3000', 'content-type': tipo(c) }), 403, 'FORBIDDEN_ORIGIN'],
       ['origem nula', (c) => ({ ...DO_SITE(c), origin: 'null' }), 403, 'FORBIDDEN_ORIGIN'],
       ['host parecido', (c) => ({ ...DO_SITE(c), origin: 'http://localhost:3000.exemplo.invalid' }), 403, 'FORBIDDEN_ORIGIN'],
+      // origem cujo host COMEÇA com o host do site, mas é outro: tem de recusar
+      ['host que começa com o do site', (c) => ({ ...DO_SITE(c), origin: 'http://localhost.exemplo.invalid', host: 'localhost' }), 403, 'FORBIDDEN_ORIGIN'],
+      ['host que termina com o do site', (c) => ({ ...DO_SITE(c), origin: 'http://exemplo.invalid.localhost', host: 'localhost' }), 403, 'FORBIDDEN_ORIGIN'],
       ['do site, texto simples', (c) => ({ ...DO_SITE(c), 'content-type': 'text/plain;charset=UTF-8' }), 415, 'UNSUPPORTED_MEDIA_TYPE'],
       ['do site, formulário simples', (c) => ({ ...DO_SITE(c), 'content-type': 'application/x-www-form-urlencoded' }), 415, 'UNSUPPORTED_MEDIA_TYPE'],
       ['do site, tipo da outra família', (c) => ({ ...DO_SITE(c), 'content-type': MULTIPART.includes(c.chave) ? 'application/json' : 'multipart/form-data; boundary=x' }), 415, 'UNSUPPORTED_MEDIA_TYPE'],
@@ -177,16 +180,15 @@ describe('escrita com a sessão do Studio: origem e tipo de conteúdo', () => {
     // conta própria: a rodada de controle acima encerra a sessão do administrador pelas rotas de conta
     const quem = await app.actor('admin', 'ponte' as never);
     h.cookie = quem.cookie;
-    let id = '';
     try {
       const criada = await chamar<{ data: { id: string } }>(redirects.POST, '/api/site/redirects', { metodo: 'POST', corpo: { origem: '/ponte-interna', destino: '/noticias', codigo: 301 } });
       expect(criada.status, JSON.stringify(criada.body)).toBe(201);
-      id = (criada.body as { data: { id: string } }).data.id;
+      const id = (criada.body as { data: { id: string } }).data.id;
+      const apagar = await redirect.DELETE(new Request(`${SITE}/api/site/redirects/${id}`, { method: 'DELETE', headers: { cookie: quem.cookie, origin: SITE, host: 'localhost:3000' } }), { params: Promise.resolve({ id }) });
+      expect(apagar.status).toBeLessThan(300);
     } finally {
       h.cookie = '';
     }
-    const apagar = await redirect.DELETE(new Request(`${SITE}/api/site/redirects/${id}`, { method: 'DELETE', headers: { cookie: quem.cookie, origin: SITE, host: 'localhost:3000' } }), { params: Promise.resolve({ id }) });
-    expect(apagar.status).toBeLessThan(300);
   });
 
   it('a regra olha só método e cabeçalhos; nada vindo da rede faz um pedido passar por interno', () => {
