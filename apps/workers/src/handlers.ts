@@ -22,7 +22,7 @@ export function intelDbFromTx(tx: Db): IntelDb {
   if (!client || typeof client.query !== 'function') {
     throw new Error('transação sem cliente PostgreSQL: o efeito do Intelligence precisa rodar na mesma transação');
   }
-  return { query: (text, params) => client.query!(text, params) as Promise<{ rows: Record<string, unknown>[] }> };
+  return { query: async <T,>(text: string, params?: unknown[]) => ({ rows: (await client.query!(text, params)).rows as T[] }) };
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');

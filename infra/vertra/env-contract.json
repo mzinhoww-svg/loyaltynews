@@ -208,6 +208,17 @@
       "provisorio": true
     },
     {
+      "nome": "BLOB_S3_PREFIX",
+      "secreto": false,
+      "apps": [
+        "web",
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/web/app/api/_lib/blob.ts",
+      "nota": "Pasta do ambiente no armazenamento, com barra no final (ex.: ln-staging/ ou ln-prod/): entra na frente de toda chave. Um valor por ambiente; valor fora do formato desliga o armazenamento (503)."
+    },
+    {
       "nome": "BLOB_S3_ACCESS_KEY_ID",
       "secreto": true,
       "apps": [

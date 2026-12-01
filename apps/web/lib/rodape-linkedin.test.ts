@@ -28,6 +28,7 @@ describe('rodapé: só o LinkedIn', () => {
   it('a frase antiga sai; razão social, CNPJ e contato continuam', async () => {
     const h = await html();
     expect(h).not.toMatch(/Redes oficiais|quando confirmadas/i);
-    expect(h).toMatch(/CNPJ [\d./-]{14,}\. Contato comercial e de dados: contato@loyaltynews\.com\.br\. Siga no /);
+    // O e-mail sai protegido da reescrita do Cloudflare (components/Email.tsx).
+    expect(h).toMatch(/CNPJ [\d./-]{14,}\. Contato comercial e de dados: <span[^>]*><!--email_off-->contato@loyaltynews\.com\.br<!--\/email_off--><\/span>\. Siga no /);
   });
 });

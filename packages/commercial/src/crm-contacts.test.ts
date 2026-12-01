@@ -15,7 +15,7 @@ describe('conta criada direto (createAccount)', () => {
     const crm = new Crm();
     const a = crm.createAccount('  Acme   Fidelidade \t Ltda ', NOW);
     expect(a).toMatchObject({ name: 'Acme Fidelidade Ltda', leadIds: [], createdAt: NOW });
-    expect(a.id).toMatch(/^acc-\d+$/);
+    expect(a.id).toMatch(/^acc-\d+-r[0-9a-f]{12}$/);
     expect(crm.accounts.get(a.id)).toBe(a);
   });
   it('quebra de linha e tabulação dentro do nome viram espaço (nome seguro, sem rejeitar)', () => {
@@ -55,7 +55,7 @@ describe('contato direto (addContact)', () => {
     const { crm, a } = withAccount();
     const c = crm.addContact({ ...base, accountId: a.id, email: ' Ana@ACME.com ', whatsapp: '+55 (11) 91234-5678', role: ' Diretora   Comercial ' }, NOW, 'user-caio');
     expect(c).toMatchObject({ accountId: a.id, name: 'Ana Souza', email: 'ana@acme.com', whatsapp: '+5511912345678', role: 'Diretora Comercial', basis: 'legitimo_interesse', consentAt: NOW, registeredBy: 'user-caio', classeDeDado: 'personal', createdAt: NOW });
-    expect(c.id).toMatch(/^ctt-\d+$/);
+    expect(c.id).toMatch(/^ctt-\d+-r[0-9a-f]{12}$/);
   });
   it('WhatsApp e cargo são opcionais (vazio vira null)', () => {
     const { crm, a } = withAccount();

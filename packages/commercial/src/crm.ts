@@ -62,6 +62,14 @@ export class Crm {
   contacts = new Map<string, Contact>();
   private seq = 0;
 
+  /**
+   * Id de registro que pode ser APAGADO (lead, contato e conta): o contador é recalculado a partir das linhas carregadas e, sozinho,
+   * devolveria ao próximo registro o id do apagado (tela antiga ou link agiriam sobre outro registro). O sufixo aleatório impede o reuso.
+   */
+  private deletableId(prefix: 'lead' | 'ctt' | 'acc'): string {
+    return `${prefix}-${++this.seq}-r${globalThis.crypto.randomUUID().slice(-12)}`;
+  }
+
   // ---------- hidratação e persistência ----------
   snapshot(): CrmSnapshot {
     return { version: SNAPSHOT_VERSION, seq: this.seq, leads: clone([...this.leads.values()]), accounts: clone([...this.accounts.values()]), opportunities: clone([...this.opportunities.values()]), contacts: clone([...this.contacts.values()]) };
@@ -83,7 +91,7 @@ export class Crm {
     if (!input.name?.trim() || !input.company?.trim()) throw new CrmError('INVALID_LEAD', 'Nome e empresa são obrigatórios.');
     if (!EMAIL.test(input.email ?? '')) throw new CrmError('INVALID_LEAD', 'E-mail inválido.');
     const l: Lead = {
-      id: `lead-${++this.seq}`, name: input.name.trim(), company: input.company.trim(), email: input.email.trim().toLowerCase(),
+      id: this.deletableId('lead'), name: input.name.trim(), company: input.company.trim(), email: input.email.trim().toLowerCase(),
       whatsapp: input.whatsapp?.trim() || null, formatIds: input.formatIds ?? [], objective: input.objective ?? '', message: input.message ?? '',
       newsletterOptIn: input.newsletterOptIn === true, status: 'novo', createdAt: now, accountId: null, discardedAt: null, consentAt: now,
     };
@@ -99,7 +107,7 @@ export class Crm {
   convertLead(id: string, now: string, title?: string): { account: Account; opportunity: Opportunity } {
     const l = this.lead(id);
     let account = [...this.accounts.values()].find((a) => a.name.toLowerCase() === l.company.toLowerCase());
-    if (!account) { account = { id: `acc-${++this.seq}`, name: l.company, leadIds: [], createdAt: now }; this.accounts.set(account.id, account); }
+    if (!account) { account = { id: this.deletableId('acc'), name: l.company, leadIds: [], createdAt: now }; this.accounts.set(account.id, account); }
     if (!account.leadIds.includes(l.id)) account.leadIds.push(l.id);
     l.accountId = account.id; l.status = 'convertido';
     const opportunity: Opportunity = {
@@ -115,7 +123,7 @@ export class Crm {
     const clean = normalizeName(name);
     if (!clean || clean.length > 120 || hasControl(clean)) throw new CrmError('INVALID_ACCOUNT', 'Nome da conta obrigatório (1 a 120 caracteres, sem caracteres de controle).');
     if ([...this.accounts.values()].some((a) => nameKey(a.name) === nameKey(clean))) throw new CrmError('DUPLICATE_ACCOUNT', 'Já existe uma conta com este nome.');
-    const a: Account = { id: `acc-${++this.seq}`, name: clean, leadIds: [], createdAt: now };
+    const a: Account = { id: this.deletableId('acc'), name: clean, leadIds: [], createdAt: now };
     this.accounts.set(a.id, a); return a;
   }
 
@@ -139,7 +147,7 @@ export class Crm {
     if (role !== null && (role.length > 80 || hasControl(role))) throw new CrmError('INVALID_CONTACT', 'Cargo inválido (até 80 caracteres, sem caracteres de controle).');
     if (!(CONTACT_BASES as readonly string[]).includes(input.basis)) throw new CrmError('INVALID_CONTACT', 'Base legal inválida.');
     if ([...this.contacts.values()].some((c) => c.accountId === input.accountId && c.email === email)) throw new CrmError('DUPLICATE_CONTACT', 'Já existe contato com este e-mail nesta conta.');
-    const c: Contact = { id: `ctt-${++this.seq}`, accountId: input.accountId, name, email, whatsapp, role: role === '' ? null : role, basis: input.basis, consentAt: now, registeredBy, classeDeDado: 'personal', createdAt: now };
+    const c: Contact = { id: this.deletableId('ctt'), accountId: input.accountId, name, email, whatsapp, role: role === '' ? null : role, basis: input.basis, consentAt: now, registeredBy, classeDeDado: 'personal', createdAt: now };
     this.contacts.set(c.id, c); return c;
   }
   /** Contatos da conta, do mais antigo ao mais novo. Conta inexistente => NOT_FOUND. */

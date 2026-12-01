@@ -143,7 +143,7 @@ describe('upload do criativo com a dimensão mobile da posição', () => {
     form.set('altText', 'Oferta mobile');
     form.set('destinationUrl', 'https://anunciante.example/mobile');
     form.set('arquivo', new File([file as BlobPart], 'anuncio.png', { type: 'application/octet-stream' }));
-    const res = await upload.POST(new Request('http://localhost:3000/api/commercial/studio/creatives/upload', { method: 'POST', body: form, headers: { 'x-forwarded-for': '10.9.0.2', cookie: comercial.cookie } }));
+    const res = await upload.POST(new Request('http://localhost:3000/api/commercial/studio/creatives/upload', { method: 'POST', body: form, headers: { origin: 'http://localhost:3000', host: 'localhost:3000', 'x-forwarded-for': '10.9.0.2', cookie: comercial.cookie } }));
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : null };
   };

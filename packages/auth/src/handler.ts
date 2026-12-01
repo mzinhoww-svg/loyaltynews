@@ -9,6 +9,7 @@ import { acquireAttempt, auditEmail, releaseAttempt, resetAccount, type Acquire 
 import { chargePasswordAttempt, passwordNotChecked, passwordOk, type PasswordCharge } from './password-attempts';
 import { clientIp, trustedProxyHops } from './client-ip';
 import type { Auth } from './server';
+import { dropSession, endSessions, forgetTrustedDevices, issuedSessionToken, passwordOnlySessionHolds, twoFactorIsOn, undoEnrollment, withoutTrustedDeviceCookie } from './two-factor-sessions';
 import type { Db } from './types';
 
 export const ALLOWED: ReadonlyArray<{ method: string; path: string }> = [
@@ -88,6 +89,37 @@ async function twoFactorUserId(auth: Auth, request: Request): Promise<string | n
 }
 
 /**
+ * Corpo das rotas de verificação do 2º fator, reescrito pelo app: só JSON e sem `trustDevice` (recusado: o produto não tem "aparelho confiável").
+ * O Better Auth recebe o corpo reescrito, então nenhuma outra codificação leva a opção até ele.
+ */
+async function codeOnlyRequest(request: Request): Promise<Request | 'corpo' | 'aparelho'> {
+  const body = (await request.clone().json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return 'corpo';
+  const { trustDevice, ...rest } = body;
+  if (trustDevice !== undefined && trustDevice !== false) return 'aparelho';
+  const headers = new Headers(request.headers);
+  headers.set('content-type', 'application/json');
+  headers.delete('content-length');
+  return new Request(request.url, { method: request.method, headers, body: JSON.stringify(rest) });
+}
+
+/**
+ * ATIVAÇÃO do 2º fator (verify-totp numa conta sem ele). Antes de chamar o Better Auth, encerra as outras sessões do usuário: se isso falhar, nada é ativado.
+ * Devolve quem conferir depois e quantas sessões já caíram. O usuário vem da sessão ou do desafio pendente, as duas origens que o Better Auth aceita.
+ */
+async function beforeEnrollment(auth: Auth, db: Db, request: Request, challengeUserId: string | null): Promise<Array<{ userId: string; ended: number }>> {
+  const current = await auth.api.getSession({ headers: request.headers });
+  const ids = new Set([current?.user.id, challengeUserId].filter((id): id is string => !!id));
+  const pending: Array<{ userId: string; ended: number }> = [];
+  for (const userId of ids) {
+    if (await twoFactorIsOn(db, userId)) continue;
+    const ended = current && current.user.id === userId ? await endSessions(db, userId, current.session.token) : 0;
+    pending.push({ userId, ended });
+  }
+  return pending;
+}
+
+/**
  * Corpo do login lido UMA vez pelo app: só `application/json`, com e-mail e senha em texto. A biblioteca recebe um pedido REMONTADO do que
  * foi lido, para o limite por conta valer sobre o mesmo e-mail que ela vai conferir. 415: outro formato; 400: corpo inválido.
  */
@@ -142,11 +174,21 @@ export function createAuthHandler({ auth, db, basePath = '/api/auth', now = () =
           headers: { 'Retry-After': String(retry) },
         });
       }
-      const res = await auth.handler(login.forward);
+      const res = await auth.handler(await withoutTrustedDeviceCookie(auth, login.forward));
       if (res.status === 200) {
         if (email) await resetAccount(db, email);
         if (ip) await releaseAttempt(db, 'ip', ip);
         const twoFactor = (await res.clone().json().catch(() => null)) as { twoFactorRedirect?: boolean } | null;
+        // CORRIDA entrada × ativação: a entrada pode ter lido "sem 2º fator" e gravado a sessão depois da limpeza. Relê DEPOIS de a sessão existir:
+        // ou a limpeza a apagou, ou o 2º fator já aparece ativo; nos dois casos a sessão não é entregue.
+        if (!twoFactor?.twoFactorRedirect) {
+          const token = await issuedSessionToken(auth, res);
+          if (!token || !(await passwordOnlySessionHolds(db, token))) {
+            if (token) await dropSession(db, token);
+            await audit(db, { action: 'login.recusado_2fa_mudou', resource: 'sessao', ip, detalhe: { emailRef }, at: t });
+            return Response.json(apiError('SIGN_IN_AGAIN', 'A verificação em duas etapas mudou durante a entrada. Entre de novo.'), { status: 409 });
+          }
+        }
         await audit(db, {
           action: twoFactor?.twoFactorRedirect ? 'login.senha_ok_aguarda_2fa' : 'login.ok_sem_2fa',
           resource: 'sessao',
@@ -160,10 +202,20 @@ export function createAuthHandler({ auth, db, basePath = '/api/auth', now = () =
       return res;
     }
 
+    let forward = request;
     let userSubject: string | null = null;
     let ipSubject: string | null = null;
+    let challengeUser: string | null = null;
     if (TWO_FACTOR_VERIFY.has(path)) {
+      const clean = await codeOnlyRequest(request);
+      if (clean === 'corpo') return Response.json(apiError('INVALID_REQUEST', 'Corpo JSON inválido.'), { status: 400 });
+      if (clean === 'aparelho') {
+        await audit(db, { action: 'login.2fa_aparelho_confiavel_recusado', resource: 'sessao', ip, detalhe: { rota: path }, at: t });
+        return Response.json(apiError('TRUST_DEVICE_NOT_ALLOWED', 'Marcar o aparelho como confiável não é permitido. O código é pedido em toda entrada.'), { status: 400 });
+      }
+      forward = clean;
       const userId = await twoFactorUserId(auth, request);
+      challengeUser = userId;
       userSubject = userId ? `2fa:${userId}` : null;
       ipSubject = ip ? `2fa:${ip}` : null;
       // pré-cobra (atômico por sujeito) ANTES de verificar o código: N simultâneas não passam de 5
@@ -197,7 +249,26 @@ export function createAuthHandler({ auth, db, basePath = '/api/auth', now = () =
       passwordUser = userId;
     }
 
-    const res = await auth.handler(request);
+    const enrollments = path === '/two-factor/verify-totp' ? await beforeEnrollment(auth, db, request, challengeUser) : [];
+    const disabling = path === '/two-factor/disable' && passwordUser && (await twoFactorIsOn(db, passwordUser)) ? passwordUser : null;
+    const res = await auth.handler(forward);
+    // Troca de estado do 2º fator: limpa DEPOIS dela e antes de qualquer outra escrita, mesmo com resposta de erro (o que vale é o estado gravado).
+    for (const { userId, ended } of enrollments) {
+      try {
+        const on = await twoFactorIsOn(db, userId);
+        const total = on ? ended + (await endSessions(db, userId, await issuedSessionToken(auth, res))) : ended;
+        if (on) await forgetTrustedDevices(db, userId);
+        if (on || total) await audit(db, { actorId: userId, action: 'sessao.revogada_na_ativacao_2fa', resource: 'sessao', resourceId: userId, ip, detalhe: { usuario: userId, ativado: on, encerradas: total }, at: t });
+      } catch (e) {
+        await undoEnrollment(db, userId);
+        throw e;
+      }
+    }
+    if (disabling && !(await twoFactorIsOn(db, disabling))) {
+      const ended = await endSessions(db, disabling, await issuedSessionToken(auth, res));
+      await forgetTrustedDevices(db, disabling);
+      await audit(db, { actorId: disabling, action: 'sessao.revogada_na_desativacao_2fa', resource: 'sessao', resourceId: disabling, ip, detalhe: { usuario: disabling, encerradas: ended }, at: t });
+    }
     if (passwordCharge) {
       if (res.ok) await passwordOk(db, passwordCharge);
       else if (await wrongPassword(res)) await audit(db, { actorId: passwordUser, action: 'senha.verificacao_falha', resource: 'sessao', resourceId: passwordUser, ip, detalhe: { rota: path }, at: t });

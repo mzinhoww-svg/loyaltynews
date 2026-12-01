@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CACHE_60S as CACHE_60S_ROTAS, NO_STORE as NO_STORE_ROTAS } from './cache-60s';
-import config, { NO_STORE, CACHE_60S, PAGINAS_CACHEAVEIS, PAGINAS_NO_STORE, cacheControlDe, portalCacheHeaders, portalSecurityHeaders } from '../next.config';
+import config, { NO_STORE, NO_STORE_STUDIO, CACHE_60S, PAGINAS_CACHEAVEIS, PAGINAS_NO_STORE, cacheControlDe, portalCacheHeaders, portalSecurityHeaders } from '../next.config';
 
 /**
  * Classificação de TODA rota do portal (app/(portal)). Uma rota nova sem entrada aqui faz o teste de cobertura falhar:
@@ -43,6 +43,9 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/the-loyal': 'padrao-next',
   '/:doc': 'padrao-next',
 };
+
+/** O Studio leva também `no-transform` (F-CSP-STUDIO). */
+const semCacheDe = (p: string) => (p === '/studio' || p.startsWith('/studio/') ? NO_STORE_STUDIO : NO_STORE);
 
 /** Caminho concreto de exemplo para uma rota com parâmetros. */
 const exemplo = (rota: string) => rota.replace(/:[a-z]+/g, 'x');
@@ -89,7 +92,7 @@ describe('política de cache do portal: páginas com pessoas e matéria ficam em
     '/moves', '/moves/1', '/noticia/qualquer-slug', '/studio', '/studio/cms/materia', '/sitemap.xml', '/agenda/evento-x', '/agenda/evento-x/ics',
   ];
   it('lista fechada: todas saem com no-store, por regra explícita', () => {
-    for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(NO_STORE);
+    for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(semCacheDe(p));
     expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics']);
   });
   it('nenhuma regra de cache público alcança uma página com pessoas', () => {
@@ -131,7 +134,7 @@ describe('política de cache do portal: o que NUNCA pode estar no cache de 60 s'
   it('sitemap, Intelligence, Moves, matéria e Studio não casam nenhuma regra de CACHE_60S', () => {
     const publicas = portalCacheHeaders().filter((r) => r.headers[0]!.value === CACHE_60S).map((r) => r.source);
     for (const proibida of ['/sitemap.xml', '/intelligence', '/intelligence/pessoas/x', '/moves', '/moves/1', '/noticia/x', '/studio/cms']) {
-      expect(cacheControlDe(proibida), proibida).toBe(NO_STORE);
+      expect(cacheControlDe(proibida), proibida).toBe(semCacheDe(proibida));
     }
     for (const s of publicas) expect(s, 'allowlist não pode conter rota com pessoas').not.toMatch(/sitemap|intelligence|moves|noticia\/|studio/);
   });

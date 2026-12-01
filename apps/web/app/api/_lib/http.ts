@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { apiError } from '@ln/contracts';
 import { AccessDeniedError, SessionLookupError, audit, authorize, clientIp, type Action, type Resource, type FullSession } from '@ln/auth';
 import { getDeps, type Deps } from './deps';
+import { recusaDeEscrita, type CorpoEsperado } from './escrita';
 
 export class HttpError extends Error {
   constructor(
@@ -117,10 +118,12 @@ export async function execute(
   perm: Perm,
   fn: RouteFn,
   params: Record<string, string> = {},
-  opts: { audit?: { action: string; resource: string } } = {},
+  opts: RouteOpts = {},
 ): Promise<Response> {
   const requestId = requestIdDe(req);
   try {
+    // escrita com sessão: próprio site e tipo de conteúdo esperado, antes de ler sessão, corpo ou banco
+    if (perm !== 'public') exigirEscritaDoProprioSite(req, opts.corpo);
     const deps = getDeps();
     if (!deps) throw new HttpError(503, 'NOT_CONFIGURED', 'Banco não configurado neste ambiente.');
     const session = perm === 'public' ? null : await authorize(deps.auth, req.headers, perm[0], perm[1]);
@@ -145,8 +148,20 @@ export async function execute(
   }
 }
 
+export interface RouteOpts {
+  audit?: { action: string; resource: string };
+  /** Tipo de conteúdo das escritas desta rota (padrão: JSON). */
+  corpo?: CorpoEsperado;
+}
+
+/** Lança 403 (outra origem) ou 415 (tipo de conteúdo) numa escrita que não pode seguir. */
+export function exigirEscritaDoProprioSite(req: Request, corpo?: CorpoEsperado): void {
+  const r = recusaDeEscrita(req, corpo);
+  if (r) throw new HttpError(r.status, r.code, r.message);
+}
+
 /** Monta a função de rota do Next a partir de um handler e da permissão exigida. */
-export function route(perm: Perm, fn: RouteFn, opts: { audit?: { action: string; resource: string } } = {}) {
+export function route(perm: Perm, fn: RouteFn, opts: RouteOpts = {}) {
   return async (req: Request, next?: NextParams): Promise<Response> => execute(req, perm, fn, (await next?.params) ?? {}, opts);
 }
 

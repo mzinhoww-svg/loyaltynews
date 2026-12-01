@@ -6,8 +6,8 @@ import { readOnlyTransport, type McpTransport } from '../mlabs/live';
 // inventado: campo que o mLabs não devolve fica `null`, nunca 0; falha da leitura vira `indisponivel` com um motivo curto, sem
 // derrubar o painel e sem repassar o texto do erro; (3) cada leitura carrega período, origem e horário (fetchedAt); (4) cache curto
 // com relógio injetado, para o painel não martelar o mLabs. Os IDs do mLabs são opacos (ext_*): descobertos por leitura, nunca chutados.
-// NÃO VERIFICADO: os nomes dos campos de cada post publicado (a conta ainda tem 0 posts; só a forma `{posts, totalCount, hasMore}` e a de
-// `get_follower_growth` foram observadas em 23/11/2026). Por isso o mapeamento dos posts é defensivo e tudo o que não for achado fica null.
+// Forma dos posts observada em leitura real em 27/11/2026 (`interactions` em lista `[{ name, value }]`). NÃO VERIFICADO: vídeo e carrossel.
+// Por isso o mapeamento continua defensivo: tudo o que não for achado fica null.
 
 export type MetricStatus = 'ok' | 'sem_dados' | 'indisponivel';
 
@@ -88,10 +88,28 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v.slice(0, 200) : null);
 const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
+/**
+ * `interactions` vem do mLabs como lista `[{ name, value }]` (observado em 27/11/2026); a forma de objeto continua aceita.
+ * Nome repetido com valores diferentes é ambíguo e fica de fora (vira null), em vez de escolher um.
+ */
+function interactionsByName(v: unknown): Record<string, unknown> {
+  if (!Array.isArray(v)) return rec(v);
+  const found = new Map<string, unknown>();
+  const ambiguous = new Set<string>();
+  for (const item of v) {
+    const { name, value } = rec(item);
+    if (typeof name !== 'string') continue;
+    if (found.has(name) && found.get(name) !== value) ambiguous.add(name);
+    found.set(name, value);
+  }
+  for (const name of ambiguous) found.delete(name);
+  return Object.fromEntries(found);
+}
+
 /** Mapeamento defensivo de um post publicado. Nada é inventado: o que não for achado fica null. */
 export function mapPublishedPost(raw: unknown): PublishedPostMetric {
   const p = rec(raw);
-  const inter = { ...rec(p.interactions), ...rec(p.metrics), ...rec(p.stats) };
+  const inter = { ...interactionsByName(p.interactions), ...rec(p.metrics), ...rec(p.stats) };
   const pick = (...keys: string[]) => {
     for (const k of keys) {
       const v = num(p[k]) ?? num(inter[k]);
@@ -103,9 +121,10 @@ export function mapPublishedPost(raw: unknown): PublishedPostMetric {
     id: str(p.id) ?? str(p.postId),
     publishedAt: str(p.publishedAt) ?? str(p.publishedDate) ?? str(p.publishDate) ?? str(p.date),
     type: str(p.type) ?? str(p.mediaType),
-    likes: pick('likes', 'curtidas', 'reactions'),
-    comments: pick('comments', 'comentarios', 'comentários'),
-    views: pick('views', 'visualizacoes', 'visualizações', 'impressions'),
+    likes: pick('likes', 'curtidas', 'reactions', 'like'),
+    comments: pick('comments', 'comentarios', 'comentários', 'comment'),
+    // `uniqueimpressions` não entra: é outra medida (alcance), não visualização.
+    views: pick('views', 'visualizacoes', 'visualizações', 'impressions', 'impression'),
   };
 }
 

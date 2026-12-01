@@ -19,13 +19,18 @@ export interface OutboxStore {
   markEnqueued(id: string, now: Date): Promise<void>;
   /** Falha transitória (ex.: Redis fora): mantém a linha devida para a próxima rodada; só vira failed após muitas tentativas. */
   markRetry(id: string, error: string, now: Date): Promise<void>;
-  /** Falha permanente (payload ou fila inválidos): failed, sem nova tentativa. */
+  /** Falha permanente (payload ou fila inválidos, ou tentativas do job esgotadas): failed, sem nova tentativa. Linha já encerrada não muda. */
   markFailed(id: string, error: string, now: Date): Promise<void>;
 }
 
-/** Porta para a fila (BullMQ). add() é idempotente por jobId. */
+/** O job deste id está retido como falho: gastou todas as tentativas e a fila não aceita outro com o mesmo id. */
+export interface Exhausted {
+  exhaustedAttempts: number;
+}
+
+/** Porta para a fila (BullMQ). add() é idempotente por jobId; devolve `Exhausted` quando nada foi enfileirado porque o job já falhou de vez. */
 export interface QueueSink {
-  add(queue: QueueName, jobId: string, payload: JobPayload): Promise<void>;
+  add(queue: QueueName, jobId: string, payload: JobPayload): Promise<Exhausted | void>;
 }
 
 export interface ReconcileResult {
@@ -37,7 +42,13 @@ export interface ReconcileResult {
 export async function reconcileOutbox(
   store: OutboxStore,
   sink: QueueSink,
-  opts: { limit?: number; staleMs?: number; now?: Date } = {},
+  opts: {
+    limit?: number;
+    staleMs?: number;
+    now?: Date;
+    /** Avisado quando uma linha vira failed por tentativas esgotadas (só identificadores e contagem: a causa fica no job retido). */
+    onExhausted?: (item: { id: string; queue: QueueName; attempts: number }) => void;
+  } = {},
 ): Promise<ReconcileResult> {
   const now = opts.now ?? new Date();
   const rows = await store.claimDue(opts.limit ?? 100, now, opts.staleMs ?? 60_000);
@@ -58,7 +69,15 @@ export async function reconcileOutbox(
       continue;
     }
     try {
-      await sink.add(queue, jobIdFor(queue, row.id), payload);
+      const spent = await sink.add(queue, jobIdFor(queue, row.id), payload);
+      if (spent) {
+        // Sem isto a linha voltaria a `enqueued` para sempre: o add() com o mesmo jobId é ignorado em silêncio.
+        // O texto do erro do job NÃO vai para o banco nem para o log (pode levar consulta e parâmetros).
+        await store.markFailed(row.id, `tentativas esgotadas na fila (${spent.exhaustedAttempts})`, now);
+        out.failed++;
+        opts.onExhausted?.({ id: row.id, queue, attempts: spent.exhaustedAttempts });
+        continue;
+      }
       await store.markEnqueued(row.id, now);
       out.enqueued++;
     } catch (e) {

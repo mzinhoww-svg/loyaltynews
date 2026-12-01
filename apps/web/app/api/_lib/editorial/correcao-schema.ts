@@ -1,11 +1,14 @@
 // Entrada da correção de matéria da Fábrica (ADR-019 §c.5): rascunho corrigido + checagem + caso. Só zod (sem dependências de rota).
 import { z } from 'zod';
 import { ContentType, DataClass, EditoriaSlug } from '@ln/contracts';
+import { paraLF } from '../../../../lib/quebras-de-linha';
 
 const Str = (n: number) => z.string().min(1).max(n);
+/** Texto escrito por pessoa: gravado só com LF. */
+const Texto = (n: number) => z.string().overwrite(paraLF).min(1).max(n);
 const Claim = z.strictObject({
-  id: Str(64), text: Str(2000), kind: z.enum(['fact', 'number', 'quote', 'date']), evidenceIds: z.array(Str(128)).max(50),
-  quote: z.strictObject({ text: Str(2000), speaker: Str(200) }).optional(),
+  id: Str(64), text: Texto(2000), kind: z.enum(['fact', 'number', 'quote', 'date']), evidenceIds: z.array(Str(128)).max(50),
+  quote: z.strictObject({ text: Texto(2000), speaker: Str(200) }).optional(),
 });
 const Basis = z.strictObject({ kind: z.enum(['license', 'authorization', 'public_domain', 'validated_exception']), reference: Str(300), registeredAt: Str(40), validatedBy: Str(128) });
 const Image = z.discriminatedUnion('mode', [
@@ -18,8 +21,8 @@ const Image = z.discriminatedUnion('mode', [
 ]);
 /** Rascunho corrigido (sem bloco "Avisos:": o sistema o compõe). */
 export const DraftIn = z.strictObject({
-  id: Str(128), editoria: EditoriaSlug, headline: Str(300), body: Str(100_000), slug: Str(120), resumo: Str(300), subtitulo: Str(300).optional(),
-  tipoConteudo: ContentType, classeDeDado: DataClass, patrocinado: z.boolean(), rotuloPublieditorial: Str(200).optional(),
+  id: Str(128), editoria: EditoriaSlug, headline: Texto(300), body: Texto(100_000), slug: Str(120), resumo: Texto(300), subtitulo: Texto(300).optional(),
+  tipoConteudo: ContentType, classeDeDado: DataClass, patrocinado: z.boolean(), rotuloPublieditorial: Texto(200).optional(),
   claims: z.array(Claim).min(1).max(100), evidenceIds: z.array(Str(128)).max(50), signature: Str(100), image: Image, modelProvider: Str(64), promptVersion: Str(64),
 });
 export const CorrecaoIn = z.strictObject({

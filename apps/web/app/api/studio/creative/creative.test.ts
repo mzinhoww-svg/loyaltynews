@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
 import { createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@ln/db';
 import { call, makeApp, type Actor } from '../../_lib/testkit';
@@ -191,6 +191,131 @@ describe('PNG', () => {
     expect([r.status, r.body.error.code, r.body.error.details.motivo]).toEqual([422, 'RASTER_REFUSED', 'svg_com_texto']);
     expect((await call(png.GET, 'GET', { params: { id: 'nao-existe' }, as: revisor })).status).toBe(404);
     setRasterizerForTest(undefined);
+  });
+});
+
+describe('DELETE /api/studio/creative/cards/:id', () => {
+  const ID_FALSO = '00000000-0000-4000-8000-000000000000';
+  let comercial: Actor, admin: Actor;
+  let n = 0;
+  beforeAll(async () => {
+    [comercial, admin] = [await app.actor('comercial'), await app.actor('admin')];
+  }, 120_000);
+  /** Card novo em rascunho, de uma matéria própria (não mexe nas contagens dos testes acima). */
+  const criar = async (as: Actor = editor) => {
+    const id = `exc-${++n}`;
+    await app.db.insert(schema.articles).values({ id, slug: id, titulo: `Card MOCK para apagar ${n}`, resumo: 'Resumo', corpo: 'x', editoria: 'pontos', tipoConteudo: 'noticia', status: 'publicado', publicadoEm: new Date('2026-11-20T10:00:00Z'), classeDeDado: 'public' } as any);
+    const r = await novo({ articleId: id, kind: 'materia', format: 'square' }, as);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return { id: r.body.card.id as string, articleId: id };
+  };
+  const apagar = (id: string, as?: Actor) => call(umCard.DELETE, 'DELETE', { params: { id }, ...(as ? { as } : {}) });
+  const existe = (id: string) => app.db.$count(schema.creativeCards, eq(schema.creativeCards.id, id));
+  const trilha = (id: string) => app.db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, 'creative.card_excluido'), eq(schema.auditLog.resourceId, id)));
+
+  it('sem sessão 401; leitor, comercial e revisor 403; só senha 403 MFA_REQUIRED; o card continua, sem trilha', async () => {
+    const { id } = await criar();
+    expect((await apagar(id)).status).toBe(401);
+    for (const [papel, ator] of [['leitor', leitor], ['comercial', comercial], ['revisor', revisor]] as const) {
+      const r = await apagar(id, ator);
+      expect([papel, r.status, r.body.error.code]).toEqual([papel, 403, 'FORBIDDEN']);
+    }
+    for (const papel of ['editor', 'admin'] as const) {
+      const r = await apagar(id, await app.passwordOnly(papel));
+      expect([papel, r.status, r.body.error.code]).toEqual([papel, 403, 'MFA_REQUIRED']);
+    }
+    expect(await existe(id)).toBe(1);
+    expect(await trilha(id)).toHaveLength(0);
+  });
+
+  it('editor apaga rascunho: 204 sem corpo; GET passa a 404 e a lista não traz; repetir dá 404; a trilha registra quem e o quê', async () => {
+    const outro = await criar();
+    const { id, articleId } = await criar();
+    const r = await apagar(id, editor);
+    expect([r.status, r.body]).toEqual([204, null]);
+    expect(await existe(id)).toBe(0);
+    expect((await call(umCard.GET, 'GET', { params: { id }, as: editor })).status).toBe(404);
+    const l = await call(cards.GET, 'GET', { query: { articleId, limit: '100' }, as: editor });
+    expect([l.status, l.body.data, l.body.total]).toEqual([200, [], 0]);
+    const de_novo = await apagar(id, editor);
+    expect([de_novo.status, de_novo.body.error.code]).toEqual([404, 'NOT_FOUND']);
+    const t = await trilha(id);
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ actorId: editor.id, actorRole: 'editor', resource: 'social' });
+    expect(t[0]!.detalhe).toMatchObject({ estado: 'rascunho', articleId, kind: 'materia', format: 'square', criadoPor: editor.id });
+    expect(await existe(outro.id)).toBe(1);
+  });
+
+  it('em revisão e rejeitado também saem (editor-chefe e admin)', async () => {
+    const emRevisao = await criar();
+    await trans(emRevisao.id, { para: 'em_revisao' }, editor);
+    expect((await apagar(emRevisao.id, chefe)).status).toBe(204);
+    const rejeitado = await criar();
+    await trans(rejeitado.id, { para: 'em_revisao' }, editor);
+    expect((await trans(rejeitado.id, { para: 'rejeitado', motivo: 'MOCK' }, chefe)).status).toBe(200);
+    expect((await apagar(rejeitado.id, admin)).status).toBe(204);
+    expect([await existe(emRevisao.id), await existe(rejeitado.id)]).toEqual([0, 0]);
+    // a trilha da exclusão guarda por que foi rejeitado e por quem (parecer 74): o card some, o motivo não
+    expect((await trilha(rejeitado.id))[0]!.detalhe).toMatchObject({ estado: 'rejeitado', motivo: 'MOCK', revisadoPor: chefe.id, revisadoEm: app.clock.now.toISOString() });
+    expect((await trilha(emRevisao.id))[0]!.detalhe).toMatchObject({ estado: 'em_revisao', motivo: null, revisadoPor: null, revisadoEm: null });
+  });
+
+  it('id inexistente: 404 JSON com código NOT_FOUND', async () => {
+    const r = await apagar(ID_FALSO, editor);
+    expect([r.status, r.body.error.code]).toEqual([404, 'NOT_FOUND']);
+    expect(r.headers.get('content-type')).toContain('application/json');
+    expect(await trilha(ID_FALSO)).toHaveLength(0);
+  });
+
+  it('aprovado: 409 CARD_LOCKED para editor, editor-chefe e admin; o card fica como estava', async () => {
+    const { id } = await criar();
+    await trans(id, { para: 'em_revisao' }, editor);
+    expect((await trans(id, { para: 'aprovado' }, chefe)).status).toBe(200);
+    for (const ator of [editor, chefe, admin]) {
+      const r = await apagar(id, ator);
+      expect([r.status, r.body.error.code, r.body.error.details]).toEqual([409, 'CARD_LOCKED', { estado: 'aprovado' }]);
+    }
+    expect((await call(umCard.GET, 'GET', { params: { id }, as: editor })).body.card.estado).toBe('aprovado');
+    expect(await trilha(id)).toHaveLength(0);
+  });
+
+  // O banco ainda não tem o estado "publicado"; a regra é por lista do que PODE sair, e o teste o simula tirando a restrição.
+  it('publicado (estado que o banco ainda não tem): 409, nada é apagado', async () => {
+    const { id } = await criar();
+    await app.db.execute(sql`ALTER TABLE creative_cards DROP CONSTRAINT creative_cards_estado`);
+    try {
+      await app.db.update(schema.creativeCards).set({ estado: 'publicado' }).where(eq(schema.creativeCards.id, id));
+      const r = await apagar(id, admin);
+      expect([r.status, r.body.error.code, r.body.error.details]).toEqual([409, 'CARD_LOCKED', { estado: 'publicado' }]);
+      expect(await existe(id)).toBe(1);
+    } finally {
+      await app.db.delete(schema.creativeCards).where(eq(schema.creativeCards.id, id));
+      await app.db.execute(sql`ALTER TABLE creative_cards ADD CONSTRAINT creative_cards_estado CHECK (estado in ('rascunho', 'em_revisao', 'aprovado', 'rejeitado'))`);
+    }
+  });
+
+  it('se a auditoria falha, o card NÃO é apagado; sem a falha, a mesma chamada apaga', async () => {
+    const { id } = await criar();
+    await app.db.execute(sql.raw(`CREATE FUNCTION ln_teste_falha_auditoria() RETURNS trigger AS $$ BEGIN IF NEW.action = 'creative.card_excluido' THEN RAISE EXCEPTION 'falha de teste'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`));
+    await app.db.execute(sql.raw('CREATE TRIGGER ln_teste_falha BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ln_teste_falha_auditoria()'));
+    try {
+      expect((await apagar(id, editor)).status).toBe(500);
+    } finally {
+      await app.db.execute(sql.raw('DROP TRIGGER ln_teste_falha ON audit_log'));
+      await app.db.execute(sql.raw('DROP FUNCTION ln_teste_falha_auditoria()'));
+    }
+    expect(await existe(id)).toBe(1);
+    expect(await trilha(id)).toHaveLength(0);
+    expect((await apagar(id, editor)).status).toBe(204);
+    expect(await trilha(id)).toHaveLength(1);
+  });
+
+  it('depois de apagar, o mesmo conteúdo vira um card NOVO (outro id)', async () => {
+    const { id, articleId } = await criar();
+    await apagar(id, editor);
+    const r = await novo({ articleId, kind: 'materia', format: 'square' });
+    expect([r.status, r.body.existente]).toEqual([201, false]);
+    expect(r.body.card.id).not.toBe(id);
   });
 });
 

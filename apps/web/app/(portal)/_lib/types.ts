@@ -95,8 +95,12 @@ export interface EventItem {
   city?: string;
   /** Local como publicado (texto livre do Studio). */
   place?: string;
-  /** `undefined` = a fonte não informa se é online ou presencial (nunca inferimos). */
+  /** Lido do local publicado (ver agenda-filtros.ts); `undefined` = a fonte não informa. */
   online?: boolean;
+  /** O local publicado declara a modalidade online (único caso em que o portal afirma isso em dado estruturado). */
+  onlineDeclared?: boolean;
+  /** Editorias publicadas no evento (segmento do filtro da agenda); ausente = a fonte não informa. */
+  segments?: string[];
   /** `undefined` = a fonte não informa organizador. */
   organizer?: string;
   officialUrl?: string;

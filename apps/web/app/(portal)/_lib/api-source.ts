@@ -1,5 +1,7 @@
+import { paraLF } from '../../../lib/quebras-de-linha';
 import { imageLabel } from '@ln/contracts';
 import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
+import { lerLocal } from './agenda-filtros';
 import { autorDe } from '../../api/_lib/atribuicao';
 
 /**
@@ -51,8 +53,10 @@ const FONTES = '\n\nFontes:\n';
  * (errata em destaque, fontes com link), então aqui eles saem do texto corrido.
  */
 export function mainBody(corpo: string): string {
-  const cuts = [AVISOS, FONTES].map((m) => corpo.indexOf(m)).filter((i) => i >= 0);
-  return (cuts.length ? corpo.slice(0, Math.min(...cuts)) : corpo).trim();
+  // Matéria já gravada com CRLF ou CR (formulário do Studio) é lida como as demais, sem precisar editar.
+  const texto = paraLF(corpo);
+  const cuts = [AVISOS, FONTES].map((m) => texto.indexOf(m)).filter((i) => i >= 0);
+  return (cuts.length ? texto.slice(0, Math.min(...cuts)) : texto).trim();
 }
 
 /** Texto simples em blocos: "## título" vira subtítulo, "> citação" vira citação, o resto é parágrafo. */
@@ -190,15 +194,25 @@ export function isRawEvent(v: unknown): v is RawEvent {
 
 /**
  * O Studio publica só: id, título, datas (sem hora), local, link oficial opcional, fonte e patrocínio.
- * Organizador, modalidade (online/presencial), fuso e preço NÃO existem na fonte e ficam ausentes (nunca inventados).
+ * Organizador, fuso e preço NÃO existem na fonte e ficam ausentes (nunca inventados).
+ * Modalidade e cidade são LIDAS do local publicado (agenda-filtros.ts), como pede o filtro R3-04, e o segmento vem
+ * das editorias publicadas; o que a fonte não informa continua ausente.
  */
 export function mapEvent(r: RawEvent): EventItem {
+  const local = lerLocal(r.local);
+  const segments = Array.isArray(r.editorias)
+    ? r.editorias.filter((e): e is string => typeof e === 'string' && e.trim() !== '').map((e) => e.trim())
+    : [];
   return {
     slug: r.id,
     title: r.titulo,
     startsAt: r.inicio,
     endsAt: r.fim,
     place: r.local,
+    city: local.cidade,
+    online: local.modalidade === undefined ? undefined : local.modalidade === 'online',
+    onlineDeclared: local.declarado === true ? true : undefined,
+    segments: segments.length ? segments : undefined,
     officialUrl: httpHref(r.url),
     sourceUrl: httpHref(r.fonteUrl),
     status: 'validado',

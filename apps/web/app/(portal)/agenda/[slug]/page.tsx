@@ -52,10 +52,10 @@ export default async function EventPage({ params }: Props) {
     startDate: ev.startsAt,
     ...(ev.endsAt ? { endDate: ev.endsAt } : {}),
     eventStatus: ev.status === 'cancelado' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
-    ...(ev.online === true ? { eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode' } : ev.online === false ? { eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode' } : {}),
-    ...(ev.online === true
+    ...(ev.onlineDeclared === true ? { eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode' } : {}),
+    ...(ev.onlineDeclared === true
       ? ev.officialUrl ? { location: { '@type': 'VirtualLocation', url: ev.officialUrl } } : {}
-      : ev.city ?? ev.place ? { location: { '@type': 'Place', name: ev.city ?? ev.place } } : {}),
+      : ev.place ?? ev.city ? { location: { '@type': 'Place', name: (ev.place ?? ev.city) as string } } : {}),
     ...(ev.organizer ? { organizer: { '@type': 'Organization', name: ev.organizer } } : {}),
     ...(ev.officialUrl ? { url: ev.officialUrl } : {}),
   };

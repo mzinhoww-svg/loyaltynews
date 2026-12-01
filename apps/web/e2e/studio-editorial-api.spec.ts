@@ -102,7 +102,7 @@ test.describe('Biblioteca de mídia (/api/midia)', () => {
 });
 
 test.describe('Agenda (/api/agenda)', () => {
-  test('exige fonte oficial; encerrado sai de "Próximos"; evento da redação nasce aprovado; só chefia remove', async ({ page, context }) => {
+  test('exige fonte oficial; encerrado sai de "Próximos"; evento do editor nasce pendente; só chefia aprova e remove', async ({ page, context }) => {
     await entrar(context, 'ana', 'editor');
     await page.goto('/studio/agenda');
     await expect(page.getByRole('heading', { name: 'Nenhum evento cadastrado' })).toBeVisible();
@@ -113,6 +113,19 @@ test.describe('Agenda (/api/agenda)', () => {
     await page.getByLabel('Título').fill('Congresso sem fonte');
     await page.getByLabel(/Início/).fill('2099-12-01');
     await page.getByLabel('Local').fill('São Paulo');
+    // o campo é obrigatório no formulário: sem a fonte o navegador não envia
+    const fonte = page.getByLabel(/Fonte oficial \(URL/);
+    await expect(fonte).toHaveAttribute('required', '');
+    const envios: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST') envios.push(r.url());
+    });
+    await page.getByRole('button', { name: 'Criar evento' }).click();
+    expect(await fonte.evaluate((el) => (el as HTMLInputElement).validity.valueMissing)).toBe(true);
+    await page.waitForTimeout(400);
+    expect(envios).toEqual([]);
+    // sem a trava do navegador, o servidor recusa do mesmo jeito
+    await fonte.evaluate((el) => el.removeAttribute('required'));
     await enviar(page, page.getByRole('button', { name: 'Criar evento' }));
     await erro(page, /URL da fonte oficial/); // nome do campo como na tela, não fonteUrl
 
@@ -132,8 +145,8 @@ test.describe('Agenda (/api/agenda)', () => {
     await expect(proximos.getByRole('row', { name: /Evento futuro/ })).toBeVisible();
     await expect(proximos.getByRole('row', { name: /Evento antigo/ })).toHaveCount(0);
     await expect(arquivo.getByRole('row', { name: /Evento antigo/ })).toBeVisible();
-    await expect(proximos.getByRole('row', { name: /Evento futuro/ }).locator('[data-moderacao="aprovado"]')).toBeVisible(); // da redação: nasce aprovado
-    await expect(page.locator('[data-pendentes="0"]')).toBeVisible();
+    await expect(proximos.getByRole('row', { name: /Evento futuro/ }).locator('[data-moderacao="pendente"]')).toBeVisible(); // do editor: nasce pendente
+    await expect(page.locator('[data-pendentes="2"]')).toBeVisible();
 
     await page.getByLabel('Título').fill('Fim antes do início');
     await page.getByLabel(/Início/).fill('2099-12-10');
@@ -149,6 +162,9 @@ test.describe('Agenda (/api/agenda)', () => {
     await enviar(page, page.getByRole('button', { name: 'Remover Evento antigo' }));
     await sucesso(page, 'Evento removido.');
     await expect(page.getByRole('row', { name: /Evento antigo/ })).toHaveCount(0);
+    await enviar(page, page.getByRole('button', { name: 'Aprovar Evento futuro' }));
+    await sucesso(page, 'Evento aprovado.');
+    await expect(page.locator('[data-pendentes="0"]')).toBeVisible();
   });
 
   test('sugestão pública entra pendente; só chefia modera; rejeitar exige motivo; aprovar publica', async ({ page, context }) => {

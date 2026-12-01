@@ -2,12 +2,14 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import IORedis from 'ioredis';
 import { Pool } from 'pg';
+import { Queue } from 'bullmq';
 import { schema } from '@ln/db';
 import { anyPemSet, pgPoolConfig, selfCheckPemSet } from '@ln/db/tls';
 import { errLine, installOutputFilter, installProcessGuards, onClientError } from '@ln/db/safe-log';
 import type { Db } from '@ln/auth';
 import { flushAdDelivery, type AdRedis } from './ad-redis';
 import { startAttemptRetention } from './attempt-retention';
+import { startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
@@ -15,7 +17,7 @@ import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
 import { handlersForQueues, policyLines, queuePolicyProblems } from './queue-guard';
-import { QUEUE_DECISIONS } from './queues';
+import { isQueueEnabled, QUEUE_DECISIONS, QUEUE_NAMES, type QueueName } from './queues';
 import { redisTlsOptions } from './redis-tls';
 import { startIntelligenceAlerts } from './intelligence-alerts';
 import { workerFlagResolver } from './worker-flags';
@@ -137,6 +139,24 @@ async function main() {
     onAlert: (line) => console.error(`[workers] ALERTA coleta: ${line}`),
   });
   if (collector) console.log('[workers] coleta contínua ligada (caixa de pautas, sem modelo)');
+  // batimento: saúde verificável do processo e alerta de falha definitiva (lido por GET /api/status/workers); só lê as filas
+  const ligadas = QUEUE_NAMES.filter(isQueueEnabled);
+  const contadas = new Map(ligadas.map((nome) => {
+    const q = new Queue(nome, { connection });
+    q.on('error', onClientError(`[workers] fila ${nome} (batimento)`));
+    return [nome, q] as const;
+  }));
+  const batimento = startBatimento({
+    redis: hbRedis,
+    ligadas,
+    filas: () => workers.workers.filter((w) => w.isRunning()).map((w) => w.name),
+    falhasDe: async (fila) => {
+      const q = contadas.get(fila as QueueName)!;
+      const [total, [recente]] = await Promise.all([q.getFailedCount(), q.getFailed(0, 0)]);
+      return { total, ultimaEm: recente?.finishedOn ?? null };
+    },
+    onError: (e) => console.error(errLine('[workers] batimento falhou', e)),
+  });
   console.log(`[workers] no ar; filas com handler: ${workers.workers.length}`);
 
   const stop = async () => {
@@ -146,11 +166,13 @@ async function main() {
     collector?.stop();
     clearInterval(adFlush);
     adWatch.stop();
+    batimento.stop();
     attemptRetention.stop();
     leadRetention.stop();
     auditIpRetention.stop();
     hbRedis.disconnect();
     await workers.close();
+    await Promise.all([...contadas.values()].map((q) => q.close()));
     await sink.close();
     connection.disconnect();
     await pool.end();

@@ -77,7 +77,7 @@ describe('formatação', () => {
 
 describe('institucionais', () => {
   it('cobrem todas as páginas linkadas no rodapé e a minuta jurídica é marcada', () => {
-    for (const s of ['sobre', 'metodologia', 'politica-editorial', 'correcoes', 'privacidade', 'termos', 'publicidade', 'contato']) {
+    for (const s of ['sobre', 'politica-editorial', 'correcoes', 'privacidade', 'termos', 'publicidade', 'contato']) {
       expect(INFO_SLUGS).toContain(s);
     }
     for (const s of ['privacidade', 'termos', 'publicidade']) expect(INFO_DOCS[s]?.draftNotice).toMatch(/validação jurídica/);

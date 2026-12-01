@@ -3,6 +3,7 @@
 import { Button, Input } from '@ln/ui';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { LinkEmail } from '../_components/Email';
 import { CONTATO_EMAIL } from '../_lib/contato';
 import { corpoDaProposta, estadoDaProposta, OBJETIVOS, ROTA_PROPOSTA, validarProposta, type EstadoProposta, type PropostaErros, type PropostaValores } from './proposta';
 
@@ -119,7 +120,7 @@ export function PropostaForm() {
       <div>
         <Button type="submit" variant="primary" disabled={enviando || !pronto} aria-busy={enviando || undefined}>{enviando ? 'Enviando…' : 'Pedir proposta'}</Button>
       </div>
-      <p className="pt-meta" style={{ margin: 0 }}>Prefere e-mail? Escreva para <a href={`mailto:${CONTATO_EMAIL}`} style={{ textDecoration: 'underline' }}>{CONTATO_EMAIL}</a>.</p>
+      <p className="pt-meta" style={{ margin: 0 }}>Prefere e-mail? Escreva para <LinkEmail endereco={CONTATO_EMAIL} sublinhado />.</p>
     </form>
   );
 }

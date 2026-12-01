@@ -2,6 +2,7 @@
 // Contrato: fast-track/contratos/creative-studio-api.md (Studio 2 e Studio 3). NADA aqui publica, agenda ou chama o mLabs:
 // "aprovado" só significa pronto para o pacote da Integration. RBAC pelo recurso `social`: read lê, create cria e manda para revisão,
 // publish aprova/rejeita; quem criou não revisa o próprio card (409 SAME_REVIEWER). Toda transição vai à auditoria (ator, de→para, motivo).
+// Apagar usa social:create (editor para cima) e só vale para card não aprovado (409 CARD_LOCKED).
 import { createHash } from 'node:crypto';
 import { and, count, desc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -180,6 +181,25 @@ export const transitionCard: RouteFn = async (req, c) => {
   await audit(c.deps.db, { actorId: s.userId, actorRole: s.role, action: 'creative.card_transicao', resource: 'social', resourceId: card.id, ip: c.ip, detalhe: { requestId: c.requestId, de, para: body.para, motivo: body.motivo ?? null }, at: now });
   const after = await loadCard(c, card.id);
   return json({ card: cardView(after.card, after.titulo) });
+};
+
+/** O que PODE ser apagado (e não o que não pode): aprovado fica, e um estado novo (ex.: publicado) já nasce protegido. */
+const APAGAVEIS: readonly string[] = ['rascunho', 'em_revisao', 'rejeitado'] satisfies CardEstado[];
+
+/** Apaga um card não aprovado. A linha é travada, apagada e registrada na MESMA transação: se a auditoria falhar, nada é apagado. */
+export const deleteCard: RouteFn = async (_req, c) => {
+  const id = c.params.id ?? '';
+  const s = c.session!;
+  const now = c.deps.now();
+  await c.deps.db.transaction(async (tx) => {
+    const db = tx as unknown as typeof c.deps.db;
+    const [card] = await db.select().from(schema.creativeCards).where(eq(schema.creativeCards.id, id)).for('update');
+    if (!card) throw new HttpError(404, 'NOT_FOUND', 'Card não encontrado.');
+    if (!APAGAVEIS.includes(card.estado)) throw new HttpError(409, 'CARD_LOCKED', 'Card aprovado ou publicado não pode ser apagado.', { estado: card.estado });
+    await db.delete(schema.creativeCards).where(eq(schema.creativeCards.id, card.id));
+    await audit(db, { actorId: s.userId, actorRole: s.role, action: 'creative.card_excluido', resource: 'social', resourceId: card.id, ip: c.ip, detalhe: { requestId: c.requestId, estado: card.estado, articleId: card.articleId, kind: card.kind, format: card.format, svgSha256: card.svgSha256, criadoPor: card.criadoPor, motivo: card.motivo, revisadoPor: card.revisadoPor, revisadoEm: card.revisadoEm?.toISOString() ?? null }, at: now });
+  });
+  return json(null, 204);
 };
 
 /** Rasterizador (o do Growth usa sharp, só Node): carregado só na primeira chamada do PNG. Se o sharp não carregar, 503, nunca um PNG falso. */

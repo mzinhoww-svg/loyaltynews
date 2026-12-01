@@ -191,7 +191,8 @@ test('limpeza: desabilita o que estes testes habilitaram (os outros testes parte
   const lista = await context.request.get('/api/studio/editorial/sources');
   const itens = ((await lista.json()) as { items: { id: string; habilitada: boolean }[] }).items.filter((i) => i.habilitada);
   for (const i of itens) {
-    const r = await context.request.post(`/api/studio/editorial/sources/${i.id}/enabled`, { data: { enabled: false } });
+    // escrita com sessão: como o navegador no próprio site (Origin igual ao Host)
+    const r = await context.request.post(`/api/studio/editorial/sources/${i.id}/enabled`, { data: { enabled: false }, headers: { origin: new URL(lista.url()).origin } });
     expect(r.ok(), i.id).toBe(true);
   }
   const depois = ((await (await context.request.get('/api/studio/editorial/sources')).json()) as { items: { habilitada: boolean }[] }).items;

@@ -10,7 +10,7 @@ import type { FullConfig } from '@playwright/test';
 const mode = process.env.PORTAL_MODE ?? 'empty';
 
 const EDITORIAS = ['mercado', 'programas', 'pontos', 'bancos', 'varejo', 'travel', 'tech', 'crm', 'global', 'regulacao'];
-const DOCS = ['sobre', 'metodologia', 'politica-editorial', 'correcoes', 'privacidade', 'termos', 'publicidade', 'contato'];
+const DOCS = ['sobre', 'politica-editorial', 'correcoes', 'privacidade', 'termos', 'publicidade', 'contato'];
 const COMUNS = [
   '/', '/noticias', '/noticias?page=2', '/busca', '/busca?q=teste', '/agenda', '/em-alta', '/flash', '/analises', '/entrevistas', '/opiniao',
   '/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas', '/indicadores', '/podcast', '/the-loyal', '/midia-kit', '/anuncie',

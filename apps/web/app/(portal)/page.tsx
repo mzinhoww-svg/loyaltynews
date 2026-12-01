@@ -65,7 +65,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
       {!home.hasContent && (
         <div className="pt-section">
           <EmptyState title="Em breve: primeiras matérias">
-            O Loyalty News está se preparando para publicar. Explore as editorias no menu ou veja a <Link href="/sobre">metodologia editorial</Link>.
+            O Loyalty News está se preparando para publicar. Explore as editorias no menu ou saiba <Link href="/sobre">quem somos</Link>.
           </EmptyState>
         </div>
       )}
@@ -188,7 +188,7 @@ async function HomeContent() {
             </ErrorState>
           ) : (
             <EmptyState title="Em breve: primeiras matérias">
-              O Loyalty News está se preparando para publicar. Explore as editorias no menu ou veja a <Link href="/sobre">metodologia editorial</Link>.
+              O Loyalty News está se preparando para publicar. Explore as editorias no menu ou saiba <Link href="/sobre">quem somos</Link>.
             </EmptyState>
           )}
         </div>

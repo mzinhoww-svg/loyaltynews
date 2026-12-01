@@ -20,11 +20,11 @@ export function assertUnique(ids: readonly string[], what: string): void {
   if (new Set(ids).size !== ids.length) throw new SnapshotError(`${what}: ids duplicados no snapshot.`);
 }
 
-/** Maior sufixo numérico entre ids `prefixo-N`; ids de outro formato (ex.: uuid) são ignorados. */
+/** Maior contador entre ids `prefixo-N` e `prefixo-N-r<12 hex>`; ids de outro formato (ex.: uuid) são ignorados. */
 export function maxSeq(ids: Iterable<string>): number {
   let max = 0;
   for (const id of ids) {
-    const m = /-(\d+)$/.exec(id);
+    const m = /-(\d+)(?:-r[0-9a-f]{12})?$/.exec(id);
     if (m) max = Math.max(max, Number(m[1]));
   }
   return max;

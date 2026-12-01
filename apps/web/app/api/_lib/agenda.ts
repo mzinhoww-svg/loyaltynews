@@ -1,12 +1,13 @@
-// Agenda de eventos com MODERAÇÃO. Evento criado pela redação nasce aprovado; sugestão pública nasce pendente e só
-// vai ao público depois de decisão humana (aprovado/rejeitado, com motivo e auditoria). Evento patrocinado é
+// Agenda de eventos com MODERAÇÃO. Evento criado por quem modera (agenda:transition: editor-chefe e admin) nasce aprovado;
+// o criado por quem não modera (editor) e a sugestão pública nascem pendentes e só vão ao público depois de decisão humana
+// (aprovado/rejeitado, com motivo e auditoria). Edição de evento aprovado por quem não modera volta a pendente. Evento patrocinado é
 // sinalizado (`patrocinado`) para o Portal rotular (F-074); sugestão pública nunca é patrocinada.
 import { createHash } from 'node:crypto';
-import { and, asc, count, eq, gte, lte } from 'drizzle-orm';
-import { acquireAttempt, audit } from '@ln/auth';
+import { and, asc, count, eq, gte, lte, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { acquireAttempt, audit, can } from '@ln/auth';
 import { schema } from '@ln/db';
 import { hoje } from './midia';
-import { HttpError, json, newId, parse, queryObject, readBody, type RouteFn } from './http';
+import { HttpError, json, newId, parse, queryObject, readBody, type RouteCtx, type RouteFn } from './http';
 import { AgendaCreate, AgendaModeracao, AgendaPatch, AgendaQuery, AgendaSugestao } from './schemas';
 
 /** Teto de sugestões públicas pendentes: com a fila cheia, novas sugestões recebem 429 até a redação decidir. */
@@ -40,8 +41,8 @@ export function fonteDoEvento(fonteUrl: string | null): { nome: string; url: str
  * Visão pública: só o que o leitor precisa (nada de moderação, autor ou chave interna) mais a proveniência.
  * A agenda guarda só a URL da fonte (não há vínculo com o registro de fontes), então o nome é o host da URL —
  * derivado, nunca inventado; `capturadoEm` é null porque a agenda não registra captura. URL ausente, inválida ou
- * não http(s) deixa `fontes` vazio e o item não é servido. O carimbo de aprovação (moderadoEm; evento interno nasce
- * aprovado na criação) serve de data de validação e, para o evento aprovado, da data em que ficou público.
+ * não http(s) deixa `fontes` vazio e o item não é servido. O carimbo de aprovação (moderadoEm; o evento criado pela chefia
+ * já nasce com ele) serve de data de validação e, para o evento aprovado, da data em que ficou público.
  */
 export const publicView = (e: Row) => {
   const fonte = fonteDoEvento(e.fonteUrl);
@@ -94,12 +95,18 @@ export const getAgenda: RouteFn = async (_req, c) => {
   return json({ data: e });
 };
 
+/** Quem pode decidir a moderação. Sem sessão ou sem o papel, o que for escrito fica pendente (falha fechada). */
+const modera = (c: RouteCtx) => can(c.session?.role, 'agenda', 'transition');
+
 export const createAgenda: RouteFn = async (req, c) => {
   const b = await readBody(req, AgendaCreate);
   const now = c.deps.now();
+  const decisao = modera(c)
+    ? { moderacao: 'aprovado', moderadoPor: c.session?.userId ?? null, moderadoEm: now }
+    : { moderacao: 'pendente', moderadoPor: null, moderadoEm: null };
   const [e] = await c.deps.db
     .insert(schema.agendaEvents)
-    .values({ id: newId(), ...b, url: b.url ?? null, moderacao: 'aprovado', origem: 'interno', moderadoPor: c.session?.userId ?? null, moderadoEm: now, criadoEm: now })
+    .values({ id: newId(), ...b, url: b.url ?? null, ...decisao, origem: 'interno', criadoEm: now })
     .returning();
   return json({ data: e }, 201);
 };
@@ -111,7 +118,20 @@ export const patchAgenda: RouteFn = async (req, c) => {
   if ((b.fim ?? cur.fim) < (b.inicio ?? cur.inicio)) {
     throw new HttpError(422, 'VALIDATION_ERROR', 'Fim anterior ao início.', [{ path: 'fim', message: 'fim anterior ao início' }]);
   }
-  const [e] = await c.deps.db.update(schema.agendaEvents).set(b).where(eq(schema.agendaEvents.id, cur.id)).returning();
+  // Edição por quem não modera tira do ar o que estava aprovado. A condição é avaliada no próprio UPDATE (sobre a linha atual),
+  // para uma aprovação feita entre a leitura acima e a gravação não publicar o texto editado sem revisão. Rejeitado continua
+  // rejeitado. A chave de deduplicação (só de sugestão pendente) é limpa: a volta à fila não colide com sugestão idêntica.
+  const t = schema.agendaEvents;
+  const seAprovado = (novo: SQL, atual: AnyColumn) => sql`CASE WHEN ${t.moderacao} = 'aprovado' THEN ${novo} ELSE ${atual} END`;
+  const volta = modera(c)
+    ? {}
+    : {
+        moderacao: seAprovado(sql`'pendente'`, t.moderacao),
+        moderadoPor: seAprovado(sql`NULL`, t.moderadoPor),
+        moderadoEm: seAprovado(sql`NULL`, t.moderadoEm),
+        chaveDedupe: seAprovado(sql`NULL`, t.chaveDedupe),
+      };
+  const [e] = await c.deps.db.update(t).set({ ...b, ...volta }).where(eq(t.id, cur.id)).returning();
   return json({ data: e });
 };
 

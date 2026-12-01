@@ -37,6 +37,8 @@ test.describe('matéria via API pública', () => {
     await expect(notice).toContainText('Matéria corrigida');
     await expect(notice).toContainText('Corrigimos o valor citado (MOCK).');
     await expect(notice).toContainText('Segunda linha do aviso.');
+    // Histórico de correções: data e texto na mesma frase (a folha de leitura não pode separá-los em linhas).
+    expect(await page.locator('.pt-sources h3 + ul > li').innerText()).toMatch(/^21 de novembro de 2026: Corrigimos o valor citado/);
     // Blocos Avisos/Fontes do corpo não aparecem duplicados no texto corrido.
     await expect(page.locator('.pt-body')).not.toContainText('Avisos:');
     await expect(page.locator('.pt-body')).not.toContainText('Fontes:');
@@ -45,9 +47,9 @@ test.describe('matéria via API pública', () => {
     // Crédito exigido pela fonte, autoria quando houver e data de acesso (parecer 88, item c); nunca só o nome do site.
     const fontes = page.locator('#fontes + ul > li'); // só a lista de fontes (a seção também tem o histórico de correções)
     await expect(fontes).toHaveCount(4);
-    await expect(fontes.nth(1)).toHaveText('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa Fictícia · acessado em 19 de novembro de 2026');
-    await expect(fontes.nth(2)).toHaveText('Presidência da República — Planalto · acessado em 19 de novembro de 2026');
-    await expect(fontes.nth(3)).toHaveText('Banco Central do Brasil · acessado em 19 de novembro de 2026');
+    await expect(fontes.nth(1).locator('a, span.pt-meta')).toHaveText(['Agência Câmara (Câmara dos Deputados)', 'camara.leg.br · mock', 'Acessado em 19 de novembro de 2026', 'Autoria: Pessoa Fictícia']);
+    await expect(fontes.nth(2).locator('a, span.pt-meta')).toHaveText(['Presidência da República — Planalto', 'planalto.gov.br · mock.htm', 'Acessado em 19 de novembro de 2026']);
+    await expect(fontes.nth(3).locator('a, span.pt-meta')).toHaveText(['Banco Central do Brasil', 'bcb.gov.br · mock', 'Acessado em 19 de novembro de 2026']);
     await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-materia-ilustracao.png`), fullPage: true });
   });
 

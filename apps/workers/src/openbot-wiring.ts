@@ -33,6 +33,8 @@ export interface PilotWiring {
   /** Só o `invoke` (o `ModelGateway` da Editorial). */
   gateway: Pick<OpenBotModelGateway, 'invoke'>;
   sink: PilotRowSinkLike;
+  /** DP-71: no piloto a checagem e a revisão são independentes por AGENTE e execução; o provedor pode ser o do redator. */
+  independence: 'agent';
 }
 
 type ApplyRowPatch = (row: never, patch: Record<string, unknown>) => { row: unknown; errors: string[] };
@@ -115,7 +117,7 @@ export async function createPilotWiring(env: Record<string, string | undefined>,
       if (!(await rows.patch(taskId, attempt, patch))) throw new Error(`linha do piloto sumiu: ${taskId}#${attempt}`);
     },
   };
-  return { gateway, sink };
+  return { gateway, sink, independence: 'agent' };
 }
 
 /**

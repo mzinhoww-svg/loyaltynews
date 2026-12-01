@@ -10,6 +10,7 @@ export * from './attempts';
 export { audit, redact, sanitizeAuditRow, EMAIL_REMOVIDO, CONTATO_REMOVIDO, VALOR_INVALIDO, type AuditEntry, type AuditRow } from './audit';
 export { createAuth, createStaffUser, type Auth, type CreateAuthOptions, type NewStaffUser } from './server';
 export { createAuthHandler } from './handler';
+export { endSessions, forgetTrustedDevices } from './two-factor-sessions';
 export { changeOwnPassword, validarNovaSenha, SENHA_MIN, SENHA_MAX, CHANGE_PASSWORD_ACTION, type ChangeOwnPasswordInput, type ChangeOwnPasswordDeps, type ChangeOwnPasswordResult, type ChangeOwnPasswordCode } from './change-password';
 export { clientIp, normalizeIp, trustedProxyHops } from './client-ip';
 export type { Db } from './types';

@@ -76,7 +76,7 @@ export class PgOutboxStore implements OutboxStore {
     await this.db
       .update(schema.outbox)
       .set({ status: 'failed', lastError: error.slice(0, 500), updatedAt: now })
-      .where(eq(schema.outbox.id, id));
+      .where(and(eq(schema.outbox.id, id), inArray(schema.outbox.status, ['pending', 'enqueued']))); // linha `done` não regride
   }
 }
 

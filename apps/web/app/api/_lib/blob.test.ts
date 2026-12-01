@@ -64,6 +64,41 @@ describe('S3BlobStore', () => {
     await expect(mk(500).delete('k')).rejects.toThrow();
   });
 
+  it('prefixo do ambiente entra em PUT, GET e DELETE, no caminho assinado; ambientes diferentes não se tocam', async () => {
+    const urls: string[] = [];
+    const fake = (async (url: string) => {
+      urls.push(url);
+      return new Response(new Uint8Array([1]), { status: 200 });
+    }) as unknown as typeof fetch;
+    for (const prefix of ['ln-staging/', 'ln-prod/']) {
+      const s = new S3BlobStore({ ...cfg, prefix }, fake, fixed);
+      await s.put('midia/abc.png', new Uint8Array([1]), 'image/png');
+      await s.get('midia/abc.png');
+      await s.delete('anuncios/def.png');
+    }
+    const base = 'https://s3.example.test:9000/ln-midia';
+    expect(urls).toEqual(['ln-staging', 'ln-prod'].flatMap((p) => [`${base}/${p}/midia/abc.png`, `${base}/${p}/midia/abc.png`, `${base}/${p}/anuncios/def.png`]));
+  });
+
+  it('BLOB_S3_PREFIX: formato válido liga; ausente ou vazio = sem prefixo; inválido desliga o armazenamento', async () => {
+    const env = { BLOB_S3_ENDPOINT: 'https://x', BLOB_S3_BUCKET: 'b', BLOB_S3_ACCESS_KEY_ID: 'a', BLOB_S3_SECRET_ACCESS_KEY: 's' };
+    for (const ok of [undefined, '', 'ln-staging/', 'ln-prod/', 'loyalty/ln_prod/']) expect(getBlobStore({ ...env, BLOB_S3_PREFIX: ok }), String(ok)).toBeInstanceOf(S3BlobStore);
+    for (const ruim of ['ln-prod', '/ln-prod/', 'ln-prod//', '../x/', 'ln prod/', 'LN-PROD/', 'a/b/c/d/e/', ' ']) expect(getBlobStore({ ...env, BLOB_S3_PREFIX: ruim }), JSON.stringify(ruim)).toBeNull();
+    const urls: string[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      urls.push(url);
+      return new Response(null, { status: 200 });
+    }) as unknown as typeof fetch;
+    try {
+      await getBlobStore({ ...env, BLOB_S3_PREFIX: 'ln-staging/' })!.put('midia/a.png', new Uint8Array([1]), 'image/png');
+      await getBlobStore(env)!.put('midia/a.png', new Uint8Array([1]), 'image/png');
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(urls).toEqual(['https://x/b/ln-staging/midia/a.png', 'https://x/b/midia/a.png']);
+  });
+
   it('getBlobStore só existe com a configuração completa e endpoint http(s)', () => {
     expect(getBlobStore({})).toBeNull();
     expect(getBlobStore({ S3_ENDPOINT: 'https://x', S3_BUCKET: 'b', S3_ACCESS_KEY_ID: 'a' })).toBeNull();

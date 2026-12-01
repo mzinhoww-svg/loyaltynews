@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { LinkEmail, comEmails } from '../_components/Email';
 import { Arrow, PageHead } from '../_components/ui';
 import { CONTATO_EMAIL } from '../_lib/contato';
 import { INFO_DOCS, INFO_SLUGS } from '../_lib/institutional';
@@ -35,23 +36,22 @@ export default async function InfoPage({ params }: Props) {
       {d.sections.map((s) => (
         <section key={s.heading} id={s.id} className="pt-section" style={{ margin: '24px 0' }}>
           <h2>{s.heading}</h2>
-          {s.paragraphs?.map((p) => <p key={p}>{p}</p>)}
+          {s.paragraphs?.map((p) => <p key={p}>{comEmails(p)}</p>)}
           {s.items && (
             <ul>
-              {s.items.map((i) => <li key={i}>{i}</li>)}
+              {s.items.map((i) => <li key={i}>{comEmails(i)}</li>)}
             </ul>
           )}
         </section>
       ))}
       {d.slug === 'contato' && (
         <p>
-          <a href={`mailto:${CONTATO_EMAIL}`} className="ln-btn ln-btn--primary pt-tap" data-testid="contato-email">Escrever para {CONTATO_EMAIL}</a>{' '}
+          <LinkEmail endereco={CONTATO_EMAIL} rotulo={`Escrever para ${CONTATO_EMAIL}`} className="ln-btn ln-btn--primary pt-tap" testId="contato-email" />{' '}
           <Link href="/midia-kit" className="pt-more">Mídia kit →</Link>
         </p>
       )}
       {d.slug === 'sobre' && (
         <p>
-          <Link href="/metodologia" className="pt-more">Metodologia<Arrow /></Link>{' '}
           <Link href="/politica-editorial" className="pt-more">Política editorial<Arrow /></Link>{' '}
           <Link href="/correcoes" className="pt-more">Correções<Arrow /></Link>
         </p>

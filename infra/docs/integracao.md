@@ -14,7 +14,7 @@ node infra/scripts/package-web.mjs --repo <worktree> --commit HEAD --out <releas
 - `package-web.mjs` gera pasta, ZIP e manifesto do commit integrado (ver `deploy-por-zip.md`).
 
 ## 2. Composição e resultado (22/11/2026)
-Relatórios em `C:\Users\mazin\OpenBot\Shared\loyalty-news\releases\integracao\`; pacote em `...\releases\staging\`.
+Relatórios em `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\releases\integracao\`; pacote em `...\releases\staging\`.
 | Item | Valor |
 |---|---|
 | Base | `ft/scaffold` 8d5a4dd (o Studio foi rebaseado sobre o scaffold 519d80c; integrá-lo traz esses commits do scaffold junto) |
@@ -32,7 +32,7 @@ Relatórios em `C:\Users\mazin\OpenBot\Shared\loyalty-news\releases\integracao\`
 - Ruído esperado nos testes: o jsdom avisa "HTMLCanvasElement getContext not implemented" (falta `@napi-rs/canvas`); não falha nada.
 
 ## 4. Resultados e ensaio do pacote (ficam FORA do repositório)
-Para o commit integrado não carregar resultados que mudam a cada rodada, cada execução grava em `C:\Users\mazin\OpenBot\Shared\loyalty-news\releases\`:
+Para o commit integrado não carregar resultados que mudam a cada rodada, cada execução grava em `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\releases\`:
 - `integracao\integracao-<data>.json`: base, merges com SHA, SHA do commit integrado e o resultado e a cauda de cada etapa de `--verify`;
 - `staging\ln-web-staging-min-<sha12>\` (pasta), `.zip` e `.manifest.json`: o pacote, com o SHA-256 do ZIP e os comandos exatos;
 - `staging\ensaio-<sha12>.txt`: saída de `node infra/scripts/ensaio-pacote.mjs --manifest <manifesto>`, que instala a partir da pasta do pacote, prova que o guard recusa build e start com `LN_STUDIO_TEST_SESSION` ou `PORTAL_SOURCE=mock`, compila e sobe com os comandos do manifesto, e roda as sondas (commit certo, Studio negando sem login, nenhum "MOCK" no portal);

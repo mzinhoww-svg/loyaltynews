@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { WithSidebar } from '../_components/Sidebar';
 import { ErrorState } from '../_components/states';
 import { AdSlot, EmptyState, MockTag, PageHead } from '../_components/ui';
 import { eventWhen, eventWhere, isUpcoming, noon } from '../_lib/events';
-import { dayOf, monthAbbrev } from '../_lib/format';
+import { dayOf, formatDate, monthAbbrev } from '../_lib/format';
+import { editoriaName } from '../_lib/editorias';
+import { casaFiltro, facetas, hrefFiltro, lerFiltro, temFiltro, type FiltroAgenda } from '../_lib/agenda-filtros';
 import { getSource } from '../_lib/source';
 import { metadadosPagina } from '../_seo/paginas';
 import type { EventItem } from '../_lib/types';
@@ -19,11 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const FILTERS = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'presencial', label: 'Presencial' },
-  { id: 'online', label: 'Online' },
-] as const;
+interface AgendaBusca {
+  filtro?: string;
+  cidade?: string;
+  mes?: string;
+  segmento?: string;
+}
 
 function EventRow({ ev }: { ev: EventItem }) {
   return (
@@ -47,23 +51,89 @@ function EventRow({ ev }: { ev: EventItem }) {
   );
 }
 
-async function AgendaList({ filtro }: { filtro: (typeof FILTERS)[number]['id'] }) {
+/** Rótulo de mês do filtro: "2026-12" -> "Dez 2026". */
+const rotuloMes = (mes: string) => `${formatDate(noon(`${mes}-01`), { month: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())} ${mes.slice(0, 4)}`;
+
+function Chip({ href, ativo, children }: { href: string; ativo: boolean; children: ReactNode }) {
+  return (
+    <li>
+      <Link className="pt-chip" href={href} aria-current={ativo ? 'true' : undefined}>
+        {children}
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * Filtros por cidade, modalidade, mês e segmento (R3-04). As opções saem do que os eventos publicam; dado que a
+ * fonte não informa não vira palpite — o evento aparece em "Todos" e fica fora do filtro.
+ */
+function Filtros({ atual, opcoes }: { atual: FiltroAgenda; opcoes: ReturnType<typeof facetas> }) {
+  return (
+    <div className="pt-agenda-filtros" data-testid="agenda-filtros">
+      <ul className="pt-chips" aria-label="Modalidade">
+        <Chip href={hrefFiltro(atual, { modalidade: undefined })} ativo={!atual.modalidade}>Todos</Chip>
+        {opcoes.modalidades.map((m) => (
+          <Chip key={m} href={hrefFiltro(atual, { modalidade: m })} ativo={atual.modalidade === m}>
+            {m === 'online' ? 'Online' : 'Presencial'}
+          </Chip>
+        ))}
+      </ul>
+      {opcoes.cidades.length > 0 && (
+        <ul className="pt-chips" aria-label="Cidade">
+          {opcoes.cidades.map((c) => (
+            <Chip key={c} href={hrefFiltro(atual, { cidade: atual.cidade === c ? undefined : c })} ativo={atual.cidade === c}>
+              {c}
+            </Chip>
+          ))}
+        </ul>
+      )}
+      {opcoes.meses.length > 0 && (
+        <ul className="pt-chips" aria-label="Mês">
+          {opcoes.meses.map((m) => (
+            <Chip key={m} href={hrefFiltro(atual, { mes: atual.mes === m ? undefined : m })} ativo={atual.mes === m}>
+              {rotuloMes(m)}
+            </Chip>
+          ))}
+        </ul>
+      )}
+      {opcoes.segmentos.length > 0 && (
+        <ul className="pt-chips" aria-label="Segmento">
+          {opcoes.segmentos.map((s) => (
+            <Chip key={s} href={hrefFiltro(atual, { segmento: atual.segmento === s ? undefined : s })} ativo={atual.segmento === s}>
+              {editoriaName(s)}
+            </Chip>
+          ))}
+        </ul>
+      )}
+      {temFiltro(atual) && (
+        <p className="pt-meta" data-testid="agenda-filtro-resumo">
+          <Link href="/agenda">Limpar filtros</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+async function AgendaList({ atual }: { atual: FiltroAgenda }) {
   const list = await getSource().listEvents();
   const all = list.items.filter((e) => e.status === 'validado').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const opcoes = facetas(all);
+  const filtro = lerFiltro(atual, opcoes);
   const now = new Date();
-  // Modalidade desconhecida (a fonte não informa) só aparece em "Todos": nunca é classificada por palpite.
-  const matches = (e: EventItem) => (filtro === 'online' ? e.online === true : filtro === 'presencial' ? e.online === false : true);
-  const upcoming = all.filter((e) => isUpcoming(e, now) && matches(e));
-  const past = all.filter((e) => !isUpcoming(e, now) && matches(e)).reverse();
+  const escolhidos = all.filter((e) => casaFiltro(e, filtro));
+  const upcoming = escolhidos.filter((e) => isUpcoming(e, now));
+  const past = escolhidos.filter((e) => !isUpcoming(e, now)).reverse();
 
   return (
     <div>
       {list.unavailable ? (
-        <ErrorState title="Não conseguimos carregar a agenda agora" retryHref={filtro === 'todos' ? '/agenda' : `/agenda?filtro=${filtro}`}>
+        <ErrorState title="Não conseguimos carregar a agenda agora" retryHref={hrefFiltro(filtro, {})}>
           A agenda não respondeu. Isso não significa que não haja eventos: tente novamente em instantes.
         </ErrorState>
       ) : (
         <>
+          <Filtros atual={filtro} opcoes={opcoes} />
           <section aria-labelledby="proximos">
             <h2 id="proximos">Próximos eventos</h2>
             {upcoming.length ? (
@@ -71,10 +141,12 @@ async function AgendaList({ filtro }: { filtro: (typeof FILTERS)[number]['id'] }
                 {upcoming.map((e) => <EventRow key={e.slug} ev={e} />)}
               </ul>
             ) : (
-              <EmptyState title="Nenhum evento verificado por enquanto">
-                {filtro === 'todos'
-                  ? 'A agenda começa vazia de propósito: eventos só entram depois de aprovação da redação. Organizadores poderão sugerir eventos para moderação quando o cadastro for ativado.'
-                  : 'Nenhum evento deste tipo na agenda no momento. Veja todos os eventos.'}
+              <EmptyState title={temFiltro(filtro) ? (past.length ? 'Nenhum próximo evento com esses filtros' : 'Nenhum evento com esses filtros') : 'Nenhum evento verificado por enquanto'}>
+                {temFiltro(filtro) ? (
+                  <>Não há evento publicado que atenda a estes filtros. {past.length > 0 ? 'Os eventos passados que atendem estão abaixo. ' : null}<Link href="/agenda">Veja todos os eventos.</Link></>
+                ) : (
+                  'A agenda começa vazia de propósito: eventos só entram depois de aprovação da redação. Organizadores poderão sugerir eventos para moderação quando o cadastro for ativado.'
+                )}
               </EmptyState>
             )}
           </section>
@@ -92,9 +164,8 @@ async function AgendaList({ filtro }: { filtro: (typeof FILTERS)[number]['id'] }
   );
 }
 
-export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
+export default async function AgendaPage({ searchParams }: { searchParams: Promise<AgendaBusca> }) {
   const sp = await searchParams;
-  const filtro = FILTERS.find((f) => f.id === sp.filtro)?.id ?? 'todos';
   return (
     <>
       <AdSlot slot="topo" />
@@ -103,18 +174,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         lead="Eventos do mercado. Só listamos eventos aprovados pela redação, com data e fonte verificadas."
         crumbs={[{ label: 'Agenda' }]}
       />
-      <ul className="pt-chips" aria-label="Filtros">
-        {FILTERS.map((f) => (
-          <li key={f.id}>
-            <Link className="pt-chip" href={f.id === 'todos' ? '/agenda' : `/agenda?filtro=${f.id}`} aria-current={f.id === filtro ? 'true' : undefined}>
-              {f.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
       <WithSidebar>
         {/* Sem Suspense/esqueleto: sem JavaScript o esqueleto ficava no lugar da lista (decisão do PM sobre a recomendação da UI/UX). */}
-        <AgendaList filtro={filtro} />
+        <AgendaList atual={sp} />
       </WithSidebar>
     </>
   );

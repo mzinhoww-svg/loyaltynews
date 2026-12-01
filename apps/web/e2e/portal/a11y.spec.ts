@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 /** Acessibilidade (axe, WCAG 2.0/2.1 A e AA, incluindo contraste) em desktop e mobile, nos dois modos de dados. */
 const PAGES = [
   '/', '/contato', '/midia-kit', '/noticias', '/editoria/bancos', '/busca', '/busca?q=bancos', '/agenda', '/em-alta',
-  '/moves', '/intelligence', '/intelligence/empresas', '/sobre', '/metodologia', '/privacidade', '/the-loyal',
+  '/moves', '/intelligence', '/intelligence/empresas', '/sobre', '/politica-editorial', '/privacidade', '/the-loyal',
   ...(process.env.PORTAL_MODE === 'mock' ? ['/noticia/mock-mercado-1', '/noticia/mock-mercado-2', '/editoria/mercado'] : []),
 ];
 

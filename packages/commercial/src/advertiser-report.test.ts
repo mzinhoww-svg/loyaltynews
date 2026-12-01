@@ -243,7 +243,8 @@ describe('handlers (Studio)', () => {
   it('CSV pelo handler: diário e resumo com nome e tipo de arquivo', () => {
     const { ctx, acc } = setup([row('cr-1', '2026-12-10', 10, 6, 1)]);
     const d = h.exportAdvertiserReportCsv(ctx, { accountId: acc.id }).body as { filename: string; contentType: string; csv: string };
-    expect(d.filename).toBe('relatorio-anunciante-diario-acc-1-2026-12-01-2027-01-31.csv'); expect(d.contentType).toBe('text/csv; charset=utf-8');
+    expect(acc.id).toMatch(/^acc-1-r[0-9a-f]{12}$/);
+    expect(d.filename).toBe(`relatorio-anunciante-diario-${acc.id}-2026-12-01-2027-01-31.csv`); expect(d.contentType).toBe('text/csv; charset=utf-8');
     expect(parseCsv(d.csv)).toHaveLength(2);
     const s = h.exportAdvertiserReportCsv(ctx, { accountId: acc.id, kind: 'resumo' }).body as { csv: string };
     expect(parseCsv(s.csv)[0]).toEqual(['campo', 'valor']);

@@ -17,6 +17,8 @@ import * as ioResult from './io/result/route';
 // CRITÉRIO 3 DE PARADA DO PM (24/11): o patch do veredito falha 2 vezes SEGUIDAS (checagem/revisão concluídas sem `gate_verdict`, `pilot_row_patch_failed`) e o piloto PARA.
 // As ROTAS reais /api/openbot sobre PGlite (elas montam o piloto com o kit REAL do AgentOps: `canDispatchNext` + `verdictStreakReasons`), a Fábrica (OpenBotModelGateway)
 // e agentes FALSOS em processo. O bug que isto cobre: `pilotBlock` filtrava as linhas que ESPERAM o veredito antes do gate, e é só nelas que a sequência aparece.
+// Emenda de 26/11 à DP-41: quem trabalha é a conta designada (opencode); claude e codex continuam ligados para a parada valer para todas as vias.
+// As chamadas não excluem provedor, como a Fábrica faz na DP-71; a independência é coberta em staging-dryrun.test.ts e em packages/editorial.
 // Roda só quando `@ln/agents` exporta o critério (ft/agents ab7bba3 ou posterior); senão fica PULADO (nunca aprovado) e o piloto falha fechado (teste da seção 3).
 const SECRET = 'segredo-de-ensaio-do-criterio-3';
 const kit = agents as unknown as { canDispatchNext?: PilotGate; verdictStreakReasons?: PilotVerdictStreak };
@@ -36,12 +38,12 @@ const transport: AgentTransport = async (path, raw, headers) => {
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
 };
-const mkAgent = (account: 'claude' | 'codex') =>
+const mkAgent = (account: 'claude' | 'codex' | 'opencode') =>
   new FakeOpenBot({
     account, workerId: `fake-${account}`, secret: SECRET, transport, now: () => app.clock.now.getTime(),
-    decide: (t) => ({ type: 'result', result: { de: account, kind: t.kind }, model: account === 'claude' ? (t.kind === 'classification' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5') : 'gpt-5.1-codex' }),
+    decide: (t) => ({ type: 'result', result: { de: account, kind: t.kind }, model: account === 'opencode' ? 'opencode/deepseek-v4.1-flash-free' : account === 'claude' ? (t.kind === 'classification' ? 'claude-haiku-5-5' : 'claude-sonnet-5-5') : 'gpt-5.1-codex' }),
   });
-let A: { claude: FakeOpenBot; codex: FakeOpenBot };
+let A: { claude: FakeOpenBot; codex: FakeOpenBot; opencode: FakeOpenBot };
 
 const db = () => app.db as any;
 const rowsStore = () => new PgPilotRowStore(db(), app.deps.now);
@@ -66,7 +68,7 @@ function factory() {
   const gw = new OpenBotModelGateway({
     deps, io: new PgTaskIo(db(), app.deps.now), caller: { id: 'fabrica', permissions: [OPENBOT_PERMISSIONS.dispatch, PILOT_PERMISSIONS.admin] }, timeoutMs: 20_000, pollMs: 1,
     profiles: { triage: 'newsdesk', context: 'newsdesk', draft: 'writer_pontos', factcheck: 'newsdesk', review: 'newsdesk', social_pack: 'newsdesk', roles: 'newsdesk' },
-    clock: () => t, sleep: async () => { t += 1000; for (const a of [A.claude, A.codex]) await a.tick(); },
+    clock: () => t, sleep: async () => { t += 1000; for (const a of [A.opencode, A.claude, A.codex]) await a.tick(); },
   });
   return { gw, deps };
 }
@@ -86,7 +88,7 @@ beforeAll(async () => {
 }, 120_000);
 beforeEach(() => {
   setEnv({ ...ENV });
-  A = { claude: mkAgent('claude'), codex: mkAgent('codex') };
+  A = { claude: mkAgent('claude'), codex: mkAgent('codex'), opencode: mkAgent('opencode') };
 });
 afterEach(async () => {
   for (const tbl of [schema.openbotCostEntries, schema.openbotCallbacks, schema.openbotHealth, schema.openbotPilotRows, schema.openbotPilotState, schema.openbotIo, schema.openbotTasks, schema.budgetKillSwitch]) await app.db.delete(tbl as any);
@@ -101,18 +103,19 @@ describe.skipIf(!HAS_KIT)('critério 3 do PM com o kit REAL do AgentOps e as rot
   it('UMA checagem sem veredito não para o piloto: a Fábrica segue e a rota de pull entrega (200)', async () => {
     const { gw } = factory();
     const reviewed = await untilDraft(gw);
-    expect((await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('factcheck', { input: reviewed }))).ok).toBe(true);
     expect(await waiting()).toHaveLength(1);
     expect(await stateStore().get()).toBeNull();
     expect((await gw.invoke(req('triage', { idempotencyKey: 'art-2026-0002:triage:1', input: { pauta: 'outra' } }))).ok).toBe(true);
+    expect((await A.opencode.pull()).status).toBe(200);
     expect((await A.claude.pull()).status).toBe(200);
   });
 
-  it('DUAS seguidas (checagem e revisão concluídas sem veredito): o despacho é recusado e as rotas de pull de claude E codex respondem 423 PILOT_STOPPED; o motivo fica gravado', async () => {
+  it('DUAS seguidas (checagem e revisão concluídas sem veredito): o despacho é recusado e as rotas de pull de opencode, claude E codex respondem 423 PILOT_STOPPED; o motivo fica gravado', async () => {
     const { gw } = factory();
     const reviewed = await untilDraft(gw);
-    expect((await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
-    expect((await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true); // 1 esperando: a revisão ainda é despachada
+    expect((await gw.invoke(req('factcheck', { input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('review', { input: reviewed }))).ok).toBe(true); // 1 esperando: a revisão ainda é despachada
     expect(await waiting()).toHaveLength(2);
     // a própria linha pela API do kit: é a sequência que o AgentOps manda parar
     expect(kit.verdictStreakReasons!(await rowsStore().all()).length).toBe(1);
@@ -120,7 +123,7 @@ describe.skipIf(!HAS_KIT)('critério 3 do PM com o kit REAL do AgentOps e as rot
     expect(next.ok).toBe(false);
     const stop = await stateStore().get();
     expect(stop?.reasons.join(' ')).toContain(STOP.verdictStreak);
-    for (const a of [A.claude, A.codex]) {
+    for (const a of [A.opencode, A.claude, A.codex]) {
       const r = await a.pull();
       expect([r.status, r.body.error.code]).toEqual([423, 'PILOT_STOPPED']);
     }
@@ -131,9 +134,9 @@ describe.skipIf(!HAS_KIT)('critério 3 do PM com o kit REAL do AgentOps e as rot
   it('o veredito entre duas falhas zera a sequência (falha, patch, falha): o piloto segue', async () => {
     const { gw } = factory();
     const reviewed = await untilDraft(gw);
-    expect((await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('factcheck', { input: reviewed }))).ok).toBe(true);
     await editorialPatch('factcheck');
-    expect((await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('review', { input: reviewed }))).ok).toBe(true);
     expect(await waiting()).toHaveLength(1);
     expect((await gw.invoke(req('social_pack'))).ok).toBe(true);
     expect(await stateStore().get()).toBeNull();
@@ -142,15 +145,15 @@ describe.skipIf(!HAS_KIT)('critério 3 do PM com o kit REAL do AgentOps e as rot
   it('retomada: só depois do patch dos vereditos (409 PILOT_STILL_INVALID antes), e então as rotas voltam a entregar', async () => {
     const { gw, deps } = factory();
     const reviewed = await untilDraft(gw);
-    await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }));
-    await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }));
+    await gw.invoke(req('factcheck', { input: reviewed }));
+    await gw.invoke(req('review', { input: reviewed }));
     expect((await gw.invoke(req('social_pack'))).ok).toBe(false);
     const admin = { id: 'admin', permissions: [PILOT_PERMISSIONS.admin] };
     expect(await resumePilot(deps, admin)).toMatchObject({ status: 409, body: { error: { code: 'PILOT_STILL_INVALID' } } });
     await editorialPatch('factcheck');
     await editorialPatch('review');
     expect(await resumePilot(deps, admin)).toMatchObject({ status: 200, body: { resumed: true } });
-    expect((await A.claude.pull()).status).toBe(200);
+    expect((await A.opencode.pull()).status).toBe(200);
     expect((await gw.invoke(req('social_pack'))).ok).toBe(true);
   });
 });
@@ -160,9 +163,10 @@ describe('ligação das rotas: sem o critério no kit o piloto não despacha', (
     if (!HAS_KIT) return; // sem o critério no kit, o teste acima fica pulado e a ligação falha fechada (closedStreak)
     const { gw } = factory();
     const reviewed = await untilDraft(gw);
-    await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }));
-    await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }));
+    await gw.invoke(req('factcheck', { input: reviewed }));
+    await gw.invoke(req('review', { input: reviewed }));
     // nenhum despacho da Fábrica depois: quem para é o `pull` da rota real
+    expect((await A.opencode.pull()).body.error.code).toBe('PILOT_STOPPED');
     expect((await A.codex.pull()).body.error.code).toBe('PILOT_STOPPED');
   });
 });

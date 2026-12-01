@@ -81,13 +81,14 @@ describe('crédito das fontes na matéria pública', () => {
   it('a página mostra crédito, autoria, data de acesso e link; o nome do site não é o rótulo', async () => {
     const artigo = mapArticle(await publica());
     const html = renderToStaticMarkup(createElement(ListaFontes, { fontes: artigo.sources }));
-    const itens = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ''));
+    // Cada linha do item (nome, endereço, acesso, autoria) separada por " | ".
+    const itens = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!.replace(/<\/(a|span)>(?=<)/g, ' | ').replace(/<[^>]+>/g, ''));
     expect(itens).toHaveLength(FONTES.length);
-    expect(itens[0]).toBe('Agência Câmara (Câmara dos Deputados) · Autoria: Pessoa Fictícia · acessado em 28 de novembro de 2026');
-    expect(itens[1]).toBe('Agência Câmara (Câmara dos Deputados) — notícias · acessado em 28 de novembro de 2026');
+    expect(itens[0]).toBe('Agência Câmara (Câmara dos Deputados) | camara.leg.br · 1-mock | Acessado em 28 de novembro de 2026 | Autoria: Pessoa Fictícia');
+    expect(itens[1]).toBe('Agência Câmara (Câmara dos Deputados) — notícias | camara.leg.br · 2-mock | Acessado em 28 de novembro de 2026');
     expect(html).not.toMatch(/desviou|Ana Lima/);
-    expect(itens[2]).toBe('Presidência da República — Planalto · acessado em 28 de novembro de 2026');
-    expect(itens[4]).toBe('Banco Central do Brasil · acessado em 28 de novembro de 2026');
+    expect(itens[2]).toBe('Presidência da República — Planalto | planalto.gov.br · mock-a.htm | Acessado em 28 de novembro de 2026');
+    expect(itens[4]).toBe('Banco Central do Brasil | bcb.gov.br · noticia | Acessado em 28 de novembro de 2026');
     expect(html).toContain(`<a href="${FONTES[0].url}" rel="noopener noreferrer" target="_blank">Agência Câmara (Câmara dos Deputados)</a>`);
     expect(html).not.toMatch(/>(www\.)?(camara\.leg\.br|planalto\.gov\.br|bcb\.gov\.br)</);
     // O bloco do corpo continua fora do texto corrido (não aparece em dobro).

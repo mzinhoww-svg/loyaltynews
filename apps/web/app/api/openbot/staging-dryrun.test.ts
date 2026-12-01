@@ -22,6 +22,9 @@ import * as ioResult from './io/result/route';
 // `canDispatchNext` do AgentOps; e agentes FALSOS (em processo) no lugar do OpenBot. Nenhum modelo, nenhuma rede, nenhum OpenBot, nenhum mLabs.
 // O gate vem de `@ln/agents`: quando o índice do pacote não o exporta (estado da ft/backend), o ensaio prova que o piloto FALHA FECHADO e pula a
 // parte que precisa dele (o pulo aparece como "skipped", nunca como aprovado).
+// Emenda de 26/11 à DP-41 (5be36f8a): no piloto a conta designada é a opencode; a pauta mantém a claude como reserva; antigravity fica fora.
+// DP-71/DP-77: a independência é por agente e execução (o provedor pode ser o mesmo). O gateway informa o agente do lease, a linha o grava em
+// `worker_id` e o relatório e o avaliador decidem por ele. A recusa da Fábrica ao mesmo agente é coberta em packages/editorial e em apps/workers/src/dp71-fiacao.test.ts.
 const SECRET = 'segredo-de-ensaio-do-piloto';
 const GATE = (agents as unknown as { canDispatchNext?: PilotGate }).canDispatchNext;
 const SHEET = (agents as unknown as { PILOT_SHEET_COLUMNS?: readonly string[] }).PILOT_SHEET_COLUMNS;
@@ -45,12 +48,14 @@ const transport: AgentTransport = async (path, raw, headers) => {
 
 const MODELS = { claude: 'claude-sonnet-5-5', codex: 'gpt-5.1-codex', opencode: 'opencode/deepseek-v4.1-flash-free', antigravity: 'gemini-3-pro' } as const;
 let behave: Partial<Record<keyof typeof MODELS, (kind: string, attempt: number) => AgentDecision>>;
-const mkAgent = (account: keyof typeof MODELS) =>
+const mkAgent = (account: keyof typeof MODELS, workerId = `fake-${account}`) =>
   new FakeOpenBot({
-    account, workerId: `fake-${account}`, secret: SECRET, transport, now: () => app.clock.now.getTime(),
-    decide: (t) => behave[account]?.(t.kind, t.attempt) ?? { type: 'result', result: { de: account, kind: t.kind }, model: t.kind === 'classification' ? 'claude-haiku-5-5' : MODELS[account] },
+    account, workerId, secret: SECRET, transport, now: () => app.clock.now.getTime(),
+    decide: (t) => behave[account]?.(t.kind, t.attempt) ?? { type: 'result', result: { de: account, kind: t.kind }, model: account === 'claude' && t.kind === 'classification' ? 'claude-haiku-5-5' : MODELS[account] },
   });
 let A: Record<keyof typeof MODELS, FakeOpenBot>;
+/** Três agentes distintos da conta designada: quem redige, quem checa e quem revisa (o teste troca um deles para o controle negativo). A pauta, o social e as entidades ficam com `A.opencode`. */
+let E: Record<'editorial_draft' | 'fact_check' | 'editorial_review', FakeOpenBot>;
 
 const db = () => app.db as any;
 const rowsStore = () => new PgPilotRowStore(db(), app.deps.now);
@@ -70,7 +75,12 @@ function factory(timeoutMs = 20_000) {
   const gw = new OpenBotModelGateway({
     deps, io: new PgTaskIo(db(), app.deps.now), caller: { id: 'fabrica', permissions: [OPENBOT_PERMISSIONS.dispatch] }, timeoutMs, pollMs: 1,
     profiles: { triage: 'newsdesk', context: 'newsdesk', draft: 'writer_pontos', factcheck: 'newsdesk', review: 'newsdesk', social_pack: 'newsdesk', roles: 'newsdesk' },
-    clock: () => t, sleep: async () => { t += 1000; for (const a of [A.claude, A.codex]) await a.tick(); },
+    clock: () => t,
+    sleep: async () => {
+      t += 1000;
+      for (const p of (await tasks()).filter((x) => x.status === 'pending')) await (E[p.kind as keyof typeof E] ?? A.opencode).tick();
+      for (const a of [A.claude, A.codex]) await a.tick(); // ligados e sem tarefa: a via designada não é deles
+    },
   });
   return { gw, deps };
 }
@@ -86,6 +96,7 @@ beforeEach(() => {
   setEnv({ ...STAGING });
   behave = {};
   A = { claude: mkAgent('claude'), codex: mkAgent('codex'), opencode: mkAgent('opencode'), antigravity: mkAgent('antigravity') };
+  E = { editorial_draft: mkAgent('opencode', 'fake-opencode-redacao'), fact_check: mkAgent('opencode', 'fake-opencode-checagem'), editorial_review: mkAgent('opencode', 'fake-opencode-revisao') };
 });
 afterEach(async () => {
   for (const tbl of [schema.openbotCostEntries, schema.openbotCallbacks, schema.openbotHealth, schema.openbotPilotRows, schema.openbotPilotState, schema.openbotIo, schema.openbotTasks, schema.budgetKillSwitch]) await app.db.delete(tbl as any);
@@ -147,14 +158,14 @@ describe('2. o gate do AgentOps está ao alcance da rota?', () => {
   });
 });
 
-describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL (uma matéria, só claude e codex)', () => {
+describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL (uma matéria, conta designada opencode, três agentes)', () => {
   const APPROVED = { gate_verdict: 'approved' as const, gate_reasons: [] as string[], cross_provider_ok: true, unsupported_facts: 0 };
   /** A Editorial grava o veredito (patch) logo depois da etapa independente. Sem isso, 2 linhas seguidas sem veredito PARAM o piloto (critério 3 do PM). */
   async function editorialPatch(stage: string) {
     const rs = rowsStore();
     for (const r of (await rs.all()).filter((x) => x.stage === stage && x.gate_verdict === undefined)) await rs.patch(r.task_id, r.attempt, APPROVED);
   }
-  /** Roda as 6 etapas de uma matéria pela Fábrica; a checagem e a revisão recebem o id do rascunho (independência). */
+  /** Roda as 6 etapas de uma matéria pela Fábrica; a checagem e a revisão recebem o id do rascunho (independência). Na DP-71 a Fábrica não exclui provedor. */
   async function oneArticle() {
     const { gw } = factory();
     const out: Record<string, any> = {};
@@ -162,23 +173,30 @@ describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL 
     out.draft = await gw.invoke(req('draft'));
     const draft = (await tasks()).find((t) => t.kind === 'editorial_draft');
     const reviewed = { reviewedDraftTaskId: draft.id, claims: ['x'] };
-    out.factcheck = await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }));
+    out.factcheck = await gw.invoke(req('factcheck', { input: reviewed }));
     await editorialPatch('factcheck');
-    out.review = await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }));
+    out.review = await gw.invoke(req('review', { input: reviewed }));
     await editorialPatch('review');
     out.social_pack = await gw.invoke(req('social_pack'));
     out.roles = await gw.invoke(req('roles'));
     return { out, draft, gw };
   }
 
-  it('as 6 etapas concluem; só claude e codex trabalham (nenhuma opencode/antigravity); custo 0 em faixa de assinatura; uma linha por execução', async () => {
+  it('as 6 etapas concluem só na conta designada, com redator, checador e revisor distintos; custo 0 na faixa opencode; uma linha por execução', async () => {
     const { out } = await oneArticle();
     for (const [stage, r] of Object.entries(out)) expect(r.ok, `${stage}: ${JSON.stringify(r)}`).toBe(true);
-    expect(out.factcheck.provider).toBe('openai'); // autor distinto do redator (anthropic)
     const t = await tasks();
-    expect(t.map((x) => [x.kind, x.route])).toEqual(expect.arrayContaining([['classification', ['claude']], ['editorial_draft', ['claude']], ['fact_check', ['codex']], ['editorial_review', ['codex']], ['social_copy', ['claude']], ['entity_resolution', ['claude']]]));
-    expect((await costs()).every((c) => c.costMicro === 0 && ['claude', 'codex'].includes(c.account) && c.lane === 'subscription')).toBe(true);
-    expect([A.opencode.runs.length, A.antigravity.runs.length]).toEqual([0, 0]);
+    expect(t).toHaveLength(6);
+    expect(t.map((x) => [x.kind, x.route])).toEqual(expect.arrayContaining([['classification', ['opencode', 'claude']], ['editorial_draft', ['opencode']], ['fact_check', ['opencode']], ['editorial_review', ['opencode']], ['social_copy', ['opencode']], ['entity_resolution', ['opencode']]]));
+    const c = await costs();
+    expect(c).toHaveLength(6);
+    expect(c.every((x) => x.costMicro === 0 && x.account === 'opencode' && x.lane === 'opencode')).toBe(true);
+    expect([E.editorial_draft, E.fact_check, E.editorial_review].map((a) => a.runs.map((r) => r.kind))).toEqual([['editorial_draft'], ['fact_check'], ['editorial_review']]);
+    const tres = ['fake-opencode-redacao', 'fake-opencode-checagem', 'fake-opencode-revisao'];
+    expect([out.draft.agent, out.factcheck.agent, out.review.agent]).toEqual(tres); // o gateway informa quem tinha o lease
+    const linhas = await rowsStore().all();
+    expect(['draft', 'factcheck', 'review'].map((s) => linhas.find((l) => l.stage === s)?.worker_id)).toEqual(tres); // e a linha guarda o mesmo
+    expect([A.claude.runs.length, A.codex.runs.length, A.antigravity.runs.length]).toEqual([0, 0, 0]);
     expect(await rowsStore().all()).toHaveLength(6);
     expect(await stateStore().get()).toBeNull();
   });
@@ -189,7 +207,7 @@ describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL 
     expect((await gw.invoke(req('draft'))).ok).toBe(true);
     const draft = (await tasks()).find((t) => t.kind === 'editorial_draft');
     const reviewed = { reviewedDraftTaskId: draft.id, claims: ['x'] };
-    expect((await gw.invoke(req('factcheck', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('factcheck', { input: reviewed }))).ok).toBe(true);
     const rs = rowsStore();
     const waiting = (await rs.all()).filter((r) => r.stage === 'factcheck');
     expect(waiting.map((r) => r.gate_verdict)).toEqual([undefined]);
@@ -202,15 +220,37 @@ describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL 
     // o AgentOps recusa campo que é medição do adaptador (a Editorial não pode mexer em conta/modelo/horários)
     expect(apply(waiting[0], { declared_model: 'x' }).errors.length).toBeGreaterThan(0);
     await editorialPatch('factcheck');
-    expect((await gw.invoke(req('review', { excludeProviders: ['anthropic'], input: reviewed }))).ok).toBe(true);
+    expect((await gw.invoke(req('review', { input: reviewed }))).ok).toBe(true);
     await editorialPatch('review');
     expect((await gw.invoke(req('social_pack'))).ok).toBe(true);
     expect((await gw.invoke(req('roles'))).ok).toBe(true);
     const final = await rs.all();
     expect(GATE!(final)).toEqual({ allowed: true, reasons: [] });
     const rep = adapterReport(final);
-    expect([rep.articles, rep.independence.checked, rep.independence.independent, rep.independence.violations]).toEqual([2, 2, 2, []]); // 2 matérias; checagem e revisão com autor distinto do redator
+    expect([rep.articles, rep.independence.checked, rep.independence.independent, rep.independence.violations]).toEqual([2, 2, 2, []]); // 2 matérias; checagem e revisão de agente distinto do redator
     expect(pilotCsv(final).split('\n')[0]).toBe(SHEET ? SHEET.join(',') : PILOT_CSV_COLUMNS.join(','));
+  });
+
+  it.each([['checagem', 'fact_check', 'factcheck'], ['revisão', 'editorial_review', 'review']] as const)('controle negativo: o agente que redigiu faz a %s do próprio rascunho: relatório e avaliador acusam', async (_nome, tipo, etapa) => {
+    E[tipo] = E.editorial_draft;
+    await oneArticle();
+    const linhas = await rowsStore().all();
+    expect(linhas.find((l) => l.stage === etapa)?.worker_id).toBe('fake-opencode-redacao');
+    const rep = adapterReport(linhas);
+    expect([rep.independence.checked, rep.independence.independent]).toEqual([2, 1]);
+    expect(rep.independence.violations).toHaveLength(1);
+    expect(rep.independence.violations[0]).toContain(etapa);
+    const avaliado = (agents as unknown as { evaluatePilot: (r: unknown) => { exit: { independence: string }; independence: { failures: string[] } } }).evaluatePilot(linhas);
+    expect(avaliado.exit.independence).toBe('fail');
+    expect(avaliado.independence.failures.join(' ')).toMatch(/mesmo agente do redator/);
+  });
+
+  it('coerência conta x modelo: a conta opencode declarando modelo claude é registro contraditório e para o piloto', async () => {
+    behave.opencode = (kind) => ({ type: 'result', result: { kind }, model: 'claude-sonnet-5-5' });
+    await factory(3_000).gw.invoke(req('draft'));
+    const r = await A.opencode.pull();
+    expect([r.status, r.body.error?.code], JSON.stringify(r.body)).toEqual([423, 'PILOT_STOPPED']);
+    expect((await stateStore().get())?.reasons.join(' ')).toMatch(/contradit/);
   });
 
   it('parada imediata pelo gate/adaptador: chamada tarifada (lane api) para o piloto e a rota passa a 423 PILOT_STOPPED; segredo em texto também', async () => {
@@ -232,17 +272,19 @@ describe.skipIf(typeof GATE !== 'function')('3. ciclo do piloto com o gate REAL 
     expect((await A.claude.pull()).status).toBe(423);
     expect((await A.claude.pull()).body.error.code).toBe('PILOT_STOPPED');
     expect((await A.codex.pull()).body.error.code).toBe('PILOT_STOPPED');
+    expect((await A.opencode.pull()).body.error.code).toBe('PILOT_STOPPED');
   });
 });
 
 describe('4. DP-41 no fio e kill switch, com o piloto ligado (precisam do gate real)', () => {
   const it4 = it.skipIf(typeof GATE !== 'function');
-  it4('pull de opencode ou antigravity: 422 ACCOUNT_OUT_OF_ROUTE, linha de violação e piloto parado (a via certa também é barrada até o resumePilot)', async () => {
+  it4('pull de antigravity (conta fora do piloto): 422 ACCOUNT_OUT_OF_ROUTE, linha de violação e piloto parado (as vias certas também são barradas até o resumePilot)', async () => {
     await new PgLeaseQueue(db()).enqueue({ kind: 'classification', profileId: 'newsdesk', refId: 'gw-dp41', idempotencyKey: 'dp41-1', dataClass: 'public', maxCostMicro: 1, route: ['claude'] }, app.clock.now);
-    const bad = await A.opencode.pull();
+    const bad = await A.antigravity.pull();
     expect([bad.status, bad.body.error.code]).toEqual([422, 'ACCOUNT_OUT_OF_ROUTE']);
     expect((await stateStore().get())?.reasons).toEqual(['conta_fora_da_rota']);
     expect((await A.claude.pull()).body.error.code).toBe('PILOT_STOPPED');
+    expect((await A.opencode.pull()).body.error.code).toBe('PILOT_STOPPED');
     expect((await tasks())[0]).toMatchObject({ status: 'pending' });
   });
 

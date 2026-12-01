@@ -22,7 +22,7 @@ Ambiente do comando: `LN_API_BASE` (`https://<staging>/api/openbot`), `LN_AGENT_
 - [ ] int/013 (ou superior) **no staging**, `LN_FLAGS_ON` e `LN_OPENBOT_PILOT` ainda **ausentes** (despacho desligado) e `/api/health` sem flags ligadas.
 - [ ] `env-contract` com `OPENBOT_HMAC_SECRET`, `OPENBOT_HMAC_SECRET_PREVIOUS`, `LN_FLAGS_ON`, `LN_OPENBOT_PILOT` (DevOps).
 - [ ] **Segredo HMAC** criado pelo proprietário e guardado no cofre do **staging** (`OPENBOT_HMAC_SECRET`) e no **cofre do OpenBot** (passo 3); o mesmo valor nos dois; nunca no chat, em arquivo versionado ou em prompt.
-- [ ] O cliente copiado para uma pasta fixa da máquina do OpenBot (ex.: `C:\Users\mazin\OpenBot\Shared\loyalty-news\piloto-agente\ln-openbot-agent.mjs`) e `node --version` ≥ 20 conferido.
+- [ ] O cliente copiado para uma pasta fixa da máquina do OpenBot (ex.: `C:\Users\<usuario>\OpenBot\Shared\loyalty-news\piloto-agente\ln-openbot-agent.mjs`) e `node --version` ≥ 20 conferido.
 - [ ] Os prompts `editorial-0.3` (ft/editorial `b040e53`) e os esquemas de saída por classe (`packages/editorial/docs/schemas-saida-por-classe.json`) acessíveis ao agente (cópia na pasta do passo anterior).
 
 ## 2. Os cinco agentes (rascunhos do AgentOps, `buildPilotAgents`)
@@ -36,7 +36,7 @@ Uma via por agente (DP-41). O `pull` entrega por **conta**, e há três agentes 
 | LN Piloto — Revisão | codex / `gpt-6.2-sol` (sem backup) | alto | codex | `editorial_review` | `review` | `ln_pilot_revisor` |
 | LN Piloto — Social e Entidades | claude / `claude-sonnet-5-5` | alto | claude | `social_copy,entity_resolution` | `social_pack` / `roles` | `ln_pilot_social` |
 
-Ids de modelo conferidos em `openbot.list_models` em 23/11/2026 (claude: haiku-5-5, sonnet-5-5; codex: `gpt-6.2-sol`). **Independência:** a checagem e a revisão (codex/OpenAI) nunca são do autor do rascunho (claude/Anthropic); o gateway confere pelo modelo declarado. O modelo DECLARADO no relato (`--model`) é o que vale; o id exato por conta não foi verificado.
+Ids de modelo conferidos em `openbot.list_models` em 23/11/2026 (claude: haiku-5-5, sonnet-5-5; codex: `gpt-6.2-sol`). **Independência (DP-71):** a checagem e a revisão nunca são do agente nem da execução que redigiu (o provedor pode ser o mesmo; a publicação continua exigindo outro); a Fábrica do piloto e o avaliador conferem pelo agente do lease (`LN_WORKER_ID`, um por etapa). O modelo DECLARADO no relato (`--model`) é o que vale; o id exato por conta não foi verificado.
 
 ## 3. Segredo no cofre do OpenBot (sem expor)
 1. `openbot.request_api_key` com um nome como `LN_OPENBOT_HMAC_STAGING` (formulário seguro; o valor não passa pelo chat nem por mim).

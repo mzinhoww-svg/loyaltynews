@@ -41,6 +41,16 @@ export function sniff(b: Uint8Array): { mime: string; tipo: 'imagem' | 'document
   return null;
 }
 
+/** Extensão da chave no armazenamento, pelo tipo conferido no CONTEÚDO (o armazenamento exige extensão em todo arquivo). */
+const EXTENSAO: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+/** Chave de um arquivo da biblioteca: endereçada pelo conteúdo, com extensão. O prefixo do ambiente é posto pelo armazenamento. */
+export function chaveDeMidia(sha256: string, mime: string): string {
+  const ext = EXTENSAO[mime];
+  if (!ext) throw new Error(`tipo sem extensão definida: ${mime}`);
+  return `midia/${sha256}.${ext}`;
+}
+
 const view = (m: Row, today: string) => {
   const status = licencaStatus(m.licencaExpiraEm, today);
   const { blobKey, ...rest } = m;
@@ -178,7 +188,7 @@ export const uploadMedia: RouteFn = async (req, c) => {
   assertLicenca(meta.direitos, meta.licencaEvidencia, meta.licencaExpiraEm, today, true);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const [dup] = await c.deps.db.select().from(schema.media).where(eq(schema.media.sha256, sha256));
-  const key = `midia/${sha256}`;
+  const key = chaveDeMidia(sha256, kind.mime);
 
   if (dup) {
     if (dup.blobKey) return json({ data: view(dup, today), deduplicada: true }, 200);
