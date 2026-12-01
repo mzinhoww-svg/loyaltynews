@@ -1,4 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+
+const web = fileURLToPath(new URL('./apps/web/', import.meta.url));
 
 export default defineConfig({
   test: {
@@ -7,6 +10,13 @@ export default defineConfig({
     hookTimeout: 120_000,
     projects: [
       {
+        // Apelidos do app web (tsconfig do Next): o teste de todas as rotas importa também as telas e ações do Studio.
+        resolve: {
+          alias: [
+            { find: /^@\//, replacement: web },
+            { find: '@ln-studio/e2e-backend', replacement: `${web}lib/studio/e2e-backend.prod.ts` },
+          ],
+        },
         test: {
           name: 'node',
           // Paralelismo limitado: os testes de banco (PGlite em WASM) falham por tempo sob carga paralela total.

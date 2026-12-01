@@ -210,7 +210,7 @@ describe('POST /api/commercial/studio/creatives/upload', () => {
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.set(k, v);
     if (file) form.set('arquivo', new File([file as BlobPart], name, { type: 'application/octet-stream' }));
-    const res = await upload.POST(new Request('http://localhost:3000/api/commercial/studio/creatives/upload', { method: 'POST', body: form, headers: { 'x-forwarded-for': '10.9.0.2', ...(as ? { cookie: as.cookie } : {}) } }));
+    const res = await upload.POST(new Request('http://localhost:3000/api/commercial/studio/creatives/upload', { method: 'POST', body: form, headers: { origin: 'http://localhost:3000', host: 'localhost:3000', 'x-forwarded-for': '10.9.0.2', ...(as ? { cookie: as.cookie } : {}) } }));
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : null };
   };

@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { apiError } from '@ln/contracts';
 import { changeOwnPassword, clientIp, type Auth, type Db } from '@ln/auth';
+import { mesmaOrigem, tipoEsperado } from './escrita';
 
 const MAX_BODY = 4_096;
 const SEM_CACHE = { 'cache-control': 'no-store' };
@@ -16,19 +17,7 @@ export interface ContaSenhaDeps {
   trustedProxyHops?: number;
 }
 
-/** Só aceita POST do próprio site: o Origin precisa ter o mesmo host da requisição (Host ou X-Forwarded-Host do proxy). */
-export function mesmaOrigem(headers: Headers): boolean {
-  const origin = headers.get('origin');
-  if (!origin) return false;
-  let host: string;
-  try {
-    host = new URL(origin).host.toLowerCase();
-  } catch {
-    return false;
-  }
-  const candidatos = [headers.get('host'), ...(headers.get('x-forwarded-host') ?? '').split(',')].map((h) => (h ?? '').trim().toLowerCase()).filter(Boolean);
-  return candidatos.includes(host);
-}
+export { mesmaOrigem };
 
 export async function trocarSenhaHandler(req: Request, deps: ContaSenhaDeps): Promise<Response> {
   const requestId = randomUUID();
@@ -37,6 +26,7 @@ export async function trocarSenhaHandler(req: Request, deps: ContaSenhaDeps): Pr
     return Response.json({ error: { ...body.error, requestId } }, { status, headers: { ...SEM_CACHE, 'x-request-id': requestId, ...headers } });
   };
   if (!mesmaOrigem(req.headers)) return erro(403, 'FORBIDDEN_ORIGIN', 'Origem não permitida.');
+  if (!tipoEsperado(req.headers, 'json')) return erro(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envie o conteúdo como application/json.');
   // recusa pelo Content-Length declarado ANTES de ler o corpo (sem ele, o limite abaixo vale sobre o texto lido)
   const declarado = Number(req.headers.get('content-length') ?? '');
   if (Number.isFinite(declarado) && declarado > MAX_BODY) return erro(413, 'PAYLOAD_TOO_LARGE', 'Corpo grande demais.');

@@ -1227,5 +1227,230 @@
       "V21-08",
       "DP-97"
     ]
+  },
+  {
+    "id": "DP-42",
+    "status": "registrada",
+    "escolha": "Registro do Program Manager (o arquivo não traz frase literal do proprietário): Saldo DeepSeek US$ 2,17 (gasto do dia US$ 13,04; mês US$ 13,81): NÃO recarregar. Os QAs na API DeepSeek param quando o saldo zerar; as revisões seguem quando Codex/OpenCode Go liberarem.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-42 (sha256 do trecho da DP-42 af9d15a7c8900c3191f189fa29e4c1a17cf943693116b39350a536b4af3fba1d)",
+    "data": "2026-11-23",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-43",
+    "status": "registrada",
+    "escolha": "Registro do Program Manager (o arquivo não traz frase literal do proprietário): Venda de anúncios pelo sistema: (1) formatos disponíveis no lançamento: Topo, Laterais 1-3 e Rodapé (os outros 42 seguem 'sob consulta'/indisponíveis, com preço de referência e 'Solicitar proposta'); (2) quem aprova cada imagem e campanha: o proprietário; (3) venda ligada só no staging agora; produção só no go-live, com nova decisão dele. Sem cobrança no sistema (preço de referência, DP-15).",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-43 (sha256 do trecho da DP-43 f27ed49fccfa66b56b16f3908f91c78eeb66cceb073267d310d1a161ba28e7a6)",
+    "data": "2026-11-23",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-49",
+    "status": "registrada",
+    "escolha": "Registro do Program Manager (o arquivo não traz frase literal do proprietário): Piloto de 10 matérias: o proprietário AUTORIZA habilitar as 5 fontes do dossiê (0b99f20): Agência Senado, Câmara Notícias, ABEMF, ABRAREC e Livelo imprensa. ABEMF, ABRAREC e Livelo entram pelo aceite de risco da DP-28 (sem termo de conteúdo). Livelo: sem paywall, só login; a coleta fica nas páginas públicas de /imprensa, nunca atrás do login. Habilitação feita no Studio (/studio/fontes/fabrica) por admin ou editor-chefe com MFA, não pela pesquisadora das fontes. A coleta só roda depois das liberações técnicas (flags e piloto).",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-49 (sha256 do trecho da DP-49 459b73d30fd24db8b03b26ef951077635aab4154cf99b6f0701843810d065c72)",
+    "data": "2026-11-24",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-56",
+    "status": "registrada",
+    "escolha": "Registro do Program Manager (o arquivo não traz frase literal do proprietário): Decisão: o proprietário aprovou, em 25/11/2026, a tabela de preços proposta em fast-track/comercial/precos-lancamento.md (seções 4 e 5) para os 47 formatos e os pacotes, com base na pesquisa de mercado de fast-track/comercial/pesquisa-mercado-2026-11-24.md (DP-54, item 3). Valores de lançamento, de referência (não oferta), confirmados na proposta; substituem os do Blueprint, que eram iguais aos do FIDC News. Pacotes com valor: Presença no mercado R$ 1.500/mês; Construir reputação R$ 3.900/mês; Liderar uma editoria R$ 4.900/mês; os outros 5 seguem sob proposta. Impulsionamento (LinkedIn, Instagram, retargeting) segue verba + 20%. Limites: não liga nem altera as flags portalFormularios e adServerVendas (sem decisão); a política de preço de fundador e de desconto por prazo da seção 6 do documento não foi aplicada no código (condições da proposta comercial). Aplicação: ft/commercial-lancamento (Commercial), revisão do QA 8.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-56 (sha256 do trecho da DP-56 4f8de692852f61e6736dd2da17f37ea455416e919add554f95615c8aea10a343)",
+    "data": "2026-11-25",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-64",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-64 (sha256 do trecho da DP-64 6f21b9b2c187a8a66f7836a37a2e099a3b731080b95b473f5909a7bfdb788472)",
+    "data": "2026-11-27",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-65",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-65 (sha256 do trecho da DP-65 c10d2f7e6cc3636e3490b39fd2ce7285728261f777ec67c2908693f4b53fc71f)",
+    "data": "2026-11-27",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-66",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-66 (sha256 do trecho da DP-66 dd709dcac5c508ab14150a43b52027c68f834c091c5fe221a2ce482631505bae)",
+    "data": "2026-11-27",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-87",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"fiz tudo mas isso é uma coisa que voce pode delegar para um bot fazer ou voce mesmo fazer que fica mais agil e mais facil, voce tem autorizacao.\"",
+    "nota": "Contexto copiado do registro do Program Manager: Escopo aplicado pelo PM: nesta cerimonia (1a sessao), passos do GitHub (botao de parada, disparo da checagem, juncao do pedido e regra \"Restrict updates\"), sempre religando as protecoes. Comandos com a chave raiz continuam so no Mac do proprietario.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-87 (sha256 do trecho da DP-87 d971993418dce80f315222637f61a23c23b97464ad1181165572fff40a11676e)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-88",
+    "status": "registrada",
+    "escolha": "Registro do Program Manager (o arquivo não traz frase literal do proprietário): O proprietario executou no Mac o roteiro revisado (assinar.py 02e30548), passos 1-7, 12, 14, 15, 17, 19 e 20; o PM fez 9-11, 13, 16 e 18 (DP-87). Atos raiz com a chave 2D7BE891...F56610B: conserto do laco no verificador (62a92d57), D01 opcao A no produto (bb553019, PR #77, merge 0c9e57e3) e baseline novo (e994dfed, baseline_commit bb553019). Conferido pelo PM ~19:55 de Cuiaba: 2 selos success, regras verifier-main e verifier-ledger completas, LN_EMERGENCY_STOP=1, verificador publico. Nao e aceite de governanca.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-88 (sha256 do trecho da DP-88 f4f8d8b6fed6c2942468af2c04d265738977fdd8cc791537402223d46ac368e6)",
+    "data": "2026-11-27",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-89",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"2. eu autorizo conta teste e pode assinar por mim.\"",
+    "nota": "Contexto copiado do registro do Program Manager: \"Autorizo criar no staging as contas de teste leitor, comercial e editor, validas por ate 7 dias, e editor_chefe, valida por 1 dia; usa-las nas provas dentro desses prazos, com os dados sinteticos das provas e a janela de troca da senha do banco com reinicio do staging; e apagar cada uma ao fim do seu prazo.\" Resposta: \"2. eu autorizo conta teste e pode assinar por mim.\" Leitura do PM: a autorizacao vale; nao ha assinatura a fazer para ela; comandos com a chave raiz continuam so do proprietario (DP-87), o PM faz apenas os passos no site.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-89 (sha256 do trecho da DP-89 01ea55422c9cb4d2204dfd09c5bdebaecf08f8b3faccc45974f182f9e536b0b2)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-90",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"a, mais rapido. quero velocidade\"",
+    "nota": "Contexto copiado do registro do Program Manager: Vale a variante A (completa, homologada pelo QA 9); B nao sera preparada.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-90 (sha256 do trecho da DP-90 92fa575514279e06871548f9db639b83c5a466abe4b5a49b9044737e72ad1dd4)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-91",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"quero que os agentes tenham autonomia, nao quero concentrar esse poder em mim, eles podem decidir entre si e fazer sozinho.\"",
+    "nota": "Contexto copiado do registro do Program Manager: Leitura do PM: opcao 1 recusada; acessos mantidos (DP-66). O F-120 continua ABERTO ate solucao registrada; nada fecha por esta frase. Nao altera a chave raiz, que segue so do proprietario (DP-87).",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-91 (sha256 do trecho da DP-91 e5a563d971743618f2e64dcafefce41052481c5912a7604623939228059d614a)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-100",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"aprovado, pode seguir com 30$mes\"",
+    "nota": "Contexto copiado do registro do Program Manager: Leitura do PM: US$ 30 por mes para IA de producao, dentro do teto agregado de US$ 50 (que nao muda), comecando em 30 materias por dia, com medicao de 20 materias antes. Nao autoriza compra ou recarga (cada pagamento exige item, preco e total) e nao liga IA em producao: production_enabled segue false ate ato raiz.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-100 (sha256 do trecho da DP-100 e8b37084152e6d2316ae8e0b617628e8dd565d31bffa97320cc679dbc9974c3b)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-101",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"2. mova o verificador, podemos por no claude se for o caso.\"",
+    "nota": "Contexto copiado do registro do Program Manager: Leitura do PM: autorizado preparar e fazer a separacao do verificador; \"no claude\" e alternativa a avaliar, valendo so se de fato tirar o poder dos agentes deste computador. Excecao a DP-66 apenas para o verificador. O F-120 segue aberto ate a separacao feita e comprovada. Nao autoriza despesa nova nem altera a chave raiz.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-101 (sha256 do trecho da DP-101 a7df720ba26551cbe82f7b0062061bedf3abed6d1c63585ef61b4355bc71a70a)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-102",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"3. liberado, voce tem total autonomia.\"",
+    "nota": "Contexto copiado do registro do Program Manager: Leitura do PM: os cliques das janelas de verificacao ficam com o PM sem novo \"pode\", mantida a revisao independente. Nao inclui assinaturas com a chave raiz, pagamentos nem teto de gasto.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-102 (sha256 do trecho da DP-102 0a2b451c4643940d9eb4865cab8dadb7bd540ad9efeb8e0d452ee3bbd068f17a)",
+    "data": "2026-11-27",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-103",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-103 (sha256 do trecho da DP-103 32d15a346f8d79d08d50cb47110759729423e6f838888f5c1fe33c63f13fdb34)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-104",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"Contar pelo uso (Recomendado)\"",
+    "nota": "Contexto copiado do registro do Program Manager: Opcao descrita: vale a prova pelas paginas que usam cada parte, registrada pelo DevOps; no sistema visual, depois de conferir no navegador. Vale so para esses tres modulos; o criterio dos demais nao muda.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-104 (sha256 do trecho da DP-104 cdcbdcc9113173fdfda07fc01ba9a22b813c8126a0791ed044ba637ab9f47c95)",
+    "data": "2026-11-28",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-105",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-105 (sha256 do trecho da DP-105 c4b892ae49791cbba6fdb0a8e870df4275cdf7aadf8bcfc38e990c3f79bb3a2d)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-106",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-106 (sha256 do trecho da DP-106 2d33ecfe7669adbadad2c524091477f65a5102c06c91a5fea9b590c727161d72)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-107",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-107 (sha256 do trecho da DP-107 ebee72b84e0508624ceebd437efc3d43b5acc2c1adf55d4c25adea039ec5d469)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-108",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-108 (sha256 do trecho da DP-108 0d1d54da3ea0930652ec754b265647400d0ad0aaf4d9848a72e2131bb5cfeb5c)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-109",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-109 (sha256 do trecho da DP-109 a1e0faa351528eb8946c6c100e4a8d21194e7ac8f5466150c1157596a7e9b9a5)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-110",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-110 (sha256 do trecho da DP-110 77035794e9dd1b11996c35d40d20506fd42a2b37750ffe3ee4c67905cdc5c974)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-111",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-111 (sha256 do trecho da DP-111 344a6de64e053efe0542cc3f1fc299b5c827c86143e286cfd13199157412711d)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-112",
+    "status": "registrada",
+    "escolha": "Palavras do proprietário (literais): \"So os 15 dias\"",
+    "nota": "Contexto copiado do registro do Program Manager: Pergunta do PM (parecer Security 129). Respostas do proprietario: \"So os 15 dias\" (publica sozinho ao fim do prazo mesmo sem 30 \"sim\" conferidos sem erro; risco maior declarado no cartao) e \"Eu confiro\" (ele mesmo le cada materia aprovada pelo robo com a fonte e anota uma linha, ate 4 por dia). Nao altera: correcoes (a)-(c) do parecer 128 antes de o robo publicar (decisao do PM e condicao da Security), assinatura raiz e demais travas.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-112 (sha256 do trecho da DP-112 58bfa3db1d0eba21ee859f23448bbcd802afc40a14254091a9c558c766af4807)",
+    "data": "2026-11-28",
+    "fonte": "proprietario (chat), registro do Program Manager"
+  },
+  {
+    "id": "DP-113",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-113 (sha256 do trecho da DP-113 52f43148c74247a2bb01c5237aaa3240b80a234c0d29ae92c2efcdc0913f9d04)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-114",
+    "status": "registrada",
+    "escolha": "Registro reservado: o texto desta decisão fica no arquivo de decisões do proprietário e não é reproduzido neste repositório público.",
+    "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-114 (sha256 do trecho da DP-114 de81597931815141fc6e12f3345e593c36cb1f59cdff546438d912016f04075f)",
+    "data": "2026-11-28",
+    "fonte": "registro do Program Manager"
   }
 ]

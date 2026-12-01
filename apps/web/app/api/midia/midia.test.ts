@@ -37,7 +37,7 @@ async function send(handler: (r: Request, c?: any) => Promise<Response>, bytes: 
   if (bytes) fd.set('arquivo', new File([bytes as BlobPart], name));
   fd.set('metadados', typeof meta === 'string' ? meta : JSON.stringify(meta));
   const res = await handler(
-    new Request('http://localhost:3000/api/midia/arquivo', { method: 'POST', body: fd, headers: { 'x-forwarded-for': '10.9.0.2', ...(as ? { cookie: as.cookie } : {}) } }),
+    new Request('http://localhost:3000/api/midia/arquivo', { method: 'POST', body: fd, headers: { origin: 'http://localhost:3000', host: 'localhost:3000', 'x-forwarded-for': '10.9.0.2', ...(as ? { cookie: as.cookie } : {}) } }),
     { params: Promise.resolve({}) },
   );
   const text = await res.text();

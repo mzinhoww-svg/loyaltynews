@@ -116,7 +116,8 @@ export async function call(
   const res = await handler(
     new Request(url, {
       method,
-      headers: { 'content-type': 'application/json', 'x-forwarded-for': opts.ip ?? '10.9.0.2', ...(opts.as ? { cookie: opts.as.cookie } : {}) },
+      // como o navegador no próprio site: Origin e Host iguais
+      headers: { 'content-type': 'application/json', origin: url.origin, host: url.host, 'x-forwarded-for': opts.ip ?? '10.9.0.2', ...(opts.as ? { cookie: opts.as.cookie } : {}) },
       body: opts.body === undefined || method === 'GET' ? undefined : JSON.stringify(opts.body),
     }),
     { params: Promise.resolve(opts.params ?? {}) },

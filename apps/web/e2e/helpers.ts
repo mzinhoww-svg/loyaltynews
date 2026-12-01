@@ -14,7 +14,10 @@ export async function entrar(context: BrowserContext, userId: string, roles: str
 
 /** Chamada às rotas reais da API com a sessão do contexto (para preparar dados de teste). */
 export async function api(context: BrowserContext, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown) {
-  const r = await context.request.fetch(path, { method, ...(body !== undefined ? { data: body } : {}) });
+  // escrita com sessão: como o navegador no próprio site (Origin igual ao Host; o tipo é JSON mesmo sem corpo)
+  const origin = `http://127.0.0.1:${process.env.E2E_PORT ?? 3100}`;
+  const headers: Record<string, string> = method === 'GET' ? {} : { origin, ...(method === 'DELETE' ? {} : { 'content-type': 'application/json' }) };
+  const r = await context.request.fetch(path, { method, headers, ...(body !== undefined ? { data: body } : {}) });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 
