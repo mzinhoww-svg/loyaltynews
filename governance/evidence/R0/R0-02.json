@@ -1,43 +1,49 @@
 {
- "ambiente": "local",
- "artefatos": [
-  {
-   "caminho": "evidencias/R0-02/conferencia-decisoes.log",
-   "sha256": "cdde648636eecd75988deab8e5123081de4630e008c0aa436f0f97a2c88961e3",
-   "bytes": 4166
-  },
-  {
-   "caminho": "evidencias/R0-02/conferencia-decisoes.py",
-   "sha256": "792cf257ba84f083f7835f9301d4258e1ee51eef12525e23d47d4d66a140a273",
-   "bytes": 5201
-  },
-  {
-   "caminho": "evidencias/R0-02/registro-R0-02.md",
-   "sha256": "55d9ca5892364ed097fecf05ee35a358ba68f3eec8f4d944914ea53110f674f1",
-   "bytes": 5227
-  },
-  {
-   "caminho": "governance/decisions.yaml",
-   "sha256": "8b8276d352d14b9c960de93dd8bb4bccd52e16ea1ab1958932addedf5716fa33",
-   "bytes": 47527
-  }
- ],
- "chave_idempotencia": "7cbba29e66f264b1b93937943b20df5423c89d7492c833038f6683c569f4467f",
- "commit_sha": "29303998e3fdba53c2a43ba7832adca55bba9e57",
- "criado_em": "2026-11-26T12:39:08.065033+00:00",
- "gate": "R0",
- "produzido_por": {
-  "ferramenta": "MCP/CLI",
-  "modelo": "not attested by executor",
-  "sessao": "architect-r0-02-20261125"
- },
  "tarefa": "R0-02",
+ "gate": "R0",
+ "commit_sha": "bee2f44fa0943fc0248bc39f6482a778a5998387",
+ "ambiente": "local",
  "testes": [
   {
    "id": "R0-02-TEST",
-   "nome": "As 13 decisoes de 21/11/2026 (7 as 19:20, 6 as 22:56) e as 16 V21 estao registradas em governance/decisions.yaml; as 16 V21 ratificadas pela raiz em 26/11/2026 (commit 3f9dbd1e), com escolha, status ratificada e referencia",
-   "registro_sha256": "cdde648636eecd75988deab8e5123081de4630e008c0aa436f0f97a2c88961e3",
-   "resultado": "passou"
+   "nome": "As 13 decisoes de 21/11/2026 e as 16 V21 ratificadas em governance/decisions.yaml (sha256 86cae072), conferidas sobre 50e7d728",
+   "resultado": "passou",
+   "registro_sha256": "938990bf48c4a233965cc0920c97bec87064cd7c28e770916ab2493a83932a87"
   }
- ]
+ ],
+ "artefatos": [
+  {
+   "caminho": "evidencias/R0-02/conferencia-decisoes.log",
+   "sha256": "938990bf48c4a233965cc0920c97bec87064cd7c28e770916ab2493a83932a87",
+   "bytes": 4239
+  },
+  {
+   "caminho": "evidencias/R0-02/conferencia-decisoes.py",
+   "sha256": "e7268f8c5ad4a5a131fe60dc7cb86bc40a50a19c33ba8b10e1a77f94fe11f8cd",
+   "bytes": 5626
+  },
+  {
+   "caminho": "evidencias/R0-02/registro-R0-02.md",
+   "sha256": "568ed6f617aaac21f5bf582e53bb5b6f069d0732ed566a1dadbd5c52ff0232c6",
+   "bytes": 7027
+  },
+  {
+   "caminho": "evidencias/R0-02/remedicao-50e7d728.md",
+   "sha256": "c6fb6c1e8492fd6e1bc84f3d42e60c22646fe2e39b3f3de244ed6d87d81842e6",
+   "bytes": 402
+  },
+  {
+   "caminho": "governance/decisions.yaml",
+   "sha256": "86cae0721406a2a95a5c50eda5b2dbdd254d606be233b5384ff6c5e17860d440",
+   "bytes": 116791
+  }
+ ],
+ "produzido_por": {
+  "sessao": "ln-verifier-ops-lote1-50e7d728",
+  "ferramenta": "OpenBot (agente LN Verifier Ops)",
+  "modelo": "not attested by executor"
+ },
+ "criado_em": "2026-12-01T17:04:39+00:00",
+ "chave_idempotencia": "51766505b6f97d54722d1c9dc7a35bc927a34a3621f3e31b071f586a9110f7df",
+ "substitui": "4ad0e373c4f5d58f3bdc262c3d2edebffadc81d13415525f88d28abc6b76d4b7"
 }
