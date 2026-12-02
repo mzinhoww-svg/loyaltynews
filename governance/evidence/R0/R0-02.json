@@ -1,12 +1,12 @@
 {
  "tarefa": "R0-02",
  "gate": "R0",
- "commit_sha": "bee2f44fa0943fc0248bc39f6482a778a5998387",
+ "commit_sha": "658e6977a1cc3d809562495b0a11970369a5679a",
  "ambiente": "local",
  "testes": [
   {
    "id": "R0-02-TEST",
-   "nome": "As 13 decisoes de 21/11/2026 e as 16 V21 ratificadas em governance/decisions.yaml (sha256 86cae072), conferidas sobre 50e7d728",
+   "nome": "As 13 decisoes de 21/11/2026 e as 16 V21 ratificadas em governance/decisions.yaml (sha256 86cae072), conferidas sobre 87bf77f3",
    "resultado": "passou",
    "registro_sha256": "938990bf48c4a233965cc0920c97bec87064cd7c28e770916ab2493a83932a87"
   }
@@ -24,12 +24,17 @@
   },
   {
    "caminho": "evidencias/R0-02/registro-R0-02.md",
-   "sha256": "568ed6f617aaac21f5bf582e53bb5b6f069d0732ed566a1dadbd5c52ff0232c6",
-   "bytes": 7027
+   "sha256": "646179b9f5b3fa4e0596c002e59b8fcb78c823d00a584e4620a1b59bce861548",
+   "bytes": 7425
   },
   {
    "caminho": "evidencias/R0-02/remedicao-50e7d728.md",
    "sha256": "c6fb6c1e8492fd6e1bc84f3d42e60c22646fe2e39b3f3de244ed6d87d81842e6",
+   "bytes": 402
+  },
+  {
+   "caminho": "evidencias/R0-02/remedicao-87bf77f3.md",
+   "sha256": "f03aaff3655c3ece632a795687ce449f1d8a7099366f45754c56e35ff16790ba",
    "bytes": 402
   },
   {
@@ -39,11 +44,11 @@
   }
  ],
  "produzido_por": {
-  "sessao": "ln-verifier-ops-lote1-50e7d728",
+  "sessao": "ln-verifier-ops-lote1-87bf77f3",
   "ferramenta": "OpenBot (agente LN Verifier Ops)",
   "modelo": "not attested by executor"
  },
- "criado_em": "2026-12-01T17:04:39+00:00",
- "chave_idempotencia": "51766505b6f97d54722d1c9dc7a35bc927a34a3621f3e31b071f586a9110f7df",
- "substitui": "4ad0e373c4f5d58f3bdc262c3d2edebffadc81d13415525f88d28abc6b76d4b7"
+ "criado_em": "2026-12-02T03:44:57+00:00",
+ "chave_idempotencia": "c66f53a24936315c32310a2ffae0f25ea78b5c3fc4a6f643f23fe0d5a6a59ef9",
+ "substitui": "8109e2168112709ab9be82a9ddb4a11248ca769cf41d4a5d7f5a439ce2813544"
 }
