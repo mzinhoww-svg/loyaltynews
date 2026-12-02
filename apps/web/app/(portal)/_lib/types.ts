@@ -194,7 +194,7 @@ export interface CompanyProfile {
 
 /** `unavailable` = a API falhou: a página diz isso, não finge que não há empresas. */
 export type CompanyDirectory =
-  | { status: 'ok'; items: CompanyListItem[]; total: number; kinds: { kind: CompanyKind; total: number }[] }
+  | { status: 'ok'; items: CompanyListItem[]; total: number; kinds: { kind: CompanyKind; total: number }[]; offset: number; limit: number }
   | { status: 'unavailable' };
 export type CompanyLookup = { status: 'ok'; company: CompanyProfile } | { status: 'not_found' } | { status: 'unavailable' };
 
@@ -257,15 +257,18 @@ export interface PersonProfile {
   correctedByHolder?: boolean;
   mock?: boolean;
 }
+/** Campo `motivo` da API quando `disponivel` é false: recurso desligado, ou ligado sem item que possa sair. */
+export type UnavailableReason = 'recurso_desligado' | 'sem_item_publicavel';
+
 /**
  * `available: false` = dados de pessoas desligados (flag `intelligencePessoas`, J-01): não é falha nem "sem registro".
  * `withheld` = itens que EXISTEM na resposta mas não podem ser publicados nesta versão (só quando available=false). Separa
  * "ainda não há perfis" (withheld ausente/0) de "existem perfis, ainda não publicados nesta versão" (>0), sem sumir com eles.
  */
-export type PeopleDirectory = { status: 'ok'; items: PersonListItem[]; total: number; available: boolean; withheld?: number } | { status: 'unavailable' };
+export type PeopleDirectory = { status: 'ok'; items: PersonListItem[]; total: number; available: boolean; withheld?: number; reason?: UnavailableReason } | { status: 'unavailable' };
 export type PersonLookup = { status: 'ok'; person: PersonProfile } | { status: 'not_found' } | { status: 'unavailable' };
 /** Mesma regra do diretório de pessoas: `withheld` = Moves existentes que não estão publicados nesta versão. */
-export type MovesFeed = { status: 'ok'; items: MoveEntry[]; total: number; available: boolean; withheld?: number } | { status: 'unavailable' };
+export type MovesFeed = { status: 'ok'; items: MoveEntry[]; total: number; available: boolean; withheld?: number; reason?: UnavailableReason } | { status: 'unavailable' };
 export type MoveLookup = { status: 'ok'; move: MoveEntry } | { status: 'not_found' } | { status: 'unavailable' };
 
 export type MetricState = 'ok' | 'unavailable' | 'stale';
@@ -355,7 +358,7 @@ export interface PortalSource {
   /** Home, menus, SEO e links internos publicados no Studio; `null` quando a fonte não os tem (vazia, MOCK) ou a API falha. */
   getSiteConfig(): Promise<SiteConfig | null>;
   /** Diretório do Entity Intelligence (filtro por tipo e texto). */
-  getCompanyDirectory(filter?: { kind?: CompanyKind; q?: string }): Promise<CompanyDirectory>;
+  getCompanyDirectory(filter?: { kind?: CompanyKind; q?: string; offset?: number }): Promise<CompanyDirectory>;
   /** Empresa com relações declaradas e a fonte de cada uma. */
   getCompany(id: string): Promise<CompanyLookup>;
   /** Pessoas com cargos públicos vigentes (filtro por texto e empresa). */

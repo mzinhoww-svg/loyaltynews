@@ -8,6 +8,7 @@ import { getSource } from '../../_lib/source';
 import { metadadosPagina } from '../../_seo/paginas';
 import { PEOPLE_EMPTY } from '../_components/intel';
 import s from '../_components/intel.module.css';
+import { Motivo } from '../_components/motivo';
 
 // Mostra pessoa: sempre dinâmica (PM-2026-11-23-O, DP-38), para uma remoção pedida pelo titular valer na próxima visita.
 // Sempre dinâmica: no build a fonte ainda não é 'api' e a página sairia estática; em execução (PORTAL_SOURCE=api) o Next recusaria
@@ -43,7 +44,7 @@ export default async function PessoasPage({ searchParams }: { searchParams: Prom
             A base tem perfis verificados, mas eles não estão publicados nesta versão do portal. Nenhum dado é exibido antes da liberação.
           </EmptyState>
         ) : (
-          <EmptyState title="Ainda não há perfis publicados">{PEOPLE_EMPTY}</EmptyState>
+          <EmptyState title="Ainda não há perfis publicados">{PEOPLE_EMPTY}<Motivo motivo={dir.reason} /></EmptyState>
         )
       ) : (
         <>

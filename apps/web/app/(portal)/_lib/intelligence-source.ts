@@ -2,7 +2,7 @@ import { createApiHttp } from './api-source';
 import {
   COMPANY_KINDS, type CompanyDirectory, type CompanyKind, type CompanyListItem, type CompanyLookup, type CompanyProfile, type CompanyRelation,
   type CompanyRelationType, type EvidenceSource, type MoveEntry, type MoveKind, type MoveLookup, type MoveReading, type MovesFeed,
-  type PeopleDirectory, type PersonListItem, type PersonLookup, type PersonProfile, type PersonRole, type PortalSource,
+  type PeopleDirectory, type PersonListItem, type UnavailableReason, type PersonLookup, type PersonProfile, type PersonRole, type PortalSource,
 } from './types';
 
 /**
@@ -98,15 +98,28 @@ export function mapCompany(v: unknown): CompanyProfile | null {
   };
 }
 
-/** Filtro e contagem por tipo sobre uma lista já carregada (usado pelo MOCK e como reforço do filtro da API). */
-export function filterDirectory(all: CompanyListItem[], filter: { kind?: CompanyKind; q?: string } = {}): Extract<CompanyDirectory, { status: 'ok' }> {
+/** Página do diretório: 24 cabe no grid de 3 colunas sem empurrar o resto da página. */
+export const DIRETORIO_PAGINA = 24;
+
+/**
+ * Filtro e contagem por tipo sobre uma lista já carregada (usado pelo MOCK) e paginação local.
+ * `total` é o número de organizações que casam com o filtro, NÃO o número de itens desta página: sem isso a
+ * página mostraria "24 organizações" quando existem 29 e esconderia 5 sem avisar.
+ */
+export function filterDirectory(
+  all: CompanyListItem[],
+  filter: { kind?: CompanyKind; q?: string; offset?: number; limit?: number } = {},
+): Extract<CompanyDirectory, { status: 'ok' }> {
   const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const q = filter.q ? norm(filter.q.trim()) : '';
   const byText = q ? all.filter((c) => norm(`${c.name} ${c.legalName}`).includes(q)) : all;
   const kinds = COMPANY_KINDS.map((kind) => ({ kind, total: byText.filter((c) => c.kind === kind).length })).filter((k) => k.total > 0);
-  const items = (filter.kind ? byText.filter((c) => c.kind === filter.kind) : byText).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-  return { status: 'ok', items, total: items.length, kinds };
+  const filtrados = (filter.kind ? byText.filter((c) => c.kind === filter.kind) : byText).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const limit = Math.max(1, Math.trunc(filter.limit ?? DIRETORIO_PAGINA));
+  const offset = Math.max(0, Math.trunc(filter.offset ?? 0));
+  return { status: 'ok', items: filtrados.slice(offset, offset + limit), total: filtrados.length, kinds, offset, limit };
 }
+
 
 // ---------- pessoas, cargos e Moves (contrato-publico-intelligence-pessoas-moves.md) ----------
 
@@ -197,10 +210,13 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
   const { get, logFalha } = createApiHttp(baseUrl, fetchImpl);
   const WHAT = 'intelligence';
 
-  async function getCompanyDirectory(filter: { kind?: CompanyKind; q?: string } = {}): Promise<CompanyDirectory> {
-    const qs = new URLSearchParams({ limit: '100' });
+  async function getCompanyDirectory(filter: { kind?: CompanyKind; q?: string; offset?: number } = {}): Promise<CompanyDirectory> {
+    const limit = DIRETORIO_PAGINA;
+    const offset = Math.max(0, Math.trunc(filter.offset ?? 0));
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     const q = filter.q?.trim().slice(0, 100);
     if (q) qs.set('q', q);
+    if (filter.kind) qs.set('tipo', filter.kind);
     const res = await get(`/api/publico/intelligence/empresas?${qs}`, WHAT);
     if (!res) return { status: 'unavailable' };
     if (!res.ok) {
@@ -208,12 +224,37 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
       return { status: 'unavailable' };
     }
     try {
-      const j = (await res.json()) as { data?: unknown };
+      const j = (await res.json()) as { data?: unknown; total?: unknown; tipos?: unknown };
       if (!Array.isArray(j.data)) throw new Error('formato');
       const items = j.data.map(mapCompanyItem).filter((c): c is CompanyListItem => c !== null);
       if (items.length < j.data.length) logFalha(WHAT, `${j.data.length - items.length} item(ns) inválido(s) descartado(s)`);
-      // O filtro de tipo é aplicado aqui sobre a lista inteira: assim a contagem de cada tipo nos chips é sempre consistente.
-      return filterDirectory(items, { kind: filter.kind });
+      // `total` é o que a API conta no banco; sem ele não dá para saber se a página está truncada. Não invento um total:
+      // uma resposta sem total inteiro coerente vira `unavailable` (a página diz que o diretório está indisponível).
+      const total = j.total;
+      if (typeof total !== 'number' || !Number.isInteger(total) || total < items.length) throw new Error('resposta sem total');
+      // Contagem por tipo vem de `tipos` (calculada no banco sobre o filtro de texto, sem o filtro de tipo): assim os
+      // chips seguem corretos na página 2 e não somem os tipos que não estão nela.
+      // `tipos: []` é resposta legítima do filtro sem resultado; só a AUSÊNCIA do campo é API antiga e merece registro —
+      // senão toda busca vazia vira "API indisponível" no log, o que é falso.
+      const tiposBrutos = Array.isArray(j.tipos) ? j.tipos : null;
+      const kinds = (tiposBrutos ?? [])
+        .map((t): { kind: CompanyKind; total: number } | null => {
+          if (!isObj(t)) return null;
+          const tipo = t.tipo;
+          const n = t.total;
+          if (typeof tipo !== 'string' || !(COMPANY_KINDS as readonly string[]).includes(tipo)) return null;
+          if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return null;
+          return { kind: tipo as CompanyKind, total: n };
+        })
+        .filter((t): t is { kind: CompanyKind; total: number } => t !== null);
+      if (!tiposBrutos) {
+        // API antiga sem `tipos`: cai para a contagem conhecida, mas só a do filtro — e a página deixa de prometer tipos
+        // que não vieram. Não é invenção: é o subconjunto que a resposta afirma.
+        logFalha(WHAT, 'resposta sem tipos; contagem por tipo limitada ao filtro');
+        return { status: 'ok', items, total, offset, limit, kinds: filter.kind ? [{ kind: filter.kind, total }] : [] };
+      }
+      if (filter.kind && !kinds.some((k) => k.kind === filter.kind)) kinds.push({ kind: filter.kind, total });
+      return { status: 'ok', items, total, offset, limit, kinds };
     } catch {
       logFalha(WHAT, 'resposta inválida');
       return { status: 'unavailable' };
@@ -240,7 +281,7 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
   }
 
   /** Lista com envelope { data, total, disponivel }: falha = unavailable; item fora do formato é descartado. */
-  async function list<T>(path: string, map: (v: unknown) => T | null): Promise<{ status: 'ok'; items: T[]; total: number; available: boolean; withheld?: number } | { status: 'unavailable' }> {
+  async function list<T>(path: string, map: (v: unknown) => T | null): Promise<{ status: 'ok'; items: T[]; total: number; available: boolean; withheld?: number; reason?: UnavailableReason } | { status: 'unavailable' }> {
     const res = await get(path, WHAT);
     if (!res) return { status: 'unavailable' };
     if (!res.ok) {
@@ -248,7 +289,7 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
       return { status: 'unavailable' };
     }
     try {
-      const j = (await res.json()) as { data?: unknown; disponivel?: unknown };
+      const j = (await res.json()) as { data?: unknown; disponivel?: unknown; motivo?: unknown };
       if (!Array.isArray(j.data) || typeof j.disponivel !== 'boolean') throw new Error('formato');
       const items = j.data.map(map).filter((x): x is T => x !== null);
       if (items.length < j.data.length) logFalha(WHAT, `${j.data.length - items.length} item(ns) inválido(s) descartado(s)`);
@@ -261,7 +302,9 @@ export function createIntelligenceSlice(baseUrl: string, fetchImpl: typeof fetch
       // Com a flag desligada, itens que VIERAM na resposta não são descartados em silêncio: viram `withheld`, e a página
       // diz "existem, ainda não publicados nesta versão" em vez de "ainda não há" (P3 do QA 8).
       if (!j.disponivel) {
-        return items.length ? { status: 'ok', items: [], total: 0, available: false, withheld: items.length } : { status: 'ok', items: [], total: 0, available: false };
+        // `motivo` (Backend, 243ef631) separa recurso desligado de ligado sem item publicável; valor desconhecido é ignorado.
+        const reason = j.motivo === 'recurso_desligado' || j.motivo === 'sem_item_publicavel' ? j.motivo : undefined;
+        return { status: 'ok', items: [], total: 0, available: false, ...(items.length ? { withheld: items.length } : {}), ...(reason ? { reason } : {}) };
       }
       return { status: 'ok', items, total: items.length, available: true };
     } catch {
