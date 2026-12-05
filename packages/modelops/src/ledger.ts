@@ -26,6 +26,7 @@ export interface LedgerEvent {
   generationId?: string; // commit: identificador da geração no provedor (prova da cobrança)
   reason?: string; // pending/release: motivo
   evidence?: string; // release conciliada: evidência de que nada foi cobrado
+  idempotencyKey?: string; // reserve: id da execução (mesma chave = mesma cobrança; ausente = o próprio id da reserva)
 }
 
 // Leitura e escrita de um mesmo instante de travamento.
@@ -116,6 +117,8 @@ export interface ReservationState {
   status: ReservationStatus;
   actualMicro: number;
   overrun: boolean;
+  /** Chave de idempotência da execução que gerou a reserva (ausente = só o id). */
+  idempotencyKey?: string;
   /** Id da geração no provedor (prova da cobrança), gravado na conciliação; 'sem-id' no banco = ausente. */
   generationId?: string;
 }
@@ -139,6 +142,7 @@ export function replay(events: readonly LedgerEvent[]): Map<string, ReservationS
         status: 'open',
         actualMicro: 0,
         overrun: false,
+        ...(e.idempotencyKey ? { idempotencyKey: e.idempotencyKey } : {}),
       });
     } else if (e.type === 'pending') {
       const s = states.get(e.reservationId);

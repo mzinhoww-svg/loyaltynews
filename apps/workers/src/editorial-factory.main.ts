@@ -4,13 +4,13 @@
 //   APP_ENV=staging DATABASE_URL=... LN_FACTORY_FLAGS=editorialCollector,editorialPipeline node dist/editorial-factory.js --run --simulate
 // DP-94: recusa (saída 2) sem APP_ENV=staging e o banco de staging registrado; nunca roda em produção (ver editorial-factory-guard.ts).
 // `--run` desliga o dry-run; `--simulate` usa o cliente SIMULADO do modelops (nenhuma chamada real). Chamada real de modelo
-// exige `modelosHabilitados` + política com production_enabled + ledger persistente (ainda inexistente): recusada aqui.
+// exige `modelosHabilitados` + política com production_enabled + ledger persistente (PostgresLedgerStore, usado aqui quando `modelosHabilitados` está ligada): chamada real continua recusada aqui.
 import { resolve } from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { errLine, installOutputFilter, installProcessGuards } from '@ln/db/safe-log';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
-import { BudgetGate, MemoryLedgerStore, SimulatedOpenRouterClient, gateConfigFromPolicy, loadPolicyFile, type ModelPolicy } from '@ln/modelops';
+import { BudgetGate, MemoryLedgerStore, PostgresLedgerStore, SimulatedOpenRouterClient, gateConfigFromPolicy, loadPolicyFile, type ModelPolicy, type SqlDatabase } from '@ln/modelops';
 import { TavilyReader, parseTavilyKeys } from '@ln/editorial';
 import { pilotWiringImporter } from './openbot-wiring';
 import { createFactoryPool, loadPilotWiring, loadShadow, parseFactoryFlags, runEditorialAutoral, runEditorialFactory, runEditorialReprocess, ReprocessRefused, REPROCESS_STAGES } from './editorial-factory';
@@ -31,7 +31,6 @@ async function main() {
   if (!DATABASE_URL) { console.error('[fábrica] DATABASE_URL é obrigatório'); process.exit(1); }
   try { assertFactoryEnvironment(process.env); } catch (e) { console.error(`[fábrica] ${e instanceof FactoryRefused ? e.message : 'recusado'}`); process.exit(2); }
   const flags = parseFactoryFlags(LN_FACTORY_FLAGS);
-  if (flags.modelosHabilitados) { console.error('[fábrica] modelosHabilitados recusada: ledger de orçamento persistente ainda não existe'); process.exit(1); }
   let pool: ReturnType<typeof createFactoryPool>;
   try { pool = createFactoryPool(process.env, { max: 4 }); } catch (e) { console.error(errLine('[fábrica] configuração de TLS do banco inválida', e)); process.exit(1); }
   const db = drizzle(pool, { schema }) as unknown as Db;
@@ -45,7 +44,7 @@ async function main() {
       if (!check.ok) { console.error('[fábrica] política inválida:', check.errors.join('; ')); process.exit(1); }
       const policy = check.policy as ModelPolicy;
       gateway = {
-        deps: { policy, gate: new BudgetGate(gateConfigFromPolicy(policy), new MemoryLedgerStore()), client: new SimulatedOpenRouterClient(), flags },
+        deps: { policy, gate: new BudgetGate(gateConfigFromPolicy(policy), flags.modelosHabilitados ? new PostgresLedgerStore(db as unknown as SqlDatabase) : new MemoryLedgerStore()), client: new SimulatedOpenRouterClient(), flags },
         mode: 'simulation' as const, qualifiedModelIds: [] as string[], zdrVerifiedModelIds: [] as string[],
       };
     }

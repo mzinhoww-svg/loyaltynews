@@ -65,6 +65,7 @@ export function createModelopsTransport(o: ModelopsTransportOptions): ChatTransp
         // checagem/revisão independentes: o autor do rascunho é o provedor que NÃO pode responder
         ...(req.excludeProviders[0] ? { draftModelId: `${req.excludeProviders[0]}/rascunho` } : {}),
         messages: req.messages,
+        idempotencyKey: req.idempotencyKey,
         estimate: { promptTokens: req.estimate.promptTokens, cacheWriteTokens: 0, cacheReadTokens: 0, maxOutputTokens: req.estimate.maxOutputTokens, uncertain: true },
       };
       const out = await callModel(o.deps, call);
@@ -98,7 +99,10 @@ export interface RunEditorialFactoryInput {
   pilotSink?: PilotRowSink;
   /** `agent` = independência por agente e execução (DP-71). Só com o `modelGateway` do piloto; nunca com o gateway tarifado. Ausente = por provedor. */
   independence?: IndependenceMode;
-  /** Orçamento persistido em PostgreSQL? Sem isso, `modelosHabilitados` é recusada (o teto de US$ 50/mês não sobreviveria a um restart). */
+  /**
+   * Orçamento persistido em PostgreSQL? Sem isso, `modelosHabilitados` é recusada (o teto de US$ 50/mês não sobreviveria a um restart).
+   * Com `gateway` (modelops) vale o armazenamento REAL do gate (`gate.persistent`); esta declaração só conta para `modelGateway` pronto.
+   */
   persistentLedger?: boolean;
   registry?: SourceRegistry;
   collector?: Collector;
@@ -116,6 +120,11 @@ export interface RunEditorialFactoryInput {
   now?: () => Date;
 }
 
+/** Gateway de modelops: o armazenamento do gate decide (não há como declarar persistência com ledger em memória). */
+export function hasPersistentLedger(i: Pick<RunEditorialFactoryInput, 'gateway' | 'persistentLedger'>): boolean {
+  return i.gateway ? i.gateway.deps.gate.persistent : i.persistentLedger === true;
+}
+
 /** Falha fechada: a independência por agente só existe no gateway pronto do piloto, que informa quem fez cada tarefa. */
 function independenceOf(i: Pick<RunEditorialFactoryInput, 'independence' | 'modelGateway' | 'pilotSink'>): { independence?: IndependenceMode } {
   if (i.independence !== 'agent') return {};
@@ -126,7 +135,7 @@ function independenceOf(i: Pick<RunEditorialFactoryInput, 'independence' | 'mode
 export async function runEditorialFactory(i: RunEditorialFactoryInput): Promise<FactoryReport> {
   const flags: FlagState = { ...FLAG_DEFAULTS, ...(i.flags ?? {}) };
   const dryRun = i.dryRun !== false;
-  if (!dryRun && flags.modelosHabilitados && !i.persistentLedger) {
+  if (!dryRun && flags.modelosHabilitados && !hasPersistentLedger(i)) {
     throw new Error('modelosHabilitados exige ledger de orçamento persistente (PostgreSQL); recusado para não perder o teto mensal em um restart');
   }
   if (!dryRun && !i.gateway && !i.modelGateway) throw new Error('fora do dry-run é preciso informar o gateway de modelos');
@@ -151,7 +160,7 @@ export async function runEditorialFactory(i: RunEditorialFactoryInput): Promise<
  */
 export async function runEditorialAutoral(i: Omit<RunEditorialFactoryInput, 'options' | 'dryRun'> & { max?: number }): Promise<AutoralQueueReport> {
   const flags: FlagState = { ...FLAG_DEFAULTS, ...(i.flags ?? {}) };
-  if (flags.modelosHabilitados && !i.persistentLedger) {
+  if (flags.modelosHabilitados && !hasPersistentLedger(i)) {
     throw new Error('modelosHabilitados exige ledger de orçamento persistente (PostgreSQL); recusado para não perder o teto mensal em um restart');
   }
   if (!i.gateway && !i.modelGateway) throw new Error('a pauta autoral chama modelo: informe o gateway de modelos');
