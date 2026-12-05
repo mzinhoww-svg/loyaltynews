@@ -10,7 +10,7 @@ const env = (account: string) => ({
 });
 
 function io() {
-  const seen: { url?: string; body?: { usage?: unknown } } = {};
+  const seen: { url?: string; body?: { usage?: unknown; trace?: { stage?: string } } } = {};
   return {
     readFile: () => 'segredo-de-teste',
     now: () => Date.parse('2026-11-25T18:00:00.000Z'),
@@ -40,6 +40,12 @@ describe('cliente do agente: lane opencode', () => {
     const i = io();
     await run(done, { ...env('claude'), LN_AGENT_ACCOUNT: 'claude' }, i as never);
     expect(i.seen.body?.usage).toMatchObject({ lane: 'subscription', account: 'claude' });
+  });
+
+  it('aceita a etapa context (classe do despacho) e a envia no trace', async () => {
+    const i = io();
+    await run(done.map((x) => (x === 'draft' ? 'context' : x)), env('opencode'), i as never);
+    expect(i.seen.body?.trace?.stage).toBe('context');
   });
 
   it('antigravity continua recusada pelo cliente', async () => {
