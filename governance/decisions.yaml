@@ -1452,5 +1452,21 @@
     "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-114 (sha256 do trecho da DP-114 de81597931815141fc6e12f3345e593c36cb1f59cdff546438d912016f04075f)",
     "data": "2026-11-28",
     "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-115",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 05/12/2026, que a geração de notícias, de ilustrações e de posts no Instagram aconteçam de forma AUTÔNOMA em produção, sem revisão humana prévia, e que a operação passe depois ao OpenBot com o time de conteúdo. Textos como recebidos: \"Pode gerar sozinho desde agora usando opemrouter hoje mas quem será responsável no futuro será o openbot com o time de conteúdo\" e \"Preciso ter a plataforma funcional em produção, que a geração de notícias, de imagens, de POST no Instagram acontecem de forma autônoma, e então depois fazer o handover para open bot\". Na mesma ordem de serviço o proprietário suspendeu assinaturas GPG e atos raiz como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagens do proprietário; ordem de serviço 'Operação Entrega Direta'",
+    "data": "2026-12-05",
+    "fonte": "proprietario (chat com o Claude Code, líder técnico)",
+    "efeito": "FLAG_RELEASES = { staging: 'DP-115', production: 'DP-115' } e o nome em PRODUCTION_FLAGS_ON para editorialCollector, editorialPipeline, modelosHabilitados, publicacaoAutonoma, instagram e rotulagemIa (o conteúdo gerado por IA é rotulado ao leitor). Continuam obrigatórias as regras determinísticas (rules.ts), a checagem de fatos, o bloqueio de conteúdo sensível, o recibo com hash e o bloqueio de conteúdo simulado; tetos diários (LN_FACTORY_MAX_DAILY, LN_SOCIAL_MAX_DAILY), kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto agregado de US$ 50/mês pelo ledger persistente. Fontes só entram habilitadas com registro de revisor.",
+    "vinculo": [
+      "DP-76",
+      "DP-77",
+      "DP-94",
+      "DP-96",
+      "DP-97"
+    ]
   }
 ]
