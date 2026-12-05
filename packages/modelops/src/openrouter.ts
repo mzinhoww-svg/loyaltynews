@@ -15,7 +15,11 @@ export interface OpenRouterBody {
     require_parameters: true;
     zdr?: true; // exigido em trabalho editorial não publicado
     allow_fallbacks?: false; // modo qualification: o OpenRouter não troca de provedor
+    /** Teto por token (USD por milhão) no endpoint escolhido: impede que o OpenRouter roteie para um host mais caro que o catálogo. */
+    max_price?: { prompt: number; completion: number };
   };
+  /** Contabilidade de uso do OpenRouter: garante `usage.cost` na resposta (custo real gravado no ledger). */
+  usage?: { include: true };
   // Proibidos pela política: lista de modelos (fallback silencioso) e plugins de busca web.
   models?: never;
   plugins?: never;
@@ -36,7 +40,11 @@ export interface OpenRouterResponse {
     provider_name?: string;
     total_cost?: number;
     upstream_id?: string;
+    /** De onde veio a evidência: o próprio corpo da resposta do chat (cliente real) ou `GET /generation` (conciliação). */
+    source?: 'chat_response' | 'generation_endpoint';
   };
+  /** Host que atendeu (campo de topo do OpenRouter, ex.: "Google", "OpenAI"). */
+  provider?: string;
 }
 
 export interface OpenRouterClient {

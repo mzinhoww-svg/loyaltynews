@@ -28,7 +28,9 @@ const PUB = '/api/editorial';
 const READ: readonly [Resource, Action] = ['materias', 'read'];
 const WRITE: readonly [Resource, Action] = ['materias', 'transition'];
 const PUBLISH: readonly [Resource, Action] = ['materias', 'publish'];
-const LOCK = 7_010_002;
+/** Trava consultiva das escritas do CMS editorial (também usada pela rota de serviço da Fábrica autônoma). */
+export const EDITORIAL_WRITE_LOCK = 7_010_002;
+const LOCK = EDITORIAL_WRITE_LOCK;
 
 const stu = (method: 'GET' | 'POST', path: string, perm: readonly [Resource, Action], handler: H): PureRoute<H> => ({ method, path: STU + path, auth: 'studio', perm, handler });
 
