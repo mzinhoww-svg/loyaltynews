@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HeroSide } from './_components/HeroSide';
 import { Sidebar } from './_components/Sidebar';
 import { ErrorState } from './_components/states';
 import { AdSlot, Arrow, ArticleCard, ArticleGrid, EmptyState, Section } from './_components/ui';
@@ -30,6 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Blocos de editoria da home (wireframe v1.0): só quatro; as outras seis ficam no menu e nas páginas próprias. */
 const HOME_EDITORIAS = ['mercado', 'programas', 'bancos', 'tech'] as const;
+
+/** Variante do bloco Destaques: manchete sem imagem → largura total; sem laterais → só a manchete (sem coluna vazia). */
+function heroClass(main: Article | undefined, sideCount: number): string {
+  const cls = ['pt-hero'];
+  if (!(main && imagemDoCard(main)?.src)) cls.push('pt-hero--text');
+  if (sideCount <= 0) cls.push('pt-hero--solo');
+  return cls.join(' ');
+}
 
 function PublishedAgenda({ title, events }: { title?: string; events: SiteEvent[] }) {
   return (
@@ -71,13 +80,9 @@ function PublishedHome({ site }: { site: SiteConfig }) {
       )}
       {home.hero && (
         <Section title={home.hero.title ?? 'Destaques'} id="destaques">
-          <div className={(home.hero.articles[0] ? imagemDoCard(home.hero.articles[0])?.src : undefined) ? 'pt-hero' : 'pt-hero pt-hero--text'}>
+          <div className={heroClass(home.hero.articles[0], home.hero.articles.length - 1)}>
             <div className="pt-hero-main">{home.hero.articles[0] && <ArticleCard article={home.hero.articles[0]} size="lg" headingLevel={3} />}</div>
-            <div className="pt-hero-side">
-              {home.hero.articles.slice(1).map((a) => (
-                <ArticleCard key={a.slug} article={a} size="sm" />
-              ))}
-            </div>
+            <HeroSide articles={home.hero.articles.slice(1)} />
           </div>
         </Section>
       )}
@@ -196,15 +201,11 @@ async function HomeContent() {
 
       {main && (
         <Section title="Destaques" id="destaques">
-          <div className={imagemDoCard(main)?.src ? 'pt-hero' : 'pt-hero pt-hero--text'}>
+          <div className={heroClass(main, secondary.length)}>
             <div className="pt-hero-main">
               <ArticleCard article={main} size="lg" headingLevel={3} />
             </div>
-            <div className="pt-hero-side">
-              {secondary.map((a) => (
-                <ArticleCard key={a.slug} article={a} size="sm" />
-              ))}
-            </div>
+            <HeroSide articles={secondary} />
           </div>
         </Section>
       )}
