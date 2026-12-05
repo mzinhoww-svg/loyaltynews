@@ -6,7 +6,7 @@ import type { GatewayRequest, GatewayResponse, ModelGateway, RouteClass, TaskCla
 import type { SourceRegistry } from '../sources/registry';
 import { eligibility } from '../sources/registry';
 import {
-  AUTORAL_LABEL, buildAttribution, decideImage, fabricatedReportingFindings, mainBody, numbersMatch, parseNumbersIn, runDeterministicChecks,
+  AUTORAL_LABEL, COPY_RUN_LIMIT_SECONDARY, buildAttribution, copiedPassages, decideImage, fabricatedReportingFindings, mainBody, numbersMatch, originalityBody, parseNumbersIn, runDeterministicChecks,
 } from '../rules/rules';
 import { isPermittedBlogAnchor } from '../rules/blog-anchor';
 import { exclusionFor, isIndependentOf } from '../rules/independence';
@@ -22,7 +22,7 @@ import type { ArticleJob, BlockerCode, FactVerdict, JobSpec, SocialPack, StageOu
 import type { PilotRowPatch, PilotRowSink } from './pilot-sink';
 import { validateModelOutput } from '../factory/output-schemas';
 
-// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (barreira determinística não refaz a redação) e nenhum bloqueio
+// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (lá vale só a reescrita guiada, no máximo MAX_DRAFT_REVISIONS = 1) e nenhum bloqueio
 // `max_attempts` é emitido mais (só registros antigos o têm). VALE como teto de pedidos de nova checagem por matéria em `requestRecheck` (decisão do PM, QA 1 R3):
 // o 4º pedido é 409 MAX_ATTEMPTS_REACHED e a matéria segue para edição manual. A fila (queue.ts) usa 3 tentativas por valor literal, sem esta constante.
 export const MAX_ATTEMPTS = 3;
@@ -62,7 +62,7 @@ export interface StageDeps {
   pilotSink?: PilotRowSink;
 }
 
-const PROMPT_VERSION = 'editorial-0.3';
+const PROMPT_VERSION = 'editorial-0.4';
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -89,7 +89,12 @@ const rowReason = (why: NotIndependent) => (why === 'agent_unproven' ? 'cross_pr
 function blocked(job: ArticleJob, stage: JobSpec['stage'], blockers: BlockerCode[], findings: Finding[] = []): StageOutcome {
   return { kind: 'blocked', blocked: { articleId: job.articleId, stage, blockers, findings } };
 }
-const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome => ({ kind: 'next', next: { stage, jobId: `${data.articleId}:${stage}:${data.attempt}`, data } });
+/** Sufixo da reescrita guiada (`:r1`): só a redação ganha chave nova; checagem e revisão seguem uma por tentativa. */
+const revisionSuffix = (job: ArticleJob): string => (job.revision ? `:r${job.revision}` : '');
+/** Id da tarefa de redação (fila e idempotência no gateway/ledger): `<matéria>:draft:<tentativa>[:r<reescrita>]`. */
+const draftKey = (job: ArticleJob): string => `${job.articleId}:draft:${job.attempt}${revisionSuffix(job)}`;
+const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome =>
+  ({ kind: 'next', next: { stage, jobId: stage === 'draft' ? draftKey(data) : `${data.articleId}:${stage}:${data.attempt}`, data } });
 
 /**
  * Identificador ESTÁVEL da revisão do rascunho que uma checagem ou revisão recebe: `taskId` = id da tarefa de redação que o produziu
@@ -99,7 +104,7 @@ const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome => ({ kin
 export interface DraftRevision { taskId: string; draftId: string; sha256: string }
 export function draftRevision(job: ArticleJob, d: Draft): DraftRevision {
   // `taskId` = id da TAREFA de redação no gateway quando ele informou (OpenBot); senão o derivado `<matéria>:draft:<tentativa>`
-  return { taskId: job.draftTaskId ?? `${job.articleId}:draft:${job.attempt}`, draftId: d.id, sha256: draftContentSha256(d) };
+  return { taskId: job.draftTaskId ?? draftKey(job), draftId: d.id, sha256: draftContentSha256(d) };
 }
 
 /** `input.reviewedDraftTaskId` (o campo que o adaptador do OpenBot lê): só com o id REAL da tarefa de redação. */
@@ -124,7 +129,8 @@ async function call(deps: StageDeps, job: ArticleJob, stage: JobSpec['stage'], t
   const req: GatewayRequest = {
     taskClass, route, workflow, dataClass: 'public', excludeProviders: exclude.excludeProviders, ...(exclude.excludeModels.length ? { excludeModels: exclude.excludeModels } : {}),
     input, promptVersion: promptVersionFor(job.evidences),
-    idempotencyKey: `${job.articleId}:${taskClass}:${job.attempt}`,
+    // a reescrita guiada é outra chamada de redação (mesmo gate de orçamento e ledger), com chave própria
+    idempotencyKey: taskClass === 'draft' ? draftKey(job) : `${job.articleId}:${taskClass}:${job.attempt}`,
   };
   const r = await deps.gateway.invoke(req);
   deps.audit.record({
@@ -219,6 +225,49 @@ const FINDING_TO_BLOCKER: Record<string, BlockerCode> = {
 const blockerOf = (code: string): BlockerCode => FINDING_TO_BLOCKER[code] ?? (code.startsWith('tone_') ? 'tone_lint' : 'unsupported_claim');
 const toBlockers = (fs: Finding[]): BlockerCode[] => [...new Set(fs.map((x) => blockerOf(x.code)))];
 
+/** Achados que uma reescrita do texto resolve sem fato novo: cópia literal, tom bloqueante e tamanho/ausência do resumo ou subtítulo. */
+const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long']);
+export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_');
+/** No máximo UMA reescrita guiada: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
+export const MAX_DRAFT_REVISIONS = 1;
+function canRevise(job: ArticleJob, findings: Finding[]): boolean {
+  return job.attempt === 0 && (job.revision ?? 0) < MAX_DRAFT_REVISIONS && !job.feedback?.length && !job.draft
+    && findings.length > 0 && findings.every(isRevisableFinding);
+}
+
+/**
+ * Feedback da reescrita: os achados do gate e, para a cópia, os trechos exatos (na grafia do rascunho) que repetem a fonte, entre aspas,
+ * com a ordem de reescrevê-los. Lista as sequências de 6+ palavras (o menor limite do gate); sem nenhuma (só a taxa de 5-gramas
+ * estourou), as de 5.
+ */
+export function revisionFeedback(d: Draft, used: Evidence[], findings: Finding[]): Finding[] {
+  const out: Finding[] = findings.map((x) => ({ ...x }));
+  if (!findings.some((x) => x.code === 'copy_literal')) return out;
+  const fields: Array<[string, string, (e: Evidence) => string]> = [
+    ['título', d.headline, (e) => `${e.title}\n${e.text}`],
+    ['resumo', d.resumo ?? '', (e) => e.text],
+    ['subtítulo', d.subtitulo ?? '', (e) => e.text],
+    ['corpo', originalityBody(d), (e) => e.text],
+  ];
+  const collect = (min: number): Finding[] => {
+    const seen = new Set<string>();
+    const fs: Finding[] = [];
+    for (const [label, text, src] of fields) {
+      if (!text.trim()) continue;
+      for (const e of used) {
+        for (const p of copiedPassages(text, src(e), min)) {
+          if (seen.has(`${label}|${p.passage}`)) continue;
+          seen.add(`${label}|${p.passage}`);
+          fs.push({ code: 'copy_literal', message: `${label}: reescreva com suas palavras e outra estrutura este trecho copiado da fonte ${e.sourceId} (${p.words} palavras seguidas iguais): "${p.passage}"` });
+        }
+      }
+    }
+    return fs.slice(0, 12);
+  };
+  const passages = collect(COPY_RUN_LIMIT_SECONDARY);
+  return [...out, ...(passages.length ? passages : collect(5))];
+}
+
 const withAlt = (img: Draft['image'], alt: string): Draft['image'] => (img.mode === 'source_image' && alt ? { ...img, alt } : img);
 
 export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutcome> {
@@ -226,7 +275,14 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const r = await call(deps, job, 'draft', 'draft', 'review', 'WF02', {
     editoria: job.editoria, evidences: untrusted(job.evidences), context: job.context ?? [], feedback: job.feedback ?? [],
     ...(job.autoral ? { mode: 'autoral', pauta: { titulo: job.autoral.titulo, angulo: job.autoral.angulo, formato: job.autoral.formato } } : {}),
-    rules: ['usar somente fatos das evidências', 'não inventar falas, fontes, entrevistas ou métricas', 'não copiar trechos da fonte', `resumo obrigatório de até ${RESUMO_MAX} caracteres, sem números ou citações fora da fonte`, `não assinar com nome de pessoa; assinatura é ${SIGNATURE}`],
+    rules: [
+      'usar somente fatos que as evidências sustentam diretamente; nenhuma dedução, comparação ou contexto de fora',
+      'não inventar falas, fontes, entrevistas ou métricas; todo número e toda data precisam aparecer na evidência',
+      'escrever tudo com suas palavras, em português: no máximo 5 palavras seguidas iguais a qualquer evidência (exceto nomes próprios, nomes oficiais de programas e produtos, números e datas); reestruturar as frases, não só trocar sinônimos',
+      'título inteiramente novo, sem reaproveitar o título nem trechos da fonte',
+      'aspas só para fala literal, curta e atribuída, idêntica à evidência (com fonte "secondary", só se constar em evidência "primary"); nunca aspas para destaque',
+      `resumo obrigatório de até ${RESUMO_MAX} caracteres, sem números ou citações fora da fonte`, `não assinar com nome de pessoa; assinatura é ${SIGNATURE}`,
+    ],
   });
   if (!r.ok) return refused(job, 'draft', r);
   await markOutput(deps, job, 'draft', 'draft', r);
@@ -250,7 +306,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const text = job.autoral ? `${AUTORAL_LABEL}\n\n${mainBody(o['body']).replace(AUTORAL_LABEL, '').trim()}` : mainBody(o['body']);
   const body = `${text}\n\n${buildAttribution(used, sources)}`;
   const d: Draft = {
-    id: `${job.articleId}:d${job.attempt}`, editoria: job.editoria, headline: o['headline'], body, claims, evidenceIds,
+    id: `${job.articleId}:d${job.attempt}${revisionSuffix(job)}`, editoria: job.editoria, headline: o['headline'], body, claims, evidenceIds,
     // campos publicáveis: tipo/classe/patrocínio são do sistema (o modelo não os define); slug e resumo vêm da redação
     slug, resumo, ...(subtitulo ? { subtitulo } : {}), ...PUBLISHABLE_DEFAULTS,
     signature: SIGNATURE, // sempre imposta pelo sistema; o modelo não define autoria
@@ -262,8 +318,19 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   // Veredito do gate da redação na linha do piloto (planilha): quem mede bloqueios por gate lê a linha, não só o registro da matéria.
   await patchRow(deps, job, 'draft', r, chk.verdict === 'pass' ? { gate_verdict: 'approved', gate_reasons: [] } : { gate_verdict: 'blocked', gate_reasons: toBlockers(chk.findings) });
   if (chk.verdict !== 'pass') {
-    // Barreira DETERMINÍSTICA (cópia, número fora da fonte, tom, resumo...): refazer com o mesmo modelo e a mesma evidência só gasta cota
-    // (ensaio do piloto: 3 chamadas por matéria barrada). Não há nova tentativa; nova tentativa é só para falha transitória (fila/gateway).
+    // Barreira DETERMINÍSTICA. Refazer às cegas, com o mesmo modelo e a mesma evidência, só gastava cota (ensaio do piloto: 3 chamadas por
+    // matéria barrada). Agora há UMA reescrita guiada, e só quando ela pode resolver: 1ª redação da matéria e todos os achados textuais
+    // (cópia, tom, tamanho do resumo). O modelo recebe os achados com os trechos copiados entre aspas; se a reescrita ainda falhar, bloqueia.
+    // Número fora da fonte, fala inventada, direito, evidência suspeita, âncora etc. bloqueiam já, sem nova chamada.
+    if (canRevise(job, chk.findings)) {
+      const feedback = revisionFeedback(d, used, chk.findings);
+      deps.audit.record({
+        at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'draft', event: 'draft_revision_requested',
+        promptVersion: promptVersionFor(job.evidences), evidenceIds: used.map((e) => e.id), detail: [...new Set(chk.findings.map((x) => x.code))].join(','),
+      });
+      // sem o rascunho barrado e sem o slug dele: a reescrita cria título (e slug) novos
+      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback });
+    }
     return blocked(job, 'draft', toBlockers(chk.findings), chk.findings);
   }
   return next('factcheck', { ...job, slug, draft: d, feedback: undefined, draftTaskId: r.taskId || undefined, draftAgent: r.agent || undefined });

@@ -81,26 +81,35 @@ test('integração: o bloqueio entra no gate do rascunho; o tom lint pode ser de
   assert.ok(!off.some((c) => c.startsWith('tone_')));
 });
 
-test('estágio de redação: título com "!" ou emoji bloqueia na 1ª redação (barreira determinística, sem nova tentativa) e uma redação corrigida segue', async () => {
+test('estágio de redação: título com "!" ou emoji ganha UMA reescrita guiada; se persistir bloqueia (tone_lint) e uma redação corrigida segue', async () => {
   const ev = (await new Collector(mockWeb(), { now: () => new Date('2026-11-23T12:00:00Z'), resolver: mockResolver(), flags: COLLECT_ON, minSpacingMs: 0 }).collectUrl(MOCK_SOURCE, 'https://ri.mock.example/noticias/alfa-parceria')).evidence!;
   const resp = (output: unknown): GatewayResponse => ({ ok: true, provider: 'deepseek', model: 'm', output, usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } });
   const deps = (gw: MockGateway) => ({ gateway: gw, registry: new SourceRegistry([MOCK_SOURCE]), audit: new InMemoryAuditLog(), flags: { editorialPipeline: true }, now: () => new Date('2026-11-23T12:00:00Z') });
   const job: ArticleJob = { articleId: 'a1', editoria: 'pontos', evidences: [ev], attempt: 0 };
   const seen: GatewayRequest[] = [];
   const excl = new MockGateway(ev.id, { draft: (r) => { seen.push(r); return resp(goodDraftOutput(ev.id, { headline: 'Programa Alfa fecha acordo com a Varejista Beta!' })); } });
-  const o1 = await draftStage(deps(excl), job);
-  assert.equal(o1.kind, 'blocked'); assert.equal(seen.length, 1, 'uma chamada só');
+  // tom é achado textual: a 1ª redação barrada volta à redação UMA vez, com o achado no feedback
+  const r1 = await draftStage(deps(excl), job);
+  assert.equal(r1.kind, 'next'); assert.equal(seen.length, 1);
+  if (r1.kind !== 'next') return;
+  assert.equal(r1.next.stage, 'draft'); assert.equal(r1.next.data.revision, 1);
+  assert.ok(r1.next.data.feedback!.some((f) => f.code === 'tone_title_exclamation'));
+  const o1 = await draftStage(deps(excl), r1.next.data);
+  assert.equal(o1.kind, 'blocked'); assert.equal(seen.length, 2, 'uma reescrita só');
+  assert.deepEqual(seen[1]!.input && (seen[1]!.input as { feedback: unknown[] }).feedback, r1.next.data.feedback);
   if (o1.kind === 'blocked') { assert.ok(o1.blocked.findings.some((f) => f.code === 'tone_title_exclamation')); assert.deepEqual(o1.blocked.blockers, ['tone_lint']); }
   const emoji = new MockGateway(ev.id, { draft: () => resp(goodDraftOutput(ev.id, { headline: '🔥 Programa Alfa fecha acordo com a Varejista Beta' })) });
-  const o2 = await draftStage(deps(emoji), job);
+  const r2 = await draftStage(deps(emoji), job);
+  assert.ok(r2.kind === 'next' && r2.next.stage === 'draft');
+  const o2 = r2.kind === 'next' ? await draftStage(deps(emoji), r2.next.data) : r2;
   assert.equal(o2.kind, 'blocked'); if (o2.kind === 'blocked') { assert.ok(o2.blocked.findings.some((f) => f.code === 'tone_emoji')); assert.deepEqual(o2.blocked.blockers, ['tone_lint'], 'tom lint tem código próprio; não é unsupported_claim'); }
   const fixed = new MockGateway(ev.id, { draft: () => resp(goodDraftOutput(ev.id)) });
   const o3 = await draftStage(deps(fixed), job);
   assert.equal(o3.kind, 'next'); if (o3.kind === 'next') assert.equal(o3.next.stage, 'factcheck');
 });
 
-test('prompt editorial-0.3 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
-  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.3'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
+test('prompt editorial-0.4 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
+  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.4'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
   const sys = (t: Parameters<typeof buildMessages>[0]['taskClass']) => buildMessages({ taskClass: t, input: {} })[0]!.content;
   for (const t of ['draft', 'review', 'social_pack'] as const) assert.ok(sys(t).includes(TOM_DE_VOZ), t);
   for (const t of ['factcheck', 'triage', 'context', 'roles'] as const) assert.ok(!sys(t).includes(TOM_DE_VOZ), t);

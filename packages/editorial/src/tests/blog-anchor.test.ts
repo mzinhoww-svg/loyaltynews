@@ -159,7 +159,7 @@ test('fábrica: post de blog autorizado sem página oficial segue, com link, reg
   assert.equal(a.status, 'aprovado', JSON.stringify(a));
   const rec = (await store.getArticle(a.articleId))!;
   assert.ok(rec.draft!.body.includes(`https://${HOST}/post-mock`), 'link da fonte');
-  assert.equal(rec.draft!.promptVersion, 'editorial-0.3+dp59');
+  assert.equal(rec.draft!.promptVersion, 'editorial-0.4+dp59');
   assert.ok(llm.calls.find((c) => c.taskClass === 'draft')!.messages[0]!.content.includes(BLOG_ANCHOR_RULE));
   assert.ok(rec.findings.some((f) => f.code === 'blog_unconfirmed'), 'sem página oficial: achado para a revisão');
 });

@@ -186,7 +186,7 @@ test('prompts: tom de voz só na redação/revisão/social; regra de tier e de r
   assert.ok(sys('draft').includes(TOM_DE_VOZ) && sys('review').includes(TOM_DE_VOZ));
   assert.ok(!sys('factcheck').includes(TOM_DE_VOZ) && !sys('triage').includes(TOM_DE_VOZ));
   assert.match(sys('draft'), /"tier": "primary"/);
-  assert.match(sys('draft'), /no máximo 5 palavras seguidas/);
+  assert.match(sys('draft'), /NUNCA repita mais de 5 palavras seguidas/);
   assert.ok(!/AUTORAL/.test(sys('draft')));
   const a = sys('draft', { mode: 'autoral', pauta: {} });
   assert.match(a, /conteúdo AUTORAL/); assert.match(a, /"headline"/); assert.match(a, /acrescenta/);

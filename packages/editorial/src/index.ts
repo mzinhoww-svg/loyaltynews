@@ -27,7 +27,7 @@ export { Deduper, canonicalUrl, clusterItems, contentHash, jaccard, shingles } f
 export * from './rules/rules';
 export { isIndependentOf, exclusionFor, normalizeModelId } from './rules/independence';
 export * from './pipeline/jobs';
-export { runStage, triage, context, draft, factcheck, review, socialPack, InMemoryAuditLog, MAX_ATTEMPTS, draftRevision } from './pipeline/stages';
+export { runStage, triage, context, draft, factcheck, review, socialPack, InMemoryAuditLog, MAX_ATTEMPTS, MAX_DRAFT_REVISIONS, draftRevision } from './pipeline/stages';
 export type { DraftRevision } from './pipeline/stages';
 export * from './pipeline/pilot-sink';
 export * from './factory/output-schemas';

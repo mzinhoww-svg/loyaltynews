@@ -82,7 +82,7 @@ test('prompts: regras fixas, conteúdo externo como dado não confiável, JSON t
   assert.deepEqual(parseModelJson('```json\n{"a":1}\n```'), { a: 1 });
   assert.deepEqual(parseModelJson('Claro! {"a":{"b":2}} fim'), { a: { b: 2 } });
   for (const bad of ['', 'sem json', '[1,2]', '{quebrado', '"texto"']) assert.equal(parseModelJson(bad), null, bad);
-  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.3');
+  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.4');
 });
 
 test('gateway LLM: recusa do transporte passa adiante; texto que não é JSON vira saída nula (estágio recusa); excludeProviders chega ao transporte', async () => {
@@ -306,4 +306,31 @@ test('modelo simulado: o pipeline completo roda e aprova o ensaio, mas conteúdo
   assert.equal((await store.listOutbox()).length, 0);
   // matéria normal não é afetada
   assert.equal(isSimulatedContent({ headline: 'Programa muda regras', resumo: 'x', body: 'texto simulado em minúsculas não conta' }), false);
+});
+
+test('fábrica: 1ª redação barrada por cópia volta à redação UMA vez pela fila e a matéria segue; o relatório conta uma matéria (uma linha por matéria, estágio draft duas vezes)', async () => {
+  await enableSource();
+  /** Redator que copia o 1º parágrafo da fonte na 1ª redação de cada matéria e acerta na reescrita (que traz o feedback). */
+  class CopyThenFix extends FakeLlm {
+    override async chat(req: ChatRequest): Promise<ChatResult> {
+      const r = await super.chat(req);
+      if (req.taskClass !== 'draft' || !r.ok || /"feedback":\[\{/.test(req.messages[1]!.content)) return r;
+      const out = JSON.parse(r.text) as Record<string, unknown>;
+      out['body'] = `O Programa Alfa (empresa fictícia) informou nesta segunda-feira uma parceria com a Varejista Beta para acúmulo de pontos em compras. ${String(out['body'])}`;
+      return { ...r, text: JSON.stringify(out) };
+    }
+  }
+  const llm = new CopyThenFix();
+  const r = await runFactory(deps(llm));
+  const alfa = r.articles.find((a) => a.url.includes('alfa-parceria'))!;
+  assert.equal(r.articles.filter((a) => a.articleId === alfa.articleId).length, 1, 'uma linha por matéria: o teto diário de tentativas do piloto automático não conta a reescrita em dobro');
+  assert.equal(alfa.status, 'aprovado', JSON.stringify(alfa.findings));
+  assert.deepEqual(alfa.stages, ['triage', 'context', 'draft', 'draft', 'factcheck', 'review']);
+  const drafts = llm.calls.filter((c) => c.taskClass === 'draft');
+  assert.deepEqual(drafts.map((c) => c.idempotencyKey), [`${alfa.articleId}:draft:0`, `${alfa.articleId}:draft:0:r1`]);
+  assert.match(drafts[1]!.messages[1]!.content, /copy_literal/);
+  assert.match(drafts[1]!.messages[1]!.content, /informou nesta segunda-feira uma parceria com a Varejista Beta/);
+  const rec = (await store.getArticle(alfa.articleId))!;
+  assert.equal(rec.draft!.id, `${alfa.articleId}:d0:r1`);
+  assert.doesNotMatch(rec.draft!.body, /informou nesta segunda-feira/);
 });

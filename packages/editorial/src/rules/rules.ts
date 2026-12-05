@@ -220,6 +220,41 @@ export function longestCommonRun(a: string[], b: string[]): number {
   return best;
 }
 
+/**
+ * Trechos copiados (diagnóstico para a reescrita guiada; NÃO decide nada, quem decide é `checkOriginality`): sequências máximas de
+ * pelo menos `minWords` palavras consecutivas de `text` que também aparecem em `source`, comparadas como no gate (texto
+ * normalizado), mas devolvidas com a grafia de `text` para o redator saber exatamente o que reescrever. Mais longas primeiro.
+ */
+export function copiedPassages(text: string, source: string, minWords: number, max = 10): Array<{ words: number; passage: string }> {
+  // palavra normalizada → token original (separado por espaço) de onde saiu: normalizar token a token dá as mesmas palavras do texto inteiro
+  const tokens = text.split(/\s+/).filter(Boolean);
+  const a: string[] = []; const tokOf: number[] = [];
+  tokens.forEach((t, ti) => { for (const w of words(t)) { a.push(w); tokOf.push(ti); } });
+  const b = words(source);
+  const idx = new Map<string, number[]>();
+  b.forEach((w, i) => { const l = idx.get(w); if (l) l.push(i); else idx.set(w, [i]); });
+  const best = new Map<number, number>(); // início em `a` → maior sequência a partir dele
+  for (let i = 0; i < a.length; i++) {
+    for (const j of idx.get(a[i]!) ?? []) {
+      if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) continue; // não é início de diagonal (já contado a partir de antes)
+      let k = 0;
+      while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
+      if (k >= minWords && k > (best.get(i) ?? 0)) best.set(i, k);
+    }
+  }
+  const runs = [...best.entries()].map(([i, k]) => ({ i, k })).sort((x, y) => y.k - x.k || x.i - y.i);
+  const taken: Array<{ i: number; k: number }> = [];
+  const out: Array<{ words: number; passage: string }> = [];
+  for (const r of runs) {
+    if (taken.some((t) => r.i >= t.i && r.i + r.k <= t.i + t.k)) continue; // contido num trecho maior já listado
+    taken.push(r);
+    const passage = tokens.slice(tokOf[r.i]!, tokOf[r.i + r.k - 1]! + 1).join(' ');
+    if (!out.some((o) => o.passage === passage)) out.push({ words: r.k, passage });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 export const COPY_RUN_LIMIT = 8;
 export const COPY_RATIO_LIMIT = 0.3;
 /** DP-29 ("nunca reproduzir"): blogs e imprensa de nicho (fonte secundária) têm limite de cópia mais rígido. */
@@ -227,10 +262,13 @@ export const COPY_RUN_LIMIT_SECONDARY = 6;
 export const COPY_RATIO_LIMIT_SECONDARY = 0.2;
 const isSecondary = (e: Evidence): boolean => e.sourceTier === 'secondary';
 
+/** Corpo comparado pelo gate de originalidade: sem os blocos do sistema e sem trechos entre aspas (fala literal, conferida por checkBodyGrounding). */
+export function originalityBody(d: Pick<Draft, 'body'>): string { return mainBody(d.body).replace(/["“][^"”]*["”]/g, ' '); }
+
 /** Gate de originalidade: trechos entre aspas (fala literal verificada) são excluídos da comparação. */
 export function checkOriginality(d: Draft, evidences: Evidence[]): CheckResult {
   const out: Finding[] = [];
-  const bodyNoQuotes = mainBody(d.body).replace(/["“][^"”]*["”]/g, ' ');
+  const bodyNoQuotes = originalityBody(d);
   const bw = words(bodyNoQuotes);
   for (const e of evidences.filter((x) => d.evidenceIds.includes(x.id))) {
     const ew = words(e.text);
