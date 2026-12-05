@@ -42,6 +42,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/sitemap.xml': 'no-store',
   '/the-loyal': 'padrao-next',
   '/:doc': 'padrao-next',
+  // Saiu de [doc]: dinâmica porque a seção de IA depende da flag rotulagemIa, lida em execução. Sem pessoas; padrão do Next (no-store).
+  '/politica-editorial': 'padrao-next',
 };
 
 /** O Studio leva também `no-transform` (F-CSP-STUDIO). */

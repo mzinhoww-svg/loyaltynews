@@ -334,3 +334,40 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
 };
 
 export const INFO_SLUGS = Object.keys(INFO_DOCS);
+
+/**
+ * Seção da política editorial sobre o uso de IA. Só aparece com a flag `rotulagemIa` ligada (D09: pronta e desligada); desligada, a
+ * política fica exatamente como em INFO_DOCS. Cada afirmação corresponde a uma regra que o código aplica:
+ *  - checagem automática por provedor distinto, todas as afirmações aprovadas: packages/editorial/src/factory/publish.ts (gate refeito);
+ *  - falas, cópia, números e âncora em fonte primária, apuração/assinatura inventada, bloco de fontes:
+ *    packages/editorial/src/rules/rules.ts (checkClaims, checkBodyGrounding, checkOriginality, checkAnchoring,
+ *    checkNoFabricatedReporting, checkSignature, checkAttribution);
+ *  - ilustração gerada: rótulo ILLUSTRATION_LABEL_AI e revisão humana dos limites de uso (checkImage, illustration_needs_human_review).
+ */
+export const SECAO_IA_HEADING = 'Uso de inteligência artificial';
+export const SECAO_IA: InfoSection = {
+  heading: SECAO_IA_HEADING,
+  id: 'ia',
+  paragraphs: [
+    'As matérias marcadas com o selo "Conteúdo produzido com IA e checagem automática" são redigidas por inteligência artificial a partir das fontes coletadas e publicadas de forma autônoma, sem revisão humana do texto antes da publicação. A assinatura continua institucional: Redação Loyalty News.',
+    'Antes de publicar, cada afirmação verificável da matéria passa por uma checagem automática feita por um modelo de provedor diferente do que redigiu o texto. Basta uma afirmação não aprovada para a matéria não sair. Regras automáticas e determinísticas (as mesmas para toda matéria, sem depender de modelo) também conferem o texto, e qualquer falha bloqueia a publicação:',
+  ],
+  items: [
+    'Nenhuma fala inventada: trecho entre aspas só entra se constar literalmente na fonte citada, com o autor da fala. Também não há entrevista, apuração presencial nem assinatura de pessoa.',
+    'Nenhum texto copiado: o texto é bloqueado se repetir 8 palavras seguidas de uma fonte (6, se for blog ou imprensa de nicho) ou se boa parte dele coincidir com ela.',
+    'Números ancorados nas fontes: todo número e toda data do título, do resumo e do texto precisam constar nas fontes citadas. Quando a matéria usa blog ou imprensa de nicho, números, datas e citações precisam de confirmação em fonte primária (comunicado oficial, relações com investidores, regulador, governo ou associação) ou em blog autorizado por decisão editorial registrada.',
+    'Fontes expostas: toda matéria termina com a lista das fontes, com link e data de acesso, montada pelo sistema.',
+    'Ilustrações geradas por IA levam o rótulo "Ilustração conceitual gerada por IA" e o crédito Loyalty News; antes de publicar, uma pessoa confirma que não mostram pessoa real reconhecível, marca ou logotipo real, nem cena documental. A ilustração padrão da vitrine, usada quando a matéria não tem imagem, é arte da marca e não é gerada por IA.',
+    'Viu um erro? Peça a correção pela página de correções ou escreva para contato@loyaltynews.com.br. A correção é feita de forma visível e fica registrada no histórico da matéria.',
+  ],
+};
+
+/** Política editorial com ou sem a seção de IA (logo depois de "Autoria"). Desligada, devolve o mesmo documento de INFO_DOCS. */
+export function politicaEditorial(rotulagemIa: boolean): InfoDoc {
+  const base = INFO_DOCS['politica-editorial']!;
+  if (!rotulagemIa) return base;
+  const i = base.sections.findIndex((s) => s.heading === 'Autoria');
+  const sections = [...base.sections];
+  sections.splice(i < 0 ? sections.length : i + 1, 0, SECAO_IA);
+  return { ...base, sections };
+}
