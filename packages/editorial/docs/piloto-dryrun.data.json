@@ -1,13 +1,13 @@
 {
   "versao": "2026-11-23",
   "relogioDoEnsaio": "2026-11-26T12:00:00.000Z",
-  "prompt": "editorial-0.3",
+  "prompt": "editorial-0.4",
   "chamadasModeloReal": 0,
-  "chamadasSimuladas": 42,
+  "chamadasSimuladas": 44,
   "chamadasSimuladasPorClasse": {
     "triage": 10,
     "context": 10,
-    "draft": 10,
+    "draft": 12,
     "factcheck": 7,
     "review": 5
   },
@@ -231,6 +231,7 @@
       "estagios": [
         "triage",
         "context",
+        "draft",
         "draft"
       ],
       "bloqueios": [
@@ -251,6 +252,17 @@
         {
           "etapa": "context",
           "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "copy_literal"
+          ]
         },
         {
           "etapa": "draft",
@@ -607,6 +619,7 @@
       "estagios": [
         "triage",
         "context",
+        "draft",
         "draft"
       ],
       "bloqueios": [
@@ -626,6 +639,17 @@
         {
           "etapa": "context",
           "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "tone_lint"
+          ]
         },
         {
           "etapa": "draft",

@@ -2,9 +2,9 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { Collector } from '../collector/collector';
 import { MOCK_SOURCE, mockResolver, mockWeb, COLLECT_ON } from '../../fixtures/mock-web.mock';
-import { goodDraftOutput, MockGateway, mockOk } from '../../fixtures/mock-gateway.mock';
+import { goodDraftOutput, MockGateway, mockOk, MOCK_EVIDENCE_QUOTE } from '../../fixtures/mock-gateway.mock';
 import { SourceRegistry } from '../sources/registry';
-import { InMemoryAuditLog, socialPack } from '../pipeline/stages';
+import { InMemoryAuditLog, MAX_DRAFT_REVISIONS, draft as draftStage, socialPack } from '../pipeline/stages';
 import type { StageDeps } from '../pipeline/stages';
 import type { PilotRowSink } from '../pipeline/pilot-sink';
 import { InMemoryQueue, createBullmqPipeline, jobOptions, makeProcessor } from '../pipeline/queue';
@@ -253,4 +253,90 @@ test('BullMQ: uma fila por estágio, jobId idempotente, tentativas e backoff (ad
   assert.deepEqual(res, { kind: 'next' });
   assert.equal(added.at(-1)?.queue, 'editorial-context');
   await p.close();
+});
+
+// ---------- reescrita guiada pelo gate determinístico (no máximo 1, só achados textuais) ----------
+
+/** 1º parágrafo da evidência MOCK copiado quase inteiro (cópia literal: bem mais de 8 palavras seguidas). */
+const COPIED = 'O Programa Alfa (empresa fictícia) informou nesta segunda-feira uma parceria com a Varejista Beta para acúmulo de pontos em compras.';
+const copyingDraft = () => goodDraftOutput(ev.id, {
+  body: `${COPIED} A regra passa a valer em 1º de dezembro de 2026 e prevê 2 pontos para cada real gasto. Segundo a diretora fictícia Maria Teste, "${MOCK_EVIDENCE_QUOTE}".`,
+});
+const feedbackOf = (r: { input: unknown }) => ((r.input as { feedback?: Array<{ code: string; message: string }> }).feedback ?? []);
+
+test('reescrita guiada: 1ª redação copia → UMA reescrita com o trecho copiado entre aspas no feedback → 2ª redação limpa segue para a checagem', async () => {
+  let n = 0;
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', ++n === 1 ? copyingDraft() : goodDraftOutput(ev.id)) });
+  const d = deps(gw);
+  const r = await run(d, baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft', 'factcheck', 'review']);
+  assert.deepEqual(r.q.processed.filter((p) => p.spec.stage === 'draft').map((p) => p.spec.jobId), ['a1:draft:0', 'a1:draft:0:r1'], 'a reescrita volta à fila com jobId próprio');
+  const drafts = gw.requests.filter((x) => x.taskClass === 'draft');
+  assert.equal(drafts.length, 2);
+  // chamada normal de redação, com chave de idempotência própria (o gate de orçamento/ledger vê duas reservas distintas)
+  assert.deepEqual(drafts.map((x) => x.idempotencyKey), ['a1:draft:0', 'a1:draft:0:r1']);
+  assert.deepEqual(feedbackOf(drafts[0]!), []);
+  const fb = feedbackOf(drafts[1]!);
+  assert.ok(fb.length > 0 && fb.every((f) => f.code === 'copy_literal'), JSON.stringify(fb));
+  const withPassage = fb.find((f) => /reescreva/.test(f.message) && /"[^"]+"$/.test(f.message));
+  assert.ok(withPassage, 'o feedback nomeia o trecho copiado, entre aspas, com a ordem de reescrever');
+  assert.ok(withPassage.message.includes('"O Programa Alfa (empresa fictícia) informou nesta segunda-feira uma parceria com a Varejista Beta para acúmulo de pontos em compras."'), withPassage.message);
+  assert.ok(withPassage.message.startsWith('corpo:'));
+  // a matéria aprovada é a 2ª redação; checagem e revisão avaliam essa revisão do rascunho
+  const out = r.done[0]!;
+  assert.ok(out.kind === 'done' && out.event === 'article.approved');
+  assert.equal(out.kind === 'done' && out.data.draft!.id, 'a1:d0:r1');
+  assert.equal(out.kind === 'done' && out.data.feedback, undefined);
+  const fc = gw.requests.find((x) => x.taskClass === 'factcheck')!;
+  assert.equal((fc.input as { reviewedDraft: { taskId: string } }).reviewedDraft.taskId, 'a1:draft:0:r1');
+  assert.equal(fc.idempotencyKey, 'a1:factcheck:0', 'checagem segue uma por tentativa: não colide com a nova checagem pedida (a1:factcheck:1)');
+  assert.ok(d.audit.entries.some((e) => e.event === 'draft_revision_requested' && e.detail === 'copy_literal'));
+});
+
+test('reescrita guiada: a 2ª redação ainda copia → bloqueia com copy_literal, sem 3ª chamada e sem checagem', async () => {
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 2, 'no máximo uma reescrita');
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft']);
+  const b = r.blockedList[0]!;
+  assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
+  assert.ok(b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal'));
+  assert.ok(b.kind === 'blocked' && !b.blocked.blockers.includes('max_attempts'));
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'factcheck').length, 0);
+  assert.equal(r.done.length, 0);
+});
+
+test('reescrita guiada: achado não revisável (número fora da fonte) junto da cópia bloqueia JÁ, sem 2ª chamada', async () => {
+  const gw = new MockGateway(ev.id, {
+    draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: `${COPIED} O programa cresceu 87% em 2026.` })),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
+  const b = r.blockedList[0]!;
+  assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
+  assert.ok(b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal') && b.blocked.blockers.includes('unsupported_claim'));
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
+});
+
+test('reescrita guiada: no máximo UMA por matéria; re-redação pedida (attempt > 0) ou com feedback anterior não ganha reescrita automática', async () => {
+  assert.equal(MAX_DRAFT_REVISIONS, 1);
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
+  const d = deps(gw);
+  // já reescrita uma vez (com e sem o feedback carregado)
+  const o1 = await draftStage(d, baseJob({ revision: 1, feedback: [{ code: 'copy_literal', message: 'x' }] }));
+  assert.ok(o1.kind === 'blocked' && o1.blocked.blockers.includes('copy_literal'));
+  const o2 = await draftStage(d, baseJob({ revision: 1 }));
+  assert.equal(o2.kind, 'blocked');
+  // re-redação pedida fora da 1ª tentativa
+  const o3 = await draftStage(d, baseJob({ attempt: 1 }));
+  assert.equal(o3.kind, 'blocked');
+  // com feedback de outra origem
+  const o4 = await draftStage(d, baseJob({ feedback: [{ code: 'unsupported_claim', message: 'editor' }] }));
+  assert.equal(o4.kind, 'blocked');
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 4, 'uma chamada por estágio, nenhuma reescrita extra');
+  // a 1ª redação, sim, volta UMA vez
+  const o5 = await draftStage(d, baseJob());
+  assert.ok(o5.kind === 'next' && o5.next.stage === 'draft' && o5.next.data.revision === 1 && o5.next.jobId === 'a1:draft:0:r1');
+  assert.equal(o5.kind === 'next' && o5.next.data.draft, undefined, 'o rascunho barrado não segue no job');
 });

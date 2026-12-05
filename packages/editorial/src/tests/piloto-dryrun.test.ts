@@ -45,18 +45,18 @@ describe('ensaio do piloto em dry-run (simulado)', () => {
     expect(por('mesmo_provedor').bloqueios).toEqual(['cross_provider_check_failed']);
     expect(por('mesmo_provedor').checagem).toEqual({ provedor: SIM_DRAFTER, independente: false });
     expect(por('mesmo_provedor').linhasPiloto.find((x) => x.etapa === 'factcheck' && x.gate_verdict)).toMatchObject({ gate_verdict: 'blocked', cross_provider_ok: false });
-    // redação barrada por gate (barreira determinística): UMA chamada de redação, sem nova tentativa e sem max_attempts
-    for (const c of ['copia_literal', 'numero_sem_fonte', 'tom_exclamacao']) {
-      expect(por(c).bloqueios).not.toContain('max_attempts');
-      expect(por(c).estagios.filter((s) => s === 'draft'), c).toHaveLength(1);
-    }
+    // redação barrada por gate (barreira determinística), sem max_attempts: achado textual (cópia, tom) ganha UMA reescrita guiada
+    // (o simulado repete o erro e a matéria é barrada na 2ª redação); número fora da fonte bloqueia já, numa chamada só
+    for (const c of ['copia_literal', 'numero_sem_fonte', 'tom_exclamacao']) expect(por(c).bloqueios).not.toContain('max_attempts');
+    for (const c of ['copia_literal', 'tom_exclamacao']) expect(por(c).estagios.filter((s) => s === 'draft'), c).toHaveLength(2);
+    expect(por('numero_sem_fonte').estagios.filter((s) => s === 'draft')).toHaveLength(1);
     // o gate da redação grava o veredito e os motivos na linha do piloto (achado 2)
     for (const c of ['copia_literal', 'numero_sem_fonte', 'tom_exclamacao']) {
       const g = por(c).linhasPiloto.find((x) => x.etapa === 'draft' && x.gate_verdict);
       expect(g, c).toMatchObject({ gate_verdict: 'blocked' });
       expect(g!.gate_reasons!.length, c).toBeGreaterThan(0);
     }
-    expect(r.chamadasSimuladasPorClasse['draft']).toBe(10);
+    expect(r.chamadasSimuladasPorClasse['draft']).toBe(12);
   });
 
   it('coletor: robots e prefixo do sitemap respeitados (as URLs plantadas nunca são requisitadas) e ≥ 3 s entre requisições ao mesmo host', async () => {
