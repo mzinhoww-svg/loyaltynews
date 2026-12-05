@@ -14,9 +14,16 @@ export { route, TASK_CATALOG, ESSENTIAL_RITUALS, isEscalation, type RouteRequest
 export { estimateMicro, type TokenEstimate } from './pricing';
 export { buildRequestBody, checkEvidence, isNoChargeStatus, ProviderRejectedError, type OpenRouterBody, type OpenRouterClient, type OpenRouterResponse, type ChatMessage } from './openrouter';
 export { SimulatedOpenRouterClient, type SimulatedOptions } from './openrouter.mock';
-export { selectClient, createRealOpenRouterClient, createOpenRouterCreditsReader, OPENROUTER_URL, OPENROUTER_CREDITS_URL, type ClientConfig } from './openrouter-client';
+export { selectClient, createRealOpenRouterClient, createOpenRouterCreditsReader, enrichBody, normalizeResponse, RealOpenRouterClient, OPENROUTER_URL, OPENROUTER_CREDITS_URL, type ClientConfig, type PriceLookup, type RealClientOptions } from './openrouter-client';
+// Política de produção em execução (Fábrica autônoma): ids verificados e reverificação de preço/ZDR a cada ciclo.
+export { verifiedModelIds, reverifyPolicy, OPENROUTER_MODELS_URL, OPENROUTER_ZDR_URL, type RuntimeVerification } from './policy-runtime';
 export { BalanceGuard, type HoldResult } from './balance';
 export { callModel, reconcilePending, type GatewayCall, type GatewayDeps, type GatewayOutcome, type ReconcileProbe, type ReconcileOutcome } from './gateway';
 // G4.2: conciliação do ledger com o provedor (`/generation`) e replay mensal com tolerância; G4.3: composição do gateway.
 export { createOpenRouterGenerationReader, generationProbe, reconcileMonth, describeReconciliation, OPENROUTER_GENERATION_URL, type GenerationReader, type GenerationRecord, type MonthReconciliation, type ReconcileItem } from './reconcile';
 export { buildModelGateway, type ModelGateway, type ModelGatewayEnv, type BuildModelGatewayOptions } from './compose';
+// Texto da Fábrica na API da Anthropic (SDK oficial), com o mesmo BudgetGate/ledger.
+export {
+  ANTHROPIC_PRICES, ANTHROPIC_PROVIDER, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, anthropicCostUsd, anthropicMaxCostUsd, callAnthropic, createAnthropicMessages,
+  type AnthropicCall, type AnthropicCallResult, type AnthropicDeps, type AnthropicMessagesApi, type AnthropicUsage,
+} from './anthropic-client';

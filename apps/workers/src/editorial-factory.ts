@@ -11,7 +11,7 @@ import {
   type ModelGateway, type PilotRowSink, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
   type ChatRequest, type ChatResult, type ChatTransport, type FactoryOptions, type FactoryReport, type RefusalCode, type TaskClass, type IndependenceMode, type StageDeps, type ArticleJob, type Stage,
 } from '@ln/editorial';
-import { callModel, type GatewayCall, type GatewayDeps } from '@ln/modelops';
+import { ANTHROPIC_PROVIDER, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -81,6 +81,61 @@ export function createModelopsTransport(o: ModelopsTransportOptions): ChatTransp
 }
 
 // ------------------------------------------------------------------------------------------------------------------
+// Transporte do Editorial sobre a API da ANTHROPIC (texto da Fábrica; decisão do proprietário 05/12/2026). Mesmo BudgetGate/ledger.
+// Independência: checagem e revisão excluem o provedor do redator. Com o rascunho na Anthropic, essas tarefas NUNCA rodam na Anthropic:
+// vão ao `independent` (outro provedor, p. ex. o transporte do OpenRouter) ou são recusadas (no_independent_provider) — a regra não afrouxa.
+export interface AnthropicTransportOptions {
+  deps: AnthropicDeps;
+  /** LN_MODEL_DRAFT (padrão claude-opus-5-5): rascunho, checagem e revisão quando a Anthropic pode responder. */
+  draftModel?: string;
+  /** LN_MODEL_TRIAGE (padrão claude-haiku-5-5): triagem e contexto. */
+  triageModel?: string;
+  /** Transporte de OUTRO provedor para as tarefas que excluem a Anthropic. Ausente = recusa. */
+  independent?: ChatTransport;
+  now?: () => Date;
+}
+
+const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);
+
+export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTransport {
+  return {
+    async chat(req: ChatRequest): Promise<ChatResult> {
+      const task = TASK_MAP[req.taskClass];
+      if (!task) return { ok: false, refusal: 'model_disabled', detail: `sem rota de modelo para ${req.taskClass} (composição determinística)` };
+      if (req.excludeProviders.includes(ANTHROPIC_PROVIDER)) {
+        if (o.independent) return o.independent.chat(req);
+        return { ok: false, refusal: 'no_independent_provider', detail: `${req.taskClass} precisa de provedor distinto do redator (anthropic) e nenhum outro provedor está configurado` };
+      }
+      const triage = TRIAGE_TASKS.has(req.taskClass);
+      const model = triage ? (o.triageModel ?? DEFAULT_TRIAGE_MODEL) : (o.draftModel ?? DEFAULT_DRAFT_MODEL);
+      const out = await callAnthropic(o.deps, {
+        task, model,
+        system: req.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n'),
+        user: req.messages.filter((m) => m.role !== 'system').map((m) => m.content).join('\n\n'),
+        // pensamento adaptativo consome tokens de saída: piso folgado (a reserva usa este teto; o commit usa o custo real)
+        maxOutputTokens: triage ? Math.max(req.estimate.maxOutputTokens, 4_000) : Math.max(req.estimate.maxOutputTokens, 16_000),
+        promptTokens: req.estimate.promptTokens,
+        effort: triage ? 'low' : 'medium',
+        stream: !triage,
+        idempotencyKey: req.idempotencyKey,
+        now: (o.now ?? (() => new Date()))(),
+      });
+      if (out.status === 'ok') {
+        return {
+          ok: true, provider: ANTHROPIC_PROVIDER, model: out.model, text: out.text,
+          usage: { inputTokens: out.usage.input_tokens, outputTokens: out.usage.output_tokens, costMicrosUsd: Math.round(out.costUsd * 1_000_000) },
+        };
+      }
+      // recusa do modelo ou saída cortada: a matéria é bloqueada pelo estágio (saída inválida), sem parar a rodada inteira
+      if (out.reason === 'model_refusal' || out.reason === 'max_tokens') {
+        return { ok: true, provider: ANTHROPIC_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: Math.round((out.costUsd ?? 0) * 1_000_000) } };
+      }
+      return { ok: false, ...refusalOf(out.reason, out.detail) };
+    },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------------------------
 export interface RunEditorialFactoryInput {
   db: Db;
   /** Overrides de flags (lista restrita: ver parseFactoryFlags). Sem nada = tudo desligado. */
@@ -90,6 +145,8 @@ export interface RunEditorialFactoryInput {
   options?: Omit<FactoryOptions, 'dryRun'>;
   /** Deps do gateway de modelos (política, orçamento, cliente). Obrigatório fora do dry-run, salvo `modelGateway`. */
   gateway?: ModelopsTransportOptions;
+  /** Texto na API da Anthropic (substitui `gateway` quando informado). O ledger persistente é o do BudgetGate dele. */
+  anthropic?: AnthropicTransportOptions;
   /**
    * Gateway de modelos PRONTO (ex.: OpenBotModelGateway do piloto, DP-41, só staging). Quando informado substitui o gateway de modelops;
    * a chave de idempotência continua `<matéria>:<classe>:<tentativa>` e checagem/revisão recebem `reviewedDraftTaskId`.
@@ -121,7 +178,8 @@ export interface RunEditorialFactoryInput {
 }
 
 /** Gateway de modelops: o armazenamento do gate decide (não há como declarar persistência com ledger em memória). */
-export function hasPersistentLedger(i: Pick<RunEditorialFactoryInput, 'gateway' | 'persistentLedger'>): boolean {
+export function hasPersistentLedger(i: Pick<RunEditorialFactoryInput, 'gateway' | 'persistentLedger' | 'anthropic'>): boolean {
+  if (i.anthropic) return i.anthropic.deps.gate.persistent;
   return i.gateway ? i.gateway.deps.gate.persistent : i.persistentLedger === true;
 }
 
@@ -138,14 +196,14 @@ export async function runEditorialFactory(i: RunEditorialFactoryInput): Promise<
   if (!dryRun && flags.modelosHabilitados && !hasPersistentLedger(i)) {
     throw new Error('modelosHabilitados exige ledger de orçamento persistente (PostgreSQL); recusado para não perder o teto mensal em um restart');
   }
-  if (!dryRun && !i.gateway && !i.modelGateway) throw new Error('fora do dry-run é preciso informar o gateway de modelos');
+  if (!dryRun && !i.gateway && !i.anthropic && !i.modelGateway) throw new Error('fora do dry-run é preciso informar o gateway de modelos');
   const store = new PgEditorialStore(i.db);
   const registry = i.registry ?? new SourceRegistry(SEED_SOURCES);
   const now = i.now ?? (() => new Date());
   const reader = shadowReader(i.reader, i.shadow);
   const observer = shadowObserver(i.shadow);
   const collector = i.collector ?? new Collector(i.fetcher ?? createNodeFetcher(), { now, resolver: i.resolver ?? systemResolver, flags, readBudget: new StoreReadBudget(store), ...(reader ? { reader } : {}), ...(observer ? { onDirectRead: observer } : {}), ...(i.collectorOptions ?? {}), ...(i.collectorGuards ?? registeredCollectorGuards(store, 'fabrica')) });
-  const llm: ChatTransport = i.gateway ? createModelopsTransport(i.gateway) : { chat: async () => ({ ok: false, refusal: 'model_disabled', detail: 'dry-run: sem modelo' }) };
+  const llm: ChatTransport = i.anthropic ? createAnthropicTransport(i.anthropic) : i.gateway ? createModelopsTransport(i.gateway) : { chat: async () => ({ ok: false, refusal: 'model_disabled', detail: 'dry-run: sem modelo' }) };
   const modelGateway = i.modelGateway ?? createLlmGateway(llm);
   try {
     return await runFactory({ store, registry, collector, gateway: modelGateway, audit: new InMemoryAuditLog(), flags, now, ...(i.pilotSink ? { pilotSink: i.pilotSink } : {}), ...independenceOf(i) }, { ...(i.options ?? {}), dryRun });

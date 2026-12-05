@@ -13,6 +13,7 @@ import { startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
+import { pgAdvisoryLock, startEditorialAutopilot } from './editorial-autopilot';
 import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-redis-watch';
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
@@ -130,8 +131,18 @@ async function main() {
   const reread = startIntelligenceReread({ db: intelDbPort, flags });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
-  // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022)
-  const collector = startEditorialCollector({
+  // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags
+  // editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma; parada: LN_FACTORY_PAUSED=1; teto: LN_FACTORY_MAX_DAILY
+  let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
+  try {
+    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool) });
+  } catch (e) {
+    console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
+  }
+  if (autopilot) console.log('[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática)');
+  // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
+  // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
+  const collector = autopilot ? null : startEditorialCollector({
     db,
     flags,
     onResult: (r) => console.log('[workers] coleta:', roundLogLine(r)),
@@ -164,6 +175,7 @@ async function main() {
     reread?.stop();
     alerts?.stop();
     collector?.stop();
+    autopilot?.stop();
     clearInterval(adFlush);
     adWatch.stop();
     batimento.stop();

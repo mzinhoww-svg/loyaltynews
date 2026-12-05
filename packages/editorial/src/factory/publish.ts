@@ -95,21 +95,41 @@ const errOf = (r: HttpResponse): { code: string; message: string } => {
   return { code: e?.code ?? `HTTP_${r.status}`, message: e?.message ?? `resposta ${r.status}` };
 };
 
-export function createHttpPublishingPort(transport: HttpTransport): PublishingPort {
+/** Caminhos das duas rotas (recibo e publicação). Padrão: as rotas oficiais do Studio, com sessão humana. */
+export interface PublishingPaths { receipt(articleId: string): string; publication(articleId: string): string }
+export const STUDIO_PUBLISHING_PATHS: PublishingPaths = {
+  receipt: (id) => `/api/materias/${encodeURIComponent(id)}/recibos`,
+  publication: (id) => `/api/studio/editorial/articles/${encodeURIComponent(id)}/publication`,
+};
+/**
+ * Rotas de SERVIÇO da Fábrica autônoma (worker, sem pessoa): mesmo corpo e mesma lógica de recibo/publicação das oficiais, autenticadas por
+ * segredo de servidor e limitadas a matéria da Fábrica, com publicacaoPortal E publicacaoAutonoma ligadas no servidor
+ * (apps/web/app/api/servico/fabrica). Não passam pela sessão do Studio nem a afrouxam.
+ */
+export const SERVICE_PUBLISHING_PATHS: PublishingPaths = {
+  receipt: (id) => `/api/servico/fabrica/materias/${encodeURIComponent(id)}/recibos`,
+  publication: (id) => `/api/servico/fabrica/materias/${encodeURIComponent(id)}/publicacao`,
+};
+
+export function createServicePublishingPort(transport: HttpTransport): PublishingPort {
+  return createHttpPublishingPort(transport, SERVICE_PUBLISHING_PATHS);
+}
+
+export function createHttpPublishingPort(transport: HttpTransport, paths: PublishingPaths = STUDIO_PUBLISHING_PATHS): PublishingPort {
   return {
     async issueReceipt({ articleId, factcheckProvider }) {
       const checagens = [
         { tipo: 'fatos', resultado: 'aprovado', ...(factcheckProvider ? { autorModelo: factcheckProvider } : {}) },
         { tipo: 'direitos', resultado: 'aprovado' }, { tipo: 'editor', resultado: 'aprovado' }, { tipo: 'originalidade', resultado: 'aprovado' }, { tipo: 'classe_de_dado', resultado: 'aprovado' },
       ];
-      const r = await transport({ method: 'POST', path: `/api/materias/${encodeURIComponent(articleId)}/recibos`, body: { checagens } });
+      const r = await transport({ method: 'POST', path: paths.receipt(articleId), body: { checagens } });
       if (r.status !== 200 && r.status !== 201) return { ok: false, ...errOf(r) };
       const data = (r.body as { data?: { id?: string; conteudoSha256?: string } } | null)?.data;
       if (!data?.id || !data.conteudoSha256) return { ok: false, code: 'bad_receipt_response', message: 'resposta de recibo sem id ou hash' };
       return { ok: true, receiptId: data.id, contentSha256: data.conteudoSha256 };
     },
     async publish({ articleId, receiptId, url }) {
-      const r = await transport({ method: 'POST', path: `/api/studio/editorial/articles/${encodeURIComponent(articleId)}/publication`, body: { receiptId, url } });
+      const r = await transport({ method: 'POST', path: paths.publication(articleId), body: { receiptId, url } });
       if (r.status !== 200 && r.status !== 201) return { ok: false, ...errOf(r) };
       return { ok: true };
     },

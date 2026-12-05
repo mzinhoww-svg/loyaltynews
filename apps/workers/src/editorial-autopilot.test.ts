@@ -1,0 +1,374 @@
+// Fábrica AUTÔNOMA (worker de produção) contra o PostgreSQL de teste (PGlite): flags, parada de emergência, teto diário no banco, trava,
+// idempotência por item de fonte, publicação pela porta de serviço com o gate refeito, ganchos e CLI de fontes. Nada chama rede ou modelo real:
+// coleta com fetcher MOCK e transporte LLM FALSO (o caminho do gateway real é coberto em packages/modelops/src/production-policy.test.ts).
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { describe, expect, it } from 'vitest';
+import { createTestDb, isRealTestDb } from '@ln/db/testing';
+import { schema } from '@ln/db';
+import type { Db } from '@ln/auth';
+import type { FlagName } from '@ln/contracts';
+import {
+  Collector, SEED_SOURCES, SourceRegistry, applyPublication, createLlmGateway, draftContentSha256, sourceFingerprint,
+  type ArticleRecord, type ChatRequest, type ChatResult, type ChatTransport, type PublishingPort,
+} from '@ln/editorial';
+import { PgEditorialStore } from './editorial-store';
+import { AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
+import { enableSources, parseSourcesEnableArgs } from './sources-enable';
+import { COLLECT_ON, FakeResolver, MOCK_ARTICLE_ALFA, MOCK_PUBLIC_IP, MockFetcher } from '../../../packages/editorial/fixtures/mock-web.mock';
+import { goodDraftOutput } from '../../../packages/editorial/fixtures/mock-gateway.mock';
+
+let template: Blob | File | undefined;
+async function freshDb(): Promise<{ db: Db; client: PGlite }> {
+  if (isRealTestDb()) {
+    const t = await createTestDb();
+    return { db: t.db as unknown as Db, client: t.client as unknown as PGlite };
+  }
+  if (!template) {
+    const base = await createTestDb();
+    template = await base.client.dumpDataDir('none');
+    await base.close();
+  }
+  const client = new PGlite({ loadDataDir: template });
+  await client.waitReady;
+  return { db: drizzle(client, { schema }) as unknown as Db, client };
+}
+
+const NOW = new Date('2026-12-05T15:00:00Z');
+const SITE = 'https://loyaltynews.example';
+const registry = new SourceRegistry(SEED_SOURCES);
+const BCB = registry.get('bcb')!;
+const PAGE = 'https://www.bcb.gov.br/noticias/alfa-parceria';
+const ALL_ON: readonly FlagName[] = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'publicacaoPortal'];
+const flagsOf = (on: readonly FlagName[]) => (f: FlagName) => on.includes(f);
+
+class FakeLlm implements ChatTransport {
+  calls: ChatRequest[] = [];
+  async chat(req: ChatRequest): Promise<ChatResult> {
+    this.calls.push(req);
+    const ev = /"id":"(ev_[0-9a-f]+)"/.exec(req.messages[1]!.content)?.[1] ?? 'ev_x';
+    const out: Record<string, unknown> = {
+      triage: { relevant: true, editoria: 'mercado' }, context: { notes: [] },
+      draft: { ...goodDraftOutput(ev), resumo: 'Programa fictício de teste fecha acordo de acúmulo com uma varejista.' },
+      factcheck: { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) },
+      review: { approve: true, issues: [] },
+    };
+    // redação num provedor; checagem/revisão excluem o redator e respondem de OUTRO
+    return { ok: true, provider: req.excludeProviders.includes('anthropic') ? 'openai' : 'anthropic', model: `${req.route}-mock`, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+  }
+}
+
+const web = (items: string[] = [PAGE]) => {
+  const feed = `<rss><channel>${items.map((u, i) => `<item><title>MOCK: Programa Alfa anuncia nova parceria ${i}</title><link>${u}</link></item>`).join('')}</channel></rss>`;
+  const pages = Object.fromEntries(items.map((u) => [u, MOCK_ARTICLE_ALFA.replace('https://ri.mock.example/noticias/alfa-parceria', u)]));
+  return new MockFetcher({ [`https://${BCB.host}/robots.txt`]: 'User-agent: *\nDisallow:', [BCB.feedUrl!]: feed, ...pages });
+};
+const collector = (items?: string[]) => new Collector(web(items), { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.bcb.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
+
+/** Porta de serviço FALSA: recibo com o hash do registro e publicação pela mesma função do servidor (applyPublication). */
+class FakePort implements PublishingPort {
+  receipts: string[] = [];
+  failPublish = false;
+  constructor(private readonly store: PgEditorialStore) {}
+  async issueReceipt({ articleId }: { articleId: string; factcheckProvider: string | null }) {
+    const rec = (await this.store.getArticle(articleId))!;
+    this.receipts.push(articleId);
+    return { ok: true as const, receiptId: `rcb_${this.receipts.length}`, contentSha256: draftContentSha256(rec) };
+  }
+  async publish({ articleId, receiptId, url }: { articleId: string; receiptId: string; url: string }) {
+    if (this.failPublish) return { ok: false as const, code: 'HTTP_503', message: 'web fora do ar' };
+    const r = await applyPublication(this.store, { articleId, receiptId, url, publishedAt: NOW.toISOString() });
+    return r.ok ? { ok: true as const } : { ok: false as const, code: r.code, message: r.message };
+  }
+}
+
+async function setup(env: Record<string, string> = {}, over: Partial<EditorialAutopilotOptions> = {}) {
+  const { db, client } = await freshDb();
+  const store = new PgEditorialStore(db);
+  const llm = new FakeLlm();
+  const port = new FakePort(store);
+  const lines: string[] = [];
+  const illustrated: string[] = [];
+  const published: ArticleRecord[] = [];
+  const opts: EditorialAutopilotOptions = {
+    db, flags: flagsOf(ALL_ON), env: { NEXT_PUBLIC_SITE_URL: SITE, ...env }, store, port, modelGateway: createLlmGateway(llm), collector: collector(), registry,
+    now: () => NOW, log: (l) => lines.push(l),
+    hooks: { illustrate: async (a) => { illustrated.push(a.articleId); }, onPublished: async (a) => { published.push(a); } },
+    ...over,
+  };
+  return { db, client, store, llm, port, lines, illustrated, published, opts };
+}
+
+/** Fonte habilitada no CMS (revisão + habilitação, como o Studio grava). */
+async function enableInCms(store: PgEditorialStore) {
+  const rows = await enableSources(store, { reviewer: 'revisor-teste', note: 'Termos oficiais do BCB conferidos pelo revisor (teste).', at: NOW, apply: true, ids: ['bcb'] }, registry);
+  expect(rows).toEqual([{ sourceId: 'bcb', outcome: 'enabled' }]);
+}
+
+describe('fábrica autônoma: liga só com as quatro flags', () => {
+  it.each(['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const)('sem %s não liga (null, nada agendado)', async (off) => {
+    const { opts, client } = await setup();
+    expect(startEditorialAutopilot({ ...opts, flags: flagsOf(ALL_ON.filter((f) => f !== off)) }, false)).toBeNull();
+    await client.close();
+  });
+});
+
+describe('fábrica autônoma: rodada', () => {
+  it('fonte habilitada no CMS → coleta → rascunho → checagem de OUTRO provedor → aprovada → ilustração → publicada (trigger worker) → onPublished; 2ª rodada não repete', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    const ap = startEditorialAutopilot(s.opts, false)!;
+    const r = await ap.tick();
+    expect(r.ran).toBe(true);
+    expect(r.articles).toHaveLength(1);
+    expect(r.articles[0]).toMatchObject({ sourceId: 'bcb', status: 'aprovado', publication: 'published' });
+    const rec = (await s.store.getArticle(r.articles[0]!.articleId))!;
+    expect(rec.status).toBe('publicado');
+    expect(rec.draft!.modelProvider).not.toBe(rec.factcheck!.provider);
+    expect(s.llm.calls.map((c) => c.taskClass)).toEqual(['triage', 'context', 'draft', 'factcheck', 'review']);
+    expect(s.illustrated).toEqual([rec.articleId]);
+    expect(s.published.map((a) => a.status)).toEqual(['publicado']);
+    expect(s.lines.some((l) => l.includes(rec.articleId) && l.includes('publicação=published') && l.includes(`url=${SITE}/noticia/`))).toBe(true);
+    const audit = await s.store.listAudit();
+    expect(audit.filter((a) => a.action === AUTOPILOT_ARTICLE_ACTION).map((a) => a.target)).toEqual([rec.articleId]);
+    expect(audit.filter((a) => a.action === AUTOPILOT_PUBLISH_SLOT_ACTION)).toHaveLength(1);
+    // idempotência por item de fonte: mesma URL canônica = mesma matéria; nada redigido nem publicado de novo
+    const again = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
+    expect(again.articles).toEqual([]);
+    expect(s.llm.calls).toHaveLength(5);
+    expect(s.port.receipts).toHaveLength(1);
+    await s.client.close();
+  });
+
+  it('sem fonte habilitada no CMS nada é coletado nem gasto (a Fábrica não habilita fonte)', async () => {
+    const s = await setup();
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles).toEqual([]);
+    expect(s.llm.calls).toHaveLength(0);
+    expect((await s.store.getSourceState('bcb'))).toBeUndefined();
+    await s.client.close();
+  });
+
+  it('parada de emergência LN_FACTORY_PAUSED=1: nada roda', async () => {
+    const s = await setup({ LN_FACTORY_PAUSED: '1' });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r).toMatchObject({ ran: false, skipped: 'paused' });
+    expect(s.llm.calls).toHaveLength(0);
+    expect(s.lines.join('\n')).toMatch(/PAUSADA/);
+    await s.client.close();
+  });
+
+  it('teto diário contado no BANCO: vale entre instâncias/reinícios; com o teto cheio nada é redigido', async () => {
+    const s = await setup({ LN_FACTORY_MAX_DAILY: '1' });
+    await enableInCms(s.store);
+    // outra instância (ou antes do reinício) já usou a vaga de hoje
+    await s.store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: 'factory-autopilot', atMs: NOW.getTime() - 60_000, max: 1, windowMs: 3_600_000 });
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.skipped).toBe('daily_cap');
+    expect(s.llm.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('teto diário limita quantas matérias entram no pipeline e quantas são publicadas', async () => {
+    const pages = [PAGE, 'https://www.bcb.gov.br/noticias/beta-parceria', 'https://www.bcb.gov.br/noticias/gama-parceria'];
+    const s = await setup({ LN_FACTORY_MAX_DAILY: '1' }, { collector: collector(pages) });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles.length).toBeLessThanOrEqual(1);
+    expect(r.articles.filter((a) => a.publication === 'published')).toHaveLength(1);
+    expect(s.port.receipts.length).toBeLessThanOrEqual(1);
+    await s.client.close();
+  });
+
+  it('o dia é o de São Paulo (00:00 BRT = 03:00 UTC)', () => {
+    expect(new Date(saoPauloDayStart(new Date('2026-12-05T02:59:00Z'))).toISOString()).toBe('2026-12-04T03:00:00.000Z');
+    expect(new Date(saoPauloDayStart(new Date('2026-12-05T03:00:00Z'))).toISOString()).toBe('2026-12-05T03:00:00.000Z');
+  });
+
+  it('outra instância com a trava: pula a rodada', async () => {
+    const lock: AutopilotLock = { tryAcquire: async () => null };
+    const s = await setup({}, { lock });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r).toMatchObject({ ran: false, skipped: 'locked' });
+    expect(s.llm.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('publicacaoPortal desligada ou URL do Portal ausente: nada roda (não gasta modelo à toa)', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    expect(await startEditorialAutopilot({ ...s.opts, flags: flagsOf(ALL_ON.filter((f) => f !== 'publicacaoPortal')) }, false)!.tick()).toMatchObject({ skipped: 'portal_flag_off' });
+    expect(await startEditorialAutopilot({ ...s.opts, env: {} }, false)!.tick()).toMatchObject({ skipped: 'not_configured' });
+    expect(await startEditorialAutopilot({ ...s.opts, port: undefined }, false)!.tick()).toMatchObject({ skipped: 'not_configured' });
+    expect(s.llm.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('publicação falhou (web fora do ar): a aprovada fica aprovada e é publicada na rodada seguinte, sem redigir de novo', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    s.port.failPublish = true;
+    const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r1.articles[0]).toMatchObject({ status: 'aprovado', publication: 'failed', code: 'HTTP_503' });
+    expect((await s.store.getArticle(r1.articles[0]!.articleId))?.status).toBe('aprovado');
+    s.port.failPublish = false;
+    const r2 = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
+    expect(r2.articles).toHaveLength(1);
+    expect(r2.articles[0]).toMatchObject({ articleId: r1.articles[0]!.articleId, sourceId: 'bcb', publication: 'published' });
+    expect(s.llm.calls).toHaveLength(5);
+    await s.client.close();
+  });
+
+  it('gate refeito na publicação: rascunho adulterado depois da aprovação (checagem do MESMO provedor) não é publicado', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    s.port.failPublish = true;
+    const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
+    const rec = (await s.store.getArticle(r1.articles[0]!.articleId))!;
+    await s.store.putArticle({ ...rec, factcheck: { ...rec.factcheck!, provider: rec.draft!.modelProvider } });
+    s.port.failPublish = false;
+    const r2 = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
+    expect(r2.articles[0]).toMatchObject({ publication: 'failed', code: 'gate_failed' });
+    expect((await s.store.getArticle(rec.articleId))?.status).toBe('aprovado');
+    await s.client.close();
+  });
+
+  it('ilustração que falha não impede a publicação; onPublished que falha só é registrado', async () => {
+    const s = await setup({}, { hooks: { illustrate: async () => { throw new Error('sem imagem'); }, onPublished: async () => { throw new Error('rede social fora'); } } });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]?.publication).toBe('published');
+    expect(s.lines.join('\n')).toMatch(/ilustração falhou/);
+    expect(s.lines.join('\n')).toMatch(/onPublished falhou/);
+    await s.client.close();
+  });
+
+  it('gateway de produção falha FECHADO: sem listagem pública (rede fora) não há ZDR verificado e nada é redigido', async () => {
+    const s = await setup({ OPENROUTER_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, fetchImpl: (async () => { throw new Error('rede fora'); }) as unknown as typeof fetch });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.skipped).toBe('simulated_client');
+    expect(r.articles).toEqual([]);
+    await s.client.close();
+  });
+});
+
+describe('configuração', () => {
+  it('padrões e validação', () => {
+    expect(autopilotConfig({})).toMatchObject({ paused: false, maxDaily: 4, maxDailyAttempts: 12, intervalMs: 120 * 60_000 });
+    expect(autopilotConfig({ LN_FACTORY_PAUSED: '1', LN_FACTORY_MAX_DAILY: '2' })).toMatchObject({ paused: true, maxDaily: 2, maxDailyAttempts: 6 });
+    expect(() => autopilotConfig({ LN_FACTORY_MAX_DAILY: '-1' })).toThrow(/LN_FACTORY_MAX_DAILY/);
+    expect(() => autopilotConfig({ LN_FACTORY_MAX_DAILY: 'quatro' })).toThrow(/LN_FACTORY_MAX_DAILY/);
+  });
+});
+
+describe('CLI de fontes (opcional)', () => {
+  it('argumentos: revisor, nota e ids obrigatórios; data ISO', () => {
+    expect(parseSourcesEnableArgs(['--reviewer', 'ana', '--note', 'Termos oficiais conferidos em 05/12.', '--date', '2026-12-05T12:00:00Z', 'bcb', 'cvm', 'bcb'])).toMatchObject({ reviewer: 'ana', apply: false, ids: ['bcb', 'cvm'] });
+    expect(() => parseSourcesEnableArgs(['bcb'])).toThrow(/reviewer/);
+    expect(() => parseSourcesEnableArgs(['--reviewer', 'ana', '--note', 'curta', 'bcb'])).toThrow(/note/);
+    expect(() => parseSourcesEnableArgs(['--reviewer', 'ana', '--note', 'Termos oficiais conferidos em 05/12.'])).toThrow(/fonte/);
+    expect(() => parseSourcesEnableArgs(['--reviewer', 'ana', '--note', 'Termos oficiais conferidos em 05/12.', '--date', 'ontem', 'bcb'])).toThrow(/date/);
+  });
+
+  it('sem --apply nada é gravado; fonte já habilitada no CMS é mantida como está; pesquisador não revisa', async () => {
+    const { db, client } = await freshDb();
+    const store = new PgEditorialStore(db);
+    const base = { note: 'Termos oficiais conferidos pelo revisor (teste).', at: NOW, ids: ['bcb'] };
+    expect(await enableSources(store, { ...base, reviewer: 'revisor-teste', apply: false }, registry)).toEqual([{ sourceId: 'bcb', outcome: 'would_enable' }]);
+    expect(await store.getSourceState('bcb')).toBeUndefined();
+    // habilitada pelo CMS (revisão de outra pessoa): a CLI não sobrescreve
+    await enableSources(store, { ...base, reviewer: 'chefe-cms', apply: true }, registry);
+    const before = await store.getSourceState('bcb');
+    expect(before?.review?.fingerprint).toBe(sourceFingerprint(BCB));
+    expect(await enableSources(store, { ...base, reviewer: 'revisor-teste', apply: true }, registry)).toMatchObject([{ sourceId: 'bcb', outcome: 'already_enabled' }]);
+    expect(await store.getSourceState('bcb')).toEqual(before);
+    const researcher = BCB.verification!.researchedBy!;
+    expect(await enableSources(store, { ...base, ids: ['cvm'], reviewer: registry.get('cvm')!.verification!.researchedBy!, apply: true }, registry)).toMatchObject([{ sourceId: 'cvm', outcome: 'refused' }]);
+    expect(researcher).toBeTruthy();
+    expect(await enableSources(store, { ...base, ids: ['nao-existe'], reviewer: 'x', apply: true }, registry)).toMatchObject([{ outcome: 'refused' }]);
+    await client.close();
+  });
+});
+
+/** SDK da Anthropic FALSO: responde pelo texto da tarefa no system (triagem, contexto, rascunho). Nada sai para a rede. */
+class FakeAnthropic {
+  calls: Array<{ model: string; system: string; streamed: boolean }> = [];
+  private reply(p: { model: string; system?: unknown; messages: Array<{ content: unknown }> }, streamed: boolean) {
+    const system = JSON.stringify(p.system ?? '');
+    this.calls.push({ model: p.model, system, streamed });
+    const ev = /"id":"(ev_[0-9a-f]+)"/.exec(String(p.messages[0]?.content))?.[1] ?? 'ev_x';
+    const out = system.includes('Tarefa: triagem') ? { relevant: true, editoria: 'mercado' }
+      : system.includes('Tarefa: contexto') ? { notes: [] }
+      : { ...goodDraftOutput(ev), resumo: 'Programa fictício de teste fecha acordo de acúmulo com uma varejista.' };
+    return Promise.resolve({
+      id: `msg_${this.calls.length}`, type: 'message', role: 'assistant', model: p.model, stop_reason: 'end_turn', stop_sequence: null, stop_details: null,
+      content: [{ type: 'text', text: JSON.stringify(out), citations: null }], usage: { input_tokens: 900, output_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+    });
+  }
+  create(p: never) { return this.reply(p, false) as never; }
+  stream(p: never) { return { finalMessage: () => this.reply(p, true) as never }; }
+}
+
+describe('fábrica autônoma: texto na API da Anthropic (SDK falso; integração real NÃO verificada aqui)', () => {
+  it('sem provedor independente para a checagem, a rodada NÃO redige (o rascunho pago seria bloqueado): nenhuma chamada à Anthropic', async () => {
+    const sdk = new FakeAnthropic();
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.skipped).toBe('no_independent_provider');
+    expect(r.articles).toEqual([]);
+    expect(sdk.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('rascunho na Anthropic (LN_MODEL_DRAFT), triagem no LN_MODEL_TRIAGE, checagem/revisão em OUTRO provedor; custo no ledger PostgreSQL; publicada', async () => {
+    const sdk = new FakeAnthropic();
+    const independent = new FakeLlm(); // responde como 'openai' quando a Anthropic é excluída
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste', LN_MODEL_DRAFT: 'claude-opus-5-5', LN_MODEL_TRIAGE: 'claude-haiku-5-5' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]).toMatchObject({ status: 'aprovado', publication: 'published' });
+    const rec = (await s.store.getArticle(r.articles[0]!.articleId))!;
+    expect(rec.draft!.modelProvider).toBe('anthropic');
+    expect(rec.factcheck!.provider).toBe('openai');
+    expect(sdk.calls.map((c) => [c.model, c.streamed])).toEqual([['claude-haiku-5-5', false], ['claude-haiku-5-5', false], ['claude-opus-5-5', true]]);
+    expect(independent.calls.map((c) => c.taskClass)).toEqual(['factcheck', 'review']);
+    expect(independent.calls.every((c) => c.excludeProviders.includes('anthropic'))).toBe(true);
+    const rows = await s.client.query<{ provider: string; state: string }>('select provider, state from budget_reservations');
+    expect(rows.rows).toHaveLength(3);
+    expect(rows.rows.every((x) => x.provider === 'anthropic' && x.state === 'conciliada')).toBe(true);
+    await s.client.close();
+  });
+
+  it('modelo sem preço em LN_MODEL_DRAFT: não redige', async () => {
+    const sdk = new FakeAnthropic();
+    const s = await setup({ ANTHROPIC_API_KEY: 'k', LN_MODEL_DRAFT: 'claude-inexistente' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent: new FakeLlm() });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles).toEqual([]);
+    expect(r.detail).toMatch(/LN_MODEL_DRAFT/);
+    expect(sdk.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('ilustração que deixa o rascunho reprovável (imagem gerada sem conferência humana) é desfeita e a matéria é publicada', async () => {
+    const holder: { db?: Db } = {};
+    const s = await setup({}, {
+      hooks: {
+        illustrate: async (a) => {
+          await new PgEditorialStore(holder.db!).putArticle({ ...a, draft: { ...a.draft!, image: { mode: 'conceptual', url: 'https://img.example/x.png', alt: 'Ilustração', generatedBy: 'flux', promptVersion: 'v1', promptSha256: 'x' } } });
+        },
+      },
+    });
+    holder.db = s.db;
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]?.publication).toBe('published');
+    expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.image.mode).not.toBe('conceptual');
+    expect(s.lines.join('\n')).toMatch(/ilustração descartada/);
+    await s.client.close();
+  });
+});
