@@ -20,6 +20,8 @@ export interface GatewayRequest {
   dataClass: 'public';
   /** Provedores que NÃO podem atender (fact-check independente do redator). */
   excludeProviders: string[];
+  /** Modelos que NÃO podem atender (DP-116: checagem/revisão por modelo distinto do redator, mesmo provedor permitido). */
+  excludeModels?: string[];
   input: unknown;
 }
 

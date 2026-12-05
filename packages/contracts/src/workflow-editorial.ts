@@ -36,6 +36,8 @@ export const PublicationReceipt = z.object({
         resultado: z.literal('aprovado'),
         /** Autor do modelo da checagem (ex.: openai), distinto do redator para `fatos`. */
         autorModelo: z.string().min(1).optional(),
+        /** DP-116: modelo que REDIGIU, gravado ao lado do modelo que checou/revisou (independência por modelo distinto). */
+        redatorModelo: z.string().min(1).optional(),
         generationId: z.string().min(1).optional(),
       }),
     )

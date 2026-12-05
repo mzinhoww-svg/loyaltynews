@@ -31,7 +31,7 @@ const SITE = 'https://loyaltynews.example';
 const PAGE = 'https://www.bcb.gov.br/noticias/alfa-parceria';
 const FLAGS = { editorialCollector: true, editorialPipeline: true } as const;
 
-/** Transporte LLM FALSO: JSON por tarefa; o checador responde de outro provedor (excludeProviders). */
+/** Transporte LLM FALSO: JSON por tarefa; o checador responde de outro modelo (excludeModels, DP-116). */
 class FakeLlm implements ChatTransport {
   calls: ChatRequest[] = [];
   async chat(req: ChatRequest): Promise<ChatResult> {
@@ -44,7 +44,7 @@ class FakeLlm implements ChatTransport {
       factcheck: { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) },
       review: { approve: true, issues: [] }, social_pack: { linkedin: 'MOCK' }, roles: { mentions: [] },
     };
-    return { ok: true, provider: req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek', model: `${req.route}-mock`, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    return { ok: true, provider: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek', model: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic-mock' : 'deepseek-mock', text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 
@@ -104,7 +104,7 @@ describe('fábrica ponta a ponta (rotas oficiais + PostgreSQL de teste)', () => 
     expect(rec.draft!.modelProvider).not.toBe(rec.factcheck!.provider);
     expect(rec.draft!.slug).toBeTruthy();
     expect(llm.calls.map((c) => c.taskClass)).toEqual(['triage', 'context', 'draft', 'factcheck', 'review']);
-    expect(llm.calls.find((c) => c.taskClass === 'factcheck')!.excludeProviders).toEqual(['deepseek']);
+    expect(llm.calls.find((c) => c.taskClass === 'factcheck')!.excludeModels).toEqual(['deepseek-mock']); // DP-116: exclui o MODELO do redator
     // nada em `articles` antes do recibo (articles só guarda conteúdo aprovado/publicado)
     expect(await app.db.select().from(schema.articles).where(eq(schema.articles.id, rec.articleId))).toHaveLength(0);
     const again = await runFactory(factory(llm));

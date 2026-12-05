@@ -38,7 +38,7 @@ class Llm implements ChatTransport {
       factcheck: { verdicts: (input.claims ?? []).map((k) => ({ claimId: k.id, verdict: 'pass' })) },
       review: { approve: true, issues: [] },
     };
-    return { ok: true, provider: req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek', model: `${req.route}-mock`, text: JSON.stringify(out[req.taskClass] ?? {}), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    return { ok: true, provider: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek', model: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic-mock' : 'deepseek-mock', text: JSON.stringify(out[req.taskClass] ?? {}), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 

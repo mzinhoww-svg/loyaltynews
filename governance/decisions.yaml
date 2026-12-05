@@ -1452,5 +1452,33 @@
     "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-114 (sha256 do trecho da DP-114 de81597931815141fc6e12f3345e593c36cb1f59cdff546438d912016f04075f)",
     "data": "2026-11-28",
     "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-115",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 05/12/2026, que a geração de notícias, de ilustrações e de posts no Instagram aconteçam de forma AUTÔNOMA em produção, sem revisão humana prévia, e que a operação passe depois ao OpenBot com o time de conteúdo. Textos como recebidos: \"Pode gerar sozinho desde agora usando opemrouter hoje mas quem será responsável no futuro será o openbot com o time de conteúdo\" e \"Preciso ter a plataforma funcional em produção, que a geração de notícias, de imagens, de POST no Instagram acontecem de forma autônoma, e então depois fazer o handover para open bot\". Na mesma ordem de serviço o proprietário suspendeu assinaturas GPG e atos raiz como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagens do proprietário; ordem de serviço 'Operação Entrega Direta'",
+    "data": "2026-12-05",
+    "fonte": "proprietario (chat com o Claude Code, líder técnico)",
+    "efeito": "FLAG_RELEASES = { staging: 'DP-115', production: 'DP-115' } e o nome em PRODUCTION_FLAGS_ON para editorialCollector, editorialPipeline, modelosHabilitados, publicacaoAutonoma, instagram. rotulagemIa NÃO é liberada: em 05/12/2026 o Founder decidiu que não há nenhum rótulo de IA ao leitor (\"Não é pra ter nenhum rótulo de ia\"); o canal social é o LinkedIn. Continuam obrigatórias as regras determinísticas (rules.ts), a checagem de fatos, o bloqueio de conteúdo sensível, o recibo com hash e o bloqueio de conteúdo simulado; tetos diários (LN_FACTORY_MAX_DAILY, LN_SOCIAL_MAX_DAILY), kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto agregado de US$ 50/mês pelo ledger persistente. Fontes só entram habilitadas com registro de revisor. Nota (05/12/2026): o canal social do post autônomo é o LinkedIn (página Loyalty News no mLabs), por decisão do Founder em 05/12/2026; flag linkedin (FLAG_RELEASES DP-115 e PRODUCTION_FLAGS_ON), envio restrito por código a channels ['linkedin'] (o perfil do mLabs também guarda canais de outra empresa, que nunca recebem post); o texto público do post não menciona IA, geração automática, modelo nem provedor.",
+    "vinculo": [
+      "DP-76",
+      "DP-77",
+      "DP-94",
+      "DP-96",
+      "DP-97"
+    ]
+  },
+  {
+    "id": "DP-116",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 05/12/2026, que todo o texto da Fábrica rode na API da Anthropic: claude-sonnet-5-5 redige, claude-opus-5-5 faz a checagem de fatos e a revisão, claude-haiku-5-5 faz a triagem; a checagem/revisão conta como independente quando vem de MODELO diferente do que redigiu, mesmo no mesmo provedor (mesmo modelo não é independente). Decisão transmitida pelo coordenador da sessão. Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagem do coordenador com a decisão do proprietário; ordem de serviço 'Operação Entrega Direta'",
+    "data": "2026-12-05",
+    "fonte": "proprietario (via coordenador da sessão do Claude Code)",
+    "efeito": "pipeline de texto todo na Anthropic: LN_MODEL_DRAFT (padrão claude-sonnet-5-5), LN_MODEL_CHECK (padrão claude-opus-5-5, checagem e revisão), LN_MODEL_TRIAGE (padrão claude-haiku-5-5); sem ANTHROPIC_API_KEY o worker registra no_provider e não redige; a pré-checagem de saldo do OpenRouter sai. Independência por modelo distinto (rules/independence.ts) nos estágios do pipeline, no gate de publishApproved, na correção e na rechecagem do servidor (servico-fabrica.ts); o recibo interno registra o modelo redator e o checador. Todas as claims continuam precisando de 'pass'; regras determinísticas, bloqueio de conteúdo sensível, hash do recibo e bloqueio de conteúdo simulado inalterados. Orçamento: teto de US$ 50/mês inalterado; verba openai (20) passa para anthropic (22 -> 42); o Opus em fact_check/editorial_review conta na verba anthropic, não no sublimite de escalonamento de US$ 5; parada (kill switch), idempotência e teto mensal mantidos.",
+    "vinculo": [
+      "DP-115"
+    ]
   }
 ]

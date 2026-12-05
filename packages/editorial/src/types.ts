@@ -140,6 +140,8 @@ export interface Draft {
   signature: string;
   image: ImageDecision;
   modelProvider: string;   // provedor que redigiu
+  /** Modelo exato que redigiu (DP-116: a independência da checagem/revisão é por MODELO distinto). Ausente em rascunho antigo: vale o provedor. */
+  modelId?: string;
   promptVersion: string;
   /** Conteúdo AUTORAL (DP-29): pauta própria da redação, ancorada em fontes primárias. Ausente = matéria de reescrita. */
   autoral?: { formato: AutoralFormat; pautaId: string };

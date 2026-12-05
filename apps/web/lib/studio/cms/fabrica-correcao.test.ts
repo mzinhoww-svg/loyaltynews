@@ -69,6 +69,17 @@ describe('montarCorrecao', () => {
     expect(montarCorrecao(base, { ...ok, provider: '' })).toMatchObject({ ok: false, erro: expect.stringContaining('provedor') });
     expect(montarCorrecao(base, { ...ok, claimTexts: ['só uma'] })).toMatchObject({ ok: false, erro: expect.stringContaining('recarregue') });
   });
+  it('DP-116: compara MODELO, não provedor — mesmo provedor com modelo distinto passa; mesmo modelo é recusado', () => {
+    const comModelo: RascunhoFabrica = { ...base, rascunho: { ...base.rascunho, modelProvider: 'anthropic', modelId: 'claude-sonnet-5-5' } };
+    const opus = montarCorrecao(comModelo, { ...ok, provider: 'anthropic', model: 'claude-opus-5-5' });
+    expect(opus.ok).toBe(true);
+    expect(montarCorrecao(comModelo, { ...ok, provider: 'anthropic', model: 'claude-sonnet-5-5' })).toMatchObject({ ok: false, erro: expect.stringContaining('modelo precisa ser diferente') });
+    expect(montarCorrecao(comModelo, { ...ok, provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' })).toMatchObject({ ok: false, erro: expect.stringContaining('claude-sonnet-5-5') });
+  });
+  it('rascunho antigo sem modelId: vale o provedor distinto', () => {
+    expect(montarCorrecao(base, { ...ok, provider: 'openai', model: 'outro' })).toMatchObject({ ok: false, erro: expect.stringContaining('provedor diferente') });
+    expect(montarCorrecao(base, { ...ok, provider: 'anthropic', model: 'outro' }).ok).toBe(true);
+  });
 });
 
 describe('afirmacoesAlteradas', () => {

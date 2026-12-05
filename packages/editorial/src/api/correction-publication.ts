@@ -1,5 +1,6 @@
 import { canTransition } from '@ln/contracts';
 import { mainBody, runDeterministicChecks } from '../rules/rules';
+import { isIndependentOf } from '../rules/independence';
 import { composeBody, fontesPart, parseNotices } from '../notices';
 import { draftContentSha256 } from '../publishable';
 import { buildErratumNotice, buildReplyNotice, publishNotice } from '../corrections/corrections';
@@ -83,14 +84,15 @@ export async function prepareCorrection(store: EditorialStore, input: Correction
   const parsed = parseNotices(input.draft.body);
   if (!parsed.ok || parsed.notices.length > 0) return fail('notices_in_draft', 'o rascunho enviado não pode trazer bloco "Avisos:": o sistema o compõe a partir dos avisos registrados');
   const notices = [...(rec.notices ?? []), { caseId: cr.case.id, kind: cr.case.kind, text: notice.text, at: input.publishedAt }];
-  const draft: Draft = { ...input.draft, body: composeBody(mainBody(input.draft.body), notices.map((n) => n.text), fontesPart(input.draft.body)) };
+  // DP-116: quem redigiu vem do rascunho PUBLICADO (registro), não do que o cliente declara
+  const draft: Draft = { ...input.draft, ...(rec.draft.modelId ? { modelId: rec.draft.modelId } : {}), body: composeBody(mainBody(input.draft.body), notices.map((n) => n.text), fontesPart(input.draft.body)) };
 
   const chk = runDeterministicChecks(draft, rec.evidences, { notices: notices.map((n) => n.text), tone: false }); // matéria já publicada: o tom lint não reprova texto antigo
   if (chk.verdict !== 'pass') return fail('gate_failed', 'a versão corrigida não passa no gate editorial', chk.findings);
   const fc = input.factcheck;
-  const independent = fc.provider !== draft.modelProvider;
+  const independent = isIndependentOf(draft, fc) && isIndependentOf(rec.draft, fc); // DP-116: modelo distinto do redator (rascunho sem modelId: provedor distinto)
   const allPass = draft.claims.length > 0 && draft.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'));
-  if (!independent || !allPass) return fail('factcheck_failed', 'checagem da versão corrigida ausente, do mesmo provedor do redator ou com claim sem aprovação');
+  if (!independent || !allPass) return fail('factcheck_failed', 'checagem da versão corrigida ausente, do mesmo modelo do redator ou com claim sem aprovação');
   const contentSha256 = draftContentSha256(draft);
   if (input.expectedContentSha256 && input.expectedContentSha256 !== contentSha256) {
     return fail('receipt_stale', 'o hash do recibo não corresponde à versão corrigida composta');

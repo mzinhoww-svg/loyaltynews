@@ -11,7 +11,7 @@ import { BudgetGate, gateConfigFromPolicy } from './budget';
 import { PostgresLedgerStore, type SqlDatabase } from './budget-pg';
 import type { GatewayDeps } from './gateway';
 import type { LedgerStore } from './ledger';
-import { createOpenRouterCreditsReader, selectClient } from './openrouter-client';
+import { createOpenRouterCreditsReader, selectClient, type PriceLookup } from './openrouter-client';
 import { SimulatedOpenRouterClient } from './openrouter.mock';
 import { createOpenRouterGenerationReader, type GenerationReader } from './reconcile';
 import type { ModelPolicy } from './types';
@@ -47,7 +47,8 @@ export function buildModelGateway(env: ModelGatewayEnv, opts: BuildModelGatewayO
   const fetchImpl = opts.fetchImpl ?? fetch;
   const apiKey = env.OPENROUTER_API_KEY?.trim() || undefined;
 
-  const client = selectClient({ policy: opts.policy, flags: opts.flags, mode: opts.mode ?? 'production', ...(apiKey ? { apiKey } : {}) }, fetchImpl);
+  // a política vai ao cliente real: cada chamada leva o teto por token do catálogo (provider.max_price) e pede usage.cost
+  const client = selectClient({ policy: opts.policy, flags: opts.flags, mode: opts.mode ?? 'production', ...(apiKey ? { apiKey } : {}) }, fetchImpl, { prices: opts.policy as unknown as PriceLookup });
   const real = !(client instanceof SimulatedOpenRouterClient);
   const gate = new BudgetGate(gateConfigFromPolicy(opts.policy), store);
 

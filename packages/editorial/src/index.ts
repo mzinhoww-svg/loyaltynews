@@ -25,6 +25,7 @@ export { COLLECTOR_ALLOWLIST, allowedEntry, isAllowedSource, attributionNameOf }
 export type { CollectorAllowlist, AllowedSource, CollectorUse } from './collector/allowlist';
 export { Deduper, canonicalUrl, clusterItems, contentHash, jaccard, shingles } from './dedupe/dedupe';
 export * from './rules/rules';
+export { isIndependentOf, exclusionFor, normalizeModelId } from './rules/independence';
 export * from './pipeline/jobs';
 export { runStage, triage, context, draft, factcheck, review, socialPack, InMemoryAuditLog, MAX_ATTEMPTS, draftRevision } from './pipeline/stages';
 export type { DraftRevision } from './pipeline/stages';
@@ -63,3 +64,4 @@ export * from './factory/anchor';
 export * from './factory/shadow-port';
 export * from './factory/autoral';
 export * from './factory/publish';
+export * from './images';

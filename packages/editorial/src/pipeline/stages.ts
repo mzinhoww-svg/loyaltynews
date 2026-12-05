@@ -9,6 +9,7 @@ import {
   AUTORAL_LABEL, buildAttribution, decideImage, fabricatedReportingFindings, mainBody, numbersMatch, parseNumbersIn, runDeterministicChecks,
 } from '../rules/rules';
 import { isPermittedBlogAnchor } from '../rules/blog-anchor';
+import { exclusionFor, isIndependentOf } from '../rules/independence';
 import { normalizeText } from '../dedupe/dedupe';
 import { PUBLISHABLE_DEFAULTS, RESUMO_MAX, imageToRights, uniqueSlug } from '../publishable';
 import { imageLabel } from '@ln/contracts';
@@ -119,9 +120,10 @@ async function markOutput(deps: StageDeps, job: ArticleJob, stage: JobSpec['stag
 }
 
 async function call(deps: StageDeps, job: ArticleJob, stage: JobSpec['stage'], taskClass: TaskClass, route: RouteClass, workflow: WorkflowId,
-  input: unknown, excludeProviders: string[] = [], rev?: DraftRevision): Promise<GatewayResponse> {
+  input: unknown, exclude: { excludeProviders: string[]; excludeModels: string[] } = { excludeProviders: [], excludeModels: [] }, rev?: DraftRevision): Promise<GatewayResponse> {
   const req: GatewayRequest = {
-    taskClass, route, workflow, dataClass: 'public', excludeProviders, input, promptVersion: promptVersionFor(job.evidences),
+    taskClass, route, workflow, dataClass: 'public', excludeProviders: exclude.excludeProviders, ...(exclude.excludeModels.length ? { excludeModels: exclude.excludeModels } : {}),
+    input, promptVersion: promptVersionFor(job.evidences),
     idempotencyKey: `${job.articleId}:${taskClass}:${job.attempt}`,
   };
   const r = await deps.gateway.invoke(req);
@@ -254,7 +256,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     signature: SIGNATURE, // sempre imposta pelo sistema; o modelo não define autoria
     image: job.autoral ? { mode: 'none', reason: 'conteúdo autoral: sem imagem de fonte (D08)' } : primary ? withAlt(decideImage(primary, cand), alt) : { mode: 'none', reason: 'fonte desconhecida' },
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
-    modelProvider: r.provider, promptVersion: promptVersionFor(job.evidences),
+    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
   };
   const chk = runDeterministicChecks(d, job.evidences);
   // Veredito do gate da redação na linha do piloto (planilha): quem mede bloqueios por gate lê a linha, não só o registro da matéria.
@@ -278,7 +280,7 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
   // sem saber quem redigiu nada prova a independência: recusa antes de gastar a chamada
   if (byAgent && (!job.draftAgent || !job.draftTaskId)) return notIndependent(job, 'factcheck', 'agent_unproven');
   const r = await call(deps, job, 'factcheck', 'factcheck', 'review', 'WF02',
-    { reviewedDraft: rev, ...reviewedRef(job), claims: d.claims, evidences: untrusted(used), headline: d.headline, body: d.body }, byAgent ? [] : [d.modelProvider], rev);
+    { reviewedDraft: rev, ...reviewedRef(job), claims: d.claims, evidences: untrusted(used), headline: d.headline, body: d.body }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) {
     // Motivo registrado na linha do piloto: sem isso o timeout some como `budget_blocked` e a revisão não nasce.
     if (r.detail?.startsWith('pending_timeout')) {
@@ -287,7 +289,8 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
     return refused(job, 'factcheck', r);
   }
   await markOutput(deps, job, 'factcheck', 'factcheck', r, { claimIds: d.claims.map((c) => c.id) });
-  const crossProvider = r.provider !== d.modelProvider; // fato registrado na linha; na independência por agente não decide sozinho
+  // DP-116: independente = modelo distinto do redator (mesmo provedor permitido); fato registrado na linha; na independência por agente não decide sozinho
+  const crossProvider = isIndependentOf(d, r);
   if (byAgent) {
     const why = notIndependentByAgent(job, r);
     if (why) {
@@ -296,7 +299,7 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
     }
   } else if (!crossProvider) {
     await patchRow(deps, job, 'factcheck', r, { gate_verdict: 'blocked', gate_reasons: ['cross_provider_check_failed'], cross_provider_ok: false });
-    return blocked(job, 'factcheck', ['cross_provider_check_failed'], [{ code: 'same_provider', message: `checagem veio do mesmo provedor do redator (${r.provider})` }]);
+    return blocked(job, 'factcheck', ['cross_provider_check_failed'], [{ code: 'same_model', message: `checagem veio do mesmo modelo do redator (${r.model})` }]);
   }
   const vs = isObj(r.output) && Array.isArray(r.output['verdicts']) ? r.output['verdicts'] : null;
   if (!vs) return bad(job, 'factcheck', 'factcheck: esperado {verdicts:[]}');
@@ -331,7 +334,7 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (byAgent) {
     const why = notIndependentByAgent(job, fc);
     if (why) return notIndependent(job, 'review', why);
-  } else if (fc.provider === d.modelProvider) return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_provider', message: 'redator e checador no mesmo provedor' }]);
+  } else if (!isIndependentOf(d, fc)) return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_model', message: 'redator e checador no mesmo modelo' }]);
   const ok = d.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'));
   if (!ok) return blocked(job, 'review', ['unsupported_claim'], [{ code: 'factcheck_incomplete', message: 'nem todo claim aprovado' }]);
   const rev = draftRevision(job, d);
@@ -339,16 +342,22 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (fc.reviewedDraftSha256 !== undefined && fc.reviewedDraftSha256 !== rev.sha256) {
     return blocked(job, 'review', ['stale_approval'], [{ code: 'factcheck_for_other_draft', message: 'a checagem avaliou outra revisão do rascunho' }]);
   }
-  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria }, [], rev);
+  // Revisão também fora do provedor do redator (o gateway de modelos recusa `editorial_review` sem saber quem redigiu: draft_author_unknown).
+  // Na independência por agente (piloto), quem decide é o adaptador do OpenBot: nada a excluir.
+  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) return refused(job, 'review', r);
   await markOutput(deps, job, 'review', 'review', r);
-  const crossOk = fc.provider !== d.modelProvider && r.provider !== d.modelProvider;
+  const crossOk = isIndependentOf(d, fc) && isIndependentOf(d, r);
   if (byAgent) {
     const why = notIndependentByAgent(job, r);
     if (why) {
       await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: [rowReason(why)], cross_provider_ok: crossOk });
       return notIndependent(job, 'review', why);
     }
+  } else if (!crossOk) {
+    // DP-116: a revisão também precisa vir de modelo distinto do redator
+    await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: ['cross_provider_check_failed'], cross_provider_ok: false });
+    return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_model', message: `revisão veio do mesmo modelo do redator (${r.model})` }]);
   }
   if (!isObj(r.output) || typeof r.output['approve'] !== 'boolean') return bad(job, 'review', 'review: esperado {approve:boolean}');
   if (!r.output['approve']) {

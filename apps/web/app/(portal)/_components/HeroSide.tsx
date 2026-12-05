@@ -25,7 +25,6 @@ export function HeroSide({ articles }: { articles: Article[] }) {
           <li key={a.slug} className="pt-hs">
             <div className={img?.src ? 'pt-hs__thumb' : 'pt-hs__thumb pt-hs__thumb--brand'} aria-hidden={img?.src ? undefined : true}>
               {img?.src ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={img.src} alt={img.alt ?? ''} loading="lazy" decoding="async" />
               ) : (
                 <>

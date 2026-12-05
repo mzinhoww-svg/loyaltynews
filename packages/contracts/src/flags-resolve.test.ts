@@ -127,29 +127,31 @@ describe('ADR-022 resolveFlags', () => {
     expect(FLAG_DEFAULTS.adServerVendas).toBe(false); // padrão do código continua desligado
   });
 
-  it('DP-57 e DP-76: produção liga EXATAMENTE portalFormularios e publicacaoPortal POR COMMIT, sem variável; log e on corretos', () => {
+  it('DP-57, DP-76 e DP-115: produção liga EXATAMENTE as flags por commit, sem variável; log e on corretos', () => {
     for (const APP_ENV of ['production', 'PRODUCAO', ' producao ']) {
       const r = resolveFlags({ APP_ENV });
       expect(r.ambiente).toBe('production');
-      expect(r.on).toEqual(['portalFormularios', 'publicacaoPortal']);
-      expect(r.state).toEqual({ ...FLAG_DEFAULTS, portalFormularios: true, publicacaoPortal: true });
-      expect(r.logLine).toBe('flags ligadas: portalFormularios (DP-57, production, por commit), publicacaoPortal (DP-76, production, por commit)');
+      expect(r.on).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin']);
+      expect(r.state).toEqual({ ...FLAG_DEFAULTS, portalFormularios: true, publicacaoPortal: true, editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoAutonoma: true, instagram: true, linkedin: true });
+      expect(r.logLine).toBe('flags ligadas: portalFormularios (DP-57, production, por commit), publicacaoPortal (DP-76, production, por commit), editorialCollector (DP-115, production, por commit), editorialPipeline (DP-115, production, por commit), modelosHabilitados (DP-115, production, por commit), publicacaoAutonoma (DP-115, production, por commit), instagram (DP-115, production, por commit), linkedin (DP-115, production, por commit)');
       expect(r.warnings).toEqual([]);
     }
     expect(FLAG_RELEASES.portalFormularios).toEqual({ staging: 'DP-57', production: 'DP-57' });
-    expect([...PRODUCTION_FLAGS_ON]).toEqual(['portalFormularios', 'publicacaoPortal']);
+    expect([...PRODUCTION_FLAGS_ON]).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin']);
     expect(FLAG_DEFAULTS.portalFormularios).toBe(false); // o padrão do código continua desligado
   });
 
-  it('DP-76: publicacaoPortal tem a decisão nos dois ambientes; publicacaoAutonoma e intelligencePessoas não ligam em produção', () => {
+  it('DP-76 e DP-115: publicacaoPortal e publicacaoAutonoma têm decisão nos dois ambientes; intelligencePessoas não liga em produção', () => {
     expect(FLAG_RELEASES.publicacaoPortal).toEqual({ staging: 'DP-76', production: 'DP-76' });
     expect(FLAG_DEFAULTS.publicacaoPortal).toBe(false);
     const prod = resolveFlags({ APP_ENV: 'production' });
-    expect(prod.state.publicacaoAutonoma).toBe(false);
+    expect(prod.state.publicacaoAutonoma).toBe(true); // DP-115
     expect(prod.state.intelligencePessoas).toBe(false);
     expect(FLAG_RELEASES.intelligencePessoas.production).toBeNull();
-    expect((FLAG_RELEASES as Record<string, unknown>).publicacaoAutonoma).toBeUndefined();
-    expect(() => resolveFlags({ APP_ENV: 'production', LN_FLAGS_ON: 'publicacaoAutonoma' })).toThrow(/publicacaoAutonoma sem decisão para production/);
+    expect(FLAG_RELEASES.publicacaoAutonoma).toEqual({ staging: 'DP-115', production: 'DP-115' });
+    // mesmo com decisão de produção, LN_FLAGS_ON continua recusada em produção: só liga por commit
+    expect(() => resolveFlags({ APP_ENV: 'production', LN_FLAGS_ON: 'publicacaoAutonoma' })).toThrow(/por LN_FLAGS_ON em production; em produção a flag liga só por commit/);
+    expect(() => resolveFlags({ APP_ENV: 'production', LN_FLAGS_ON: 'intelligencePessoas' })).toThrow(/intelligencePessoas sem decisão para production/);
   });
 
   it('DP-76: LN_FLAGS_ON continua recusada em produção para publicacaoPortal; no staging liga por variável, para ensaiar', () => {
@@ -191,7 +193,11 @@ describe('ADR-022 resolveFlags', () => {
 
   it('DP-57: productionFlagsByCommit falha fechada (flag sem decisão de produção, desconhecida ou fora do formato)', () => {
     expect(productionFlagsByCommit(['portalFormularios', 'portalFormularios'])).toEqual([{ nome: 'portalFormularios', decisao: 'DP-57' }]);
-    expect(productionFlagsByCommit(PRODUCTION_FLAGS_ON)).toEqual([{ nome: 'portalFormularios', decisao: 'DP-57' }, { nome: 'publicacaoPortal', decisao: 'DP-76' }]);
+    expect(productionFlagsByCommit(PRODUCTION_FLAGS_ON)).toEqual([
+      { nome: 'portalFormularios', decisao: 'DP-57' },
+      { nome: 'publicacaoPortal', decisao: 'DP-76' },
+      ...(['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin'] as const).map((nome) => ({ nome, decisao: 'DP-115' })),
+    ]);
     expect(productionFlagsByCommit([])).toEqual([]);
     expect(() => productionFlagsByCommit(['adServerVendas'])).toThrow(
       new Error('Subida recusada: flag adServerVendas em PRODUCTION_FLAGS_ON sem decisão para production (ADR-022)'),

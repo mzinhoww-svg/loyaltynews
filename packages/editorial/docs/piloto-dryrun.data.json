@@ -1052,10 +1052,10 @@
         "bloqueios": [
           "cross_provider_check_failed"
         ],
-        "achado": "same_provider"
+        "achado": "same_model"
       },
       "gatesQueBarraram": [
-        "checagem_em_provedor_distinto"
+        "checagem_em_modelo_distinto"
       ],
       "status": "bloqueado",
       "estagios": [
@@ -1068,7 +1068,7 @@
         "cross_provider_check_failed"
       ],
       "achados": [
-        "same_provider: checagem veio do mesmo provedor do redator (simulado-redator)"
+        "same_model: checagem veio do mesmo modelo do redator (simulado-redator-ensaio)"
       ],
       "gates": [
         {

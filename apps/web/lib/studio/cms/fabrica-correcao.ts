@@ -1,7 +1,7 @@
 // Correção de matéria PUBLICADA da Fábrica (ADR-019 §c.5): o mesmo `correcao` vai ao recibo (POST /api/materias/{id}/recibos) e à
 // publicação oficial (POST /api/studio/editorial/articles/{id}/publication). O rascunho completo e a última checagem vêm de
 // GET /api/studio/editorial/articles/{id}/draft; a pessoa edita só o texto, e o resto do rascunho segue como o Backend o devolveu.
-// Funções puras; quem valida de verdade é o Backend (zod estrito, caso aceito, gates, checagem de OUTRO provedor).
+// Funções puras; quem valida de verdade é o Backend (zod estrito, caso aceito, gates, checagem de OUTRO modelo — DP-116).
 
 export type Veredito = 'pass' | 'fail' | 'inconclusive';
 export const VEREDITOS: readonly Veredito[] = ['pass', 'fail', 'inconclusive'];
@@ -81,7 +81,14 @@ export function montarCorrecao(base: RascunhoFabrica, e: EdicaoFabrica): Resulta
   if (/(^|\n)Avisos:/.test(e.body)) return { ok: false, erro: 'Corpo: tire o bloco “Avisos:”; o sistema o compõe a partir do caso.' };
   if (e.claimTexts.length !== d.claims.length) return { ok: false, erro: 'As afirmações mudaram desde que a tela abriu; recarregue.' };
   for (const [i, t] of e.claimTexts.entries()) if (!t.trim()) return { ok: false, erro: `Afirmação ${i + 1}: o texto não pode ficar vazio.` };
-  if (!e.provider.trim() || !e.model.trim()) return { ok: false, erro: 'Checagem: informe provedor e modelo (de um provedor diferente do redator).' };
+  if (!e.provider.trim() || !e.model.trim()) return { ok: false, erro: 'Checagem: informe provedor e modelo (de um modelo de IA diferente do que redigiu).' };
+  // DP-116: independência por MODELO distinto do redator (mesmo provedor permitido); rascunho antigo sem modelId: provedor distinto
+  const redator = typeof d['modelId'] === 'string' ? (d['modelId'] as string) : '';
+  if (redator) {
+    if (mesmoModelo(redator, e.model)) return { ok: false, erro: `Checagem: o modelo precisa ser diferente do que redigiu (${redator}).` };
+  } else if (typeof d['modelProvider'] === 'string' && d['modelProvider'] === e.provider.trim()) {
+    return { ok: false, erro: `Checagem: rascunho sem modelo registrado; use um provedor diferente do redator (${d['modelProvider']}).` };
+  }
   const verdicts: { claimId: string; verdict: Veredito }[] = [];
   for (const [i, c] of d.claims.entries()) {
     const v = e.verdicts[i] ?? '';
@@ -100,6 +107,10 @@ export function montarCorrecao(base: RascunhoFabrica, e: EdicaoFabrica): Resulta
   };
   return { ok: true, correcao: { casoId: e.casoId.trim(), draft, factcheck: { provider: e.provider.trim(), model: e.model.trim(), verdicts } } };
 }
+
+/** Mesma regra de normalização do Backend (normalizeModelId em @ln/editorial): ignora prefixo de provedor, caixa, ponto x hífen e sufixo de data. */
+const normalizar = (m: string): string => m.trim().toLowerCase().replace(/^[a-z0-9_-]+\//, '').replace(/\./g, '-').replace(/-\d{8}$/, '');
+export const mesmoModelo = (a: string, b: string): boolean => normalizar(a) === normalizar(b);
 
 /** Afirmações cujo texto mudou: o veredito anterior não vale para o texto novo. */
 export const afirmacoesAlteradas = (base: RascunhoFabrica, claimTexts: string[]): boolean[] => base.rascunho.claims.map((c, i) => (claimTexts[i] ?? '').trim() !== c.text.trim());

@@ -1,6 +1,7 @@
 import type { EditorialFlagOverrides } from '../flags';
 import { isEnabled } from '../flags';
 import { isSimulatedContent, runDeterministicChecks } from '../rules/rules';
+import { isIndependentOf } from '../rules/independence';
 import { draftContentSha256 } from '../publishable';
 import { publicArticleUrl } from '../api/published-lookup';
 import type { EditorialStore } from '../api/store';
@@ -17,7 +18,8 @@ export type PortResult<T> = ({ ok: true } & T) | { ok: false; code: string; mess
 
 export interface PublishingPort {
   /** POST /api/materias/{id}/recibos — devolve o recibo emitido sobre o rascunho aprovado do CMS editorial. */
-  issueReceipt(input: { articleId: string; factcheckProvider: string | null }): Promise<PortResult<{ receiptId: string; contentSha256: string }>>;
+  /** DP-116: o recibo registra o modelo que redigiu (draftModel) e os que checaram/revisaram (factcheckModel, reviewModel). */
+  issueReceipt(input: { articleId: string; factcheckProvider: string | null; factcheckModel?: string | null; draftModel?: string | null; reviewModel?: string | null }): Promise<PortResult<{ receiptId: string; contentSha256: string }>>;
   /** POST /api/studio/editorial/articles/{id}/publication. */
   publish(input: { articleId: string; receiptId: string; url: string }): Promise<PortResult<{ outbox?: string }>>;
 }
@@ -52,15 +54,18 @@ export async function publishApproved(deps: PublishDeps, opts: { maxArticles?: n
     // gate refeito: o que foi aprovado ontem precisa continuar aprovável hoje (rascunho adulterado, checagem sem provedor distinto...)
     const chk = runDeterministicChecks(draft, rec.evidences, { notices: rec.notices?.map((n) => n.text) ?? [] });
     const fc = rec.factcheck;
-    const independent = !!fc && fc.provider !== draft.modelProvider;
+    // DP-116: checagem (e revisão, quando registrada) de MODELO distinto do redator
+    const independent = isIndependentOf(draft, fc) && (!rec.review || isIndependentOf(draft, rec.review));
     const allPass = !!fc && draft.claims.length > 0 && draft.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'));
     if (chk.verdict !== 'pass' || !independent || !allPass) {
-      row.outcome = 'failed'; row.code = 'gate_failed'; row.message = chk.findings.map((f) => f.code).join(',') || 'checagem de fatos incompleta ou do mesmo provedor';
+      row.outcome = 'failed'; row.code = 'gate_failed'; row.message = chk.findings.map((f) => f.code).join(',') || 'checagem de fatos incompleta ou do mesmo modelo do redator';
       continue;
     }
     const expected = draftContentSha256(rec);
     const url = publicArticleUrl(deps.siteBaseUrl, draft.slug);
-    const receipt = await deps.port.issueReceipt({ articleId: rec.articleId, factcheckProvider: fc?.provider ?? null });
+    const receipt = await deps.port.issueReceipt({
+      articleId: rec.articleId, factcheckProvider: fc?.provider ?? null, factcheckModel: fc?.model ?? null, draftModel: draft.modelId ?? null, reviewModel: rec.review?.model ?? null,
+    });
     if (!receipt.ok) { row.outcome = 'failed'; row.code = receipt.code; row.message = receipt.message; if (receipt.code === 'FEATURE_DISABLED') report.haltedBy = receipt.code; continue; }
     if (receipt.contentSha256 !== expected) {
       row.outcome = 'failed'; row.code = 'receipt_hash_mismatch'; row.message = 'o recibo emitido não cobre o rascunho aprovado (hash diferente)';
@@ -95,21 +100,43 @@ const errOf = (r: HttpResponse): { code: string; message: string } => {
   return { code: e?.code ?? `HTTP_${r.status}`, message: e?.message ?? `resposta ${r.status}` };
 };
 
-export function createHttpPublishingPort(transport: HttpTransport): PublishingPort {
+/** Caminhos das duas rotas (recibo e publicação). Padrão: as rotas oficiais do Studio, com sessão humana. */
+export interface PublishingPaths { receipt(articleId: string): string; publication(articleId: string): string }
+export const STUDIO_PUBLISHING_PATHS: PublishingPaths = {
+  receipt: (id) => `/api/materias/${encodeURIComponent(id)}/recibos`,
+  publication: (id) => `/api/studio/editorial/articles/${encodeURIComponent(id)}/publication`,
+};
+/**
+ * Rotas de SERVIÇO da Fábrica autônoma (worker, sem pessoa): mesmo corpo e mesma lógica de recibo/publicação das oficiais, autenticadas por
+ * segredo de servidor e limitadas a matéria da Fábrica, com publicacaoPortal E publicacaoAutonoma ligadas no servidor
+ * (apps/web/app/api/servico/fabrica). Não passam pela sessão do Studio nem a afrouxam.
+ */
+export const SERVICE_PUBLISHING_PATHS: PublishingPaths = {
+  receipt: (id) => `/api/servico/fabrica/materias/${encodeURIComponent(id)}/recibos`,
+  publication: (id) => `/api/servico/fabrica/materias/${encodeURIComponent(id)}/publicacao`,
+};
+
+export function createServicePublishingPort(transport: HttpTransport): PublishingPort {
+  return createHttpPublishingPort(transport, SERVICE_PUBLISHING_PATHS);
+}
+
+export function createHttpPublishingPort(transport: HttpTransport, paths: PublishingPaths = STUDIO_PUBLISHING_PATHS): PublishingPort {
   return {
-    async issueReceipt({ articleId, factcheckProvider }) {
+    async issueReceipt({ articleId, factcheckProvider, factcheckModel, draftModel, reviewModel }) {
+      const checker = factcheckModel ?? factcheckProvider;
+      const redator = draftModel ? { redatorModelo: draftModel } : {};
       const checagens = [
-        { tipo: 'fatos', resultado: 'aprovado', ...(factcheckProvider ? { autorModelo: factcheckProvider } : {}) },
-        { tipo: 'direitos', resultado: 'aprovado' }, { tipo: 'editor', resultado: 'aprovado' }, { tipo: 'originalidade', resultado: 'aprovado' }, { tipo: 'classe_de_dado', resultado: 'aprovado' },
+        { tipo: 'fatos', resultado: 'aprovado', ...(checker ? { autorModelo: checker } : {}), ...redator },
+        { tipo: 'direitos', resultado: 'aprovado' }, { tipo: 'editor', resultado: 'aprovado', ...(reviewModel ? { autorModelo: reviewModel, ...redator } : {}) }, { tipo: 'originalidade', resultado: 'aprovado' }, { tipo: 'classe_de_dado', resultado: 'aprovado' },
       ];
-      const r = await transport({ method: 'POST', path: `/api/materias/${encodeURIComponent(articleId)}/recibos`, body: { checagens } });
+      const r = await transport({ method: 'POST', path: paths.receipt(articleId), body: { checagens } });
       if (r.status !== 200 && r.status !== 201) return { ok: false, ...errOf(r) };
       const data = (r.body as { data?: { id?: string; conteudoSha256?: string } } | null)?.data;
       if (!data?.id || !data.conteudoSha256) return { ok: false, code: 'bad_receipt_response', message: 'resposta de recibo sem id ou hash' };
       return { ok: true, receiptId: data.id, contentSha256: data.conteudoSha256 };
     },
     async publish({ articleId, receiptId, url }) {
-      const r = await transport({ method: 'POST', path: `/api/studio/editorial/articles/${encodeURIComponent(articleId)}/publication`, body: { receiptId, url } });
+      const r = await transport({ method: 'POST', path: paths.publication(articleId), body: { receiptId, url } });
       if (r.status !== 200 && r.status !== 201) return { ok: false, ...errOf(r) };
       return { ok: true };
     },

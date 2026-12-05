@@ -61,7 +61,11 @@ export async function projectSources(tx: Db, id: string, rec: ArticleRecord): Pr
   if (links.length) await tx.insert(schema.articleSources).values(links);
 }
 
-export async function issueFromEditorial(c: RouteCtx, id: string, body: EditorialReceiptInput, rec: ArticleRecord): Promise<Response> {
+/**
+ * `approverId`: só a rota de SERVIÇO da Fábrica autônoma informa (identidade de serviço `servico:fabrica`, ver servico-fabrica.ts); as rotas do
+ * Studio não passam nada e o aprovador continua sendo o usuário da sessão.
+ */
+export async function issueFromEditorial(c: RouteCtx, id: string, body: EditorialReceiptInput, rec: ArticleRecord, approverId?: string): Promise<Response> {
   if (rec.status !== 'aprovado' || !rec.draft) {
     throw new HttpError(409, 'NOT_APPROVED', 'Só rascunho aprovado no CMS editorial gera recibo (articles guarda apenas o conteúdo aprovado).');
   }
@@ -70,8 +74,8 @@ export async function issueFromEditorial(c: RouteCtx, id: string, body: Editoria
   if (failures.length) throw new HttpError(422, 'GATES_FAILED', 'O conteúdo aprovado não passa nas regras determinísticas.', failures);
   const sha = draftContentSha256(rec);
   const draft = rec.draft;
-  const session = c.session;
-  if (!session) throw new HttpError(401, 'UNAUTHENTICATED', 'Autenticação obrigatória.');
+  const aprovador = approverId ?? c.session?.userId;
+  if (!aprovador) throw new HttpError(401, 'UNAUTHENTICATED', 'Autenticação obrigatória.');
 
   const [editoria] = await c.deps.db.select({ slug: schema.editorias.slug }).from(schema.editorias).where(eq(schema.editorias.slug, content.editoria));
   if (!editoria) throw new HttpError(422, 'UNKNOWN_EDITORIA', 'Editoria inexistente (cadastre-a antes).', { slug: content.editoria });
@@ -108,7 +112,7 @@ export async function issueFromEditorial(c: RouteCtx, id: string, body: Editoria
     const [receipt] = await tx
       .insert(schema.publicationReceipts)
       .values({
-        id: newId(), articleId: id, versao, conteudoSha256: sha, checagens: body.checagens, aprovador: session.userId,
+        id: newId(), articleId: id, versao, conteudoSha256: sha, checagens: body.checagens, aprovador,
         identidadePublicacao: PUBLISH_IDENTITY, emitidoEm: c.deps.now(),
       })
       .returning();

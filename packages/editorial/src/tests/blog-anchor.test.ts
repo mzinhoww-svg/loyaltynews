@@ -125,8 +125,8 @@ class Llm implements ChatTransport {
     };
     if (req.taskClass === 'factcheck') out = { verdicts: (input.claims ?? []).map((c) => ({ claimId: c.id, verdict: 'pass' })) };
     if (req.taskClass === 'review') out = { approve: true, issues: [] };
-    const provider = this.sameProvider ? 'deepseek' : req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek';
-    return { ok: true, provider, model: `${req.route}-mock`, text: JSON.stringify(out), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    const provider = this.sameProvider ? 'deepseek' : (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek';
+    return { ok: true, provider, model: `${provider}-mock`, text: JSON.stringify(out), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 

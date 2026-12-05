@@ -1,5 +1,7 @@
 // INTERNO: não reexportado pelo índice nem por subpath. Só `createSocialPublisher` chama `buildLiveAdapter`, e no mesmo
 // passo minta e vincula a capability de escrita. Fora do pacote não existe como obter este adaptador.
+import { channelFlag, type GrowthFlags } from '../flags';
+import type { Channel } from '../types';
 import type { MlabsChannel, PostLimits, PostPayload, PublishReceipt } from './port';
 import type { MlabsAdapter } from './adapter-types.internal';
 import { LIVE_ACK, LiveAdapterRefused, readOnlyTransport, type LiveOptions, type McpTransport } from './live';
@@ -26,10 +28,15 @@ class LiveMlabsAdapter implements MlabsAdapter {
     this.#gate.bind(cap);
   }
 
-  /** Confere as condições antes de qualquer chamada ao transporte. */
-  #guard(): void {
+  /**
+   * Confere as condições antes de qualquer chamada ao transporte. Com canal: a flag DAQUELE canal (LinkedIn: `growth_linkedin_live`;
+   * Instagram: `growth_instagram_enabled`). Sem canal (leituras, edição/exclusão): basta um canal real ligado.
+   */
+  #guard(channel?: Channel): void {
     if (this.#actor.role !== 'publisher_social') throw new LiveAdapterRefused('identidade_nao_autorizada');
-    if (this.#flags().growth_linkedin_live !== true) throw new LiveAdapterRefused('flag_desligada');
+    const flags = this.#flags();
+    const on = channel ? flags[channelFlag(channel)] === true : anyLiveChannel(flags);
+    if (!on) throw new LiveAdapterRefused('flag_desligada');
   }
 
   async listChannels(): Promise<MlabsChannel[]> {
@@ -52,7 +59,7 @@ class LiveMlabsAdapter implements MlabsAdapter {
 
   async createPost(cap: WriteCapability, payload: PostPayload, idempotencyKey: string): Promise<PublishReceipt> {
     this.#gate.assert(cap); // 1º: só o publicador vinculado escreve
-    this.#guard();
+    this.#guard(payload.channel);
     const mapper = this.#mapper;
     if (!mapper) {
       throw new LiveAdapterRefused('mapeamento_ausente', 'mapeamento de create_post não definido (depende de R1-05/R5-02; não validado)');
@@ -62,10 +69,10 @@ class LiveMlabsAdapter implements MlabsAdapter {
     return mapper.toReceipt(raw, payload, idempotencyKey);
   }
 
-  mediaUploadPort(cap: WriteCapability, putBytes?: PutBytes): MediaUploadPort {
+  mediaUploadPort(cap: WriteCapability, putBytes?: PutBytes, channel: Channel = 'linkedin'): MediaUploadPort {
     this.#gate.assert(cap);
-    this.#guard();
-    return buildLiveMediaPort({ transport: this.#transport, guard: () => this.#guard(), putBytes });
+    this.#guard(channel);
+    return buildLiveMediaPort({ transport: this.#transport, guard: () => this.#guard(channel), putBytes });
   }
 
   async updatePost(cap: WriteCapability): Promise<PublishReceipt> {
@@ -81,13 +88,19 @@ class LiveMlabsAdapter implements MlabsAdapter {
   }
 }
 
+/** Algum canal com publicação real ligada (LinkedIn ou Instagram). */
+function anyLiveChannel(flags: GrowthFlags): boolean {
+  return flags.growth_linkedin_live === true || flags.growth_instagram_enabled === true;
+}
+
 /**
  * Cria o adaptador real. Recusa (lança `LiveAdapterRefused`) se faltar qualquer uma das três condições: `liveAck`,
- * ator `publisher_social` e flag `growth_linkedin_live` ligada no momento da criação.
+ * ator `publisher_social` e flag de um canal real ligada no momento da criação (`growth_linkedin_live` ou `growth_instagram_enabled`).
+ * Cada operação reconfere a flag do canal dela.
  */
 export function buildLiveAdapter(opts: LiveOptions): MlabsAdapter {
   if (opts.liveAck !== LIVE_ACK) throw new LiveAdapterRefused('live_ack_ausente');
   if (opts.actor?.role !== 'publisher_social') throw new LiveAdapterRefused('identidade_nao_autorizada');
-  if (opts.flags().growth_linkedin_live !== true) throw new LiveAdapterRefused('flag_desligada');
+  if (!anyLiveChannel(opts.flags())) throw new LiveAdapterRefused('flag_desligada');
   return new LiveMlabsAdapter(opts);
 }

@@ -89,7 +89,7 @@ export function CorrecaoFabricaForm({
       </div>
 
       <h2>Afirmações e checagem</h2>
-      <p className="st-hint">A checagem da nova versão é de um provedor DIFERENTE do que redigiu (o Backend recusa o mesmo provedor) e todas as afirmações precisam estar aprovadas. Se você mudou o texto de uma afirmação, o veredito anterior não vale para o texto novo.</p>
+      <p className="st-hint">A checagem da nova versão é de um modelo de IA DIFERENTE do que redigiu (o Backend recusa o mesmo modelo; o mesmo provedor com outro modelo é aceito) e todas as afirmações precisam estar aprovadas. Se você mudou o texto de uma afirmação, o veredito anterior não vale para o texto novo.</p>
       <div className="st-row">
         <div className="st-field">
           <label htmlFor="provider">Provedor da checagem</label>

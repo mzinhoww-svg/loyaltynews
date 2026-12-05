@@ -3,6 +3,7 @@ import { apiError, canTransition } from '@ln/contracts';
 import type { ArticleStatus } from '@ln/contracts';
 import { EDITORIAS } from '../types';
 import { checkTone, runDeterministicChecks } from '../rules/rules';
+import { isIndependentOf } from '../rules/independence';
 import {
   buildErratumNotice, buildReplyNotice, closeCase, markEntitiesRebuilt, openCase, ownerAck, preserveEvidence, publishNotice,
   reconcileSocial, triage, verifyCorrectionClaims,
@@ -49,9 +50,10 @@ export async function listQueue(ctx: HandlerCtx, input: unknown): Promise<ApiRes
 // ---------- 2. visão de revisão (rascunho + evidências + gate recalculado) ----------
 const IdIn = z.object({ articleId: z.string().min(1).max(128) });
 
-function independence(r: ArticleRecord): { checked: boolean; independent: boolean; draftProvider: string | null; factcheckProvider: string | null } {
+function independence(r: ArticleRecord): { checked: boolean; independent: boolean; draftProvider: string | null; factcheckProvider: string | null; draftModel: string | null; factcheckModel: string | null } {
   const dp = r.draft?.modelProvider ?? null; const fp = r.factcheck?.provider ?? null;
-  return { checked: fp !== null, independent: dp !== null && fp !== null && dp !== fp, draftProvider: dp, factcheckProvider: fp };
+  // DP-116: independência por modelo distinto do redator
+  return { checked: fp !== null, independent: !!r.draft && isIndependentOf(r.draft, r.factcheck), draftProvider: dp, factcheckProvider: fp, draftModel: r.draft?.modelId ?? null, factcheckModel: r.factcheck?.model ?? null };
 }
 
 export interface ReviewView {

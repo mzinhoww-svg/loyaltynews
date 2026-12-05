@@ -1,5 +1,6 @@
 import { canTransition } from '@ln/contracts';
 import { isSimulatedContent, runDeterministicChecks } from '../rules/rules';
+import { isIndependentOf } from '../rules/independence';
 import { draftContentSha256 } from '../intelligence/published';
 import type { ArticleRecord, EditorialStore, OutboxItem } from './store';
 
@@ -65,7 +66,7 @@ export async function applyPublication(store: EditorialStore, input: Publication
   // O gate é refeito: rascunho adulterado depois da aprovação, checagem sem provedor distinto ou claim sem 'pass' bloqueiam.
   const chk = runDeterministicChecks(rec.draft, rec.evidences);
   const fc = rec.factcheck;
-  const independent = !!fc && fc.provider !== rec.draft.modelProvider;
+  const independent = isIndependentOf(rec.draft, fc) && (!rec.review || isIndependentOf(rec.draft, rec.review)); // DP-116: modelo distinto
   const allPass = !!fc && rec.draft.claims.length > 0 && rec.draft.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'));
   if (chk.verdict !== 'pass' || !independent || !allPass) {
     return { ok: false, code: 'gate_failed', message: 'o gate editorial não passa mais para esta matéria', findings: chk.findings };
