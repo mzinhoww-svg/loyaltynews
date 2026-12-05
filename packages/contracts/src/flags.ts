@@ -73,13 +73,12 @@ export const FLAG_RELEASES = {
   portalFormularios: { staging: 'DP-57', production: 'DP-57' }, // formulário de proposta (DP-57): produção por commit (PRODUCTION_FLAGS_ON); staging por LN_FLAGS_ON, para ensaiar antes
   publicacaoPortal: { staging: 'DP-76', production: 'DP-76' }, // publicação pelo CMS/Studio (DP-76): produção por commit; MFA, materias:publish e recibo continuam obrigatórios
   // DP-115 (05/12/2026): fábrica editorial, ilustrações e Instagram autônomos em produção; regras determinísticas, checagem, recibo, tetos diários,
-  // kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto de US$ 50/mês continuam obrigatórios. rotulagemIa: o leitor vê o rótulo de IA.
+  // kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto de US$ 50/mês continuam obrigatórios. rotulagemIa fica desligada: o Founder decidiu em 05/12/2026 que não há rótulo de IA ao leitor.
   editorialCollector: { staging: 'DP-115', production: 'DP-115' },
   editorialPipeline: { staging: 'DP-115', production: 'DP-115' },
   modelosHabilitados: { staging: 'DP-115', production: 'DP-115' },
   publicacaoAutonoma: { staging: 'DP-115', production: 'DP-115' },
   instagram: { staging: 'DP-115', production: 'DP-115' },
-  rotulagemIa: { staging: 'DP-115', production: 'DP-115' },
 } as const satisfies Partial<Record<FlagName, FlagRelease>>;
 
 /**
@@ -99,7 +98,6 @@ export const PRODUCTION_FLAGS_ON = [
   'modelosHabilitados',
   'publicacaoAutonoma',
   'instagram',
-  'rotulagemIa',
 ] as const satisfies readonly FlagName[];
 
 /**

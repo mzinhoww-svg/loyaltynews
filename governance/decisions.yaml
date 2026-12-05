@@ -1460,7 +1460,7 @@
     "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagens do proprietário; ordem de serviço 'Operação Entrega Direta'",
     "data": "2026-12-05",
     "fonte": "proprietario (chat com o Claude Code, líder técnico)",
-    "efeito": "FLAG_RELEASES = { staging: 'DP-115', production: 'DP-115' } e o nome em PRODUCTION_FLAGS_ON para editorialCollector, editorialPipeline, modelosHabilitados, publicacaoAutonoma, instagram e rotulagemIa (o conteúdo gerado por IA é rotulado ao leitor). Continuam obrigatórias as regras determinísticas (rules.ts), a checagem de fatos, o bloqueio de conteúdo sensível, o recibo com hash e o bloqueio de conteúdo simulado; tetos diários (LN_FACTORY_MAX_DAILY, LN_SOCIAL_MAX_DAILY), kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto agregado de US$ 50/mês pelo ledger persistente. Fontes só entram habilitadas com registro de revisor.",
+    "efeito": "FLAG_RELEASES = { staging: 'DP-115', production: 'DP-115' } e o nome em PRODUCTION_FLAGS_ON para editorialCollector, editorialPipeline, modelosHabilitados, publicacaoAutonoma, instagram. rotulagemIa NÃO é liberada: em 05/12/2026 o Founder decidiu que não há nenhum rótulo de IA ao leitor (\"Não é pra ter nenhum rótulo de ia\"); o canal social é o LinkedIn. Continuam obrigatórias as regras determinísticas (rules.ts), a checagem de fatos, o bloqueio de conteúdo sensível, o recibo com hash e o bloqueio de conteúdo simulado; tetos diários (LN_FACTORY_MAX_DAILY, LN_SOCIAL_MAX_DAILY), kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto agregado de US$ 50/mês pelo ledger persistente. Fontes só entram habilitadas com registro de revisor.",
     "vinculo": [
       "DP-76",
       "DP-77",
