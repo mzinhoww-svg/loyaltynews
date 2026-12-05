@@ -278,6 +278,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
+      // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}`;
       if (rec?.status === 'aprovado') {
         if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
