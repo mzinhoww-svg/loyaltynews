@@ -48,7 +48,8 @@ export interface LiveOptions {
   actor: Actor;
   /**
    * Flags LIDAS A CADA OPERAÇÃO (função, não valor): desligar a flag em tempo de execução bloqueia a próxima
-   * chamada. Sem `growth_linkedin_live` ligada, nada passa.
+   * chamada. Cada escrita exige a flag do SEU canal (LinkedIn: `growth_linkedin_live`; Instagram: `growth_instagram_enabled`);
+   * leituras exigem ao menos um canal real ligado. Sem nenhuma, nada passa.
    */
   flags: () => GrowthFlags;
   /**
