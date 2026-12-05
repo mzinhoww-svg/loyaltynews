@@ -29,13 +29,13 @@ export const EXPECTED: Record<ScenarioKind, { status: 'aprovado' | 'bloqueado'; 
   numero_sem_fonte: { status: 'bloqueado', blockers: ['unsupported_claim'], finding: 'unsupported_metric' },
   tom_exclamacao: { status: 'bloqueado', blockers: ['tone_lint'], finding: 'tone_title_exclamation' },
   checagem_reprova: { status: 'bloqueado', blockers: ['unsupported_claim'], finding: 'unsupported_claim' },
-  mesmo_provedor: { status: 'bloqueado', blockers: ['cross_provider_check_failed'], finding: 'same_provider' },
+  mesmo_provedor: { status: 'bloqueado', blockers: ['cross_provider_check_failed'], finding: 'same_model' }, // DP-116: mesmo provedor E mesmo modelo
 };
 
 /** Gate (nome do relatório) que cada código de achado representa; usado quando o rascunho barrado não chega a ser gravado. */
 export const GATE_OF_FINDING: Array<[RegExp, string]> = [
   [/^copy_literal$/, 'copy_literal'], [/^unsupported_metric$/, 'afirmacoes_nas_evidencias'], [/^unsupported_claim$/, 'checagem_de_fatos (veredito do checador)'], [/^tone_/, 'tom_lint'],
-  [/^same_provider$/, 'checagem_em_provedor_distinto'], [/^(needs_primary_anchor|unanchored_claim)$/, 'ancora_primaria'],
+  [/^(same_provider|same_model)$/, 'checagem_em_modelo_distinto'], [/^(needs_primary_anchor|unanchored_claim)$/, 'ancora_primaria'],
 ];
 
 export interface GateResult { gate: string; verdict: 'pass' | 'fail'; codes: string[] }

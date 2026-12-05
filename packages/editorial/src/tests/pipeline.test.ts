@@ -88,15 +88,42 @@ test('factcheck pending_timeout: registra pending_timeout, não vira model_disab
   assert.deepEqual(patches[0]!.patch, { gate_verdict: 'blocked', gate_reasons: ['pending_timeout'] });
 });
 
-test('checagem exige provedor distinto do redator (excludeProviders enviado e resposta verificada)', async () => {
+test('checagem exige MODELO distinto do redator (DP-116: excludeModels enviado e resposta verificada)', async () => {
   const gw = new MockGateway(ev.id);
   await run(deps(gw), baseJob());
   const fc = gw.requests.find((r) => r.taskClass === 'factcheck')!;
-  assert.deepEqual(fc.excludeProviders, ['deepseek']);
+  assert.deepEqual(fc.excludeModels, ['deepseek-mock']);
+  assert.deepEqual(fc.excludeProviders, []);
+  assert.deepEqual(gw.requests.find((r) => r.taskClass === 'review')!.excludeModels, ['deepseek-mock']);
 
+  // mesmo modelo do redator: recusado
   const same = new MockGateway(ev.id, { factcheck: () => mockOk('deepseek', { verdicts: [] }) });
   const r = await run(deps(same), baseJob());
   assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('cross_provider_check_failed'));
+  assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.findings.some((f) => f.code === 'same_model'));
+});
+
+test('DP-116: rascunho Sonnet + checagem e revisão Opus (MESMO provedor, modelo distinto) = independente e aprovado', async () => {
+  const passAll = { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) };
+  const anth = (model: string, output: unknown) => ({ ok: true as const, provider: 'anthropic', model, output, usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } });
+  const gw = new MockGateway(ev.id, {
+    draft: () => anth('claude-sonnet-5-5', goodDraftOutput(ev.id)),
+    factcheck: () => anth('claude-opus-5-5', passAll),
+    review: () => anth('claude-opus-5-5', { approve: true, issues: [] }),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.deepEqual(gw.requests.find((x) => x.taskClass === 'factcheck')!.excludeModels, ['claude-sonnet-5-5']);
+
+  // checagem no mesmo modelo (Sonnet) ou revisão no mesmo modelo: recusadas
+  for (const over of [
+    { factcheck: () => anth('claude-sonnet-5-5', passAll) },
+    { review: () => anth('anthropic/claude-sonnet-5.5', { approve: true, issues: [] }) }, // normalização: prefixo e ponto não disfarçam o mesmo modelo
+  ]) {
+    const g2 = new MockGateway(ev.id, { draft: () => anth('claude-sonnet-5-5', goodDraftOutput(ev.id)), factcheck: () => anth('claude-opus-5-5', passAll), ...over });
+    const r2 = await run(deps(g2), baseJob());
+    assert.ok(r2.blockedList[0]?.kind === 'blocked' && r2.blockedList[0].blocked.blockers.includes('cross_provider_check_failed'), JSON.stringify(r2.blockedList));
+  }
 });
 
 test('checagem inconclusiva ou com claim sem veredito bloqueia (fail closed)', async () => {

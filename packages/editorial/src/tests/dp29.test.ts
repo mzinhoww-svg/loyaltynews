@@ -95,7 +95,7 @@ class Llm implements ChatTransport {
       case 'review': out = { approve: true, issues: [] }; break;
       default: out = {};
     }
-    return { ok: true, provider: req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek', model: `${req.route}-mock`, text: JSON.stringify(out), usage };
+    return { ok: true, provider: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek', model: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic-mock' : 'deepseek-mock', text: JSON.stringify(out), usage };
   }
 }
 

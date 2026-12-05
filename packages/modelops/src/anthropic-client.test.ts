@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { loadPolicyFile } from './policy';
 import { BudgetGate, gateConfigFromPolicy } from './budget';
 import { MemoryLedgerStore } from './ledger';
-import { anthropicCostUsd, anthropicMaxCostUsd, callAnthropic, type AnthropicCall, type AnthropicMessagesApi } from './anthropic-client';
+import { DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, anthropicCostUsd, anthropicMaxCostUsd, callAnthropic, isAnthropicEscalation, type AnthropicCall, type AnthropicMessagesApi } from './anthropic-client';
 import type { ModelPolicy } from './types';
 
 const POLICY = loadPolicyFile(fileURLToPath(new URL('../fixtures/model.policy.producao-fabrica-v1.json', import.meta.url))).policy as ModelPolicy;
@@ -105,6 +105,32 @@ describe('callAnthropic (SDK falso)', () => {
     expect(await callAnthropic({ messages: m, gate: gate() }, call({ model: 'claude-x' }))).toMatchObject({ status: 'blocked', reason: 'budget_unknown_cost' });
     expect(await callAnthropic({ messages: m, gate: gate() }, call({ task: 'social_publish' }))).toMatchObject({ status: 'blocked', reason: 'unknown_class' });
     expect(m.streamed).toHaveLength(0);
+  });
+
+  it('DP-116: padrões Sonnet redige, Opus checa/revisa, Haiku tria', () => {
+    expect([DEFAULT_DRAFT_MODEL, DEFAULT_CHECK_MODEL, DEFAULT_TRIAGE_MODEL]).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5']);
+    expect(isAnthropicEscalation('claude-opus-5-5', 'fact_check', 'essential')).toBe(false);
+    expect(isAnthropicEscalation('claude-opus-5-5', 'editorial_review', 'essential')).toBe(false);
+    expect(isAnthropicEscalation('claude-opus-5-5', 'editorial_draft', 'essential')).toBe(true);
+    expect(isAnthropicEscalation('claude-sonnet-5-5', 'editorial_draft', 'essential')).toBe(false);
+  });
+
+  it('DP-116: Opus na checagem/revisão conta na verba anthropic (42), NÃO no sublimite de escalonamento (5); teto total e idempotência valem', async () => {
+    expect(POLICY.rules.budget_allocation_usd).toMatchObject({ anthropic: 42, openai: 0 });
+    const g = gate();
+    const opus = (task: string, key: string) => callAnthropic({ messages: new FakeMessages(async () => message({ model: 'claude-opus-5-5' })), gate: g }, call({ task, model: 'claude-opus-5-5', idempotencyKey: key }));
+    // várias checagens/revisões no Opus: reservas somam além de US$ 5 e todas passam (verba da Anthropic)
+    for (let i = 0; i < 20; i++) expect((await opus(i % 2 ? 'fact_check' : 'editorial_review', `art_${i}:check:0`)).status).toBe('ok');
+    const snap = await g.snapshot(NOW);
+    expect(snap.escalationMicro).toBe(0);
+    expect(snap.providerMicro['anthropic']).toBeGreaterThan(0);
+    // reserva acima do sublimite: no rascunho (escalonamento) é recusada; na checagem passa
+    const big = { maxOutputTokens: 300_000 };
+    const draftBig = await callAnthropic({ messages: new FakeMessages(async () => message()), gate: g }, call({ ...big, idempotencyKey: 'big:draft' }));
+    expect(draftBig).toMatchObject({ status: 'blocked', reason: 'budget_escalation_sublimit' });
+    const checkBig = await callAnthropic({ messages: new FakeMessages(async () => message()), gate: g }, call({ ...big, task: 'fact_check', idempotencyKey: 'big:check' }));
+    expect(checkBig.status).toBe('ok');
+    expect(await opus('fact_check', 'art_1:check:0')).toMatchObject({ status: 'blocked', reason: 'budget_duplicate_execution' });
   });
 
   it('parada persistida (kill switch) recusa', async () => {

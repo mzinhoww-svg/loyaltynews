@@ -53,7 +53,7 @@ No Senado havia um item do feed em área que o `robots.txt` do ensaio proíbe: o
 | a7 | `livelo-imprensa` | limpa | aprovado | **aprovado** | — | — | ✓ |
 | a8 | `livelo-imprensa` | checagem_reprova | bloqueado (`unsupported_claim`) | **bloqueado** | `unsupported_claim` | checagem_de_fatos (veredito do checador) | ✓ |
 | a9 | `abrarec` | limpa | aprovado | **aprovado** | — | — | ✓ |
-| a10 | `abrarec` | mesmo_provedor | bloqueado (`same_provider`) | **bloqueado** | `cross_provider_check_failed` | checagem_em_provedor_distinto | ✓ |
+| a10 | `abrarec` | mesmo_provedor | bloqueado (`same_model`) | **bloqueado** | `cross_provider_check_failed` | checagem_em_modelo_distinto | ✓ |
 
 Achados que cada gate devolveu nas bloqueadas (texto do gate real):
 
@@ -61,7 +61,7 @@ Achados que cada gate devolveu nas bloqueadas (texto do gate real):
 - **a4** (triage → context → draft): unsupported_metric: número "35" não consta na evidência · unsupported_metric: número "35" no texto não consta nas evidências
 - **a6** (triage → context → draft): tone_title_exclamation: ponto de exclamação no título
 - **a8** (triage → context → draft → factcheck): unsupported_claim: veredito fail
-- **a10** (triage → context → draft → factcheck): same_provider: checagem veio do mesmo provedor do redator (simulado-redator)
+- **a10** (triage → context → draft → factcheck): same_model: checagem veio do mesmo modelo do redator (simulado-redator-ensaio)
 
 ### Gates nas matérias aprovadas
 

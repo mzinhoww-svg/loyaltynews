@@ -61,7 +61,7 @@ class FakeLlm implements ChatTransport {
       social_pack: { linkedin: 'MOCK' }, roles: { mentions: [] },
     };
     const text = req.taskClass === 'factcheck' ? `Segue o resultado:\n\`\`\`json\n${JSON.stringify(out.factcheck)}\n\`\`\`` : JSON.stringify(out[req.taskClass]);
-    return { ok: true, provider: req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek', model: `${req.route}-mock`, text, usage };
+    return { ok: true, provider: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek', model: (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic-mock' : 'deepseek-mock', text, usage };
   }
 }
 

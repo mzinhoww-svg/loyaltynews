@@ -76,7 +76,7 @@ test('a tela leva ao fluxo recibo + publicação com correcao; publica como corr
   await expect(page.getByText('banco-gama-reduz-anuidade-fabrica')).toBeVisible();
   await expect(page.getByText('openai (prompt e2e)')).toBeVisible();
 
-  // validações locais dizem o campo; o Backend recusa checagem do MESMO provedor do redator
+  // validações locais dizem o campo; rascunho e2e sem modelId: vale o provedor distinto (DP-116, legado) e a checagem do mesmo provedor é recusada
   await page.getByLabel('fatos').check();
   await page.getByLabel('Provedor da checagem').fill('');
   await enviar(page, page.getByRole('button', { name: 'Emitir recibo da correção' }));
@@ -87,7 +87,7 @@ test('a tela leva ao fluxo recibo + publicação com correcao; publica como corr
   await expect(page.locator('main .st-alert.err').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publicar correção' })).toBeDisabled();
 
-  // texto corrigido + checagem de outro provedor
+  // texto corrigido + checagem independente (outro provedor; com modelId bastaria outro modelo)
   await page.getByLabel('Título', { exact: true }).fill('Banco Gama reduz anuidade do cartão de crédito (Fábrica)');
   await page.getByLabel('Corpo (sem o bloco').fill(String(draft.body).replace('O Banco Gama reduziu a anuidade do cartão.', 'O Banco Gama reduziu a anuidade do cartão de crédito.'));
   await page.getByLabel('Texto da afirmação 1').fill('O Banco Gama reduziu a anuidade do cartão de crédito.');

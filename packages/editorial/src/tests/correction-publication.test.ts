@@ -209,7 +209,7 @@ test('sem caso aceito (ou caso inválido) = recusa SEM efeito', async () => {
   await store.putCorrection(cr);
   // aceito, mas: slug mudou, checagem do mesmo provedor, claim sem aprovação, hash do recibo velho, número inventado
   await refuse({ correctionId: okCase, draft: { ...correctedDraft(rec), slug: 'outro-slug' } }, 'slug_immutable');
-  await refuse({ correctionId: okCase, factcheck: { ...FC, provider: 'deepseek' } }, 'factcheck_failed');
+  await refuse({ correctionId: okCase, factcheck: { ...FC, provider: 'deepseek', model: 'deepseek-mock' } }, 'factcheck_failed'); // DP-116: mesmo modelo do redator
   await refuse({ correctionId: okCase, factcheck: { ...FC, verdicts: FC.verdicts.map((v) => (v.claimId === 'c2' ? { ...v, verdict: 'inconclusive' as const } : v)) } }, 'factcheck_failed');
   await refuse({ correctionId: okCase, expectedContentSha256: 'f'.repeat(64) }, 'receipt_stale');
   await refuse({ correctionId: okCase, draft: correctedDraft(rec, (m) => `${m} A alta foi de 87%.`) }, 'gate_failed');

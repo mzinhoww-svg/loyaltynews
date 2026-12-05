@@ -182,9 +182,10 @@
       "provider.max_price": "per-request ceiling on per-token prices (USD/Mtok) at the tier the request will hit; rejects endpoints or tiers priced above the catalog; does NOT cover credit purchase fees",
       "plugins_web_search": "forbidden (listed at USD 0.01/request; LLMs have no network access)"
     },
+    "budget_allocation_usd_note": "DP-116 (05/12/2026): texto todo na Anthropic (Sonnet redige, Opus checa e revisa). A verba do OpenRouter/openai (20) passou para anthropic (22 -> 42); teto total segue 50. Opus em fact_check/editorial_review conta na verba anthropic, nunca no sublimite de escalonamento (5).",
     "budget_allocation_usd": {
-      "openai": 20,
-      "anthropic": 22,
+      "openai": 0,
+      "anthropic": 42,
       "anthropic_escalation_opus_fable_included": 5,
       "images": 0,
       "deepseek": 0,

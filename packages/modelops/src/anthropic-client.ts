@@ -11,8 +11,17 @@ import type { BudgetGate } from './budget';
 import { isEscalation, TASK_CATALOG } from './router';
 
 export const ANTHROPIC_PROVIDER = 'anthropic';
-export const DEFAULT_DRAFT_MODEL = 'claude-opus-5-5';
+// DP-116 (05/12/2026): pipeline de texto todo na Anthropic — Sonnet redige, Opus checa e revisa (modelo distinto = independente), Haiku tria.
+export const DEFAULT_DRAFT_MODEL = 'claude-sonnet-5-5';
+export const DEFAULT_CHECK_MODEL = 'claude-opus-5-5';
 export const DEFAULT_TRIAGE_MODEL = 'claude-haiku-5-5';
+/**
+ * Tarefas de CHECAGEM/REVISÃO independentes: o Opus nelas é o checador padrão (DP-116), não um escalonamento — conta na verba do provedor
+ * `anthropic`, nunca no sublimite de escalonamento de US$ 5. O teto mensal total, a parada e a idempotência valem igual.
+ */
+export const INDEPENDENT_CHECK_TASKS: ReadonlySet<string> = new Set(['fact_check', 'editorial_review']);
+export const isAnthropicEscalation = (model: string, task: string, taskClass: Parameters<typeof isEscalation>[1]): boolean =>
+  isEscalation(model, taskClass) && !INDEPENDENT_CHECK_TASKS.has(task);
 
 /** US$ por milhão de tokens (preços públicos da Anthropic, conferidos em 05/12/2026). `longInput*`: acima de `longAbove` tokens de entrada. */
 export const ANTHROPIC_PRICES: Readonly<Record<string, { input: number; output: number; longAbove?: number; longInput?: number; longOutput?: number }>> = {
@@ -86,7 +95,7 @@ export async function callAnthropic(deps: AnthropicDeps, call: AnthropicCall): P
 
   const reserve = await deps.gate.reserve({
     taskId: call.task, taskClass: spec.taskClass, lane: 'text', route: spec.route, provider: ANTHROPIC_PROVIDER, model: call.model,
-    escalation: isEscalation(call.model, spec.taskClass), amountUsd, at: call.now,
+    escalation: isAnthropicEscalation(call.model, call.task, spec.taskClass), amountUsd, at: call.now,
     ...(call.idempotencyKey ? { idempotencyKey: call.idempotencyKey } : {}),
   });
   if (!reserve.ok) return { status: 'blocked', reason: reserve.reason === 'kill_switch' ? 'kill_global' : `budget_${reserve.reason}`, detail: reserve.detail };

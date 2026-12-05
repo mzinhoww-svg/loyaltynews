@@ -24,6 +24,6 @@ export { createOpenRouterGenerationReader, generationProbe, reconcileMonth, desc
 export { buildModelGateway, type ModelGateway, type ModelGatewayEnv, type BuildModelGatewayOptions } from './compose';
 // Texto da Fábrica na API da Anthropic (SDK oficial), com o mesmo BudgetGate/ledger.
 export {
-  ANTHROPIC_PRICES, ANTHROPIC_PROVIDER, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, anthropicCostUsd, anthropicMaxCostUsd, callAnthropic, createAnthropicMessages,
+  ANTHROPIC_PRICES, ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, INDEPENDENT_CHECK_TASKS, isAnthropicEscalation, anthropicCostUsd, anthropicMaxCostUsd, callAnthropic, createAnthropicMessages,
   type AnthropicCall, type AnthropicCallResult, type AnthropicDeps, type AnthropicMessagesApi, type AnthropicUsage,
 } from './anthropic-client';

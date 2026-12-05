@@ -185,7 +185,7 @@ const lf = (x: string): string => x.replace(/\r\n?/g, '\n');
 const bruto = (fd: FormData, k: string) => (typeof fd.get(k) === 'string' ? lf(fd.get(k) as string) : '');
 
 /**
- * Correção de matéria da FÁBRICA: o MESMO `correcao: {casoId, draft (sem bloco Avisos:), factcheck de outro provedor}` vai ao recibo
+ * Correção de matéria da FÁBRICA: o MESMO `correcao: {casoId, draft (sem bloco Avisos:), factcheck de outro modelo (DP-116)}` vai ao recibo
  * (POST /api/materias/{id}/recibos) e à publicação oficial. O rascunho completo é relido do Backend a cada passo (GET .../draft) e só os
  * textos editados são trocados; o hash depende do dia do aviso: recibo e publicação no mesmo dia (senão RECEIPT_CONTENT_MISMATCH e
  * é preciso reemitir). As recusas do Backend aparecem como vêm; o formulário mantém o que foi digitado.

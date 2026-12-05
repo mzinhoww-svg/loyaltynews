@@ -53,8 +53,9 @@ class FakeLlm implements ChatTransport {
       factcheck: { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) },
       review: { approve: true, issues: [] },
     };
-    // redação num provedor; checagem/revisão excluem o redator e respondem de OUTRO
-    return { ok: true, provider: req.excludeProviders.includes('anthropic') ? 'openai' : 'anthropic', model: `${req.route}-mock`, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    // DP-116: checagem/revisão excluem o MODELO do redator e respondem de outro modelo
+    const provider = req.excludeModels?.length || req.excludeProviders.includes('anthropic') ? 'openai' : 'anthropic';
+    return { ok: true, provider, model: `${provider}-mock`, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 
@@ -70,8 +71,11 @@ class FakePort implements PublishingPort {
   receipts: string[] = [];
   failPublish = false;
   constructor(private readonly store: PgEditorialStore) {}
-  async issueReceipt({ articleId }: { articleId: string; factcheckProvider: string | null }) {
+  receiptInputs: Array<Record<string, unknown>> = [];
+  async issueReceipt(input: { articleId: string; factcheckProvider: string | null; factcheckModel?: string | null; draftModel?: string | null; reviewModel?: string | null }) {
+    const { articleId } = input;
     const rec = (await this.store.getArticle(articleId))!;
+    this.receiptInputs.push(input);
     this.receipts.push(articleId);
     return { ok: true as const, receiptId: `rcb_${this.receipts.length}`, contentSha256: draftContentSha256(rec) };
   }
@@ -221,13 +225,13 @@ describe('fábrica autônoma: rodada', () => {
     await s.client.close();
   });
 
-  it('gate refeito na publicação: rascunho adulterado depois da aprovação (checagem do MESMO provedor) não é publicado', async () => {
+  it('gate refeito na publicação: rascunho adulterado depois da aprovação (checagem do MESMO modelo) não é publicado', async () => {
     const s = await setup();
     await enableInCms(s.store);
     s.port.failPublish = true;
     const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
     const rec = (await s.store.getArticle(r1.articles[0]!.articleId))!;
-    await s.store.putArticle({ ...rec, factcheck: { ...rec.factcheck!, provider: rec.draft!.modelProvider } });
+    await s.store.putArticle({ ...rec, factcheck: { ...rec.factcheck!, provider: rec.draft!.modelProvider, model: rec.draft!.modelId! } });
     s.port.failPublish = false;
     const r2 = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
     expect(r2.articles[0]).toMatchObject({ publication: 'failed', code: 'gate_failed' });
@@ -245,12 +249,15 @@ describe('fábrica autônoma: rodada', () => {
     await s.client.close();
   });
 
-  it('gateway de produção falha FECHADO: sem listagem pública (rede fora) não há ZDR verificado e nada é redigido', async () => {
-    const s = await setup({ OPENROUTER_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, fetchImpl: (async () => { throw new Error('rede fora'); }) as unknown as typeof fetch });
+  it('DP-116: sem ANTHROPIC_API_KEY loga no_provider e nada é redigido (OpenRouter não é usado nem consultado)', async () => {
+    let fetched = 0;
+    const s = await setup({ OPENROUTER_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, fetchImpl: (async () => { fetched++; throw new Error('não deveria chamar'); }) as unknown as typeof fetch });
     await enableInCms(s.store);
     const r = await startEditorialAutopilot(s.opts, false)!.tick();
-    expect(r.skipped).toBe('simulated_client');
+    expect(r.skipped).toBe('no_provider');
     expect(r.articles).toEqual([]);
+    expect(fetched).toBe(0);
+    expect(s.lines.join('\n')).toMatch(/no_provider: ANTHROPIC_API_KEY ausente/);
     await s.client.close();
   });
 });
@@ -302,6 +309,8 @@ class FakeAnthropic {
     const ev = /"id":"(ev_[0-9a-f]+)"/.exec(String(p.messages[0]?.content))?.[1] ?? 'ev_x';
     const out = system.includes('Tarefa: triagem') ? { relevant: true, editoria: 'mercado' }
       : system.includes('Tarefa: contexto') ? { notes: [] }
+      : system.includes('Tarefa: checagem') ? { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) }
+      : system.includes('Tarefa: revis') ? { approve: true, issues: [] }
       : { ...goodDraftOutput(ev), resumo: 'Programa fictício de teste fecha acordo de acúmulo com uma varejista.' };
     return Promise.resolve({
       id: `msg_${this.calls.length}`, type: 'message', role: 'assistant', model: p.model, stop_reason: 'end_turn', stop_sequence: null, stop_details: null,
@@ -312,10 +321,10 @@ class FakeAnthropic {
   stream(p: never) { return { finalMessage: () => this.reply(p, true) as never }; }
 }
 
-describe('fábrica autônoma: texto na API da Anthropic (SDK falso; integração real NÃO verificada aqui)', () => {
-  it('sem provedor independente para a checagem, a rodada NÃO redige (o rascunho pago seria bloqueado): nenhuma chamada à Anthropic', async () => {
+describe('fábrica autônoma: texto todo na API da Anthropic (DP-116; SDK falso; integração real NÃO verificada aqui)', () => {
+  it('LN_MODEL_CHECK igual a LN_MODEL_DRAFT: a rodada NÃO redige (mesmo modelo não é independente); nenhuma chamada à Anthropic', async () => {
     const sdk = new FakeAnthropic();
-    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste', LN_MODEL_DRAFT: 'claude-sonnet-5-5', LN_MODEL_CHECK: 'claude-sonnet-5-5' }, { modelGateway: undefined, anthropicMessages: sdk as never });
     await enableInCms(s.store);
     const r = await startEditorialAutopilot(s.opts, false)!.tick();
     expect(r.skipped).toBe('no_independent_provider');
@@ -324,34 +333,39 @@ describe('fábrica autônoma: texto na API da Anthropic (SDK falso; integração
     await s.client.close();
   });
 
-  it('rascunho na Anthropic (LN_MODEL_DRAFT), triagem no LN_MODEL_TRIAGE, checagem/revisão em OUTRO provedor; custo no ledger PostgreSQL; publicada', async () => {
+  it('Sonnet redige, Opus checa e revisa (mesmo provedor, modelo distinto), Haiku tria; recibo com os dois modelos; Opus fora do escalonamento; publicada', async () => {
     const sdk = new FakeAnthropic();
-    const independent = new FakeLlm(); // responde como 'openai' quando a Anthropic é excluída
-    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste', LN_MODEL_DRAFT: 'claude-opus-5-5', LN_MODEL_TRIAGE: 'claude-haiku-5-5' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent });
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
     await enableInCms(s.store);
     const r = await startEditorialAutopilot(s.opts, false)!.tick();
     expect(r.articles[0]).toMatchObject({ status: 'aprovado', publication: 'published' });
     const rec = (await s.store.getArticle(r.articles[0]!.articleId))!;
-    expect(rec.draft!.modelProvider).toBe('anthropic');
-    expect(rec.factcheck!.provider).toBe('openai');
-    expect(sdk.calls.map((c) => [c.model, c.streamed])).toEqual([['claude-haiku-5-5', false], ['claude-haiku-5-5', false], ['claude-opus-5-5', true]]);
-    expect(independent.calls.map((c) => c.taskClass)).toEqual(['factcheck', 'review']);
-    expect(independent.calls.every((c) => c.excludeProviders.includes('anthropic'))).toBe(true);
-    const rows = await s.client.query<{ provider: string; state: string }>('select provider, state from budget_reservations');
-    expect(rows.rows).toHaveLength(3);
+    expect(rec.draft).toMatchObject({ modelProvider: 'anthropic', modelId: 'claude-sonnet-5-5' });
+    expect(rec.factcheck).toMatchObject({ provider: 'anthropic', model: 'claude-opus-5-5' });
+    expect(sdk.calls.map((c) => [c.model, c.streamed])).toEqual([
+      ['claude-haiku-5-5', false], ['claude-haiku-5-5', false], ['claude-sonnet-5-5', true], ['claude-opus-5-5', true], ['claude-opus-5-5', true],
+    ]);
+    expect(s.port.receiptInputs[0]).toMatchObject({ draftModel: 'claude-sonnet-5-5', factcheckModel: 'claude-opus-5-5', reviewModel: 'claude-opus-5-5' });
+    const rows = await s.client.query<{ provider: string; state: string; model: string; escalation: boolean }>('select provider, state, model, escalation from budget_reservations order by seq');
+    expect(rows.rows).toHaveLength(5);
     expect(rows.rows.every((x) => x.provider === 'anthropic' && x.state === 'conciliada')).toBe(true);
+    // DP-116: o Opus da checagem/revisão conta na verba anthropic, não no sublimite de escalonamento
+    expect(rows.rows.filter((x) => x.model === 'claude-opus-5-5').map((x) => x.escalation)).toEqual([false, false]);
     await s.client.close();
   });
 
-  it('modelo sem preço em LN_MODEL_DRAFT: não redige', async () => {
-    const sdk = new FakeAnthropic();
-    const s = await setup({ ANTHROPIC_API_KEY: 'k', LN_MODEL_DRAFT: 'claude-inexistente' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent: new FakeLlm() });
-    await enableInCms(s.store);
-    const r = await startEditorialAutopilot(s.opts, false)!.tick();
-    expect(r.articles).toEqual([]);
-    expect(r.detail).toMatch(/LN_MODEL_DRAFT/);
-    expect(sdk.calls).toHaveLength(0);
-    await s.client.close();
+  it('modelo sem preço em LN_MODEL_DRAFT/LN_MODEL_CHECK: não redige', async () => {
+    for (const env of [{ LN_MODEL_DRAFT: 'claude-inexistente' }, { LN_MODEL_CHECK: 'claude-inexistente' }] as Array<Record<string, string>>) {
+      const sdk = new FakeAnthropic();
+      const s = await setup({ ANTHROPIC_API_KEY: 'k', ...env }, { modelGateway: undefined, anthropicMessages: sdk as never });
+      await enableInCms(s.store);
+      const r = await startEditorialAutopilot(s.opts, false)!.tick();
+      expect(r.articles).toEqual([]);
+      expect(r.skipped).toBe('bad_model_config');
+      expect(r.detail).toMatch(/LN_MODEL_CHECK/);
+      expect(sdk.calls).toHaveLength(0);
+      await s.client.close();
+    }
   });
 
   it('ilustração que deixa o rascunho reprovável (imagem gerada sem conferência humana) é desfeita e a matéria é publicada', async () => {

@@ -12,6 +12,8 @@ export interface ChatRequest {
   taskClass: TaskClass; route: RouteClass; workflow: WorkflowId; idempotencyKey: string; promptVersion: string;
   /** Provedores que NÃO podem responder (checagem independente do redator). */
   excludeProviders: string[];
+  /** Modelos que NÃO podem responder (DP-116). */
+  excludeModels?: string[];
   messages: ChatMessage[];
   estimate: { promptTokens: number; maxOutputTokens: number };
 }
@@ -26,7 +28,7 @@ export function createLlmGateway(transport: ChatTransport): ModelGateway {
       const messages = buildMessages(req);
       const r = await transport.chat({
         taskClass: req.taskClass, route: req.route, workflow: req.workflow, idempotencyKey: req.idempotencyKey, promptVersion: req.promptVersion,
-        excludeProviders: req.excludeProviders, messages, estimate: { promptTokens: estimateTokens(messages), maxOutputTokens: MAX_OUTPUT_TOKENS[req.taskClass] },
+        excludeProviders: req.excludeProviders, ...(req.excludeModels?.length ? { excludeModels: req.excludeModels } : {}), messages, estimate: { promptTokens: estimateTokens(messages), maxOutputTokens: MAX_OUTPUT_TOKENS[req.taskClass] },
       });
       if (!r.ok) return r;
       // Texto que não é JSON de objeto vira `null`: o estágio recusa como invalid_model_output (nunca presumimos o conteúdo).

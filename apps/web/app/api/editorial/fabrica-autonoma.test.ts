@@ -40,7 +40,9 @@ class FakeLlm implements ChatTransport {
       factcheck: { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) },
       review: { approve: true, issues: [] },
     };
-    return { ok: true, provider: req.excludeProviders.includes('anthropic') ? 'openai' : 'anthropic', model: `${req.taskClass}-mock`, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    // DP-116: tudo na Anthropic — Sonnet redige, Opus checa e revisa (mesmo provedor, modelo distinto), Haiku tria
+    const model = req.taskClass === 'draft' ? 'claude-sonnet-5-5' : req.taskClass === 'factcheck' || req.taskClass === 'review' ? 'claude-opus-5-5' : 'claude-haiku-5-5';
+    return { ok: true, provider: 'anthropic', model, text: JSON.stringify(out[req.taskClass]), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 const web = () => {
@@ -136,15 +138,23 @@ describe('escopo e gate refeito no servidor', () => {
     expect(r.body.error.code).toBe('NOT_FACTORY_ARTICLE');
   });
 
-  it('aprovada mas com checagem do MESMO provedor do redator (registro adulterado): 422 GATES_FAILED, sem recibo', async () => {
+  it('aprovada mas com checagem (ou revisão) do MESMO modelo do redator (registro adulterado): 422 GATES_FAILED, sem recibo (DP-116)', async () => {
     const rec = (await store.getArticle(await approvedId()))!;
-    const forged = { ...rec, articleId: 'art_adulterada', factcheck: { ...rec.factcheck!, provider: rec.draft!.modelProvider }, draft: { ...rec.draft!, slug: 'adulterada' } };
-    await store.putArticle(forged);
-    const r = await svc('/api/servico/fabrica/materias/art_adulterada/recibos', { checagens: [{ tipo: 'fatos', resultado: 'aprovado' }] });
-    expect(r.status).toBe(422);
-    expect(r.body.error.details).toContain('cross_provider_check_failed');
-    expect(await app.db.select().from(schema.publicationReceipts).where(eq(schema.publicationReceipts.articleId, 'art_adulterada'))).toHaveLength(0);
-    await store.putArticle({ ...forged, status: 'bloqueado' }); // fora do caminho dos próximos testes
+    expect(rec.draft).toMatchObject({ modelProvider: 'anthropic', modelId: 'claude-sonnet-5-5' });
+    expect(rec.factcheck).toMatchObject({ provider: 'anthropic', model: 'claude-opus-5-5' }); // mesmo provedor, modelo distinto: aprovada
+    const variants = [
+      { id: 'art_adulterada', over: { factcheck: { ...rec.factcheck!, model: 'claude-sonnet-5-5' } } },
+      { id: 'art_adulterada_rev', over: { review: { ...rec.review!, model: 'anthropic/claude-sonnet-5.5' } } }, // prefixo e ponto não disfarçam o mesmo modelo
+    ];
+    for (const v of variants) {
+      const forged = { ...rec, ...v.over, articleId: v.id, draft: { ...rec.draft!, slug: v.id.replace(/_/g, '-') } };
+      await store.putArticle(forged);
+      const r = await svc(`/api/servico/fabrica/materias/${v.id}/recibos`, { checagens: [{ tipo: 'fatos', resultado: 'aprovado' }] });
+      expect(r.status, v.id).toBe(422);
+      expect(r.body.error.details).toContain('cross_provider_check_failed');
+      expect(await app.db.select().from(schema.publicationReceipts).where(eq(schema.publicationReceipts.articleId, v.id))).toHaveLength(0);
+      await store.putArticle({ ...forged, status: 'bloqueado' }); // fora do caminho dos próximos testes
+    }
   });
 
   it('conteúdo SIMULADO: 422 (nunca recibo)', async () => {
@@ -168,6 +178,10 @@ describe('worker → recibo → publicação pelas rotas de serviço (publishApp
     const [receipt] = await app.db.select().from(schema.publicationReceipts).where(eq(schema.publicationReceipts.articleId, id));
     expect(receipt?.aprovador).toBe(FABRICA_SERVICE_ACTOR);
     expect(receipt?.conteudoSha256).toBe(rec.publication!.contentSha256);
+    // DP-116: o recibo (interno) registra o modelo redator e o checador/revisor, lidos do registro editorial
+    const checagens = receipt?.checagens as Array<{ tipo: string; autorModelo?: string; redatorModelo?: string }>;
+    expect(checagens.find((c) => c.tipo === 'fatos')).toMatchObject({ autorModelo: 'claude-opus-5-5', redatorModelo: 'claude-sonnet-5-5' });
+    expect(checagens.find((c) => c.tipo === 'editor')).toMatchObject({ autorModelo: 'claude-opus-5-5', redatorModelo: 'claude-sonnet-5-5' });
     const logs = await app.db.select().from(schema.auditLog).where(eq(schema.auditLog.resourceId, id));
     expect(logs.map((l) => l.action)).toEqual(expect.arrayContaining(['materia.recibo_emitido', 'materia.publicada', 'materia.publicada_autonoma']));
     expect(logs.every((l) => !l.actorId || l.actorId === FABRICA_SERVICE_ACTOR)).toBe(true);

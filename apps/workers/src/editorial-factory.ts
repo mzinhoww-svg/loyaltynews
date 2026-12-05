@@ -8,10 +8,10 @@ import { anyPemSet, pgPoolConfig, selfCheckPemSet } from '@ln/db/tls';
 import { onClientError } from '@ln/db/safe-log';
 import { FLAG_DEFAULTS, type FlagState } from '@ln/contracts';
 import {
-  type ModelGateway, type PilotRowSink, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
+  type ModelGateway, type PilotRowSink, normalizeModelId, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
   type ChatRequest, type ChatResult, type ChatTransport, type FactoryOptions, type FactoryReport, type RefusalCode, type TaskClass, type IndependenceMode, type StageDeps, type ArticleJob, type Stage,
 } from '@ln/editorial';
-import { ANTHROPIC_PROVIDER, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
+import { ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -53,6 +53,14 @@ const refusalOf = (reason: string, detail: string): { refusal: RefusalCode; deta
   return { refusal: 'model_disabled', detail: `${reason}: ${detail}` };
 };
 
+/** Autor do rascunho para o roteador de modelops: o modelo excluído (`provedor/modelo`) ou, sem ele, `provedor/rascunho`. */
+function draftAuthorOf(req: ChatRequest): string | undefined {
+  const m = req.excludeModels?.[0];
+  // o roteador de modelops separa autores pelo prefixo de provedor (mais estrito que o DP-116); o estágio ainda confere o modelo na resposta
+  if (m) return m.includes('/') ? m : `${req.excludeProviders[0] ?? (m.startsWith('claude') ? ANTHROPIC_PROVIDER : m)}/${m}`;
+  return req.excludeProviders[0] ? `${req.excludeProviders[0]}/rascunho` : undefined;
+}
+
 export function createModelopsTransport(o: ModelopsTransportOptions): ChatTransport {
   return {
     async chat(req: ChatRequest): Promise<ChatResult> {
@@ -62,8 +70,8 @@ export function createModelopsTransport(o: ModelopsTransportOptions): ChatTransp
       const call: GatewayCall = {
         task, dataClasses: ['public'], unpublished: UNPUBLISHED.has(req.taskClass), mode: o.mode,
         qualifiedModelIds: o.qualifiedModelIds, zdrVerifiedModelIds: o.zdrVerifiedModelIds, now: (o.now ?? (() => new Date()))(),
-        // checagem/revisão independentes: o autor do rascunho é o provedor que NÃO pode responder
-        ...(req.excludeProviders[0] ? { draftModelId: `${req.excludeProviders[0]}/rascunho` } : {}),
+        // checagem/revisão independentes: o autor do rascunho (modelo exato, DP-116; ou o provedor, legado) é quem NÃO pode responder
+        ...(draftAuthorOf(req) ? { draftModelId: draftAuthorOf(req)! } : {}),
         messages: req.messages,
         idempotencyKey: req.idempotencyKey,
         estimate: { promptTokens: req.estimate.promptTokens, cacheWriteTokens: 0, cacheReadTokens: 0, maxOutputTokens: req.estimate.maxOutputTokens, uncertain: true },
@@ -82,20 +90,24 @@ export function createModelopsTransport(o: ModelopsTransportOptions): ChatTransp
 
 // ------------------------------------------------------------------------------------------------------------------
 // Transporte do Editorial sobre a API da ANTHROPIC (texto da Fábrica; decisão do proprietário 05/12/2026). Mesmo BudgetGate/ledger.
-// Independência: checagem e revisão excluem o provedor do redator. Com o rascunho na Anthropic, essas tarefas NUNCA rodam na Anthropic:
-// vão ao `independent` (outro provedor, p. ex. o transporte do OpenRouter) ou são recusadas (no_independent_provider) — a regra não afrouxa.
+// Independência (DP-116): checagem e revisão excluem o MODELO do redator. Sonnet redige; Opus checa e revisa (modelo distinto, mesmo
+// provedor = independente). Se o modelo de checagem for o mesmo do redator, a tarefa é RECUSADA (no_independent_provider): a regra não afrouxa.
+// Rascunho legado sem modelo registrado exclui o PROVEDOR: aí a Anthropic não responde (vai ao `independent`, se houver, ou recusa).
 export interface AnthropicTransportOptions {
   deps: AnthropicDeps;
-  /** LN_MODEL_DRAFT (padrão claude-opus-5-5): rascunho, checagem e revisão quando a Anthropic pode responder. */
+  /** LN_MODEL_DRAFT (padrão claude-sonnet-5-5): rascunho. */
   draftModel?: string;
+  /** LN_MODEL_CHECK (padrão claude-opus-5-5): checagem de fatos e revisão (precisa ser modelo diferente do redator). */
+  checkModel?: string;
   /** LN_MODEL_TRIAGE (padrão claude-haiku-5-5): triagem e contexto. */
   triageModel?: string;
-  /** Transporte de OUTRO provedor para as tarefas que excluem a Anthropic. Ausente = recusa. */
+  /** Opcional: transporte de OUTRO provedor só para rascunho legado que exclui o provedor inteiro. Ausente = recusa. */
   independent?: ChatTransport;
   now?: () => Date;
 }
 
 const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);
+const CHECK_TASKS: ReadonlySet<TaskClass> = new Set(['factcheck', 'review']);
 
 export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTransport {
   return {
@@ -104,10 +116,13 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
       if (!task) return { ok: false, refusal: 'model_disabled', detail: `sem rota de modelo para ${req.taskClass} (composição determinística)` };
       if (req.excludeProviders.includes(ANTHROPIC_PROVIDER)) {
         if (o.independent) return o.independent.chat(req);
-        return { ok: false, refusal: 'no_independent_provider', detail: `${req.taskClass} precisa de provedor distinto do redator (anthropic) e nenhum outro provedor está configurado` };
+        return { ok: false, refusal: 'no_independent_provider', detail: `${req.taskClass} de rascunho sem modelo registrado precisa de provedor distinto do redator (anthropic) e nenhum outro provedor está configurado` };
       }
       const triage = TRIAGE_TASKS.has(req.taskClass);
-      const model = triage ? (o.triageModel ?? DEFAULT_TRIAGE_MODEL) : (o.draftModel ?? DEFAULT_DRAFT_MODEL);
+      const model = triage ? (o.triageModel ?? DEFAULT_TRIAGE_MODEL) : CHECK_TASKS.has(req.taskClass) ? (o.checkModel ?? DEFAULT_CHECK_MODEL) : (o.draftModel ?? DEFAULT_DRAFT_MODEL);
+      if ((req.excludeModels ?? []).some((x) => normalizeModelId(x) === normalizeModelId(model))) {
+        return { ok: false, refusal: 'no_independent_provider', detail: `${req.taskClass} precisa de modelo distinto do redator (${model}); ajuste LN_MODEL_CHECK` };
+      }
       const out = await callAnthropic(o.deps, {
         task, model,
         system: req.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n'),

@@ -14,7 +14,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit, type Db } from '@ln/auth';
 import { PublicationReceipt } from '@ln/contracts';
-import { isSimulatedContent, runDeterministicChecks, SEED_SOURCES, SourceRegistry, type ArticleRecord } from '@ln/editorial';
+import { isIndependentOf, isSimulatedContent, runDeterministicChecks, SEED_SOURCES, SourceRegistry, type ArticleRecord } from '@ln/editorial';
 import { PgEditorialStore } from '@ln/workers/editorial-store';
 import { execute, HttpError, json, readBody, type RouteCtx } from '../http';
 import { issueFromEditorial } from './receipt';
@@ -58,9 +58,23 @@ export function serverGateFailures(rec: ArticleRecord): string[] {
   const chk = runDeterministicChecks(d, rec.evidences, { notices: rec.notices?.map((n) => n.text) ?? [] });
   if (chk.verdict !== 'pass') out.push(...chk.findings.map((f) => f.code));
   const fc = rec.factcheck;
-  if (!fc || fc.provider === d.modelProvider) out.push('cross_provider_check_failed');
+  // DP-116: checagem (e revisão, quando registrada) de MODELO distinto do redator; mesmo modelo não é independente
+  if (!isIndependentOf(d, fc) || (rec.review && !isIndependentOf(d, rec.review))) out.push('cross_provider_check_failed');
   if (!fc || !d.claims.length || !d.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'))) out.push('factcheck_incomplete');
   return [...new Set(out)];
+}
+
+/**
+ * DP-116: o recibo registra os DOIS modelos (redator e checador) a partir do REGISTRO editorial, não do que o worker declarou:
+ * checagem 'fatos' recebe autorModelo = modelo da checagem e redatorModelo = modelo do rascunho; 'editor' recebe o modelo da revisão.
+ */
+export function withRecordModels(checagens: z.infer<typeof PublicationReceipt.shape.checagens>, rec: ArticleRecord): z.infer<typeof PublicationReceipt.shape.checagens> {
+  const redator = rec.draft?.modelId;
+  return checagens.map((ch) => {
+    if (ch.tipo === 'fatos') return { ...ch, ...(rec.factcheck?.model ? { autorModelo: rec.factcheck.model } : {}), ...(redator ? { redatorModelo: redator } : {}) };
+    if (ch.tipo === 'editor' && rec.review?.model) return { ...ch, autorModelo: rec.review.model, ...(redator ? { redatorModelo: redator } : {}) };
+    return ch;
+  });
 }
 
 const ReceiptIn = z.strictObject({ checagens: PublicationReceipt.shape.checagens });
@@ -83,7 +97,7 @@ async function receipt(req: Request, c: RouteCtx, articleId: string): Promise<Re
   if (rec.status !== 'aprovado') throw new HttpError(409, 'NOT_APPROVED', 'Só matéria aprovada pela Fábrica gera recibo.');
   const failures = serverGateFailures(rec);
   if (failures.length) throw new HttpError(422, 'GATES_FAILED', 'A matéria não passa no gate automático refeito pelo servidor.', failures);
-  const res = await issueFromEditorial(c, articleId, body, rec, FABRICA_SERVICE_ACTOR);
+  const res = await issueFromEditorial(c, articleId, { checagens: withRecordModels(body.checagens, rec) }, rec, FABRICA_SERVICE_ACTOR);
   if (res.status < 300) await trail(c, 'materia.recibo_emitido', articleId, { status: res.status, autonoma: true });
   return res;
 }
