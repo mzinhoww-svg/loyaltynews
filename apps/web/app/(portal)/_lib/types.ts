@@ -27,8 +27,6 @@ export interface ArticleImage {
   credit: string;
   /** Rótulo visível obrigatório junto da imagem (ADR-018: "Ilustração conceitual"); null quando não há. */
   label?: string | null;
-  /** Ilustração gerada por IA (origem 'ilustracao_gerada', ADR-018). Só muda o rótulo com a flag `rotulagemIa` ligada. */
-  aiGenerated?: boolean;
   /** Link da fonte (imagem de terceiro). */
   link?: string;
 }

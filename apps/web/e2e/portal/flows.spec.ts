@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
 import { aguardarHidratacao, focarELer } from './hidratacao';
-import { rotulagemIaLigada, rotuloIlustracaoGerada } from './rotulagem-ia';
 
 const mode = (process.env.PORTAL_MODE ?? 'empty') as 'empty' | 'mock';
 const SHOTS = path.resolve(import.meta.dirname, '..', 'screenshots', mode);
@@ -483,7 +482,7 @@ test.describe('conteúdo MOCK', () => {
 
   test('matéria com ilustração conceitual: rótulo visível, crédito institucional e aviso de correção', async ({ page }, info) => {
     await page.goto('/noticia/mock-mercado-1');
-    await expect(page.getByTestId('image-label')).toHaveText(rotuloIlustracaoGerada(await rotulagemIaLigada(page.request)));
+    await expect(page.getByTestId('image-label')).toHaveText('Ilustração conceitual');
     await expect(page.getByTestId('article-image').locator('figcaption')).toContainText('Crédito: Loyalty News');
     await expect(page.getByTestId('correction-notice')).toContainText('Correção de teste (MOCK).');
     const w = await page.getByTestId('article-image').locator('img').evaluate((i: HTMLImageElement) => i.getBoundingClientRect().width);
@@ -505,7 +504,7 @@ test.describe('conteúdo MOCK', () => {
     await page.goto('/');
     const label = page.locator('.pt-hero-main .ln-card__imglabel').first();
     await expect(label).toBeVisible();
-    await expect(label).toHaveText(rotuloIlustracaoGerada(await rotulagemIaLigada(page.request)));
+    await expect(label).toHaveText('Ilustração conceitual');
     await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-card-rotulo.png`) });
   });
 

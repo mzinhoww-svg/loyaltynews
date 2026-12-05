@@ -48,7 +48,7 @@ const articles: Article[] = EDITORIAS.flatMap((ed, i) =>
       // idx 0: ilustração conceitual (rótulo obrigatório); idx 2: foto com crédito; demais: sem imagem.
       image:
         idx === 0
-          ? { src: tpl('Ilustração conceitual de teste', ed.name), alt: 'Ilustração conceitual: cena abstrata de teste (MOCK)', credit: 'Loyalty News', label: 'Ilustração conceitual', aiGenerated: true }
+          ? { src: tpl('Ilustração conceitual de teste', ed.name), alt: 'Ilustração conceitual: cena abstrata de teste (MOCK)', credit: 'Loyalty News', label: 'Ilustração conceitual' }
           : idx === 2
             ? { src: tpl('Imagem de teste com crédito', ed.name), alt: 'Imagem de teste (MOCK)', credit: 'Template de teste (MOCK)', label: null }
             : undefined,

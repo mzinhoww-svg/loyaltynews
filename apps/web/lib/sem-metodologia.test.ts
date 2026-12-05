@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import InfoPage, { generateMetadata, generateStaticParams } from '../app/(portal)/[doc]/page';
 import { SiteFooter } from '../app/(portal)/_components/SiteFooter';
-import { INFO_DOCS, INFO_SLUGS, politicaEditorial, SECAO_IA } from '../app/(portal)/_lib/institutional';
+import { INFO_DOCS, INFO_SLUGS } from '../app/(portal)/_lib/institutional';
 import sitemap from '../app/(portal)/sitemap';
 
 /**
@@ -52,18 +52,6 @@ describe('sem página de metodologia e sem menção ao processo de produção (D
       }
       expect(tudo.match(PROCESSO)?.[0], doc).toBeUndefined();
     }
-  });
-
-  it('flag rotulagemIa (DP-115): desligada, a política editorial é a de sempre; ligada, o processo aparece SÓ na seção de IA', () => {
-    // desligada: o mesmo documento verificado acima, sem menção ao processo
-    expect(politicaEditorial(false)).toBe(INFO_DOCS['politica-editorial']);
-    expect(semNomeDeEditoria(JSON.stringify(politicaEditorial(false))).match(PROCESSO)?.[0]).toBeUndefined();
-    // ligada: a única diferença é a seção de IA, que explica o processo (é o que a rotulagem exige); nada de página de metodologia
-    const ligada = politicaEditorial(true);
-    expect(ligada.sections.filter((s) => !INFO_DOCS['politica-editorial']!.sections.includes(s))).toEqual([SECAO_IA]);
-    expect(JSON.stringify(SECAO_IA)).toMatch(PROCESSO);
-    expect(semNomeDeEditoria(JSON.stringify({ ...ligada, sections: ligada.sections.filter((s) => s !== SECAO_IA) })).match(PROCESSO)?.[0]).toBeUndefined();
-    expect(JSON.stringify(ligada)).not.toMatch(/metodologia/i);
   });
 
   it('nenhum arquivo das páginas do portal aponta para /metodologia ou fala em metodologia editorial', () => {

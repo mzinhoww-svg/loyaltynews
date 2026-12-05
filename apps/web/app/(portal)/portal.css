@@ -398,20 +398,3 @@
   .pt-hs__mark { font-size: 1rem; }
   .pt-hs__ed { font-size: 0.5625rem; line-height: 0.75rem; }
 }
-
-/* Rotulagem de conteúdo produzido com IA (flag rotulagemIa; desligada, nada disto aparece). Verde petróleo da marca, discreto. */
-.pt-ia-tag { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 var(--ln-space-4); font-size: var(--ln-text-sm); line-height: var(--ln-leading-sm, 1.4); color: var(--ln-color-primary); font-weight: var(--ln-weight-bold); }
-.pt-ia-tag__icon { flex: none; margin-top: 2px; }
-.pt-ia-tag a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-.pt-ia-tag a:hover { text-decoration-thickness: 2px; }
-.pt-ia-tag a:focus-visible { outline: 2px solid var(--ln-color-focus, var(--ln-color-primary)); outline-offset: 2px; border-radius: 2px; }
-.pt-ia-tag--card { margin: 6px 0 0; font-size: 0.75rem; line-height: 1rem; font-weight: var(--ln-weight-semibold, 600); }
-.pt-ia-tag--card .pt-ia-tag__icon { width: 12px; height: 12px; margin-top: 2px; }
-.pt-card-ia { min-width: 0; }
-/* card só texto tem filete à esquerda (3 px + space-3): o selo alinha com o texto do card, não com o filete */
-.pt-card-ia > .ln-card--noimg + .pt-ia-tag--card { padding-left: calc(3px + var(--ln-space-3)); }
-.pt-card-ia > .ln-card--lg.ln-card--noimg + .pt-ia-tag--card { padding-left: calc(4px + var(--ln-space-3)); }
-@media (max-width: 639px) {
-  .pt-grid .pt-card-ia, .pt-grid-3 .pt-card-ia { padding-bottom: var(--ln-space-3); border-bottom: 1px solid var(--ln-color-border); }
-  .pt-grid .pt-card-ia .ln-card, .pt-grid-3 .pt-card-ia .ln-card { padding-bottom: 0; border-bottom: 0; }
-}

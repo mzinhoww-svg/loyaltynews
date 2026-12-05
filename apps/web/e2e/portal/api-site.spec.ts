@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { ROTULO_ILUSTRACAO } from './rotulagem-ia';
 
 /**
  * Configuração do site publicada no Studio (GET /api/publico/site) lida pelo portal no modo api:
@@ -44,8 +43,7 @@ test.describe('site publicado (full)', () => {
     await expect(ag).toBeVisible();
     await expect(page.getByRole('link', { name: '[MOCK] Congresso publicado' })).toHaveAttribute('href', '/agenda/ev-1');
     // Destaque com a ilustração rotulada
-    // (é a ilustração padrão da vitrine, arte do Brandkit: "Ilustração conceitual" também com a flag rotulagemIa ligada, pois não é gerada por IA)
-    await expect(page.locator('.ln-card__imglabel').first()).toHaveText(ROTULO_ILUSTRACAO);
+    await expect(page.locator('.ln-card__imglabel').first()).toHaveText('Ilustração conceitual');
     // Bloco de publicidade sem criativo real: nada é renderizado
     await expect(page.getByText('Espaço reservado')).toHaveCount(0);
     // Sem faixa de demonstração: é conteúdo publicado, não vitrine

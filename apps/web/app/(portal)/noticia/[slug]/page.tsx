@@ -7,11 +7,10 @@ import { ListaFontes } from '../../_components/ListaFontes';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { comEmails } from '../../_components/Email';
-import { AdSlot, ArticleGrid, IaTag, MockTag, Section } from '../../_components/ui';
+import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
 import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
 import { flags } from '../../_lib/flags';
 import { formatDate } from '../../_lib/format';
-import { materiaProduzidaComIa, rotulagemIaAtiva, rotuloDaImagem } from '../../_lib/rotulagem-ia';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
@@ -92,9 +91,6 @@ export default async function ArticlePage({ params }: Props) {
     image: [new URL(a.image ? a.image.src : ogImagemDaEditoria(a.editoriaSlug).url, SITE_URL).toString()],
   };
   const primeiroParagrafo = a.body.findIndex((b) => b.type === 'paragraph');
-  // Rotulagem de IA (flag `rotulagemIa`, lida em execução). Desligada: selo ausente e rótulo da imagem igual ao de antes.
-  const ia = rotulagemIaAtiva();
-  const rotuloImagem = rotuloDaImagem(a.image, ia);
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 
   return (
@@ -129,7 +125,6 @@ export default async function ArticlePage({ params }: Props) {
             )}
             <span>{a.readingMinutes} min de leitura</span>
           </div>
-          {materiaProduzidaComIa(a, ia) && <IaTag variant="materia" />}
           {a.corrections.length > 0 && (
             <aside className="pt-correction" role="note" aria-labelledby="aviso-correcao" data-testid="correction-notice">
               <h2 id="aviso-correcao">Matéria corrigida</h2>
@@ -147,12 +142,12 @@ export default async function ArticlePage({ params }: Props) {
             <figure className="pt-figure" data-testid="article-image">
               <img src={a.image.src} alt={a.image.alt} />
               <figcaption>
-                {rotuloImagem && (
+                {a.image.label && (
                   <strong className="pt-img-label" data-testid="image-label">
-                    {rotuloImagem}
+                    {a.image.label}
                   </strong>
                 )}
-                {rotuloImagem ? ' · ' : ''}
+                {a.image.label ? ' · ' : ''}
                 Crédito: {a.image.credit}
                 {a.image.link && (
                   <>

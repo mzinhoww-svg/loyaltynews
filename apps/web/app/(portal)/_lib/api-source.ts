@@ -1,5 +1,5 @@
 import { paraLF } from '../../../lib/quebras-de-linha';
-import { ILLUSTRATION_LABEL, ILLUSTRATION_LABEL_AI, imageLabel } from '@ln/contracts';
+import { imageLabel } from '@ln/contracts';
 import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
 import { lerLocal } from './agenda-filtros';
 import { autorDe } from '../../api/_lib/atribuicao';
@@ -84,14 +84,7 @@ export function mapImage(img: RawImage | null | undefined): ArticleImage | undef
     // O rótulo vem pronto do Backend; sem ele (resposta antiga), calcula pela origem (ADR-018).
     label: img.rotulo !== undefined ? img.rotulo : img.origem ? imageLabel({ origem: img.origem as never }) : null,
     link: httpHref(img.link),
-    // Ilustração gerada por IA: a leitura da matéria traz a origem; a listagem só o rótulo, que o Backend só põe na ilustração gerada.
-    ...(isAiIllustration(img) ? { aiGenerated: true } : {}),
   };
-}
-
-function isAiIllustration(img: RawImage): boolean {
-  if (img.origem !== undefined) return img.origem === 'ilustracao_gerada';
-  return img.rotulo === ILLUSTRATION_LABEL || img.rotulo === ILLUSTRATION_LABEL_AI;
 }
 
 const host = (url: string) => {

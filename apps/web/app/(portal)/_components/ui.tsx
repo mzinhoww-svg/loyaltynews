@@ -13,7 +13,6 @@ import { AD_POSITION_OF, fetchAdPlan, type AdPlan } from '../_lib/ads';
 import { portalApiBase } from '../_lib/commercial-source';
 import { editoriaName } from '../_lib/editorias';
 import { imagemDoCard } from '../_lib/ilustracao';
-import { materiaProduzidaComIa, POLITICA_IA_HREF, ROTULO_IA_CARD, ROTULO_IA_MATERIA, rotulagemIaAtiva, rotuloDaImagem } from '../_lib/rotulagem-ia';
 import { getSource } from '../_lib/source';
 import type { AdSlotId, Article, Page } from '../_lib/types';
 import { PortalAd } from './PortalAd';
@@ -103,8 +102,7 @@ export function ArticleCard({
 }) {
   const nome = editoriaName(article.editoriaSlug);
   const imagem = imagemDoCard(article);
-  const ia = rotulagemIaAtiva();
-  const card = (
+  return (
     <DsArticleCard
       title={article.title}
       href={`/noticia/${article.slug}`}
@@ -116,52 +114,12 @@ export function ArticleCard({
       author={article.authorLabel}
       imageSrc={withImage ? imagem?.src : undefined}
       imageAlt={withImage ? imagem?.alt : undefined}
-      imageLabel={withImage ? (rotuloDaImagem(imagem, ia) ?? undefined) : undefined}
+      imageLabel={withImage ? (imagem?.label ?? undefined) : undefined}
       headingLevel={headingLevel}
       rank={rank}
       isMock={article.mock}
       linkAs={Link}
     />
-  );
-  // Flag `rotulagemIa` desligada (ou matéria fora do que a fábrica produz): o card é exatamente o de antes, sem invólucro.
-  if (!materiaProduzidaComIa(article, ia)) return card;
-  // Selo fora do <article> do DS: o link do título cobre o card inteiro (::after), e o selo precisa ficar legível e fora da área clicável.
-  // Texto simples, sem link (um link repetido por card multiplicaria as paradas de tabulação); a matéria leva o selo com link para a política.
-  return (
-    <div className="pt-card-ia">
-      {card}
-      <IaTag variant="card" />
-    </div>
-  );
-}
-
-/** Selo de conteúdo produzido com IA (flag `rotulagemIa`). Card: texto curto; matéria: frase completa com link para a política editorial. */
-export function IaTag({ variant }: { variant: 'card' | 'materia' }) {
-  if (variant === 'card') {
-    return (
-      <p className="pt-ia-tag pt-ia-tag--card" data-testid="ia-tag">
-        <IaIcon />
-        {ROTULO_IA_CARD}
-      </p>
-    );
-  }
-  return (
-    <p className="pt-ia-tag" data-testid="ia-label">
-      <IaIcon />
-      <Link href={POLITICA_IA_HREF}>
-        {ROTULO_IA_MATERIA}
-        <span className="ln-sr-only">: veja como produzimos na política editorial</span>
-      </Link>
-    </p>
-  );
-}
-
-function IaIcon() {
-  return (
-    <svg className="pt-ia-tag__icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2M3.4 3.4l1.5 1.5M11.1 11.1l1.5 1.5M3.4 12.6l1.5-1.5M11.1 4.9l1.5-1.5" />
-      <circle cx="8" cy="8" r="2.2" />
-    </svg>
   );
 }
 
