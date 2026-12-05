@@ -24,6 +24,8 @@ import { startIntelligenceAlerts } from './intelligence-alerts';
 import { workerFlagResolver } from './worker-flags';
 import { startIntelligenceReread } from './intelligence-reread';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
+import { socialOnPublishedFromEnv } from './social-autopost';
+import { PgUploadLedger } from './upload-ledger-pg';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -133,13 +135,16 @@ async function main() {
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
   // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags
   // editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma; parada: LN_FACTORY_PAUSED=1; teto: LN_FACTORY_MAX_DAILY
+  // Redes sociais depois da publicação (DP-115): LinkedIn (página Loyalty News, só channels ['linkedin']) com a flag `linkedin`, MLABS_MCP_TOKEN,
+  // LN_SOCIAL_PAUSED e LN_SOCIAL_MAX_DAILY; Instagram só com MLABS_INSTAGRAM_PROFILE_ID. Falha é só registrada: nunca bloqueia nem desfaz a publicação.
+  const social = socialOnPublishedFromEnv(process.env, { ledger: new PgUploadLedger(db) });
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   try {
-    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool) });
+    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool), hooks: { onPublished: social.onPublished } });
   } catch (e) {
     console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
   }
-  if (autopilot) console.log('[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática)');
+  if (autopilot) console.log(`[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática); redes depois da publicação: ${social.channels.join(', ')}`);
   // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
   // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
   const collector = autopilot ? null : startEditorialCollector({

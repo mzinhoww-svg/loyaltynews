@@ -209,19 +209,22 @@ function prepare(rec: AutoPostArticle): Prep {
   return { ok: true, value: { article, card, imageRef, caption } };
 }
 
-/** Erros determinísticos (regra, flag, identidade, resposta fora do esperado): repetir não muda nada. */
+/** Erros determinísticos (regra, flag, identidade, resposta fora do esperado): repetir não muda nada. Usado também pelo auto-post do LinkedIn. */
 function isPermanent(e: unknown): boolean {
   if (e instanceof PublishRefused || e instanceof LiveAdapterRefused || e instanceof WriteRefused || e instanceof DraftMappingError) return true;
   if (e instanceof MediaUploadError) return ['criativo_mock', 'raster_invalido', 'tamanho_acima_do_limite'].includes(e.reason);
   return e instanceof Error && e.name === 'RasterRefusal';
 }
 
+/** Código curto do motivo de uma falha (sem mensagem livre, sem segredo). Usado também pelo auto-post do LinkedIn. */
 function reasonOf(e: unknown): string {
   if (e instanceof PublishRefused) return `recusado:${e.reason}`;
   if (e instanceof LiveAdapterRefused || e instanceof WriteRefused || e instanceof DraftMappingError || e instanceof MediaUploadError) return `${e.name}:${e.reason}`;
   if (e instanceof Error && 'reason' in e && typeof (e as { reason: unknown }).reason === 'string') return `${e.name}:${(e as { reason: string }).reason}`;
   return e instanceof Error ? e.name : 'erro';
 }
+
+export { isPermanent as autoPostIsPermanent, reasonOf as autoPostReasonOf };
 
 /** Dia civil em São Paulo (AAAA-MM-DD): a janela do limite diário. */
 export function saoPauloDay(d: Date): string {

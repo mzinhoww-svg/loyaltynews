@@ -1,6 +1,7 @@
 // INTERNO: não reexportado pelo índice nem por subpath. Núcleo do transporte MCP por HTTP (Streamable HTTP), SEM filtro de ferramentas.
-// Só dois chamadores: `createReadOnlyMlabsMcpTransport` (mcp-http.ts, embrulha com `readOnlyTransport`) e o auto-post do Instagram
-// (`pipeline/instagram-autopost.ts`), que entrega o transporte direto a `createSocialPublisher` (identidade, flag e capability). Fora do
+// Só três chamadores: `createReadOnlyMlabsMcpTransport` (mcp-http.ts, embrulha com `readOnlyTransport`), o auto-post do Instagram
+// (`pipeline/instagram-autopost.ts`) e o do LinkedIn (`pipeline/linkedin-autopost.ts`, embrulha com `linkedinOnlyTransport`), que entregam o
+// transporte a `createSocialPublisher` (identidade, flag e capability). Fora do
 // pacote não há como obter um transporte com escrita. A credencial entra por parâmetro, fica no fechamento e nunca aparece em erro ou log.
 import type { McpTransport } from './live';
 import { McpHttpError, type McpHttpOptions } from './mcp-http-types';

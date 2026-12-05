@@ -11,7 +11,7 @@ describe('runtime-flags (memo da subida)', () => {
   });
   it('produção limpa: só as flags por commit (DP-57, DP-76, DP-115); adServerVendas e intelligencePessoas desligadas', () => {
     initRuntimeFlags({ APP_ENV: 'production' });
-    expect(runtimeFlagNames()).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram']);
+    expect(runtimeFlagNames()).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin']);
     expect(runtimeFlags().portalFormularios).toBe(true);
     expect(runtimeFlags().publicacaoPortal).toBe(true);
     expect(runtimeFlags().publicacaoAutonoma).toBe(true); // DP-115

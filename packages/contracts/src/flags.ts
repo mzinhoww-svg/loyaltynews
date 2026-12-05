@@ -13,6 +13,8 @@ export const FLAG_DEFAULTS = {
   publicacaoPortal: false,
   /** Publicação no LinkedIn via mLabs (R5-02). */
   linkedinPublicacao: false,
+  /** Auto-post autônomo da Fábrica na página LinkedIn "Loyalty News" via mLabs (DP-115; canal social escolhido pelo Founder em 05/12/2026). Só o canal `linkedin`. */
+  linkedin: false,
   /** Ingestão de pessoas no Intelligence (J-01: parecer, controlador, processador). */
   intelligencePessoas: false,
   /** Venda no ad server / formatos disponíveis (CP-12). */
@@ -79,6 +81,8 @@ export const FLAG_RELEASES = {
   modelosHabilitados: { staging: 'DP-115', production: 'DP-115' },
   publicacaoAutonoma: { staging: 'DP-115', production: 'DP-115' },
   instagram: { staging: 'DP-115', production: 'DP-115' },
+  // DP-115 (nota de 05/12/2026): o canal social é o LinkedIn (página Loyalty News), por decisão do Founder; só channels: ['linkedin'].
+  linkedin: { staging: 'DP-115', production: 'DP-115' },
 } as const satisfies Partial<Record<FlagName, FlagRelease>>;
 
 /**
@@ -92,12 +96,13 @@ export const FLAG_RELEASES = {
 export const PRODUCTION_FLAGS_ON = [
   'portalFormularios',
   'publicacaoPortal',
-  // DP-115: autonomia editorial, ilustrações, Instagram e rótulo de IA
+  // DP-115: autonomia editorial, ilustrações, Instagram e LinkedIn (canal social do Founder, 05/12/2026)
   'editorialCollector',
   'editorialPipeline',
   'modelosHabilitados',
   'publicacaoAutonoma',
   'instagram',
+  'linkedin',
 ] as const satisfies readonly FlagName[];
 
 /**

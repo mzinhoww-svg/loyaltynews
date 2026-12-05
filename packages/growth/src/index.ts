@@ -21,3 +21,5 @@ export * from './mlabs/mcp-http';
 export * from './metrics/to-records';
 export * from './mlabs/create-post-instagram';
 export * from './pipeline/instagram-autopost';
+export * from './mlabs/create-post-linkedin';
+export * from './pipeline/linkedin-autopost';
