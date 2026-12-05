@@ -72,7 +72,7 @@ export interface SimulatedPublisherConfig extends CommonConfig {
   mode: 'simulated';
 }
 
-/** Modo real: exige liveAck, ator `publisher_social` e flag `growth_linkedin_live` ligada (conferidos dentro do adaptador). */
+/** Modo real: exige liveAck, ator `publisher_social` e a flag real do canal (LinkedIn: `growth_linkedin_live`; Instagram: `growth_instagram_enabled`), conferidos dentro do adaptador. */
 export interface LivePublisherConfig extends CommonConfig {
   mode: 'live';
   transport: LiveOptions['transport'];
@@ -108,9 +108,10 @@ export interface SocialPublisher {
   publish(actor: Actor, req: PublishRequest): Promise<PublishReceipt>;
   /**
    * Envia o criativo ao mLabs (SVG → PNG → prepare_media_upload → PUT → get_media_upload) e devolve o id da imagem para o rascunho.
-   * É ESCRITA no mLabs: mesma identidade, mesma flag e mesma capability do `publish`; auditada; desligada por padrão.
+   * É ESCRITA no mLabs: mesma identidade, mesma flag (a do canal; padrão `linkedin`) e mesma capability do `publish`; auditada;
+   * desligada por padrão. `channel` também vai em `prepare_media_upload.channels` (validação da rede no mLabs).
    */
-  uploadMedia(actor: Actor, asset: CreativeAsset, imageRef: string): Promise<UploadedMedia>;
+  uploadMedia(actor: Actor, asset: CreativeAsset, imageRef: string, channel?: Channel): Promise<UploadedMedia>;
   edit(actor: Actor, channel: Channel, receiptId: string, text: string): Promise<PublishReceipt>;
   remove(actor: Actor, channel: Channel, receiptId: string): Promise<PublishReceipt>;
 }
@@ -148,7 +149,7 @@ export function createSocialPublisher(config: PublisherConfig): SocialPublisher 
   const cap = mintWriteCapability();
   adapter.bindWriteAuthority(cap); // capability nova num adaptador recém-criado: sempre vincula
 
-  let uploader: MlabsRasterUploader | undefined;
+  const uploaders = new Map<Channel, MlabsRasterUploader>();
   const receipts = new Map<string, PublishReceipt>();
   const auditLog: AuditEntry[] = [];
 
@@ -164,8 +165,8 @@ export function createSocialPublisher(config: PublisherConfig): SocialPublisher 
     if (channel !== 'linkedin' && !flags[channelFlag(channel)]) {
       refuse(actor, action, channel, `canal_desligado:${channel}`, articleId);
     }
-    // Adaptador real só com a flag de publicação ligada.
-    if (adapter.mode === 'live' && !flags.growth_linkedin_live) {
+    // Adaptador real só com a flag de publicação do canal ligada (LinkedIn: growth_linkedin_live; os demais já passaram pela flag do canal acima).
+    if (adapter.mode === 'live' && channel === 'linkedin' && !flags.growth_linkedin_live) {
       refuse(actor, action, channel, 'publicacao_real_desligada', articleId);
     }
   }
@@ -219,25 +220,30 @@ export function createSocialPublisher(config: PublisherConfig): SocialPublisher 
       return receipt;
     },
 
-    async uploadMedia(actor, asset, imageRef) {
-      guard(actor, 'upload_media', 'linkedin');
+    async uploadMedia(actor, asset, imageRef, channel = 'linkedin') {
+      guard(actor, 'upload_media', channel);
       const media = config.media;
-      if (!media) refuse(actor, 'upload_media', 'linkedin', 'rasterizador_ausente');
-      uploader ??= new MlabsRasterUploader({
-        rasterizer: media.rasterizer,
-        port: adapter.mediaUploadPort(cap, media.putBytes),
-        ledger: media.ledger,
-        ledgerMaxAgeMs: media.ledgerMaxAgeMs,
-        now: () => new Date(now()),
-        allowMock: config.mode === 'simulated' && media.allowMock === true,
-      });
+      if (!media) refuse(actor, 'upload_media', channel, 'rasterizador_ausente');
+      let uploader = uploaders.get(channel);
+      if (!uploader) {
+        uploader = new MlabsRasterUploader({
+          rasterizer: media.rasterizer,
+          port: adapter.mediaUploadPort(cap, media.putBytes, channel),
+          ledger: media.ledger,
+          ledgerMaxAgeMs: media.ledgerMaxAgeMs,
+          now: () => new Date(now()),
+          allowMock: config.mode === 'simulated' && media.allowMock === true,
+          channels: [channel],
+        });
+        uploaders.set(channel, uploader);
+      }
       try {
         const r = await uploader.upload(asset, imageRef);
-        auditLog.push({ ts: now(), actorId: actor.id, actorRole: actor.role, action: 'upload_media', channel: 'linkedin', outcome: 'accepted', receiptId: imageRef });
+        auditLog.push({ ts: now(), actorId: actor.id, actorRole: actor.role, action: 'upload_media', channel, outcome: 'accepted', receiptId: imageRef });
         return r;
       } catch (e) {
         const reason = e instanceof MediaUploadError ? e.reason : 'falha_no_envio_de_midia';
-        auditLog.push({ ts: now(), actorId: actor.id, actorRole: actor.role, action: 'upload_media', channel: 'linkedin', outcome: 'refused', reason, receiptId: imageRef });
+        auditLog.push({ ts: now(), actorId: actor.id, actorRole: actor.role, action: 'upload_media', channel, outcome: 'refused', reason, receiptId: imageRef });
         throw e;
       }
     },

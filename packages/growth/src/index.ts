@@ -19,3 +19,5 @@ export * from './metrics/mlabs-metrics';
 export * from './pipeline/raster-upload';
 export * from './mlabs/mcp-http';
 export * from './metrics/to-records';
+export * from './mlabs/create-post-instagram';
+export * from './pipeline/instagram-autopost';
