@@ -2,7 +2,9 @@ import { EditoriaBadge, MockBadge, formatDateShortPtBR } from '@ln/ui';
 import Link from 'next/link';
 import { editoriaName } from '../_lib/editorias';
 import { imagemDoCard } from '../_lib/ilustracao';
+import { materiaProduzidaComIa, rotulagemIaAtiva } from '../_lib/rotulagem-ia';
 import type { Article } from '../_lib/types';
+import { IaTag } from './ui';
 
 /** No máximo 4 laterais ao lado da manchete (a coluna acompanha a altura do card principal). */
 export const HERO_SIDE_MAX = 4;
@@ -16,6 +18,7 @@ export const HERO_SIDE_MAX = 4;
 export function HeroSide({ articles }: { articles: Article[] }) {
   const items = articles.slice(0, HERO_SIDE_MAX);
   if (items.length === 0) return null;
+  const ia = rotulagemIaAtiva();
   return (
     <ul className="pt-hero-side" data-count={items.length}>
       {items.map((a) => {
@@ -45,6 +48,7 @@ export function HeroSide({ articles }: { articles: Article[] }) {
               <p className="pt-hs__date">
                 <time dateTime={a.publishedAt}>{formatDateShortPtBR(a.publishedAt)}</time>
               </p>
+              {materiaProduzidaComIa(a, ia) && <IaTag variant="card" />}
             </div>
           </li>
         );

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
 import { aguardarHidratacao, focarELer } from './hidratacao';
+import { ROTULO_IA_CARD, ROTULO_IA_MATERIA, ROTULO_ILUSTRACAO, rotulagemIaLigada, rotuloIlustracaoGerada } from './rotulagem-ia';
 
 /**
  * PORTAL_MODE=api: o portal lê as rotas públicas de um servidor MOCK (e2e/fake-api.mjs) no formato real do Backend.
@@ -19,16 +20,21 @@ test.describe('matéria via API pública', () => {
     await page.route('**/api/publico/midia/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }));
   });
 
-  test('ilustração conceitual: URL pública, rótulo, crédito institucional, texto alternativo e aviso de correção', async ({ page }, info) => {
+  test('ilustração conceitual: URL pública, rótulo, crédito institucional, texto alternativo e aviso de correção', async ({ page, request }, info) => {
+    const ia = await rotulagemIaLigada(request);
     await page.goto('/noticia/api-ilustracao-corrigida');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('ilustração conceitual e errata');
     const fig = page.getByTestId('article-image');
     await expect(fig.locator('img')).toHaveAttribute('src', '/api/publico/midia/ilustracao-1');
     await expect(fig.locator('img')).toHaveAttribute('alt', /^Ilustração conceitual/);
-    await expect(page.getByTestId('image-label')).toHaveText('Ilustração conceitual');
+    await expect(page.getByTestId('image-label')).toHaveText(rotuloIlustracaoGerada(ia));
     await expect(fig.locator('figcaption')).toContainText('Crédito: Loyalty News');
-    // D09: nada sobre IA, modelo ou ferramenta na página.
-    expect(await page.locator('main').innerText()).not.toMatch(/gerad[ao] por IA|modelo|provider|prompt/i);
+    // D09: com a flag rotulagemIa desligada, nada sobre IA, modelo ou ferramenta na página. Ligada (DP-115), o rótulo de IA é obrigatório,
+    // mas modelo, provedor e prompt continuam fora.
+    const main = await page.locator('main').innerText();
+    if (ia) expect(main).toMatch(/gerada por IA/);
+    else expect(main).not.toMatch(/gerad[ao] por IA/i);
+    expect(main).not.toMatch(/modelo|provider|prompt/i);
     // Imagem realmente carregada pela URL pública.
     await expect.poll(() => fig.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 
@@ -146,18 +152,63 @@ test.describe('matéria via API pública', () => {
     await expect(img).toHaveAttribute('alt', 'Ilustração conceitual de Pontos & Milhas');
     await expect(card.locator('.ln-card__imglabel')).toHaveText('Ilustração conceitual');
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
-    // alt e texto do card não citam IA, modelo ou ferramenta (D09).
+    // alt e texto do card não citam IA, modelo ou ferramenta (D09). Vale também com a flag rotulagemIa ligada: a ilustração padrão é arte do
+    // Brandkit (não é gerada por IA) e o selo de IA fica fora do <article> do card.
     expect(await card.innerText()).not.toMatch(/\bIA\b|modelo|prompt|gerad/i);
     // Só de exibição: a página da matéria sem imagem continua sem figura.
     await page.goto('/noticia/api-sem-imagem');
     await expect(page.getByTestId('article-image')).toHaveCount(0);
   });
 
-  test('imagem pública e rótulo da ilustração aparecem na matéria (a imagem de card exige grade só com imagens)', async ({ page }) => {
+  test('imagem pública e rótulo da ilustração aparecem na matéria (a imagem de card exige grade só com imagens)', async ({ page, request }) => {
+    const ia = await rotulagemIaLigada(request);
     await page.goto('/noticia/api-ilustracao-corrigida');
     const fig = page.getByTestId('article-image');
     await expect(fig.locator('img')).toHaveAttribute('src', '/api/publico/midia/ilustracao-1');
-    await expect(page.getByTestId('image-label')).toHaveText('Ilustração conceitual');
+    await expect(page.getByTestId('image-label')).toHaveText(rotuloIlustracaoGerada(ia));
+  });
+
+  // Rotulagem de IA (flag rotulagemIa, DP-115). Roda no estado do servidor sob teste: desligada (padrão) ou ligada.
+  test('rotulagem de IA: desligada, nenhum selo nem menção; ligada, selo na matéria e nos cards, ilustração "gerada por IA" e seção na política', async ({ page, request }, info) => {
+    const ia = await rotulagemIaLigada(request);
+    await page.goto('/noticia/api-ilustracao-corrigida');
+    const selo = page.getByTestId('ia-label');
+    if (ia) {
+      await expect(selo).toBeVisible();
+      await expect(selo).toContainText(ROTULO_IA_MATERIA);
+      const link = selo.getByRole('link');
+      await expect(link).toHaveAttribute('href', '/politica-editorial#ia');
+      await expect(link).toHaveAccessibleName(/^Conteúdo produzido com IA e checagem automática · Loyalty News\s*: veja como produzimos na política editorial$/);
+      await expect(page.getByTestId('image-label')).toHaveText('Ilustração conceitual gerada por IA');
+    } else {
+      await expect(selo).toHaveCount(0);
+      await expect(page.getByTestId('image-label')).toHaveText(ROTULO_ILUSTRACAO);
+      expect(await page.locator('main').innerText()).not.toMatch(/(?<![\p{L}])IA(?![\p{L}])|intelig[êe]ncia artificial|checagem autom/iu);
+    }
+    await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-rotulagem-ia-${ia ? 'ligada' : 'desligada'}-materia.png`), fullPage: true });
+
+    await page.goto('/noticias');
+    const tags = page.getByTestId('ia-tag');
+    if (ia) {
+      await expect(tags.first()).toBeVisible();
+      await expect(tags.first()).toHaveText(ROTULO_IA_CARD);
+      // O selo fica fora do <article> do card: legível e fora da área clicável do título.
+      expect(await tags.first().evaluate((e) => e.closest('article.ln-card') === null)).toBe(true);
+    } else {
+      await expect(tags).toHaveCount(0);
+    }
+    await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-rotulagem-ia-${ia ? 'ligada' : 'desligada'}-lista.png`), fullPage: true });
+
+    await page.goto('/politica-editorial');
+    const secao = page.locator('section#ia');
+    if (ia) {
+      await expect(secao.getByRole('heading', { level: 2, name: 'Uso de inteligência artificial' })).toBeVisible();
+      await expect(secao).toContainText('provedor diferente do que redigiu');
+      await expect(secao).toContainText('contato@loyaltynews.com.br');
+    } else {
+      await expect(secao).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Uso de inteligência artificial' })).toHaveCount(0);
+    }
   });
 
   test('listagens e home usam a API; "em alta" fica vazio e honesto', async ({ page }) => {
