@@ -160,12 +160,12 @@ describe('autonomia: limites e chaves', () => {
     assert.equal((await postPublishedArticle(published(), deps)).status, 'posted'); // nada ficou reservado
   });
 
-  test('flags padrão vêm de resolveFlags(env): sem decisão registrada, `instagram` fica desligada (e LN_FLAGS_ON=instagram é recusada)', async () => {
+  test('flags padrão vêm de resolveFlags(env): sem ambiente `instagram` fica desligada; em produção liga só por commit (DP-115) e LN_FLAGS_ON=instagram é recusada', async () => {
     const rest: AutoPostDeps = { ...deps };
     delete rest.flags;
     const off = await postPublishedArticle(published(), { ...rest, env: {} });
     assert.equal(off.status === 'skipped' && off.reason, 'flag_instagram_desligada');
-    const bad = await postPublishedArticle(published(), { ...rest, env: { APP_ENV: 'staging', LN_FLAGS_ON: 'instagram' } });
+    const bad = await postPublishedArticle(published(), { ...rest, env: { APP_ENV: 'production', LN_FLAGS_ON: 'instagram' } });
     assert.equal(bad.status === 'skipped' && bad.reason, 'flags_invalidas');
     assert.deepEqual(transport.calls, []);
   });
