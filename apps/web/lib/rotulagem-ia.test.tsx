@@ -147,10 +147,10 @@ describe('política editorial', () => {
     expect(out).toContain('<h2>Uso de inteligência artificial</h2>');
   });
 
-  it('o texto só afirma o que o código aplica: geração autônoma, checagem por provedor distinto, regras determinísticas e canal de correção', () => {
+  it('o texto só afirma o que o código aplica: geração autônoma, checagem por modelo distinto, regras determinísticas e canal de correção', () => {
     const t = JSON.stringify(SECAO_IA);
     expect(t).toMatch(/publicadas de forma autônoma/);
-    expect(t).toMatch(/provedor diferente do que redigiu/); // factory/publish.ts: fc.provider !== draft.modelProvider
+    expect(t).toMatch(/modelo de IA diferente do que redigiu/); // DP-116: modelo distinto do redator
     expect(t).toMatch(/literalmente na fonte citada, com o autor da fala/); // rules.ts checkClaims/checkBodyGrounding (invented_quote)
     expect(t).toMatch(/8 palavras seguidas[^"]*\(6, se for blog/); // rules.ts COPY_RUN_LIMIT / COPY_RUN_LIMIT_SECONDARY
     expect(t).toMatch(/fonte primária/); // rules.ts checkAnchoring
