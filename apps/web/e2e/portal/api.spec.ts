@@ -203,7 +203,7 @@ test.describe('matéria via API pública', () => {
     const secao = page.locator('section#ia');
     if (ia) {
       await expect(secao.getByRole('heading', { level: 2, name: 'Uso de inteligência artificial' })).toBeVisible();
-      await expect(secao).toContainText('modelo de IA diferente do que redigiu');
+      await expect(secao).toContainText('provedor diferente do que redigiu');
       await expect(secao).toContainText('contato@loyaltynews.com.br');
     } else {
       await expect(secao).toHaveCount(0);

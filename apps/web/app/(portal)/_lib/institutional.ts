@@ -338,7 +338,7 @@ export const INFO_SLUGS = Object.keys(INFO_DOCS);
 /**
  * Seção da política editorial sobre o uso de IA. Só aparece com a flag `rotulagemIa` ligada (D09: pronta e desligada); desligada, a
  * política fica exatamente como em INFO_DOCS. Cada afirmação corresponde a uma regra que o código aplica:
- *  - checagem automática por modelo distinto do redator (DP-116), todas as afirmações aprovadas: packages/editorial/src/factory/publish.ts (gate refeito);
+ *  - checagem automática por provedor distinto, todas as afirmações aprovadas: packages/editorial/src/factory/publish.ts (gate refeito);
  *  - falas, cópia, números e âncora em fonte primária, apuração/assinatura inventada, bloco de fontes:
  *    packages/editorial/src/rules/rules.ts (checkClaims, checkBodyGrounding, checkOriginality, checkAnchoring,
  *    checkNoFabricatedReporting, checkSignature, checkAttribution);
@@ -350,7 +350,7 @@ export const SECAO_IA: InfoSection = {
   id: 'ia',
   paragraphs: [
     'As matérias marcadas com o selo "Conteúdo produzido com IA e checagem automática" são redigidas por inteligência artificial a partir das fontes coletadas e publicadas de forma autônoma, sem revisão humana do texto antes da publicação. A assinatura continua institucional: Redação Loyalty News.',
-    'Antes de publicar, cada afirmação verificável da matéria passa por uma checagem automática feita por um modelo de IA diferente do que redigiu o texto. Basta uma afirmação não aprovada para a matéria não sair. Regras automáticas e determinísticas (as mesmas para toda matéria, sem depender de modelo) também conferem o texto, e qualquer falha bloqueia a publicação:',
+    'Antes de publicar, cada afirmação verificável da matéria passa por uma checagem automática feita por um modelo de provedor diferente do que redigiu o texto. Basta uma afirmação não aprovada para a matéria não sair. Regras automáticas e determinísticas (as mesmas para toda matéria, sem depender de modelo) também conferem o texto, e qualquer falha bloqueia a publicação:',
   ],
   items: [
     'Nenhuma fala inventada: trecho entre aspas só entra se constar literalmente na fonte citada, com o autor da fala. Também não há entrevista, apuração presencial nem assinatura de pessoa.',
