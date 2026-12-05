@@ -8,6 +8,7 @@ import {
   DataClass,
   EditoriaSlug,
   EvidenceRef,
+  ILLUSTRATION_CREDIT,
   ImageRights,
   Id,
   IsoDate,
@@ -154,14 +155,19 @@ export const MediaPatch = z
 /** Metadados do upload: os mesmos direitos, sem a URL (o servidor aponta para o próprio arquivo). */
 export const UploadMeta = z
   .strictObject({
-    direitos: z.strictObject({
-      origem: z.enum(['propria', 'licenciada', 'fonte_terceiro', 'dominio_publico', 'composicao_deterministica']),
-      credito: z.string().min(1).max(300),
-      link: HttpUrl.optional(),
-      baseDeDireito: z.enum(['propria', 'licenca', 'autorizacao', 'dominio_publico', 'excecao_validada', 'pendente']),
-      edicoes: z.array(z.enum(['enquadramento', 'tamanho', 'compressao'])).default([]),
-      textoAlternativo: z.string().min(1).max(500),
-    }),
+    direitos: z
+      .strictObject({
+        // ilustracao_gerada/gerada_ia (ADR-018): a ilustração conceitual da fábrica vai ao acervo pelo mesmo upload
+        origem: z.enum(['propria', 'licenciada', 'fonte_terceiro', 'dominio_publico', 'composicao_deterministica', 'ilustracao_gerada']),
+        credito: z.string().min(1).max(300),
+        link: HttpUrl.optional(),
+        baseDeDireito: z.enum(['propria', 'licenca', 'autorizacao', 'dominio_publico', 'excecao_validada', 'gerada_ia', 'pendente']),
+        edicoes: z.array(z.enum(['enquadramento', 'tamanho', 'compressao'])).default([]),
+        textoAlternativo: z.string().min(1).max(500),
+      })
+      // mesmas regras do ImageRights, conferidas já aqui (400 de validação, não erro na gravação)
+      .refine((d) => (d.origem === 'ilustracao_gerada') === (d.baseDeDireito === 'gerada_ia'), { message: "ilustração gerada usa base 'gerada_ia' e só ela", path: ['baseDeDireito'] })
+      .refine((d) => d.origem !== 'ilustracao_gerada' || d.credito === ILLUSTRATION_CREDIT, { message: `ilustração gerada leva o crédito '${ILLUSTRATION_CREDIT}'`, path: ['credito'] }),
     licencaExpiraEm: IsoDate.optional(),
     licencaEvidencia: LicencaEvidencia.optional(),
   });
