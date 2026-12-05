@@ -12,7 +12,10 @@
 //   LN_FACTORY_MAX_DAILY_ATTEMPTS teto de matérias que entram no pipeline (gastam modelo) por dia; padrão 3 × LN_FACTORY_MAX_DAILY
 //   LN_FACTORY_INTERVAL_MIN=120  intervalo entre rodadas; LN_FACTORY_FIRST_DELAY_MIN=10 espera depois da subida
 //   LN_MODEL_POLICY              caminho de outra política (padrão: @ln/modelops/policy-producao)
-//   OPENROUTER_API_KEY           chave do provedor (cliente REAL, com portão de saldo e ledger PostgreSQL)
+//   ANTHROPIC_API_KEY            texto na API da Anthropic (padrão quando presente): triagem/contexto em LN_MODEL_TRIAGE (padrão
+//                                claude-haiku-5-5), rascunho em LN_MODEL_DRAFT (padrão claude-opus-5-5); mesmo BudgetGate/ledger PostgreSQL
+//   OPENROUTER_API_KEY           provedor INDEPENDENTE para checagem de fatos e revisão (regra: provedor distinto do redator), com portão de
+//                                saldo; sem ele (ou sem saldo) a rodada não redige nada. Sem ANTHROPIC_API_KEY, o OpenRouter faz tudo (como antes)
 //   LN_FABRICA_API_URL           URL base do web (ex.: https://loyaltynews.com.br) para as rotas de serviço
 //   LN_FABRICA_SERVICE_TOKEN     segredo do serviço (o web guarda só o SHA-256 em LN_FABRICA_SERVICE_TOKEN_SHA256)
 //   NEXT_PUBLIC_SITE_URL / LN_SITE_URL  URL pública do Portal (URL da matéria)
@@ -20,13 +23,16 @@
 import type { Db } from '@ln/auth';
 import type { FlagName, FlagState } from '@ln/contracts';
 import {
-  createServicePublishingPort, publishApproved, purgeRawText, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
-  type PublishingPort, type PublishRow, type SourceRegistry,
+  createServicePublishingPort, isSimulatedContent, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
+  type ChatTransport, type PublishingPort, type PublishRow, type SourceRegistry,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
-import { buildModelGateway, loadPolicyFile, reverifyPolicy, validatePolicy, type ModelPolicy, type SqlDatabase } from '@ln/modelops';
+import {
+  ANTHROPIC_PRICES, BudgetGate, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, PostgresLedgerStore, buildModelGateway, createAnthropicMessages, createOpenRouterCreditsReader, gateConfigFromPolicy,
+  loadPolicyFile, reverifyPolicy, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
+} from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
-import { runEditorialFactory, type ModelopsTransportOptions } from './editorial-factory';
+import { createModelopsTransport, runEditorialFactory, type AnthropicTransportOptions, type ModelopsTransportOptions } from './editorial-factory';
 
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
 export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
@@ -120,8 +126,7 @@ export function serviceHttpTransport(apiUrl: string, token: string, fetchImpl: t
       ...(r.body !== undefined ? { body: JSON.stringify(r.body) } : {}),
       signal: AbortSignal.timeout(30_000),
     });
-    let body: unknown = null;
-    try { body = await res.json(); } catch { body = null; }
+    const body: unknown = await res.json().catch(() => null);
     return { status: res.status, body };
   };
 }
@@ -134,7 +139,7 @@ export function loadProductionPolicy(env: Env): ModelPolicy {
 
 export interface AutopilotTickReport {
   ran: boolean;
-  skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'simulated_client' | 'busy';
+  skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'simulated_client' | 'no_independent_provider' | 'busy';
   detail?: string;
   articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string }>;
   haltedBy?: string | null;
@@ -155,14 +160,19 @@ export interface EditorialAutopilotOptions {
   /** Gateway pronto do Editorial (teste). Em produção: modelops real (política reverificada + ledger PostgreSQL + portão de saldo). */
   modelGateway?: EditorialModelGateway;
   port?: PublishingPort;
+  /** SDK da Anthropic falso (teste). Produção: `new Anthropic()` (ANTHROPIC_API_KEY). */
+  anthropicMessages?: AnthropicMessagesApi;
+  /** Transporte de outro provedor para checagem/revisão (teste). Produção: OpenRouter com chave e saldo. */
+  independent?: ChatTransport;
   collector?: Collector;
   registry?: SourceRegistry;
 }
 
 export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; stop(): void }
 
-/** Composição de produção do gateway de modelos: política reverificada contra a listagem pública, cliente real, ledger PostgreSQL. */
-async function productionGateway(o: EditorialAutopilotOptions, env: Env, now: Date): Promise<{ gateway?: ModelopsTransportOptions; problem?: string }> {
+/** Gateway do OpenRouter (política reverificada contra a listagem pública, cliente real, portão de saldo, ledger PostgreSQL). */
+async function openRouterGateway(o: EditorialAutopilotOptions, env: Env, now: Date): Promise<{ gateway?: ModelopsTransportOptions; problem?: string }> {
+  if (!env['OPENROUTER_API_KEY']?.trim()) return { problem: 'OPENROUTER_API_KEY ausente' };
   const verified = await reverifyPolicy(loadProductionPolicy(env), o.fetchImpl ?? fetch, now);
   for (const p of verified.problems) (o.log ?? console.log)(`[workers] fábrica autônoma: política: ${p}`);
   if (!verified.zdrVerifiedModelIds.length) return { problem: 'nenhum modelo com ZDR verificado na listagem pública agora' };
@@ -170,8 +180,41 @@ async function productionGateway(o: EditorialAutopilotOptions, env: Env, now: Da
     policy: verified.policy, db: o.db as unknown as SqlDatabase, flags: { modelosHabilitados: true }, mode: 'production', ...(o.fetchImpl ? { fetchImpl: o.fetchImpl } : {}),
   });
   // nunca roda com o cliente simulado: o texto SIMULADO seria bloqueado de qualquer forma, mas aqui nem se gasta a rodada
-  if (!built.real) return { problem: 'cliente de modelos não é o real (política sem production_enabled ou sem chave)' };
+  if (!built.real) return { problem: 'cliente do OpenRouter não é o real (política sem production_enabled ou sem chave)' };
+  // saldo conferido ANTES de redigir: sem saldo a checagem independente falharia depois do rascunho já pago
+  const balance = await createOpenRouterCreditsReader(env['OPENROUTER_API_KEY']!.trim(), o.fetchImpl ?? fetch)().catch(() => null);
+  if (balance === null || balance < MIN_OPENROUTER_BALANCE_USD) return { problem: `saldo do OpenRouter ${balance === null ? 'ilegível' : `US$ ${balance.toFixed(2)}`} abaixo de US$ ${MIN_OPENROUTER_BALANCE_USD}` };
   return { gateway: { deps: built.deps, mode: 'production', qualifiedModelIds: verified.qualifiedModelIds, zdrVerifiedModelIds: verified.zdrVerifiedModelIds, now: () => new Date() } };
+}
+
+/** Saldo mínimo do OpenRouter para a checagem independente de uma rodada (centavos bastam com os modelos baratos da política). */
+export const MIN_OPENROUTER_BALANCE_USD = 0.5;
+
+type Composition = { anthropic?: AnthropicTransportOptions; gateway?: ModelopsTransportOptions; problem?: string; skip?: 'simulated_client' | 'no_independent_provider' };
+
+/**
+ * Composição de produção dos modelos de texto. Com ANTHROPIC_API_KEY: rascunho/triagem na Anthropic (LN_MODEL_DRAFT, LN_MODEL_TRIAGE) e
+ * checagem/revisão em OUTRO provedor (OpenRouter, se houver chave e saldo). Sem provedor independente a rodada NÃO redige (o rascunho pago
+ * seria bloqueado na checagem): a regra de checagem por provedor distinto não afrouxa. Sem ANTHROPIC_API_KEY: só OpenRouter, como antes.
+ */
+async function productionComposition(o: EditorialAutopilotOptions, env: Env, now: Date): Promise<Composition> {
+  const policy = loadProductionPolicy(env);
+  const independentReady = async (): Promise<{ transport?: ChatTransport; problem?: string }> => {
+    if (o.independent) return { transport: o.independent };
+    const g = await openRouterGateway(o, env, now);
+    return g.gateway ? { transport: createModelopsTransport(g.gateway) } : { problem: g.problem ?? 'sem provedor independente' };
+  };
+  if (env['ANTHROPIC_API_KEY']?.trim() || o.anthropicMessages) {
+    const draftModel = env['LN_MODEL_DRAFT']?.trim() || DEFAULT_DRAFT_MODEL;
+    const triageModel = env['LN_MODEL_TRIAGE']?.trim() || DEFAULT_TRIAGE_MODEL;
+    for (const m of [draftModel, triageModel]) if (!ANTHROPIC_PRICES[m]) return { problem: `modelo ${m} sem preço conhecido (LN_MODEL_DRAFT/LN_MODEL_TRIAGE)`, skip: 'simulated_client' };
+    const ind = await independentReady();
+    if (!ind.transport) return { problem: `checagem de fatos exige provedor distinto da Anthropic: ${ind.problem}`, skip: 'no_independent_provider' };
+    const gate = new BudgetGate(gateConfigFromPolicy(policy), new PostgresLedgerStore(o.db as unknown as SqlDatabase));
+    return { anthropic: { deps: { messages: o.anthropicMessages ?? createAnthropicMessages(), gate }, draftModel, triageModel, independent: ind.transport } };
+  }
+  const g = await openRouterGateway(o, env, now);
+  return g.gateway ? { gateway: g.gateway } : { problem: g.problem ?? 'sem gateway', skip: 'simulated_client' };
 }
 
 /**
@@ -227,20 +270,20 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     // 2) novas matérias, dentro do teto do dia
     const fresh: Array<{ articleId: string; sourceId: string; status: string }> = [];
     if (remaining > 0) {
-      let gateway: ModelopsTransportOptions | undefined;
+      let comp: Composition = {};
       if (!o.modelGateway) {
-        const g = await productionGateway(o, env, t);
-        if (!g.gateway) {
-          log(`[workers] fábrica autônoma: sem gateway de modelos: ${g.problem}; nada redigido nesta rodada`);
-          report.skipped = 'simulated_client'; report.detail = g.problem;
+        comp = await productionComposition(o, env, t);
+        if (!comp.gateway && !comp.anthropic) {
+          log(`[workers] fábrica autônoma: sem modelos de texto: ${comp.problem}; nada redigido nesta rodada`);
+          report.skipped = comp.skip ?? 'simulated_client'; report.detail = comp.problem;
         }
-        gateway = g.gateway;
       }
-      if (gateway || o.modelGateway) {
+      const { gateway, anthropic } = comp;
+      if (gateway || anthropic || o.modelGateway) {
         const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
         const fr = await runEditorialFactory({
           db: o.db, flags, dryRun: false, options: { maxArticles: remaining },
-          ...(gateway ? { gateway } : { modelGateway: o.modelGateway!, persistentLedger: true }),
+          ...(anthropic ? { anthropic } : gateway ? { gateway } : { modelGateway: o.modelGateway!, persistentLedger: true }),
           ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
         });
         report.haltedBy = fr.haltedBy;
@@ -266,9 +309,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
         const slot = await store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: AUTOPILOT_TARGET, atMs: now().getTime(), max: cfg.maxDaily, windowMs: now().getTime() - dayStart + 1 });
         if (!slot.allowed) { row.code = 'daily_cap'; log(line(row)); continue; }
-        if (o.hooks?.illustrate) {
-          try { await o.hooks.illustrate(rec); } catch (e) { log(`[workers] fábrica autônoma: ilustração falhou para ${c.articleId} (segue sem): ${e instanceof Error ? e.message : String(e)}`); }
-        }
+        if (o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
         const pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
         const pr = pub.rows[0];
         if (pr) {
@@ -301,6 +342,33 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (interval) clearInterval(interval);
     },
   };
+}
+
+/**
+ * Ilustração NUNCA bloqueia a publicação: se o gancho falha (ex.: OpenRouter/flux 402) ou deixa o rascunho reprovável no gate
+ * (ilustração gerada sem a conferência humana dos limites de uso, ADR-018), o registro volta ao que era antes. Sem imagem própria,
+ * o Portal mostra a ilustração conceitual da biblioteca do Brandkit por editoria (só exibição; nada gravado na matéria).
+ */
+export async function illustrateSafely(store: EditorialStore, before: ArticleRecord, illustrate: (a: ArticleRecord) => Promise<void>, log: (l: string) => void): Promise<'illustrated' | 'reverted' | 'unchanged'> {
+  const restore = async (why: string) => {
+    await store.putArticle(before);
+    log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (${why}); segue com a ilustração padrão do Brandkit`);
+    return 'reverted' as const;
+  };
+  try {
+    await illustrate(before);
+  } catch (e) {
+    const now = await store.getArticle(before.articleId);
+    if (now && JSON.stringify(now) !== JSON.stringify(before)) return restore(`falhou: ${e instanceof Error ? e.message : String(e)}`);
+    log(`[workers] fábrica autônoma: ilustração falhou para ${before.articleId} (segue com a ilustração padrão do Brandkit): ${e instanceof Error ? e.message : String(e)}`);
+    return 'unchanged';
+  }
+  const after = await store.getArticle(before.articleId);
+  if (!after?.draft || JSON.stringify(after) === JSON.stringify(before)) return 'unchanged';
+  if (after.status !== 'aprovado' || isSimulatedContent(after.draft)) return restore('status ou conteúdo alterado');
+  const chk = runDeterministicChecks(after.draft, after.evidences, { notices: after.notices?.map((n) => n.text) ?? [] });
+  if (chk.verdict !== 'pass') return restore(`gate: ${chk.findings.map((f) => f.code).join(',')}`);
+  return 'illustrated';
 }
 
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */

@@ -292,3 +292,83 @@ describe('CLI de fontes (opcional)', () => {
     await client.close();
   });
 });
+
+/** SDK da Anthropic FALSO: responde pelo texto da tarefa no system (triagem, contexto, rascunho). Nada sai para a rede. */
+class FakeAnthropic {
+  calls: Array<{ model: string; system: string; streamed: boolean }> = [];
+  private reply(p: { model: string; system?: unknown; messages: Array<{ content: unknown }> }, streamed: boolean) {
+    const system = JSON.stringify(p.system ?? '');
+    this.calls.push({ model: p.model, system, streamed });
+    const ev = /"id":"(ev_[0-9a-f]+)"/.exec(String(p.messages[0]?.content))?.[1] ?? 'ev_x';
+    const out = system.includes('Tarefa: triagem') ? { relevant: true, editoria: 'mercado' }
+      : system.includes('Tarefa: contexto') ? { notes: [] }
+      : { ...goodDraftOutput(ev), resumo: 'Programa fictício de teste fecha acordo de acúmulo com uma varejista.' };
+    return Promise.resolve({
+      id: `msg_${this.calls.length}`, type: 'message', role: 'assistant', model: p.model, stop_reason: 'end_turn', stop_sequence: null, stop_details: null,
+      content: [{ type: 'text', text: JSON.stringify(out), citations: null }], usage: { input_tokens: 900, output_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+    });
+  }
+  create(p: never) { return this.reply(p, false) as never; }
+  stream(p: never) { return { finalMessage: () => this.reply(p, true) as never }; }
+}
+
+describe('fábrica autônoma: texto na API da Anthropic (SDK falso; integração real NÃO verificada aqui)', () => {
+  it('sem provedor independente para a checagem, a rodada NÃO redige (o rascunho pago seria bloqueado): nenhuma chamada à Anthropic', async () => {
+    const sdk = new FakeAnthropic();
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.skipped).toBe('no_independent_provider');
+    expect(r.articles).toEqual([]);
+    expect(sdk.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('rascunho na Anthropic (LN_MODEL_DRAFT), triagem no LN_MODEL_TRIAGE, checagem/revisão em OUTRO provedor; custo no ledger PostgreSQL; publicada', async () => {
+    const sdk = new FakeAnthropic();
+    const independent = new FakeLlm(); // responde como 'openai' quando a Anthropic é excluída
+    const s = await setup({ ANTHROPIC_API_KEY: 'chave-de-teste', LN_MODEL_DRAFT: 'claude-opus-5-5', LN_MODEL_TRIAGE: 'claude-haiku-5-5' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]).toMatchObject({ status: 'aprovado', publication: 'published' });
+    const rec = (await s.store.getArticle(r.articles[0]!.articleId))!;
+    expect(rec.draft!.modelProvider).toBe('anthropic');
+    expect(rec.factcheck!.provider).toBe('openai');
+    expect(sdk.calls.map((c) => [c.model, c.streamed])).toEqual([['claude-haiku-5-5', false], ['claude-haiku-5-5', false], ['claude-opus-5-5', true]]);
+    expect(independent.calls.map((c) => c.taskClass)).toEqual(['factcheck', 'review']);
+    expect(independent.calls.every((c) => c.excludeProviders.includes('anthropic'))).toBe(true);
+    const rows = await s.client.query<{ provider: string; state: string }>('select provider, state from budget_reservations');
+    expect(rows.rows).toHaveLength(3);
+    expect(rows.rows.every((x) => x.provider === 'anthropic' && x.state === 'conciliada')).toBe(true);
+    await s.client.close();
+  });
+
+  it('modelo sem preço em LN_MODEL_DRAFT: não redige', async () => {
+    const sdk = new FakeAnthropic();
+    const s = await setup({ ANTHROPIC_API_KEY: 'k', LN_MODEL_DRAFT: 'claude-inexistente' }, { modelGateway: undefined, anthropicMessages: sdk as never, independent: new FakeLlm() });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles).toEqual([]);
+    expect(r.detail).toMatch(/LN_MODEL_DRAFT/);
+    expect(sdk.calls).toHaveLength(0);
+    await s.client.close();
+  });
+
+  it('ilustração que deixa o rascunho reprovável (imagem gerada sem conferência humana) é desfeita e a matéria é publicada', async () => {
+    const holder: { db?: Db } = {};
+    const s = await setup({}, {
+      hooks: {
+        illustrate: async (a) => {
+          await new PgEditorialStore(holder.db!).putArticle({ ...a, draft: { ...a.draft!, image: { mode: 'conceptual', url: 'https://img.example/x.png', alt: 'Ilustração', generatedBy: 'flux', promptVersion: 'v1', promptSha256: 'x' } } });
+        },
+      },
+    });
+    holder.db = s.db;
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]?.publication).toBe('published');
+    expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.image.mode).not.toBe('conceptual');
+    expect(s.lines.join('\n')).toMatch(/ilustração descartada/);
+    await s.client.close();
+  });
+});
