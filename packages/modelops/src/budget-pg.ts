@@ -59,7 +59,7 @@ async function appendEvent(tx: SqlRunner, e: LedgerEvent): Promise<void> {
         INSERT INTO budget_reservations
           (id, task_id, idempotency_key, month_key, route, provider, model, max_estimated_microusd, state, pool, task_class, lane, escalation, reserved_at)
         VALUES
-          (${id}, ${e.taskId}, ${id}, ${e.monthKey}, ${e.route ?? ''}, ${e.provider}, ${e.model}, ${max},
+          (${id}, ${e.taskId}, ${e.idempotencyKey ?? id}, ${e.monthKey}, ${e.route ?? ''}, ${e.provider}, ${e.model}, ${max},
            'reservada', ${e.pool}, ${requireTaskClass(e)}, ${e.lane}, ${e.escalation}, ${at})`);
       // Linha do ledger logo após a reserva; o guarda do banco confere que a reserva nasceu 'reservada'.
       await tx.execute(sql`
@@ -112,7 +112,7 @@ async function readEvents(tx: SqlRunner): Promise<LedgerEvent[]> {
   const reservations = await rowsOf(
     tx,
     sql`SELECT id, task_id, month_key, route, provider, model, max_estimated_microusd, state, actual_microusd,
-               pool, task_class, lane, escalation, reserved_at, generation_id
+               pool, task_class, lane, escalation, reserved_at, generation_id, idempotency_key
         FROM budget_reservations ORDER BY seq`,
   );
   const releases = await rowsOf(tx, sql`SELECT reservation_id, evidence FROM budget_ledger WHERE kind = 'liberacao'`);
@@ -142,6 +142,7 @@ async function readEvents(tx: SqlRunner): Promise<LedgerEvent[]> {
       model: String(r.model),
       escalation: Boolean(r.escalation),
       amountMicro: max,
+      ...(String(r.idempotency_key) !== id ? { idempotencyKey: String(r.idempotency_key) } : {}),
     });
     if (r.state === 'pendente') {
       seq += 1;

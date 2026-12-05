@@ -8,7 +8,7 @@ import { createTestDb, isRealTestDb } from '@ln/db/testing';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import { Collector, FlagDisabled, SourceRegistry, reviewSource, setSourceEnabled, type ChatRequest, type Source } from '@ln/editorial';
-import { BudgetGate, MemoryLedgerStore, SimulatedOpenRouterClient, gateConfigFromPolicy, loadPolicyFile, type ModelPolicy } from '@ln/modelops';
+import { BudgetGate, MemoryLedgerStore, PostgresLedgerStore, SimulatedOpenRouterClient, gateConfigFromPolicy, loadPolicyFile, type ModelPolicy, type SqlDatabase } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
 import { createModelopsTransport, parseFactoryFlags, runEditorialFactory, type ModelopsTransportOptions } from './editorial-factory';
 import { COLLECT_ON, FakeResolver, MOCK_ARTICLE_ALFA, MOCK_PUBLIC_IP, MOCK_SOURCE, MockFetcher } from '../../../packages/editorial/fixtures/mock-web.mock';
@@ -71,7 +71,7 @@ describe('transporte sobre @ln/modelops', () => {
     const draft = await t.chat(req({ taskClass: 'draft' }));
     expect(draft.ok).toBe(true);
     const author = draft.ok ? draft.provider : '';
-    const fc = await t.chat(req({ taskClass: 'factcheck', excludeProviders: [author] }));
+    const fc = await t.chat(req({ taskClass: 'factcheck', idempotencyKey: 'k:factcheck:1', excludeProviders: [author] }));
     expect(fc.ok).toBe(true);
     if (fc.ok) expect(fc.provider).not.toBe(author);
   });
@@ -167,6 +167,23 @@ describe('execução da fábrica (PostgreSQL de teste)', () => {
     try {
       await expect(runEditorialFactory({ db, dryRun: false, flags: { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true }, gateway: opts() })).rejects.toThrow(/ledger/);
       await expect(runEditorialFactory({ db, dryRun: false, flags: { editorialCollector: true, editorialPipeline: true } })).rejects.toThrow(/gateway/);
+    } finally { await client.close(); }
+  });
+});
+
+describe('ledger persistente exigido por modelosHabilitados (derivado do armazenamento real do gate)', () => {
+  it('hasPersistentLedger: gate em memória = false (mesmo declarando persistentLedger); PostgresLedgerStore = true', async () => {
+    const { hasPersistentLedger } = await import('./editorial-factory');
+    expect(hasPersistentLedger({ gateway: opts(), persistentLedger: true })).toBe(false);
+    const { db, client } = await freshDb();
+    try {
+      const pg = opts({ deps: { ...opts().deps, gate: new BudgetGate(gateConfigFromPolicy(POLICY), new PostgresLedgerStore(db as unknown as SqlDatabase)) } });
+      expect(hasPersistentLedger({ gateway: pg })).toBe(true);
+      expect(hasPersistentLedger({})).toBe(false);
+      expect(hasPersistentLedger({ persistentLedger: true })).toBe(true); // modelGateway pronto do piloto: declaração do operador
+      // com ledger persistente a recusa de ledger não dispara (nenhuma flag de produção foi alterada)
+      const msg = await runEditorialFactory({ db, dryRun: false, flags: { editorialCollector: false, editorialPipeline: false, modelosHabilitados: true }, gateway: pg }).then(() => '', (e: Error) => e.message);
+      expect(msg).not.toMatch(/ledger de orçamento persistente/);
     } finally { await client.close(); }
   });
 });

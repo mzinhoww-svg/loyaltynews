@@ -3,6 +3,7 @@
 // processos diferentes não estouram o teto. O estado vem do log (replay), então sobrevive a restart.
 import { usdToMicro, microToUsd } from './money';
 import { monthKey } from './month';
+import { PostgresLedgerStore } from './budget-pg';
 import { replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
 import { AUDIT_RESERVE_TASK_KEYS, type ModelPolicy, type Pool, type TaskClass } from './types';
 
@@ -31,6 +32,8 @@ export interface ReserveInput {
   qualificationStageCapUsd?: number;
   amountUsd: number | null; // teto superior estimado; null = custo desconhecido
   at: Date;
+  /** Id da execução. Mesma chave com reserva viva (aberta, pendente ou conciliada) = recusa `duplicate_execution`, sem nova reserva nem cobrança. */
+  idempotencyKey?: string;
 }
 
 export type ReserveRefusal =
@@ -44,7 +47,8 @@ export type ReserveRefusal =
   | 'step_ceiling'
   | 'hard_cap'
   | 'kill_switch'
-  | 'qualification_cap';
+  | 'qualification_cap'
+  | 'duplicate_execution';
 
 export type ReserveResult =
   | { ok: true; reservationId: string; amountMicro: number }
@@ -122,6 +126,11 @@ export class BudgetGate {
     this.store = store;
   }
 
+  /** O ledger sobrevive a restart (PostgreSQL)? Derivado do armazenamento real, nunca declarado por quem chama. */
+  get persistent(): boolean {
+    return this.store instanceof PostgresLedgerStore;
+  }
+
   private async states(io: LedgerIO): Promise<Map<string, ReservationState>> {
     return replay(await io.readAll());
   }
@@ -175,6 +184,18 @@ export class BudgetGate {
       if (kill.global) return refuse('kill_switch', 'parada global ativa');
       if (input.route && kill.routes.includes(input.route)) return refuse('kill_switch', `rota ${input.route} parada`);
 
+      // 0b. Idempotência por execução: a mesma chave não gera nova reserva nem nova cobrança (vale entre processos: lido sob a trava).
+      //     Reserva liberada (nada cobrado) não bloqueia a repetição; a nova reserva ganha sufixo para respeitar o índice único do banco.
+      let storedKey: string | undefined;
+      if (input.idempotencyKey !== undefined) {
+        if (input.idempotencyKey === '' || input.idempotencyKey.includes('~')) return refuse('duplicate_execution', 'chave de idempotência inválida');
+        const base = input.idempotencyKey;
+        const same = [...(await this.states(io)).values()].filter((s) => s.idempotencyKey === base || s.idempotencyKey?.startsWith(`${base}~`));
+        const live = same.find((s) => s.status !== 'released');
+        if (live) return refuse('duplicate_execution', `execução ${base} já tem a reserva ${live.id} (${live.status})`);
+        storedKey = same.length === 0 ? base : `${base}~${same.length}`;
+      }
+
       // 1. Custo desconhecido bloqueia (block_unknown_cost).
       if (input.amountUsd === null || !Number.isFinite(input.amountUsd) || input.amountUsd < 0) {
         return refuse('unknown_cost', 'custo máximo não estimado');
@@ -222,6 +243,7 @@ export class BudgetGate {
           model: input.model,
           escalation: false,
           amountMicro,
+          ...(storedKey ? { idempotencyKey: storedKey } : {}),
         });
         return { ok: true, reservationId: qid, amountMicro };
       }
@@ -293,6 +315,7 @@ export class BudgetGate {
         model: input.model,
         escalation: input.escalation,
         amountMicro,
+        ...(storedKey ? { idempotencyKey: storedKey } : {}),
       });
       return { ok: true, reservationId: id, amountMicro };
     });

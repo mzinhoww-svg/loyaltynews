@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { colors } from "../tokens/tokens";
 
@@ -80,5 +82,98 @@ describe("achado do brandkit: secondary cru não serve para texto pequeno", () =
   it("texto branco sobre secondary cru também falha AA normal; usar secondary-strong", () => {
     expect(ratio(c("white"), c("secondary"))).toBeLessThan(4.5);
     expect(ratio(c("white"), c("secondary-strong"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// Tabela medida em 25/11/2026: as quatro categorias pedidas, com o número fechado.
+// Se o token mudar, o número muda e o teste falha — é o registro, não uma estimativa.
+const ROOT = resolve(__dirname, "../..");
+const BASE_CSS = readFileSync(resolve(ROOT, "src/styles/base.css"), "utf8");
+const CONTROLS_CSS = readFileSync(resolve(ROOT, "src/styles/controls.css"), "utf8");
+const CONTENT_CSS = readFileSync(resolve(ROOT, "src/styles/content.css"), "utf8");
+
+describe("tabela medida — corpo, link, botão primário e texto sobre imagem", () => {
+  const CATEGORIAS: Array<[string, C, C, number]> = [
+    ["corpo", "black", "white", 17.43],
+    ["link", "primary", "white", 12.04],
+    ["botão primário", "white", "primary", 12.04],
+    ["texto sobre imagem (rótulo em chip sólido)", "white", "black", 17.43],
+  ];
+
+  it.each(CATEGORIAS)("%s: %s sobre %s = %s:1", (_n, fg, bg, esperado) => {
+    expect(ratio(c(fg), c(bg))).toBeCloseTo(esperado, 1);
+    expect(ratio(c(fg), c(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("as regras que produzem os quatro pares continuam as mesmas", () => {
+    expect(BASE_CSS).toContain("color: var(--ln-role-fg);");
+    expect(BASE_CSS).toContain("background: var(--ln-role-bg);");
+    expect(BASE_CSS).toMatch(/\.ln-root a \{ color: var\(--ln-role-link\); \}/);
+    expect(CONTROLS_CSS).toMatch(/\.ln-btn--primary[^{]*\{[^}]*background: var\(--ln-color-primary\)[^}]*color: var\(--ln-color-white\)/);
+    expect(CONTENT_CSS).toMatch(/\.ln-card__imglabel \{[\s\S]*?color: var\(--ln-color-white\);[\s\S]*?background: var\(--ln-color-black\);/);
+  });
+
+  it("texto sobre imagem é opaco: o rótulo usa chip sólido, nunca texto direto na foto", () => {
+    const regra = CONTENT_CSS.match(/\.ln-card__imglabel \{[^}]*\}/)?.[0] ?? "";
+    expect(regra).toContain("background: var(--ln-color-black)");
+    expect(regra).not.toContain("transparent");
+  });
+
+  it("nenhum par de texto da lista fica abaixo de 4,5:1", () => {
+    const abaixo = TEXT_PAIRS.map(([n, fg, bg]) => [n, ratio(c(fg), c(bg))] as const).filter(([, r]) => r < 4.5);
+    expect(abaixo).toEqual([]);
+  });
+});
+
+// Achados aprovados pelo PM em 25/11/2026: os dois casos fora do portal entram travados aqui.
+const GROWTH_UI = readFileSync(resolve(ROOT, "../growth/src/ui/components.ts"), "utf8");
+const PORTAL_CSS = readFileSync(resolve(ROOT, "../../apps/web/app/(portal)/portal.css"), "utf8");
+const TOKENS_CSS = readFileSync(resolve(ROOT, "src/tokens/tokens.css"), "utf8");
+
+/** Valor que o navegador aplica: lido do próprio tokens.css, não do mapa TS. */
+const cssVar = (name: string): string => {
+  const m = TOKENS_CSS.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+  if (!m) throw new Error(`token ausente em tokens.css: ${name}`);
+  return m[1] as string;
+};
+
+describe("achados aprovados: acento da prévia e borda do chip", () => {
+  it("hashtag e link da prévia: a cor resolvida passa de 4,5:1 no branco, na menta e na surface", () => {
+    const decl = GROWTH_UI.match(/const ACENTO_TEXTO = "([^"]+)"/)?.[1] ?? "";
+    const varDaDecl = decl.match(/var\((--ln-color-[a-z-]+)\)/)?.[1] ?? "";
+    const hexDoConstante = varDaDecl ? cssVar(varDaDecl) : /^#[0-9a-f]{6}$/i.test(decl) ? decl : "";
+
+    const linhas = GROWTH_UI.split("\n");
+    const usos = [
+      linhas.find((l) => l.includes("s.type === 'hashtag'")) ?? "",
+      linhas.find((l) => l.includes("s.type === 'link'")) ?? "",
+    ];
+    for (const linha of usos) {
+      // A linha pode usar a constante (caso atual) ou voltar ao literal do brandkit (regressão).
+      const hex = linha.includes("ACENTO_TEXTO") ? hexDoConstante : /C\.secondary\b/.test(linha) ? "#34877A" : "";
+      expect(hex).not.toBe("");
+      for (const bg of ["white", "mint", "surface-subtle"] as const) {
+        expect(ratio(hex, c(bg))).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(linha).not.toMatch(/C\.secondary\b/);
+    }
+  });
+
+  it("borda do .pt-chip: o valor resolvido do token usado na regra passa de 3:1", () => {
+    const regra = PORTAL_CSS.match(/\.pt-chip \{[^}]*\}/)?.[0] ?? "";
+    const token = regra.match(/border: 1px solid var\((--ln-color-[a-z-]+)\)/)?.[1] ?? "";
+    expect(token).not.toBe(""); // a regra tem de usar token, não hex fixo
+    const hex = cssVar(token);
+    expect(ratio(hex, c("white"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a borda do .pt-chip não usa o token fraco", () => {
+    const regra = PORTAL_CSS.match(/\.pt-chip \{[^}]*\}/)?.[0] ?? "";
+    expect(regra).not.toMatch(/var\(--ln-color-border\)/);
+  });
+
+  it("a cor da prévia vem do token, sem um segundo valor em código", () => {
+    expect(GROWTH_UI).toMatch(/const ACENTO_TEXTO = "var\(--ln-color-secondary-strong\)"/);
+    expect(GROWTH_UI).not.toMatch(/#2A6F65/);
   });
 });

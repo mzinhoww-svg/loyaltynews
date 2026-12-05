@@ -5,7 +5,8 @@ import { schema } from '@ln/db';
 import { PostgresLedgerStore, type SqlDatabase } from '@ln/modelops';
 import { handleCallback, handlePull, resultRefFor, signBody, type GatewayRequestLike, type OpenBotDeps, type PullResult } from '@ln/openbot';
 import { createPilotWiring, pilotWiringImporter, PILOT_PROFILES, type LoadAgentsKit } from './openbot-wiring';
-import { PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotRowStore, PgPilotStateStore, PgTaskIo } from './openbot-pg';
+import { PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo } from './openbot-pg';
+import { configInvalidOf } from '@ln/agents';
 
 // Fiação do piloto (DP-41) sobre o PostgreSQL de teste: o gateway da Fábrica + o sink do veredito, com um agente de mentira (em processo) respondendo
 // pelos MESMOS handlers e tabelas das rotas. O kit do AgentOps (gate e applyRowPatch) é injetado; com o `@ln/agents` real o ensaio roda na árvore integrada.
@@ -117,7 +118,7 @@ describe('createPilotWiring: o ciclo da Fábrica', () => {
     const db = await fresh();
     const agent = agentFor(db);
     const steps: Array<() => Promise<unknown>> = [
-      () => agent('opencode', 'deepseek-v4-pro', 'draft'),
+      () => agent('opencode', 'opencode-go/deepseek-v4-pro', 'draft'),
       () => agent('opencode', 'deepseek-v4-pro', 'factcheck'),
     ];
     const { gateway } = await createPilotWiring(CICLO, db, { loadKit: kitOk, now: () => NOW, sleep: espera(async () => { const s = steps.shift(); if (s) await s(); }) });
@@ -131,6 +132,29 @@ describe('createPilotWiring: o ciclo da Fábrica', () => {
     const io = (await db.select().from(schema.openbotIo)).find((x) => x.direction === 'input' && x.taskClass === 'factcheck');
     expect(io?.meta).toMatchObject({ reviewedDraftTaskId: draft.taskId });
   });
+
+  it('a redação sai na via declarada (opencode/DeepSeek) e as demais seguem a rota da etapa', async () => {
+    const db = await fresh();
+    const agent = agentFor(db);
+    const steps: Array<() => Promise<unknown>> = [
+      () => agent('opencode', 'opencode-go/deepseek-v4-pro', 'draft'),
+      () => agent('opencode', 'deepseek-v4-flash', 'factcheck'),
+    ];
+    const { gateway } = await createPilotWiring(CICLO, db, { loadKit: kitOk, now: () => NOW, sleep: espera(async () => { const s = steps.shift(); if (s) await s(); }) });
+    const draft = await gateway.invoke(req('draft', 'art-9:draft:1'));
+    expect(draft.ok, JSON.stringify(draft)).toBe(true);
+    if (!draft.ok) return;
+    expect(draft.provider).toBe('deepseek');
+    const check = await gateway.invoke(req('factcheck', 'art-9:factcheck:1', { reviewedDraftTaskId: draft.taskId }));
+    expect(check.ok, JSON.stringify(check)).toBe(true);
+    const tasks = await db.select().from(schema.openbotTasks);
+    expect(tasks.map((x) => [x.kind, x.route])).toEqual(expect.arrayContaining([['editorial_draft', ['opencode']], ['fact_check', ['opencode']]]));
+    const rows = await new PgPilotRowStore(db, () => NOW).all();
+    expect(rows.map((x) => [x.stage, x.account])).toEqual(expect.arrayContaining([['draft', 'opencode'], ['factcheck', 'opencode']]));
+    const draftRow = rows.find((x) => x.stage === 'draft')!;
+    expect(draftRow.declared_model).toBe('opencode-go/deepseek-v4-pro');
+    expect(configInvalidOf(draftRow)).toEqual([]); // conta opencode + modelo deepseek = coerentes (sem config_invalid)
+  }, 60_000);
 
   it('kill switch da rota openbot: a chamada é recusada (kill_switch) antes de criar tarefa, e voltar a funcionar quando solto', async () => {
     const db = await fresh();
@@ -174,4 +198,42 @@ describe.skipIf(typeof real.canDispatchNext !== 'function' || typeof real.applyR
     const rows = await new PgPilotRowStore(db, () => NOW).all();
     expect((real.canDispatchNext as (r: unknown) => { allowed: boolean })(rows).allowed).toBe(true); // o gate oficial aceita a linha que o adaptador gravou
   });
+
+  // Defeito de 26/11: a Fábrica se auto-barrou (e gravou PILOT_STOPPED) por uma linha que o admin já havia tratado, porque a fiação local não passava as
+  // resoluções ao portão — a rota do servidor passava. O teste falha sem `resolved` na fiação e passa com ele.
+  it('linha contraditória já tratada por admin não barra a Fábrica; a mesma linha sem resolução continua parando', async () => {
+    const LINHA = {
+      task_id: 'task-22232792-ea32-4b30-8483-cfb385f4654e', kind: 'classification', article_id: 'art-9', source_id: 's', stage: 'triage', account: 'claude', declared_model: 'deepseek-v4-flash',
+      prompt_version: 'editorial-0.3', started_at: NOW.toISOString(), ended_at: NOW.toISOString(), attempt: 1, outcome: 'completed', packet_chars: 100, tokens_measured: false,
+      published_attempt: false, tarifada_api_call: false, secret_in_log: false, tool_outside_contract: false,
+    };
+    const wiring = async (db: Db, agent: ReturnType<typeof agentFor>) => {
+      let first = true;
+      return createPilotWiring({ ...STAGING, LN_OPENBOT_GATEWAY_TIMEOUT_MS: '60' }, db, {
+        now: () => NOW,
+        sleep: async () => { if (first) { first = false; await agent('opencode', 'deepseek-v4-flash', 'triage'); } },
+      });
+    };
+
+    // (a) sem resolução: o portão RECUSA e o piloto para (o comportamento do defeito)
+    const db1 = await fresh();
+    await new PgPilotRowStore(db1, () => NOW).upsert(LINHA as never);
+    const w1 = await wiring(db1, agentFor(db1));
+    const blocked = await w1.gateway.invoke(req('triage', 'art-9:triage:1', { pauta: 'x' }));
+    expect(blocked.ok).toBe(false);
+    if (blocked.ok) return;
+    expect(blocked.detail).toBe('PILOT_STOPPED');
+    expect(await db1.select().from(schema.openbotTasks)).toHaveLength(0);
+    expect((await new PgPilotStateStore(db1).get())?.reasons).toContainEqual(expect.stringMatching(/^canDispatchNext_recusou/));
+
+    // (b) com a resolução do admin na fiação: a MESMA linha não barra e o ciclo conclui
+    const db2 = await fresh();
+    await new PgPilotRowStore(db2, () => NOW).upsert(LINHA as never);
+    const res = await new PgPilotResolutionStore(db2, () => NOW).resolve(LINHA.task_id, 1, 'admin-teste', 'linha contraditória tratada no teste', 'editorial_invalid');
+    expect(res.result).toBe('created');
+    const w2 = await wiring(db2, agentFor(db2));
+    const okNow = await w2.gateway.invoke(req('triage', 'art-9:triage:2', { pauta: 'y' }));
+    expect(okNow.ok, JSON.stringify(okNow)).toBe(true);
+    expect(await new PgPilotStateStore(db2).get()).toBeNull();
+  }, 60_000);
 });
