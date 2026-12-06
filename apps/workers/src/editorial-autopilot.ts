@@ -51,6 +51,17 @@ export function copyDetail(findings: ReadonlyArray<{ code: string; message: stri
   return parts.length ? ` cópia=[${[...new Set(parts)].join(';')}]` : '';
 }
 
+/**
+ * Motivo da recusa do revisor (achados `editor_rejected`), para diagnóstico pelo log: até 2 motivos, uma linha cada, cortados em 160 caracteres.
+ * O texto é a justificativa do revisor (não o corpo da matéria); quebras de linha e aspas saem para manter o log em uma linha.
+ */
+export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
+  const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
+    .slice(0, 2)
+    .map((f) => { const t = f.message.replace(/["[\]\s]+/g, ' ').trim(); return t.length > 160 ? `${t.slice(0, 159)}…` : t; });
+  return parts.length ? ` revisor=[${parts.join(' | ')}]` : '';
+}
+
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
 export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
 /** Item barrado antes de qualquer chamada de modelo (blog sem âncora primária): registrado, mas não conta como tentativa do dia. */
@@ -320,7 +331,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
-      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}`;
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
       if (rec?.status === 'aprovado') {
         if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
