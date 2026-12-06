@@ -23,6 +23,7 @@ import { redisTlsOptions } from './redis-tls';
 import { startIntelligenceAlerts } from './intelligence-alerts';
 import { workerFlagResolver } from './worker-flags';
 import { startIntelligenceReread } from './intelligence-reread';
+import { startIntelligenceDiscovery } from './intelligence-discovery';
 import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
@@ -147,6 +148,8 @@ async function main() {
   const reread = startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
+  // varredura semanal de pessoas e empresas novas nas evidências oficiais da semana (mesmas chaves da releitura)
+  const discovery = startIntelligenceDiscovery({ db: intelDbPort, store: new PgEditorialStore(db), flags, ready: seedBoot });
   // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags
   // editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma; parada: LN_FACTORY_PAUSED=1; teto: LN_FACTORY_MAX_DAILY
   // Redes sociais depois da publicação (DP-115): LinkedIn (página Loyalty News, só channels ['linkedin']) com a flag `linkedin`, MLABS_MCP_TOKEN,
@@ -193,6 +196,7 @@ async function main() {
     reconciler.stop();
     reread?.stop();
     alerts?.stop();
+    discovery?.stop();
     collector?.stop();
     autopilot?.stop();
     clearInterval(adFlush);
