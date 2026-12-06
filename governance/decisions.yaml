@@ -1550,5 +1550,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "A fábrica não coleta fonte SECUNDÁRIA da editoria global (os 33 blogs e veículos estrangeiros em inglês do cadastro: The Points Guy, Simple Flying, View from the Wing, Travel Codex, Point Hacks e demais), por isRetiredEnglishSecondary em packages/editorial/src/factory/collect.ts. Fontes PRIMÁRIAS oficiais em inglês (IATA, A4A, oneworld, Star Alliance, RI da LATAM, Nubank) continuam: são emissores dos próprios fatos.",
     "vinculo": ["DP-29", "DP-117"]
+  },
+  {
+    "id": "DP-123",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, que a partir desta noite tudo roda 100% automático e com volume de produção: matérias publicadas sem limite diário, só o custo como limitador, preenchendo todas as editorias; varreduras semanais de pessoas e empresas novas no Intelligence começando agora; posts no LinkedIn com a matéria e imagem real da publicação no padrão do projeto (T01, degradê). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), pedido do proprietário: 'todas as matérias publicadas sem limites, apenas o custo como limitador. Preenchendo todos os editoriais. Varreduras semanais iniciando agora para novas pessoas e empresas no Inteligence e posts saindo no LinkedIn com matéria e imagem real da publicação'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "Worker de produção: LN_FACTORY_MAX_DAILY=1000 e LN_FACTORY_MAX_DAILY_ATTEMPTS=3000 (na prática sem teto) e LN_FACTORY_INTERVAL_MIN=30; o limitador é o teto único de custo de US$ 50/mês (MONTHLY_CAP_MICRO), que não foi alterado. Nova varredura semanal (apps/workers/src/intelligence-discovery.ts): evidências PRIMÁRIAS oficiais coletadas nos últimos 7 dias passam pelo consumidor do Intelligence (nome, cargo e empresa declarados; Move detectado pede revisão humana); roda na subida e a cada 7 dias. Card T01 do LinkedIn em implementação.",
+    "vinculo": ["DP-115", "DP-118", "DP-119"]
   }
 ]
