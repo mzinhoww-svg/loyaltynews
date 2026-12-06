@@ -50,13 +50,16 @@ Base de produção: `https://www.loyaltynews.com.br`. Nenhuma sonda exige segred
 | `node infra/scripts/healthcheck.mjs --url <base> --expect-commit <sha>` | depois de cada deploy | sai com 1 | alta |
 | Vertra `get_app_status` e `get_metrics` de `ln-prod-web` e `ln-prod-workers` | 1 h | RAM acima de 85%, OOM, uptime zerado sem deploy | média |
 
-Cada alerta leva só o nome da sonda, o estado e os códigos de motivo; nunca o corpo de uma matéria nem uma variável de ambiente. O canal de alerta ainda precisa ser definido pelo Founder (L-11).
+Cada alerta leva só o nome da sonda, o estado e os códigos de motivo; nunca o corpo de uma matéria nem uma variável de ambiente.
+
+**Canal de alerta (definido em 06/12/2026):** issue do GitHub. O workflow `.github/workflows/monitor-producao.yml` roda a cada 15 min, consulta `/api/health` e `/api/status/fabrica` e, em falha, abre UMA issue "Alerta de produção" (o GitHub avisa o dono por e-mail e pelo app); comenta só quando o estado muda e fecha a issue quando tudo volta a ok. Sem segredo, sem fornecedor e sem custo (repositório público). O OpenBot pode ler essa issue como fila de incidentes e usar as mesmas sondas nas rotinas acima. O GitHub desliga workflows agendados de repositório público depois de 60 dias sem atividade: um commit ou um disparo manual (`workflow_dispatch`) reativa.
 
 ## 2. Logs
 
 - A Vertra guarda só a execução atual (zerada em cada deploy ou reinício) e os 20 últimos logs de build ou falha, **sem exportação** (`infra/docs/observabilidade.md`, `respostas-suporte-vertra.md`). Ferramentas: `get_logs`, `get_release_log`, `get_image_build_log`.
 - Linhas úteis do worker: `[workers] fábrica autônoma`, `[workers] ALERTA fábrica:`, `[workers] social linkedin:`, `[workers] reconciliador`, `[workers] filas:`, `[workers] subida recusada`.
-- Não existe envio de logs para destino externo (L-11). A trilha que persiste fica no banco: `audit_log`, `editorial_audit` (ações `factory.autopilot.run`, `factory.autopilot.skip`, `factory.autopilot.article`, `factory.autopilot.publish_slot`) e `article_transitions`.
+- Não há envio para destino externo (decisão de 06/12/2026: nenhum serviço novo). Em vez disso, o worker grava no banco as linhas **operacionais** (alerta, falha, erro, configuração inválida, saída fatal), saneadas e cortadas em 500 caracteres, com teto de 200 por dia: `editorial_audit`, ação `ops.log` (`apps/workers/src/ops-log.ts`). Elas sobrevivem a deploys e reinícios.
+- Demais trilhas no banco: `audit_log`, `editorial_audit` (ações `factory.autopilot.run`, `factory.autopilot.skip`, `factory.autopilot.article`, `factory.autopilot.premodel` (barrado sem modelo, fora da contagem de tentativas), `factory.autopilot.publish_slot`) e `article_transitions`.
 
 ## 3. Custos e teto único (L-13)
 
