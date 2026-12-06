@@ -1493,5 +1493,19 @@
       "DP-59",
       "DP-103"
     ]
+  },
+  {
+    "id": "DP-118",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, ligar em produção a Intelligence com pessoas (flag intelligencePessoas) e a venda de anúncios do comercial (flag adServerVendas). Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'pode ligar pessoas, e pode ligar o anúncio e comercial'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "FLAG_RELEASES.intelligencePessoas.production e FLAG_RELEASES.adServerVendas.production = DP-118; as duas entram em PRODUCTION_FLAGS_ON (packages/contracts/src/flags.ts). Pessoas: só nome, cargo e empresa de fonte pública e declarada (nada inferido, sem dado pessoal estendido; supressão e direito do titular continuam). Anúncios: só servem criativos reais aprovados; posição sem criativo fica oculta; venda e ativação continuam pelas regras do comercial.",
+    "vinculo": [
+      "DP-38",
+      "DP-43",
+      "DP-57"
+    ]
   }
 ]

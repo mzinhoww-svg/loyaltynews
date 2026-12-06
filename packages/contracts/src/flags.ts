@@ -68,10 +68,10 @@ export type FlagRelease = { staging: string | null; production: string | null };
  * governance/decisions.yaml (N6, teste do contrato).
  */
 export const FLAG_RELEASES = {
-  intelligencePessoas: { staging: 'DP-38', production: null }, // produção só no go-live (outra mudança registrada)
+  intelligencePessoas: { staging: 'DP-38', production: 'DP-118' }, // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
   leitorViaProvedor: { staging: 'DP-32', production: null }, // ADR-022 adendo 2: provedores de desbloqueio em páginas públicas, só staging // piloto só no staging, só assinaturas, sem API tarifada nem publicação
-  adServerVendas: { staging: 'DP-43', production: null }, // venda de anúncios só no staging (DP-43); produção só no go-live, com nova decisão do proprietário
+  adServerVendas: { staging: 'DP-43', production: 'DP-118' }, // DP-118 (06/12/2026): o Founder liga a venda de anúncios e o comercial em produção
   portalFormularios: { staging: 'DP-57', production: 'DP-57' }, // formulário de proposta (DP-57): produção por commit (PRODUCTION_FLAGS_ON); staging por LN_FLAGS_ON, para ensaiar antes
   publicacaoPortal: { staging: 'DP-76', production: 'DP-76' }, // publicação pelo CMS/Studio (DP-76): produção por commit; MFA, materias:publish e recibo continuam obrigatórios
   // DP-115 (05/12/2026): fábrica editorial, ilustrações e Instagram autônomos em produção; regras determinísticas, checagem, recibo, tetos diários,
@@ -90,8 +90,7 @@ export const FLAG_RELEASES = {
  * o conjunto é código, entra por PR revisado e vale para o commit implantado (o /api/health mostra o resultado).
  * Regras (falha fechada no resolveFlags): cada nome precisa de FLAG_RELEASES[nome].production com id DP-NN(N) válido; sem ele, a subida
  * em produção é recusada. LN_FLAGS_ON continua proibida em produção (guard-env e resolvedor). Não vale fora de production (local, CI, staging).
- * adServerVendas fica FORA (DP-43 só vale para o staging; DP-57 a mantém desligada em produção).
- * DP-76 acrescenta publicacaoPortal. intelligencePessoas fica FORA até o parecer registrado (V21-14, J-01).
+ * DP-76 acrescenta publicacaoPortal. DP-118 (06/12/2026) acrescenta intelligencePessoas e adServerVendas, por decisão do Founder.
  */
 export const PRODUCTION_FLAGS_ON = [
   'portalFormularios',
@@ -103,6 +102,9 @@ export const PRODUCTION_FLAGS_ON = [
   'publicacaoAutonoma',
   'instagram',
   'linkedin',
+  // DP-118: Intelligence com pessoas e venda de anúncios (comercial) em produção
+  'intelligencePessoas',
+  'adServerVendas',
 ] as const satisfies readonly FlagName[];
 
 /**
