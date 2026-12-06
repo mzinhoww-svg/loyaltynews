@@ -23,6 +23,7 @@ import { redisTlsOptions } from './redis-tls';
 import { startIntelligenceAlerts } from './intelligence-alerts';
 import { workerFlagResolver } from './worker-flags';
 import { startIntelligenceReread } from './intelligence-reread';
+import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -50,7 +51,8 @@ async function main() {
   }
 
   // ADR-002: toda fila declarada tem destino (handler `on` ou desligamento `off` com motivo). Fila órfã derruba a subida.
-  const queueHandlers = createHandlers(process.env);
+  // DP-118: com a flag intelligencePessoas (produção por commit), as pessoas citadas nas matérias publicadas entram no Intelligence pela fila `entidades`
+  const queueHandlers = createHandlers(process.env, flags);
   const queueProblems = queuePolicyProblems(QUEUE_DECISIONS, queueHandlers);
   if (queueProblems.length) {
     console.error(`[workers] subida recusada: política de filas inválida:\n - ${queueProblems.join('\n - ')}`);
@@ -134,7 +136,15 @@ async function main() {
   // releitura das páginas oficiais de diretoria (Intelligence): DESLIGADA por padrão; só liga com LN_INTELLIGENCE_REREAD=on, LN_REREAD_SEED e a flag intelligencePessoas (ADR-022)
   const intelDbPort = { query: async (sql: string, params?: unknown[]) => ({ rows: (await pool.query(sql, params)).rows }) } as unknown as IntelDb;
   // flags de produto resolvidas na subida (ADR-022): releitura exige intelligencePessoas; reserva por provedor exige leitorViaProvedor
-  const reread = startIntelligenceReread({ db: intelDbPort, flags });
+  // DP-118: carga idempotente do conjunto PÚBLICO na subida (só com a flag intelligencePessoas; marcador por versão, trava entre instâncias, conexão única para BEGIN/COMMIT)
+  const seedBoot = bootIntelligenceSeed({
+    flags,
+    connect: async () => {
+      const c = await pool.connect();
+      return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
+    },
+  }).catch((e) => { console.error(errLine('[workers] carga do conjunto do Intelligence falhou', e)); });
+  const reread = startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
   // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags

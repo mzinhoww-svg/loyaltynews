@@ -2,9 +2,9 @@
 // Smoke da PRODUÇÃO (só leitura, nenhum POST, nenhuma credencial). Contraparte do smoke-staging, que EXIGE conteúdo de demonstração; aqui o conteúdo de demonstração é falha.
 // Uso: node infra/scripts/smoke-producao.mjs --url https://host --expect-commit <sha40> [--indexavel [--sem-conteudo-ainda]] [--expect-canonical https://www.dominio] [--expect-cache] [--expect-icones] [--expect-seguranca] [--repo <checkout com o commit>] [--consecutivas 3] [--intervalo 5000] [--timeout 20000]
 // Confere: /api/health com APP_ENV production, o commit certo e EXATAMENTE as flags por commit dele (PRODUCTION_FLAGS_ON lido do objeto git de --expect-commit, neste checkout ou em --repo;
-//   flag a mais ou a menos reprova, sem --expect-commit reprova; intelligencePessoas ligada reprova mesmo se o commit a listar, V21-14); /api/ready completo (banco e Redis; migrações se o build as confere);
+//   flag a mais ou a menos reprova, sem --expect-commit reprova; DP-118 substitui a V21-14: intelligencePessoas só pode estar ligada se o commit a listar); /api/ready completo (banco e Redis; migrações se o build as confere);
 //   API pública e portal sem MOCK, sem "[DEMO" e sem marcador de vitrine; produção NÃO indexável até o go-live (DP-24: noindex, robots Disallow, sitemap e feed sem itens) ou, com --indexavel (depois
-//   do go-live), indexável; Studio sem sessão = 307 para o login; pessoas e moves desligados (disponivel=false). Código 0 = tudo ok; 1 = alguma falha; 2 = uso errado.
+//   do go-live), indexável; Studio sem sessão = 307 para o login; pessoas e moves com disponivel = (intelligencePessoas nas flags do commit; DP-118), desligados se o commit não a listar. Código 0 = tudo ok; 1 = alguma falha; 2 = uso errado.
 import { flagsDoCommit } from './lib/flags-do-commit.mjs';
 import { parseArgs } from './lib/util.mjs';
 import { avaliarReady } from './smoke-staging.mjs';
@@ -47,7 +47,9 @@ export async function rodar({ url, commit, indexavel = false, semConteudoAinda =
       return `flags=${ligadas.join(',')} a mais=[${aMais.join(',')}] a menos=[${aMenos.join(',')}]`;
     };
     check(`health: flags ligadas = exatamente as do commit publicado${flagsEsperadas ? ` [${flagsEsperadas.join(',')}]` : ''} (ADR-022, PRODUCTION_FLAGS_ON)`, exatas, flagsEsperadas === null ? motivoFlags : diferenca());
-    check('health: intelligencePessoas desligada em produção (V21-14)', ligadas !== null && !ligadas.includes('intelligencePessoas'), ligadas === null ? 'campo flags ausente' : `flags=${ligadas.join(',')}`);
+    // DP-118 (06/12/2026) substitui a V21-14: pessoas ligam em produção SÓ pelo commit (PRODUCTION_FLAGS_ON). Sem as flags do commit, ligada reprova (falha fechada).
+    const pessoasNoCommit = flagsEsperadas !== null && flagsEsperadas.includes('intelligencePessoas');
+    check('health: intelligencePessoas só ligada se o commit a listar (DP-118)', ligadas !== null && (pessoasNoCommit || !ligadas.includes('intelligencePessoas')), ligadas === null ? 'campo flags ausente' : `flags=${ligadas.join(',')}`);
   });
   await tentar('ready', async () => {
     const r = await get('/api/ready', true);
@@ -111,9 +113,11 @@ export async function rodar({ url, commit, indexavel = false, semConteudoAinda =
     check('studio/entrar: 200', en.status === 200, `HTTP ${en.status}`);
   });
   await tentar('pessoas-moves', async () => {
+    // DP-118: ligada = o commit lista intelligencePessoas (disponivel=true); sem isso (ou sem saber as flags do commit) a rota tem de dizer disponivel=false
+    const ligada = flagsEsperadas !== null && flagsEsperadas.includes('intelligencePessoas');
     for (const rota of ['pessoas', 'moves']) {
       const r = await get(`/api/publico/intelligence/${rota}`, true);
-      check(`intelligence/${rota}: desligada em produção (disponivel=false, sem dado de pessoa)`, r.status === 200 && r.j?.disponivel === false, `HTTP ${r.status} disponivel=${r.j?.disponivel}`);
+      check(`intelligence/${rota}: ${ligada ? 'ligada pelo commit (disponivel=true, DP-118)' : 'desligada em produção (disponivel=false, sem dado de pessoa)'}`, r.status === 200 && r.j?.disponivel === ligada, `HTTP ${r.status} disponivel=${r.j?.disponivel}`);
     }
   });
   // Política de cache do portal (PM, 24/11): 60 s só nas páginas SEM pessoas; pessoas/moves/Intelligence/sitemap e a matéria ficam no-store. Prova de caixa-preta: verificar-cache-headers.mjs.

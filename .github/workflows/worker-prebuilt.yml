@@ -19,6 +19,16 @@ on:
         options:
           - staging
           - production
+      intelligence:
+        description: "jobs do Intelligence no worker (DP-118): nenhum, alertas, releitura ou alertas-releitura; producao exige intelligencePessoas em PRODUCTION_FLAGS_ON do commit"
+        required: false
+        default: nenhum
+        type: choice
+        options:
+          - nenhum
+          - alertas
+          - releitura
+          - alertas-releitura
 
 permissions:
   contents: read
@@ -34,12 +44,14 @@ jobs:
     env:
       LN_COMMIT: ${{ inputs.commit }}
       LN_PERFIL: ${{ inputs.perfil }}
+      LN_INTEL: ${{ inputs.intelligence }}
     steps:
       - name: Validar as entradas
         run: |
           set -euo pipefail
           [[ "$LN_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "commit precisa ter 40 hexadecimais minusculos"; exit 1; }
           [[ "$LN_PERFIL" == "staging" || "$LN_PERFIL" == "production" ]] || { echo "perfil invalido"; exit 1; }
+          [[ -z "$LN_INTEL" || "$LN_INTEL" =~ ^(nenhum|alertas|releitura|alertas-releitura)$ ]] || { echo "intelligence invalido"; exit 1; }
 
       - name: Codigo do commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -85,7 +97,14 @@ jobs:
       - name: Pacote do worker do mesmo commit (package-web)
         run: |
           set -euo pipefail
-          node infra/scripts/package-web.mjs --repo . --commit "$LN_COMMIT" --out /tmp/pacote --profile "$LN_PERFIL" --app workers
+          ARGS=(--repo . --commit "$LN_COMMIT" --out /tmp/pacote --profile "$LN_PERFIL" --app workers)
+          case "${LN_INTEL:-nenhum}" in
+            nenhum) ;;
+            alertas) ARGS+=(--intelligence-alertas) ;;
+            releitura) ARGS+=(--intelligence-releitura) ;;
+            alertas-releitura) ARGS+=(--intelligence-alertas --intelligence-releitura) ;;
+          esac
+          node infra/scripts/package-web.mjs "${ARGS[@]}"
           PASTA="$(ls -d /tmp/pacote/ln-workers-*/ | head -1)"
           echo "PASTA=${PASTA%/}" >> "$GITHUB_ENV"
 

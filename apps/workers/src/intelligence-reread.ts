@@ -1,7 +1,7 @@
 // Releitura agendada das páginas OFICIAIS de diretoria (Entity Intelligence). DESLIGADA por padrão: só roda com
 //   LN_INTELLIGENCE_REREAD=on      (chave operacional deste job)
 //   flag `intelligencePessoas`      (J-01; pelo RESOLVEDOR de flags, ADR-022: `opts.flags`; sem resolvedor, desligada)
-// e com LN_REREAD_SEED apontando o conjunto de cargos (seed.public.v5/v7.json) que o job relê. A leitura por provedor (reserva, só se a direta
+// e com LN_REREAD_SEED apontando o conjunto de cargos (seed.public.v5/v7/v8.json; produção, DP-118: packages/intelligence/data/seed.public.v8.json do pacote) que o job relê. A leitura por provedor (reserva, só se a direta
 // recusar) usa a Bright Data do staging (DP-36) e SÓ liga pela flag `leitorViaProvedor` do mesmo resolvedor (ADR-022, adendo 2); a chave vem
 // de BRIGHTDATA_API_KEY no ambiente (nunca em log). Nenhuma flag de produto é lida de variável de ambiente própria.
 // Intervalo por página: LN_REREAD_INTERVAL_HOURS (padrão 168; piso 24).
@@ -19,7 +19,14 @@ const TICK_MS = 6 * 3_600_000;
 export type FlagResolver = (flag: 'intelligencePessoas' | 'leitorViaProvedor') => boolean;
 const NO_FLAGS: FlagResolver = () => false;
 
-export function startIntelligenceReread(opts: { db: IntelDb; env?: Env; flags?: FlagResolver; log?: (line: string) => void }): { stop: () => void } | null {
+export function startIntelligenceReread(opts: {
+  db: IntelDb;
+  env?: Env;
+  flags?: FlagResolver;
+  log?: (line: string) => void;
+  /** O primeiro ciclo espera esta promessa (ex.: a carga do conjunto na subida, intelligence-seed-boot.ts): a releitura nunca compara com um cadastro ainda vazio. Falha não impede o ciclo. */
+  ready?: Promise<unknown>;
+}): { stop: () => void } | null {
   const env = opts.env ?? process.env;
   const log = opts.log ?? ((l: string) => console.log(l));
   const flags = opts.flags ?? NO_FLAGS;
@@ -54,6 +61,7 @@ export function startIntelligenceReread(opts: { db: IntelDb; env?: Env; flags?: 
     if (running) return;
     running = true;
     try {
+      if (opts.ready) await opts.ready.catch(() => undefined);
       const r = await runRereadCycle(opts.db, sources, { read, cfg: { personIngestion: true, extendedPersonalData: false }, config: { enabled: true, intervalHours } });
       const by = (s: string) => r.pages.filter((p) => p.status === s).length;
       log(`[intelligence-reread] páginas=${r.pages.length} alteradas=${by('changed')} revisar=${by('review')} suspeitas=${by('page_suspect')} falhas=${by('read_failed')} moves=${r.moves}`);

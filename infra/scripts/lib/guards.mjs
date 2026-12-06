@@ -122,13 +122,16 @@ export function flagsProblems(env, release) {
     : `LN_FLAGS_ON="${env.LN_FLAGS_ON}" definida, mas o pacote não liga nenhuma flag (release.json.flagsLigadas vazio): apague a variável do app`];
 };
 
-/** Jobs de Intelligence por variável (só staging, só o que o release.json.jobsIntelligence liga). 'alertas' = LN_INTELLIGENCE_ALERTS + LN_INTELLIGENCE_PESSOAS;
- *  'releitura' = LN_INTELLIGENCE_REREAD + LN_INTELLIGENCE_PESSOAS + LN_REREAD_SEED (valor definido pelo PM, não vazio). Em produção nada disto liga (nem BRIGHTDATA_API_KEY). */
+/** Jobs de Intelligence por variável (só o que o release.json.jobsIntelligence liga). 'alertas' = LN_INTELLIGENCE_ALERTS + LN_INTELLIGENCE_PESSOAS;
+ *  'releitura' = LN_INTELLIGENCE_REREAD + LN_INTELLIGENCE_PESSOAS + LN_REREAD_SEED (caminho do conjunto no pacote, não vazio).
+ *  Staging: exige LN_FLAGS_ON com intelligencePessoas (ADR-022, DP-38). Produção (DP-118, 06/12/2026): exige intelligencePessoas nas flags POR COMMIT do pacote
+ *  (release.json.flagsPorCommit = PRODUCTION_FLAGS_ON do commit). Outro APP_ENV reprova. BRIGHTDATA_API_KEY (leitura por provedor) continua só do staging. */
 export function jobsProblems(env, release) {
   const rel = Array.isArray(release?.jobsIntelligence) ? release.jobsIntelligence : [];
   const alertas = rel.includes('alertas'), releitura = rel.includes('releitura');
   const want = { LN_INTELLIGENCE_ALERTS: alertas, LN_INTELLIGENCE_PESSOAS: alertas || releitura, LN_INTELLIGENCE_REREAD: releitura };
   const amb = String(env.APP_ENV ?? '').trim().toLowerCase();
+  const prod = amb === 'production' || amb === 'producao';
   const p = [];
   for (const [nome, ligada] of Object.entries(want)) {
     const cur = String(env[nome] ?? '').trim();
@@ -136,12 +139,16 @@ export function jobsProblems(env, release) {
     else if (!ligada && cur !== '') p.push(`${nome} definida, mas o pacote não liga esse job (release.json.jobsIntelligence=[${rel.join(',')}]): apague a variável do app`);
   }
   const seed = String(env.LN_REREAD_SEED ?? '').trim();
-  if (releitura && seed === '') p.push('jobsIntelligence=releitura exige LN_REREAD_SEED (conjunto de cargos a reler; valor definido pelo PM)');
+  if (releitura && seed === '') p.push('jobsIntelligence=releitura exige LN_REREAD_SEED (caminho do conjunto de cargos no pacote, ex.: packages/intelligence/data/seed.public.v8.json)');
   else if (!releitura && seed !== '') p.push('LN_REREAD_SEED definida, mas o pacote não liga a releitura: apague a variável do app');
-  if (!releitura && String(env.BRIGHTDATA_API_KEY ?? '').trim() !== '' && amb !== 'staging') p.push('BRIGHTDATA_API_KEY definida fora do staging: a leitura por provedor é só do staging (ADR-022 adendo 2)');
+  if (String(env.BRIGHTDATA_API_KEY ?? '').trim() !== '' && amb !== 'staging') p.push('BRIGHTDATA_API_KEY definida fora do staging: a leitura por provedor é só do staging (ADR-022 adendo 2)');
   if (rel.length) {
-    if (amb !== 'staging') p.push(`jobsIntelligence=${rel.join(',')} com APP_ENV=${env.APP_ENV || '(vazio)'}: só o staging`);
-    if (!flagsNormalizadas(env.LN_FLAGS_ON).split(',').includes('intelligencePessoas')) p.push(`jobsIntelligence=${rel.join(',')} exige LN_FLAGS_ON com intelligencePessoas (ADR-022)`);
+    if (amb === 'staging') {
+      if (!flagsNormalizadas(env.LN_FLAGS_ON).split(',').includes('intelligencePessoas')) p.push(`jobsIntelligence=${rel.join(',')} exige LN_FLAGS_ON com intelligencePessoas (ADR-022)`);
+    } else if (prod) {
+      const porCommit = Array.isArray(release?.flagsPorCommit) ? release.flagsPorCommit.map(String) : [];
+      if (!porCommit.includes('intelligencePessoas')) p.push(`jobsIntelligence=${rel.join(',')} em produção exige intelligencePessoas nas flags por commit do pacote (release.json.flagsPorCommit; PRODUCTION_FLAGS_ON, DP-118)`);
+    } else p.push(`jobsIntelligence=${rel.join(',')} com APP_ENV=${env.APP_ENV || '(vazio)'}: só staging ou produção (DP-118)`);
   }
   return p;
 }
