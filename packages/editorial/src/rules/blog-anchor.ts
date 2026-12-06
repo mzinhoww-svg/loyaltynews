@@ -15,7 +15,7 @@ export interface BlogAnchorList { decisionId: string; decidedOn: string; extende
 export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
   decisionId: 'DP-59',
   decidedOn: '2026-11-25',
-  extendedBy: Object.freeze(['DP-117']),
+  extendedBy: Object.freeze(['DP-117', 'DP-120']),
   sources: Object.freeze([
     Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira', decisionId: 'DP-59' }),
     Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas', decisionId: 'DP-59' }),
@@ -23,6 +23,8 @@ export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
     Object.freeze({ id: 'melhores-cartoes', host: 'www.melhorescartoes.com.br', name: 'Melhores Cartões', decisionId: 'DP-117' }),
     Object.freeze({ id: 'infomoney', host: 'www.infomoney.com.br', name: 'InfoMoney', decisionId: 'DP-117', escopo: 'fidelidade' as const }),
     Object.freeze({ id: 'seu-dinheiro', host: 'www.seudinheiro.com', name: 'Seu Dinheiro', decisionId: 'DP-117', escopo: 'fidelidade' as const }),
+    Object.freeze({ id: 'melhores-destinos', host: 'www.melhoresdestinos.com.br', name: 'Melhores Destinos', decisionId: 'DP-120' }),
+    Object.freeze({ id: 'consumidor-moderno', host: 'consumidormoderno.com.br', name: 'Consumidor Moderno', decisionId: 'DP-120' }),
   ]),
 });
 
