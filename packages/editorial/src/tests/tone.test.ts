@@ -81,7 +81,7 @@ test('integração: o bloqueio entra no gate do rascunho; o tom lint pode ser de
   assert.ok(!off.some((c) => c.startsWith('tone_')));
 });
 
-test('estágio de redação: título com "!" ou emoji ganha UMA reescrita guiada; se persistir bloqueia (tone_lint) e uma redação corrigida segue', async () => {
+test('estágio de redação: título com "!" ou emoji ganha até DUAS reescritas guiadas; se persistir bloqueia (tone_lint) e uma redação corrigida segue', async () => {
   const ev = (await new Collector(mockWeb(), { now: () => new Date('2026-11-23T12:00:00Z'), resolver: mockResolver(), flags: COLLECT_ON, minSpacingMs: 0 }).collectUrl(MOCK_SOURCE, 'https://ri.mock.example/noticias/alfa-parceria')).evidence!;
   const resp = (output: unknown): GatewayResponse => ({ ok: true, provider: 'deepseek', model: 'm', output, usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } });
   const deps = (gw: MockGateway) => ({ gateway: gw, registry: new SourceRegistry([MOCK_SOURCE]), audit: new InMemoryAuditLog(), flags: { editorialPipeline: true }, now: () => new Date('2026-11-23T12:00:00Z') });
@@ -94,14 +94,17 @@ test('estágio de redação: título com "!" ou emoji ganha UMA reescrita guiada
   if (r1.kind !== 'next') return;
   assert.equal(r1.next.stage, 'draft'); assert.equal(r1.next.data.revision, 1);
   assert.ok(r1.next.data.feedback!.some((f) => f.code === 'tone_title_exclamation'));
-  const o1 = await draftStage(deps(excl), r1.next.data);
-  assert.equal(o1.kind, 'blocked'); assert.equal(seen.length, 2, 'uma reescrita só');
+  const m1 = await draftStage(deps(excl), r1.next.data);
+  assert.equal(m1.kind, 'next'); assert.equal(seen.length, 2);
   assert.deepEqual(seen[1]!.input && (seen[1]!.input as { feedback: unknown[] }).feedback, r1.next.data.feedback);
+  const o1 = m1.kind === 'next' ? await draftStage(deps(excl), m1.next.data) : m1;
+  assert.equal(o1.kind, 'blocked'); assert.equal(seen.length, 3, 'duas reescritas no máximo');
   if (o1.kind === 'blocked') { assert.ok(o1.blocked.findings.some((f) => f.code === 'tone_title_exclamation')); assert.deepEqual(o1.blocked.blockers, ['tone_lint']); }
   const emoji = new MockGateway(ev.id, { draft: () => resp(goodDraftOutput(ev.id, { headline: '🔥 Programa Alfa fecha acordo com a Varejista Beta' })) });
   const r2 = await draftStage(deps(emoji), job);
   assert.ok(r2.kind === 'next' && r2.next.stage === 'draft');
-  const o2 = r2.kind === 'next' ? await draftStage(deps(emoji), r2.next.data) : r2;
+  const m2 = r2.kind === 'next' ? await draftStage(deps(emoji), r2.next.data) : r2;
+  const o2 = m2.kind === 'next' ? await draftStage(deps(emoji), m2.next.data) : m2;
   assert.equal(o2.kind, 'blocked'); if (o2.kind === 'blocked') { assert.ok(o2.blocked.findings.some((f) => f.code === 'tone_emoji')); assert.deepEqual(o2.blocked.blockers, ['tone_lint'], 'tom lint tem código próprio; não é unsupported_claim'); }
   const fixed = new MockGateway(ev.id, { draft: () => resp(goodDraftOutput(ev.id)) });
   const o3 = await draftStage(deps(fixed), job);

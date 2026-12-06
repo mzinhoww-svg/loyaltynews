@@ -8,13 +8,12 @@ import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
 import type { SourceRegistry } from '../sources/registry';
 import { applyOutcome } from '../api/store';
-import { isPortalTopic } from '../rules/loyalty-topic';
 import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
 import { collectFromSources } from './collect';
 import { anchorEvidences } from './anchor';
 import type { CollectOutcome, SourceCollectReport } from './collect';
-import { isPermittedBlogAnchor } from '../rules/blog-anchor';
+import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
 import type { Finding } from '../types';
 
 /**
@@ -120,7 +119,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   };
   for (const item of fresh) {
     // DP-117: secundária fora das 10 editorias é barrada já (sem custo de modelo nem de busca), mesmo sem vaga
-    const foraDoSetor = item.evidence.sourceTier === 'secondary' && !isPortalTopic(item.evidence);
+    const foraDoSetor = isOffTopicSecondary(item.evidence);
     if (!foraDoSetor && (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS))) { report.deferred.push(item.articleId); continue; }
     const row: ArticleRunReport = { articleId: item.articleId, sourceId: item.sourceId, url: item.evidence.url, status: 'rascunho', stages: [], blockers: [], findings: [] };
     report.articles.push(row);

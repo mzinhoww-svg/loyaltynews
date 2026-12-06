@@ -22,7 +22,7 @@ import type { ArticleJob, BlockerCode, FactVerdict, JobSpec, SocialPack, StageOu
 import type { PilotRowPatch, PilotRowSink } from './pilot-sink';
 import { validateModelOutput } from '../factory/output-schemas';
 
-// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (lá vale só a reescrita guiada, no máximo MAX_DRAFT_REVISIONS = 1) e nenhum bloqueio
+// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (lá vale só a reescrita guiada, no máximo MAX_DRAFT_REVISIONS = 2) e nenhum bloqueio
 // `max_attempts` é emitido mais (só registros antigos o têm). VALE como teto de pedidos de nova checagem por matéria em `requestRecheck` (decisão do PM, QA 1 R3):
 // o 4º pedido é 409 MAX_ATTEMPTS_REACHED e a matéria segue para edição manual. A fila (queue.ts) usa 3 tentativas por valor literal, sem esta constante.
 export const MAX_ATTEMPTS = 3;
@@ -228,10 +228,12 @@ const toBlockers = (fs: Finding[]): BlockerCode[] => [...new Set(fs.map((x) => b
 /** Achados que uma reescrita do texto resolve sem fato novo: cópia literal, tom bloqueante e tamanho/ausência do resumo ou subtítulo. */
 const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long']);
 export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_');
-/** No máximo UMA reescrita guiada: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
-export const MAX_DRAFT_REVISIONS = 1;
+/** No máximo DUAS reescritas guiadas: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
+export const MAX_DRAFT_REVISIONS = 2;
 function canRevise(job: ArticleJob, findings: Finding[]): boolean {
-  return job.attempt === 0 && (job.revision ?? 0) < MAX_DRAFT_REVISIONS && !job.feedback?.length && !job.draft
+  // o feedback da própria reescrita guiada anterior (só achados revisáveis) não impede a próxima; feedback de outra origem impede
+  const ownFeedback = (job.revision ?? 0) > 0 && (job.feedback ?? []).every(isRevisableFinding);
+  return job.attempt === 0 && (job.revision ?? 0) < MAX_DRAFT_REVISIONS && (!job.feedback?.length || ownFeedback) && !job.draft
     && findings.length > 0 && findings.every(isRevisableFinding);
 }
 

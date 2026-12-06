@@ -46,9 +46,9 @@ describe('ensaio do piloto em dry-run (simulado)', () => {
     expect(por('mesmo_provedor').checagem).toEqual({ provedor: SIM_DRAFTER, independente: false });
     expect(por('mesmo_provedor').linhasPiloto.find((x) => x.etapa === 'factcheck' && x.gate_verdict)).toMatchObject({ gate_verdict: 'blocked', cross_provider_ok: false });
     // redação barrada por gate (barreira determinística), sem max_attempts: achado textual (cópia, tom) ganha UMA reescrita guiada
-    // (o simulado repete o erro e a matéria é barrada na 2ª redação); número fora da fonte bloqueia já, numa chamada só
+    // (o simulado repete o erro e a matéria é barrada na 3ª redação); número fora da fonte bloqueia já, numa chamada só
     for (const c of ['copia_literal', 'numero_sem_fonte', 'tom_exclamacao']) expect(por(c).bloqueios).not.toContain('max_attempts');
-    for (const c of ['copia_literal', 'tom_exclamacao']) expect(por(c).estagios.filter((s) => s === 'draft'), c).toHaveLength(2);
+    for (const c of ['copia_literal', 'tom_exclamacao']) expect(por(c).estagios.filter((s) => s === 'draft'), c).toHaveLength(3);
     expect(por('numero_sem_fonte').estagios.filter((s) => s === 'draft')).toHaveLength(1);
     // o gate da redação grava o veredito e os motivos na linha do piloto (achado 2)
     for (const c of ['copia_literal', 'numero_sem_fonte', 'tom_exclamacao']) {
@@ -56,7 +56,7 @@ describe('ensaio do piloto em dry-run (simulado)', () => {
       expect(g, c).toMatchObject({ gate_verdict: 'blocked' });
       expect(g!.gate_reasons!.length, c).toBeGreaterThan(0);
     }
-    expect(r.chamadasSimuladasPorClasse['draft']).toBe(12);
+    expect(r.chamadasSimuladasPorClasse['draft']).toBe(14);
   });
 
   it('coletor: robots e prefixo do sitemap respeitados (as URLs plantadas nunca são requisitadas) e ≥ 3 s entre requisições ao mesmo host', async () => {

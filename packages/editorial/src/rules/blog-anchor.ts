@@ -1,5 +1,5 @@
 import type { Evidence } from '../types';
-import { isLoyaltyTopic } from './loyalty-topic';
+import { isLoyaltyTopic, isPortalTopic } from './loyalty-topic';
 
 /**
  * DP-59 (proprietário, 25/11/2026; confirmada pela DP-103 em 28/11): estes blogs de milhas podem ser a âncora principal de uma
@@ -43,4 +43,14 @@ export function isPermittedBlogAnchor(e: Evidence, list: BlogAnchorList = BLOG_A
   if (!entry || hostOf(e.url) !== entry.host || hostOf(e.canonicalUrl) !== entry.host) return false;
   // DP-117: imprensa geral só ancora em fidelidade e finanças ligadas à fidelidade
   return entry.escopo !== 'fidelidade' || isLoyaltyTopic(e);
+}
+
+/**
+ * Item de fonte secundária que sai antes de gastar âncora ou modelo (DP-117): fora das 10 editorias do portal, ou de imprensa geral com
+ * escopo 'fidelidade' (InfoMoney, Seu Dinheiro) cujo assunto não é fidelidade (a triagem recusava como not_relevant depois de gastar modelo).
+ */
+export function isOffTopicSecondary(e: Evidence, list: BlogAnchorList = BLOG_ANCHOR_ALLOWLIST): boolean {
+  if (e.sourceTier !== 'secondary') return false;
+  if (!isPortalTopic(e)) return true;
+  return list.sources.find((s) => s.id === e.sourceId)?.escopo === 'fidelidade' && !isLoyaltyTopic(e);
 }
