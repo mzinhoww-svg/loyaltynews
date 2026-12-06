@@ -1,7 +1,7 @@
 // DP-117: filtro sem modelo para fontes secundárias (10 editorias do portal) e escopo 'fidelidade' das fontes de imprensa autorizadas.
 import { describe, expect, it } from 'vitest';
 import { isLoyaltyTopic, isPortalTopic, loyaltyTerms } from '../rules/loyalty-topic';
-import { isPermittedBlogAnchor } from '../rules/blog-anchor';
+import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
 import type { Evidence } from '../types';
 
 const ev = (sourceId: string, host: string, title: string, text = ''): Evidence => ({
@@ -68,5 +68,18 @@ describe('escopo das fontes autorizadas a ancorar (DP-117)', () => {
     expect(isPermittedBlogAnchor(ev('pontos-pra-voar', 'pontospravoar.com', 'Promoção relâmpago'))).toBe(true);
     expect(isPermittedBlogAnchor(ev('melhores-cartoes', 'www.melhorescartoes.com.br', 'Novidade do dia'))).toBe(true);
     expect(isPermittedBlogAnchor(ev('infomoney', 'infomoney.example', 'Livelo dá bônus'))).toBe(false);
+  });
+});
+
+describe('isOffTopicSecondary', () => {
+  const base = { id: 'e', url: 'u', canonicalUrl: 'u', fetchedAt: '', contentSha256: '', publishedAt: null, suspicious: false, suspiciousReasons: [], sourceTier: 'secondary' as const };
+  const cartao = { title: 'MOCK Banco lança cartão de crédito com cashback', text: 'MOCK' };
+  const bancos = { title: 'MOCK Banco amplia uso do Pix para pagamentos', text: 'MOCK' };
+  it('InfoMoney fora de fidelidade sai antes do modelo; dentro de fidelidade segue; blog do setor segue', () => {
+    expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'infomoney' })).toBe(true);
+    expect(isOffTopicSecondary({ ...base, ...cartao, sourceId: 'infomoney' })).toBe(false);
+    expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'melhores-cartoes' })).toBe(false);
+    expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'infomoney', sourceTier: 'primary' })).toBe(false);
+    expect(isOffTopicSecondary({ ...base, title: 'MOCK Ibovespa fecha em alta', text: 'MOCK', sourceId: 'mestre-das-milhas' })).toBe(true);
   });
 });

@@ -294,11 +294,11 @@ test('reescrita guiada: 1ª redação copia → UMA reescrita com o trecho copia
   assert.ok(d.audit.entries.some((e) => e.event === 'draft_revision_requested' && e.detail === 'copy_literal'));
 });
 
-test('reescrita guiada: a 2ª redação ainda copia → bloqueia com copy_literal, sem 3ª chamada e sem checagem', async () => {
+test('reescrita guiada: a 3ª redação ainda copia → bloqueia com copy_literal, sem 4ª chamada e sem checagem', async () => {
   const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
   const r = await run(deps(gw), baseJob());
-  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 2, 'no máximo uma reescrita');
-  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft']);
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 3, 'no máximo duas reescritas');
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft', 'draft']);
   const b = r.blockedList[0]!;
   assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
   assert.ok(b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal'));
@@ -319,14 +319,14 @@ test('reescrita guiada: achado não revisável (número fora da fonte) junto da 
   assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
 });
 
-test('reescrita guiada: no máximo UMA por matéria; re-redação pedida (attempt > 0) ou com feedback anterior não ganha reescrita automática', async () => {
-  assert.equal(MAX_DRAFT_REVISIONS, 1);
+test('reescrita guiada: no máximo DUAS por matéria; re-redação pedida (attempt > 0) ou com feedback anterior de outra origem não ganha reescrita automática', async () => {
+  assert.equal(MAX_DRAFT_REVISIONS, 2);
   const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
   const d = deps(gw);
-  // já reescrita uma vez (com e sem o feedback carregado)
-  const o1 = await draftStage(d, baseJob({ revision: 1, feedback: [{ code: 'copy_literal', message: 'x' }] }));
+  // já reescrita duas vezes (com e sem o feedback carregado): para
+  const o1 = await draftStage(d, baseJob({ revision: 2, feedback: [{ code: 'copy_literal', message: 'x' }] }));
   assert.ok(o1.kind === 'blocked' && o1.blocked.blockers.includes('copy_literal'));
-  const o2 = await draftStage(d, baseJob({ revision: 1 }));
+  const o2 = await draftStage(d, baseJob({ revision: 2 }));
   assert.equal(o2.kind, 'blocked');
   // re-redação pedida fora da 1ª tentativa
   const o3 = await draftStage(d, baseJob({ attempt: 1 }));
@@ -339,4 +339,7 @@ test('reescrita guiada: no máximo UMA por matéria; re-redação pedida (attemp
   const o5 = await draftStage(d, baseJob());
   assert.ok(o5.kind === 'next' && o5.next.stage === 'draft' && o5.next.data.revision === 1 && o5.next.jobId === 'a1:draft:0:r1');
   assert.equal(o5.kind === 'next' && o5.next.data.draft, undefined, 'o rascunho barrado não segue no job');
+  // e, ainda copiando depois da 1ª reescrita, volta mais UMA vez com o próprio feedback
+  const o6 = await draftStage(d, baseJob({ revision: 1, feedback: [{ code: 'copy_literal', message: 'x' }] }));
+  assert.ok(o6.kind === 'next' && o6.next.data.revision === 2 && o6.next.jobId === 'a1:draft:0:r2');
 });
