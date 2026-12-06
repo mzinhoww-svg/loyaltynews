@@ -72,14 +72,17 @@ Os códigos de despacho interno (Fábrica, não o agente) são `KIND_FORBIDDEN`,
 | `GET /api/health` | Processo vivo: `status`, `version`, `env`, `buildCommit`, `flags` (só os nomes ligados). Responde 503 se as flags forem inválidas | `apps/web/app/api/health/route.ts`, `apps/web/lib/health.ts` |
 | `GET /api/ready` | Banco, Redis, TLS e migrações. 200 `ok`, 503 `indisponivel` | `apps/web/app/api/ready/route.ts`, `_lib/ready.ts` |
 | `GET /api/status/workers` | `{estado, motivo, ultimoBatimentoEm, falhasDefinitivas}`: 200 `ok`, 424 `alerta`, 503 `parado` ou `indisponivel` | `apps/web/app/api/status/workers/route.ts` |
-| `GET /api/status/coleta` | `{estado, ultimaRodadaBoaEm}`: 200 `ok`, 503 `atrasada`, `nunca` ou `indisponivel` | `apps/web/app/api/status/coleta/route.ts` |
+| `GET /api/status/fabrica` | `{estado, motivos, ultimaRodadaEm, ultimaRodadaOkEm, rodadasSeguidasTodasBloqueadas, orcamento:{usadoPct, situacao}}`: 200 `ok` ou `pausada`, 424 `alerta`, 503 `atrasada`, `nunca` ou `indisponivel` (limiares em `operacao-e-recuperacao.md` §1) | `apps/web/app/api/status/fabrica/route.ts` |
+| `GET /api/status/coleta` | `{estado, ultimaRodadaBoaEm}`: 200 `ok`, 503 `atrasada`, `nunca` ou `indisponivel`. Só vale para a coleta contínua avulsa; em produção a coleta é da Fábrica, então use `/api/status/fabrica` | `apps/web/app/api/status/coleta/route.ts` |
 | `GET /api/publico/materias`, `/api/publico/materias/{slug}` | Matérias publicadas | `apps/web/app/api/publico/materias/*` |
 | `GET /api/publico/intelligence/{empresas,moves,pessoas}` | Intelligence público (pessoas e moves desligados em produção) | `apps/web/app/api/publico/intelligence/*` |
 | `GET /api/publico/site/sitemap` | Sitemap | `apps/web/app/api/publico/site/sitemap/route.ts` |
 
 ## 3. Rotas do Studio (sessão humana)
 
-Todas passam por `execute()` em `apps/web/app/api/_lib/http.ts`. Cada uma exige escrita do próprio site (`exigirEscritaDoProprioSite`), sessão Better Auth **com MFA** (`authorize` em `packages/auth/src/guard.ts`, que responde `NO_SESSION`, `NO_MFA` ou `FORBIDDEN`) e permissão do RBAC (`packages/auth/src/rbac.ts`). **Não existe identidade de serviço nem token de máquina para elas.** Hoje o OpenBot não consegue chamá-las (ver `lacunas.md`, L-04).
+Todas passam por `execute()` em `apps/web/app/api/_lib/http.ts`. Cada uma exige escrita do próprio site (`exigirEscritaDoProprioSite`), sessão Better Auth **com MFA** (`authorize` em `packages/auth/src/guard.ts`, que responde `NO_SESSION`, `NO_MFA` ou `FORBIDDEN`) e permissão do RBAC (`packages/auth/src/rbac.ts`). **Não existe identidade de serviço nem token de máquina para elas.** Hoje o OpenBot não consegue chamá-las (ver `lacunas.md`, L-04b).
+
+A única identidade de máquina é a do **worker da Fábrica**: `POST /api/servico/fabrica/materias/:id/recibos` e `.../publicacao`, com `Authorization: Bearer <token>` conferido contra `LN_FABRICA_SERVICE_TOKEN_SHA256` (sem a variável, 404), papel `servico_fabrica`, só para matéria da Fábrica, nunca correção (`apps/web/app/api/_lib/editorial/servico-fabrica.ts`). O OpenBot não usa nem deve receber esse token.
 
 | Grupo | Rotas principais | Permissão de borda | Arquivo |
 |---|---|---|---|
@@ -90,7 +93,7 @@ Todas passam por `execute()` em `apps/web/app/api/_lib/http.ts`. Cada uma exige 
 | Creative | `GET/POST /api/studio/creative/cards`, `.../cards/:id[/png\|/transicao]`, `.../preview`, `.../templates` | `social:read`, `social:create` | `apps/web/app/api/studio/creative/**` |
 | Intelligence | `GET /api/studio/intelligence/{companies,executives,moves,roles,watchlists,alerts,graph/*}`; `POST .../roles/:id/{confirm,discard}`, `.../moves/:id/review`, `.../watchlists*`, `.../subject-requests*` | `entidades:*` e titular | `apps/web/app/api/_lib/intelligence/index.ts` |
 | Comercial | `/api/commercial/studio/{dashboard,inventory,leads,accounts,opportunities,reservations,takeovers,campaigns,creatives,metrics}` e subrotas | `campanhas:read` na borda; o handler exige `campanhas:update` e `inventario:update` | `packages/commercial/src/api/index.ts`, `apps/web/app/api/_lib/commercial/index.ts` |
-| Orçamento e modelos | `GET /api/studio/orcamento`; `POST /api/studio/orcamento/kill-switch` `{escopo:'global'\|'route:<nome>', acionar, motivo}`; `GET /api/studio/modelops` | `orcamento:read`, `orcamento:update` | `apps/web/app/api/studio/orcamento/*`, `.../modelops/route.ts` |
+| Orçamento e modelos | `GET /api/studio/orcamento` (gasto agregado do teto único: `tetoUnico`, `composicaoUsd { modelops, openbotRelatado, openbotEmCurso }`); `POST /api/studio/orcamento/kill-switch` `{escopo:'global'\|'route:<nome>', acionar, motivo}`; `GET /api/studio/modelops` | `orcamento:read`, `orcamento:update` | `apps/web/app/api/studio/orcamento/*`, `.../modelops/route.ts` |
 | Agentes e piloto | `GET /api/studio/agentes`; `GET /api/studio/openbot/piloto/linhas`; `POST /api/studio/openbot/pilot/resume`; `POST .../pilot/rows/:taskId/:attempt/{resolve,config-invalid}` | `orcamento:read`; retomar exige admin | `apps/web/app/api/studio/agentes`, `.../openbot/**` |
 | Pedidos do titular | `GET/POST /api/studio/correcoes/*` | `titular` | `apps/web/app/api/studio/correcoes/[[...path]]/route.ts` |
 

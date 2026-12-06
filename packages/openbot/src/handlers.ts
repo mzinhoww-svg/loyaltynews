@@ -51,6 +51,12 @@ export interface OpenBotDeps {
   leaseMs?: number;
   /** Teto mensal em micro-USD. Padrão: US$ 50. */
   capMicro?: number;
+  /**
+   * L-13 (teto ÚNICO): gasto de FORA do OpenBot que conta no MESMO teto mensal, em micro-USD (o ledger do modelops: reservas abertas,
+   * pendentes e conciliadas, mais as tarefas do OpenBot ainda em curso). Somado ao gasto relatado em todo julgamento de saldo
+   * (despacho, callback e estado). Erro na leitura = o despacho é recusado (falha fechada). Ausente = só o gasto do OpenBot (teste).
+   */
+  externalSpendMicro?: () => Promise<number>;
   /** Piloto de 10 matérias (trilha, parada imediata, `canDispatchNext` do AgentOps). Ausente ou `enabled:false` = sem efeito. */
   pilot?: PilotControl;
   /** Espera padrão quando todas as vias da rota bateram o limite (ou a rota é de uma só via) e o OpenBot não informa a retomada. Padrão: 30 min. */
@@ -59,6 +65,23 @@ export interface OpenBotDeps {
   requireDerivedResultRef?: boolean;
   /** Rotas de contas por tipo de tarefa (substitui as padrão, com as mesmas invariantes: sem repetição; redação com uma só via). */
   routes?: Record<string, readonly Account[]>;
+}
+
+/** Gasto que o teto confere: o relatado pelo OpenBot + o de fora (L-13). */
+async function spentForCap(deps: OpenBotDeps): Promise<{ own: number; external: number; total: number }> {
+  const own = await deps.ledger.totalMicro();
+  const external = deps.externalSpendMicro ? await deps.externalSpendMicro() : 0;
+  if (!Number.isSafeInteger(external) || external < 0) throw new Error('gasto externo inválido (precisa ser inteiro >= 0 em micro-USD)');
+  return { own, external, total: own + external };
+}
+
+/** No callback (o efeito já aconteceu): sem conseguir ler o gasto de fora, manda PAUSAR as chamadas (falha fechada), sem derrubar a resposta. */
+async function capStatusOrPause(deps: OpenBotDeps, cap: number): Promise<{ status: 'ok' | 'alerta' | 'estourado'; remainingMicro: number }> {
+  try {
+    return budgetStatus((await spentForCap(deps)).total, cap);
+  } catch {
+    return { status: 'estourado', remainingMicro: 0 };
+  }
 }
 
 export interface SignedRequest {
@@ -351,7 +374,7 @@ export async function handleCallback(deps: OpenBotDeps, req: SignedRequest): Pro
   // Replay: mesma resposta, nenhum efeito. Só chega aqui um callback válido, assinado e com tarefa existente; callback
   // recusado por validação não consome o `callbackId` e pode ser reenviado corrigido.
   if (!(await deps.callbacks.firstSeen(cb.callbackId, now))) {
-    const b = budgetStatus(await deps.ledger.totalMicro(), cap);
+    const b = await capStatusOrPause(deps, cap);
     return ok({ duplicate: true, costRecorded: false, overrun: false, budget: b, pauseModelCalls: b.status === 'estourado' });
   }
 
@@ -430,7 +453,7 @@ export async function handleCallback(deps: OpenBotDeps, req: SignedRequest): Pro
     if (secretFound) await pilot.state.stop(STOP.secret, stopAt);
     if (cb.trace.toolOutsideContract === true) await pilot.state.stop(STOP.tool, stopAt);
   }
-  const b = budgetStatus(await deps.ledger.totalMicro(), cap);
+  const b = await capStatusOrPause(deps, cap);
   const stopped = pilotOn && deps.pilot ? await deps.pilot.state.get() : null;
   return ok({
     duplicate: false,
@@ -500,7 +523,13 @@ export async function dispatchTask(deps: OpenBotDeps, caller: Caller, raw: unkno
   if (rp.length) return fail(422, 'ROUTE_INVALID', 'rota de contas inválida para o tipo de tarefa', rp);
   const cap = deps.capMicro ?? MONTHLY_CAP_MICRO;
   if (d.maxCostMicro > cap) return fail(422, 'COST_CAP_EXCEEDS_BUDGET', 'teto da tarefa maior que o teto mensal');
-  const b = budgetStatus(await deps.ledger.totalMicro(), cap);
+  let spentTotal: number;
+  try {
+    spentTotal = (await spentForCap(deps)).total;
+  } catch {
+    return fail(503, 'BUDGET_UNAVAILABLE', 'gasto agregado indisponível: nada é despachado sem conferir o teto único');
+  }
+  const b = budgetStatus(spentTotal, cap);
   if (b.status === 'estourado' || b.remainingMicro < d.maxCostMicro) {
     return fail(409, 'BUDGET_EXHAUSTED', 'sem saldo para esta tarefa', { remainingMicro: b.remainingMicro });
   }
@@ -525,7 +554,8 @@ export async function dispatchTask(deps: OpenBotDeps, caller: Caller, raw: unkno
 export interface OpenBotStatus {
   health: OpenBotHealth;
   queue: Record<Task['status'], number>;
-  cost: { totalMicro: number; capMicro: number; status: 'ok' | 'alerta' | 'estourado'; remainingMicro: number; executions: number };
+  /** `totalMicro` = só o relatado pelo OpenBot; `externalMicro` = o de fora no mesmo teto (L-13); `status` e `remainingMicro` sobre a soma. */
+  cost: { totalMicro: number; externalMicro: number; aggregateMicro: number; capMicro: number; status: 'ok' | 'alerta' | 'estourado'; remainingMicro: number; executions: number };
   flags: OpenBotFlags;
   /** Estado do piloto (só quando configurado). */
   pilot?: { enabled: boolean; stopped: PilotStop | null; rows: number };
@@ -534,12 +564,13 @@ export interface OpenBotStatus {
 export async function getOpenBotStatus(deps: OpenBotDeps, caller: Caller): Promise<HandlerResult<OpenBotStatus>> {
   if (!caller.permissions.includes(OPENBOT_PERMISSIONS.read)) return fail(403, 'FORBIDDEN', 'sem permissão openbot:read');
   const cap = deps.capMicro ?? MONTHLY_CAP_MICRO;
-  const total = await deps.ledger.totalMicro();
-  const b = budgetStatus(total, cap);
+  const spent = await spentForCap(deps);
+  const total = spent.own;
+  const b = budgetStatus(spent.total, cap);
   return ok({
     health: await evaluateHealth(deps.health, deps.now()),
     queue: await deps.queue.counts(),
-    cost: { totalMicro: total, capMicro: cap, status: b.status, remainingMicro: b.remainingMicro, executions: (await deps.ledger.entries()).length },
+    cost: { totalMicro: total, externalMicro: spent.external, aggregateMicro: spent.total, capMicro: cap, status: b.status, remainingMicro: b.remainingMicro, executions: (await deps.ledger.entries()).length },
     flags: deps.flags(),
     ...(deps.pilot ? { pilot: { enabled: deps.pilot.enabled, stopped: await deps.pilot.state.get(), rows: (await deps.pilot.rows.all()).length } } : {}),
   });

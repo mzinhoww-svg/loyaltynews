@@ -15,7 +15,8 @@
     "./seed-staging": "./src/seed-staging.ts",
     "./openbot-pg": "./src/openbot-pg.ts",
     "./queues": "./src/queues.ts",
-    "./batimento": "./src/batimento.ts"
+    "./batimento": "./src/batimento.ts",
+    "./factory-health": "./src/factory-health.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {
