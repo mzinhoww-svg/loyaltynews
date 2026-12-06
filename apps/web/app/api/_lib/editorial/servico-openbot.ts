@@ -15,6 +15,9 @@ import { audit } from '@ln/auth';
 import { ArticleStatus, canTransition } from '@ln/contracts';
 import { verifySignature } from '@ln/openbot';
 import { getMetricsSource } from '../social/metrics';
+import { budgetStatus, MONTHLY_CAP_MICRO } from '@ln/openbot';
+import { monthKey } from '@ln/modelops';
+import { externalSpendForOpenbot, PgCostLedger } from '@ln/workers/openbot-pg';
 import { execute, HttpError, json, newId, parse, type RouteCtx } from '../http';
 
 export const OPENBOT_SERVICE_ACTOR = 'servico:openbot';
@@ -136,8 +139,16 @@ async function metricas(raw: unknown, c: RouteCtx): Promise<Response> {
   else {
     try { linkedin = await src.read(); } catch { linkedin = { status: 'indisponivel' }; }
   }
+  // Teto único de US$ 50/mês (L-13): mesmo cálculo do Studio (ledger do OpenBot + gasto do modelops); sem banco, a seção diz indisponível.
+  let custoDoMes: unknown;
+  try {
+    const total = await new PgCostLedger(c.deps.db, c.deps.now).totalMicro();
+    const externo = await externalSpendForOpenbot(c.deps.db, c.deps.now)();
+    const b = budgetStatus(total + externo, MONTHLY_CAP_MICRO);
+    custoDoMes = { mes: monthKey(now), agregadoMicro: total + externo, tetoMicro: MONTHLY_CAP_MICRO, situacao: b.status, restanteMicro: b.remainingMicro };
+  } catch { custoDoMes = { status: 'indisponivel' }; }
   await trail(c, 'servico.metricas_lidas', null, {});
-  return json({ data: { geradoEm: now.toISOString(), portal: { ultimos7dias: d7, ultimos30dias: d30, porEstado, ultimaPublicacao: ultima[0]?.em ?? null }, linkedin } });
+  return json({ data: { geradoEm: now.toISOString(), portal: { ultimos7dias: d7, ultimos30dias: d30, porEstado, ultimaPublicacao: ultima[0]?.em ?? null }, linkedin, custoDoMes } });
 }
 
 const HANDLERS: Record<string, { acao: string; fn: (raw: unknown, c: RouteCtx) => Promise<Response> }> = {

@@ -131,6 +131,7 @@ describe('métricas', () => {
     expect(d.portal.ultimos30dias.total).toBe(d.portal.porEstado.publicado + (d.portal.porEstado.corrigido ?? 0));
     expect(d.portal.ultimos30dias.porEditoria.pontos).toBe(d.portal.ultimos30dias.total);
     expect(JSON.stringify(d)).not.toContain('Corpo MOCK');
+    expect(d.custoDoMes).toMatchObject({ tetoMicro: 50_000_000, agregadoMicro: 0 });
   });
   it('LinkedIn vem da fonte de leitura; falha vira indisponível', async () => {
     setMetricsSourceForTest({ read: async () => ({ status: 'ok' }) as any });
