@@ -19,3 +19,20 @@ describe('copyDetail (log de diagnóstico da cópia)', () => {
     expect(copyDetail(undefined)).toBe('');
   });
 });
+
+describe('editorDetail (motivo da recusa do revisor no log)', () => {
+  it('mostra até 2 motivos do revisor, em uma linha, cortados', async () => {
+    const { editorDetail } = await import('./editorial-autopilot');
+    expect(editorDetail(undefined)).toBe('');
+    expect(editorDetail([{ code: 'copy_literal', message: 'x' }])).toBe('');
+    const out = editorDetail([
+      { code: 'editor_rejected', message: 'Título "promete"\nmais do que a fonte diz' },
+      { code: 'editor_rejected', message: 'a'.repeat(300) },
+      { code: 'editor_rejected', message: 'terceiro motivo' },
+    ]);
+    expect(out.startsWith(' revisor=[Título promete mais do que a fonte diz | ')).toBe(true);
+    expect(out).not.toContain('terceiro');
+    expect(out).not.toContain('\n');
+    expect(out.length).toBeLessThan(400);
+  });
+});
