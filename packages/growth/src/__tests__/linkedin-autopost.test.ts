@@ -11,6 +11,10 @@ import {
 import type { McpTransport } from '../mlabs/live';
 import { SimulatedMlabsTransport, validateCreatePostArgs } from '../mlabs/transport.mock';
 import { InMemoryUploadLedger } from '../pipeline/raster-upload';
+import { SimulatedRasterizer } from '../pipeline/raster-upload.mock';
+import { PhotoRefusal } from '../pipeline/article-photo';
+import { T01_PHOTO_BOX, type T01Photo } from '../creative/news-gradient';
+import { McpHttpError } from '../mlabs/mcp-http-types';
 import {
   createLinkedInAutoPostFromEnv, createLinkedInAutoPostHook, forbiddenTermsIn, linkedinAutoPostKey, LOYALTY_NEWS_LINKEDIN_PROFILE_ID,
   postPublishedArticleLinkedIn, sourceCreditLine, type LinkedInAutoPostDeps, type LinkedInAutoPostResult,
@@ -342,5 +346,185 @@ describe('peças e ambiente', () => {
     await createLinkedInAutoPostFromEnv({ APP_ENV: 'production', MLABS_MCP_TOKEN: 'tok-de-teste', MLABS_LINKEDIN_PROFILE_ID: 'ext_OUTRO' }, { ledger, fetchImpl, onResult })(published());
     assert.deepEqual(seen.map((r) => r.status === 'skipped' && r.reason), ['flag_linkedin_desligada', 'mlabs_nao_configurado', 'canal_nao_permitido', 'perfil_nao_permitido']);
     assert.equal(fetches, 0);
+  });
+});
+
+describe('post de IMAGEM com o card T01 (mLabs, PUT e rasterizador simulados)', () => {
+  let rasterizer: SimulatedRasterizer;
+  let photoCalls: { url: string; credit: string }[];
+  const fakePhoto = async (url: string, credit: string): Promise<T01Photo> => {
+    photoCalls.push({ url, credit });
+    return { dataUri: `data:image/jpeg;base64,${Buffer.from(`foto-sintetica:${url}`).toString('base64')}`, width: T01_PHOTO_BOX.width, height: T01_PHOTO_BOX.height, credit };
+  };
+  const withPhoto = (id: string) => published(id, {}, {
+    image: { mode: 'source_image', sourceId: 'fonte-teste', url: 'https://www.programa-exemplo.com.br/og.jpg', credit: 'Divulgação/Programa Exemplo', creditLink: 'https://www.programa-exemplo.com.br', basis: { kind: 'authorization', reference: 'DP-119-og-image', registeredAt: '2026-12-05T12:00:00.000Z', validatedBy: 'editor-teste' } },
+  });
+  const imageDeps = (over: Partial<NonNullable<LinkedInAutoPostDeps['live']>> = {}): LinkedInAutoPostDeps => ({
+    ...deps, live: { transport, profileId: PROFILE, rasterizer, putBytes: transport.putBytes, loadPhoto: fakePhoto, ...over },
+  });
+
+  beforeEach(() => {
+    rasterizer = new SimulatedRasterizer();
+    photoCalls = [];
+  });
+
+  test('matéria com foto oficial aprovada: card T01 com a foto → prepare_media_upload (linkedin) → create_post com imageIds, SEM urlData', async () => {
+    const r = await postPublishedArticleLinkedIn(withPhoto('IMG-1'), imageDeps());
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.format, 'imagem');
+    assert.equal(r.photo, 'fonte');
+    assert.equal(r.imageFallback, undefined);
+    assert.deepEqual(photoCalls, [{ url: 'https://www.programa-exemplo.com.br/og.jpg', credit: 'Divulgação/Programa Exemplo' }]);
+    assert.equal(rasterizer.calls, 1);
+    const tools = transport.calls.map((c) => c.tool);
+    assert.equal(tools[0], 'prepare_media_upload');
+    assert.equal(tools.at(-1), 'create_post');
+    assert.ok(tools.every((t) => ['prepare_media_upload', 'get_media_upload', 'create_post'].includes(t)));
+    const prep = transport.calls[0]!.args;
+    assert.deepEqual(prep.channels, ['linkedin']);
+    assert.equal(prep.mimeType, 'image/png');
+    const args = creates()[0]!.args;
+    assert.deepEqual(validateCreatePostArgs(args, NOW), []);
+    assert.deepEqual(Object.keys(args).sort(), ['channels', 'content', 'imageIds', 'labels', 'profileId', 'requestId', 'scheduledAt', 'status']);
+    assert.deepEqual(args.channels, ['linkedin']);
+    assert.equal(args.urlData, undefined);
+    assert.equal((args.imageIds as string[]).length, 1);
+    assert.match(String((args.imageIds as string[])[0]), /^SIM-IMG-/);
+    assert.equal(args.requestId, requestIdFor('IMG-1:linkedin:auto:v1'));
+    const content = String(args.content);
+    assert.ok(content.includes('Leia a matéria completa: https://www.loyaltynews.com.br/noticia/'), 'o link canônico com UTM continua no texto');
+    assert.match(content, /utm_source=linkedin/);
+    assert.ok(content.includes('Imagem: Divulgação/Programa Exemplo'), 'crédito da foto no texto');
+    for (const re of FORBIDDEN_IN_POST) assert.doesNotMatch(content, re);
+    const h = createHash('sha256').update(linkedinAutoPostKey('IMG-1')).digest('hex').slice(0, 40);
+    assert.equal((await ledger.get(`lipost:${h}:formato`))?.imageId, 'imagem:fonte');
+    assert.equal((await ledger.get(`lipost:${h}:ok`))?.imageId, r.receipt.id);
+  });
+
+  test('sem foto aprovada (ilustração conceitual): card T01 com a ilustração da marca; nenhuma foto é buscada', async () => {
+    const r = await postPublishedArticleLinkedIn(published('IMG-2'), imageDeps());
+    assert.equal(r.status === 'posted' && r.format, 'imagem', JSON.stringify(r));
+    assert.equal(r.status === 'posted' && r.photo, 'ilustracao');
+    assert.deepEqual(photoCalls, []);
+    assert.ok(creates()[0]!.args.imageIds);
+  });
+
+  test('foto recusada (rede, SSRF, tamanho): o card sai com a ilustração e o texto deixa de creditar a foto que não aparece', async () => {
+    const r = await postPublishedArticleLinkedIn(withPhoto('IMG-3'), imageDeps({ loadPhoto: async () => { throw new PhotoRefusal('ip_nao_publico'); } }));
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.format, 'imagem');
+    assert.equal(r.photo, 'ilustracao');
+    assert.equal(r.imageFallback, 'foto:PhotoRefusal:ip_nao_publico');
+    const content = String(creates()[0]!.args.content);
+    assert.equal(content.includes('Imagem: Divulgação'), false);
+  });
+
+  test('envio do card falhou: sai o preview de link (como antes), com a MESMA chave, e o motivo vai no resultado', async () => {
+    transport.mediaFail.prepare = true;
+    const r = await postPublishedArticleLinkedIn(withPhoto('IMG-4'), imageDeps());
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.format, 'link');
+    assert.equal(r.imageFallback, 'envio:preparo_falhou');
+    assert.equal(r.idempotencyKey, 'IMG-4:linkedin:auto:v1');
+    const args = creates()[0]!.args;
+    assert.equal(args.imageIds, undefined);
+    assert.equal((args.urlData as { url: string }).url.startsWith('https://www.loyaltynews.com.br/noticia/'), true);
+    assert.equal(args.requestId, requestIdFor('IMG-4:linkedin:auto:v1'));
+    assert.equal(creates().length, 1);
+    const h = createHash('sha256').update(linkedinAutoPostKey('IMG-4')).digest('hex').slice(0, 40);
+    assert.equal((await ledger.get(`lipost:${h}:formato`))?.imageId, 'link:envio:preparo_falhou');
+  });
+
+  test('mLabs recusa o post de imagem: sai o preview de link com chave derivada (nada foi criado); um único post', async () => {
+    const refusing: McpTransport = {
+      call: async (tool, args) => {
+        if (tool === 'create_post' && args.imageIds) {
+          transport.calls.push({ tool: 'create_post(recusado)', args });
+          throw new McpHttpError('ferramenta_recusou');
+        }
+        return transport.call(tool, args);
+      },
+    };
+    const r = await postPublishedArticleLinkedIn(withPhoto('IMG-5'), imageDeps({ transport: refusing }));
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.format, 'link');
+    assert.equal(r.imageFallback, 'post_imagem:McpHttpError:ferramenta_recusou');
+    assert.equal(r.idempotencyKey, 'IMG-5:linkedin:auto:v1:link');
+    assert.equal(r.attempts, 2);
+    assert.deepEqual(sleeps, []);
+    assert.equal(transport.count('scheduled'), 1);
+    assert.ok(creates()[0]!.args.urlData);
+  });
+
+  test('card recusado (glifo fora da fonte) ou rasterizador ausente ou LN_LINKEDIN_IMAGE_POST=0: preview de link, post sai', async () => {
+    const a = await postPublishedArticleLinkedIn(published('IMG-6', {}, { headline: 'Programa Exemplo abre escritório em 東京' }), imageDeps());
+    assert.equal(a.status === 'posted' && a.format, 'link', JSON.stringify(a));
+    assert.equal(a.status === 'posted' && a.imageFallback, 'card:glifo_ausente');
+    const b = await postPublishedArticleLinkedIn(published('IMG-7'), deps);
+    assert.equal(b.status === 'posted' && b.imageFallback, 'sem_rasterizador');
+    env.LN_LINKEDIN_IMAGE_POST = '0';
+    const c = await postPublishedArticleLinkedIn(published('IMG-8'), imageDeps());
+    assert.equal(c.status === 'posted' && c.imageFallback, 'imagem_desligada');
+    assert.equal(rasterizer.calls, 0);
+    assert.equal(transport.media.prepares, 0);
+    assert.ok(creates().every((x) => x.args.urlData && !x.args.imageIds));
+  });
+
+  test('idempotente: reenvio, nova instância e paralelo não criam outro post nem outro envio do card', async () => {
+    assert.equal((await postPublishedArticleLinkedIn(withPhoto('IMG-9'), imageDeps())).status, 'posted');
+    const again = await postPublishedArticleLinkedIn(withPhoto('IMG-9'), imageDeps());
+    assert.equal(again.status === 'skipped' && again.reason, 'duplicado');
+    const [x, y] = await Promise.all([postPublishedArticleLinkedIn(withPhoto('IMG-P'), imageDeps()), postPublishedArticleLinkedIn(withPhoto('IMG-P'), imageDeps())]);
+    assert.deepEqual([x.status, y.status].sort(), ['posted', 'skipped']);
+    assert.equal(creates().length, 2);
+    // as duas matérias geram o MESMO card (mesma manchete e foto): o registro de envios reaproveita a imagem já enviada
+    assert.equal(transport.media.prepares, 1);
+  });
+
+  test('falha transitória do post de imagem: tenta de novo com o mesmo requestId e o card já enviado (sem novo upload)', async () => {
+    transport.failNext = 2;
+    const r = await postPublishedArticleLinkedIn(withPhoto('IMG-10'), imageDeps());
+    assert.equal(r.status === 'posted' && r.format, 'imagem', JSON.stringify(r));
+    assert.equal(r.status === 'posted' && r.attempts, 3);
+    assert.equal(transport.media.prepares, 1);
+    assert.equal(new Set(creates().map((c) => c.args.requestId)).size, 1);
+    assert.equal(transport.count('scheduled'), 1);
+  });
+
+  test('transporte de fronteira: envio do card só PNG em ["linkedin"]; consulta só por uploadId; imagem XOR link; 1 card', async () => {
+    const seen: string[] = [];
+    const inner: McpTransport = { call: async (tool) => { seen.push(tool); return { scheduleId: 'x' }; } };
+    const t = linkedinOnlyTransport(inner, PROFILE);
+    const prep = { filename: 'ln-noticia-foto-x-1080x1350-abcdef12.png', mimeType: 'image/png', sizeBytes: 10, sha256: 'a'.repeat(64), channels: ['linkedin'] };
+    for (const c of OTHER_CHANNELS) await assert.rejects(() => t.call('prepare_media_upload', { ...prep, channels: [c] }), ChannelNotAllowed, c);
+    await assert.rejects(() => t.call('prepare_media_upload', { ...prep, channels: ['linkedin', 'instagram'] }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('prepare_media_upload', { ...prep, mimeType: 'video/mp4' }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('prepare_media_upload', { ...prep, profileId: PROFILE }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('get_media_upload', { uploadId: 'u1', extra: 1 }), ChannelNotAllowed);
+    const post = { profileId: PROFILE, content: 'c', channels: ['linkedin'], imageIds: ['img-1'] };
+    await assert.rejects(() => t.call('create_post', { ...post, urlData: { url: 'https://www.loyaltynews.com.br/noticia/a' } }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('create_post', { ...post, imageIds: ['a', 'b'] }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('create_post', { ...post, videoIds: ['v'] }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('create_post', { ...post, channels: ['instagram'] }), ChannelNotAllowed);
+    await assert.rejects(() => t.call('create_post', { ...post, profileId: 'ext_OUTRO' }), ChannelNotAllowed);
+    assert.deepEqual(seen, []);
+    await t.call('prepare_media_upload', prep);
+    await t.call('get_media_upload', { uploadId: 'SIM-UP-0001' });
+    await t.call('create_post', post);
+    assert.deepEqual(seen, ['prepare_media_upload', 'get_media_upload', 'create_post']);
+  });
+
+  test('gancho do ambiente traz rasterizador e carregador de foto por padrão (sem rede enquanto a flag está desligada)', async () => {
+    let fetches = 0;
+    const fetchImpl = (async () => { fetches++; throw new Error('não deveria chamar'); }) as unknown as typeof fetch;
+    const seen: LinkedInAutoPostResult[] = [];
+    await createLinkedInAutoPostFromEnv({ MLABS_MCP_TOKEN: 'tok-de-teste' }, { ledger, fetchImpl, rasterizer, loadPhoto: fakePhoto, onResult: (r) => void seen.push(r) })(withPhoto('ENV-1'));
+    assert.equal(seen[0]?.status === 'skipped' && seen[0].reason, 'flag_linkedin_desligada');
+    assert.equal(fetches, 0);
+    assert.deepEqual(photoCalls, []);
   });
 });

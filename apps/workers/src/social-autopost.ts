@@ -4,7 +4,8 @@
 // o perfil do mLabs da página LinkedIn também guarda o Instagram de outra empresa).
 // Cada gancho já nunca lança; mesmo assim, cada um roda isolado: falha é só registrada e NUNCA bloqueia nem desfaz a publicação.
 // Ambiente: MLABS_MCP_TOKEN (segredo), MLABS_MCP_URL (opcional), MLABS_LINKEDIN_PROFILE_ID (padrão: o da página Loyalty News; outro valor
-// é recusado), MLABS_LINKEDIN_CHANNEL (padrão linkedin; outro valor é recusado), LN_SOCIAL_MAX_DAILY, LN_SOCIAL_PAUSED; flag `linkedin`.
+// é recusado), MLABS_LINKEDIN_CHANNEL (padrão linkedin; outro valor é recusado), LN_SOCIAL_MAX_DAILY, LN_SOCIAL_PAUSED,
+// LN_LINKEDIN_IMAGE_POST (0 = preview de link no lugar do card T01); flag `linkedin`.
 import type { ArticleRecord } from '@ln/editorial';
 import {
   createInstagramAutoPostFromEnv, createLinkedInAutoPostFromEnv, type AutoPostArticle, type AutoPostResult, type LinkedInAutoPostResult, type UploadLedger,
@@ -15,7 +16,9 @@ export type SocialHook = { channel: 'linkedin' | 'instagram'; run: (article: Aut
 
 /** Linha de log do resultado: só id da matéria, canal, estado e código de motivo (sem texto do post, sem segredo). */
 export function socialResultLine(channel: string, r: LinkedInAutoPostResult | AutoPostResult): string {
-  const why = r.status === 'posted' ? `agendado=${r.scheduledAt} recibo=${r.receipt.id}` : `motivo=${r.reason}`;
+  let why = r.status === 'posted' ? `agendado=${r.scheduledAt} recibo=${r.receipt.id}` : `motivo=${r.reason}`;
+  // LinkedIn: forma do post (card T01 ou preview de link) e, se o card não saiu como pedido, o código do motivo
+  if (r.status === 'posted' && 'format' in r) why += ` formato=${r.format}${r.photo ? `/${r.photo}` : ''}${r.imageFallback ? ` plano_b=${r.imageFallback}` : ''}`;
   return `[workers] social ${channel}: ${r.articleId || '-'} ${r.status} ${why}`;
 }
 
