@@ -5,6 +5,10 @@ import * as materiaRoute from '@/app/api/materias/[id]/route';
 import * as materiaFontesRoute from '@/app/api/materias/[id]/fontes/route';
 import * as materiaReciboRoute from '@/app/api/materias/[id]/recibos/route';
 import * as materiaTransicaoRoute from '@/app/api/materias/[id]/transicao/route';
+import * as publicacoesRoute from '@/app/api/studio/publicacoes/route';
+import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
+import type { PublicacaoHistorico, PublicacaoLinha } from '@/lib/studio/publicacoes-view';
+import type { CorpoRetirada, RespostaRetirada } from '@/lib/studio/retirada-view';
 import type { RascunhoFabrica } from '@/lib/studio/cms/fabrica-correcao';
 import type { PautaVista } from '@/lib/studio/cms/pauta';
 import * as materiaCorrecaoRoute from '@/app/api/materias/[id]/correcao/route';
@@ -400,6 +404,14 @@ export const api = {
     revisarFonte: (sourceId: string, corpo: unknown) => chamar(dispatchEditorial, `${E}/sources/${encodeURIComponent(sourceId)}/review`, { metodo: 'POST', corpo }),
     /** `extra.direto` = habilitação direta do administrador (DP-51, revisão implícita auditada); `confirmarRisco` aceita os avisos de segurança da fonte. */
     habilitarFonte: (sourceId: string, enabled: boolean, extra?: { direto?: boolean; observacao?: string; confirmarRisco?: boolean }) => chamar(dispatchEditorial, `${E}/sources/${encodeURIComponent(sourceId)}/enabled`, { metodo: 'POST', corpo: { enabled, ...(extra ?? {}) } }),
+    /** Retirada de item coletado (L-15): sem `confirmar` só conta; com ele apaga o texto da caixa de pautas (chefia, MFA, auditado). */
+    retirarColetado: (corpo: CorpoRetirada) => chamar<RespostaRetirada>(dispatchEditorial, `${E}/collected/withdraw`, { metodo: 'POST', corpo }),
+  },
+  /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
+  publicacoes: {
+    listar: (query: { status?: string; origem?: string; limit?: string; offset?: string } = {}) =>
+      chamar<{ data: PublicacaoLinha[]; total: number; limit: number; offset: number }>(publicacoesRoute.GET as Despachante, '/api/studio/publicacoes', { query }),
+    obter: (id: string) => chamar<{ data: PublicacaoHistorico }>(comParams(publicacaoRoute.GET as Handler, { id }), `/api/studio/publicacoes/${encodeURIComponent(id)}`),
   },
   /** Creative Studio (contrato fast-track/contratos/creative-studio-api.md): cards sociais por template; nada publica nem chama o mLabs. */
   creative: {

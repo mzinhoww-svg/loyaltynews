@@ -10,6 +10,7 @@ export function Despublicar({
   confirmando,
   erroNaTela,
   acao,
+  pagina: paginaBase,
 }: {
   id: string;
   versao: number;
@@ -17,8 +18,10 @@ export function Despublicar({
   erroNaTela: boolean;
   /** Server action que recebe o formulário (a página a entrega). */
   acao: (fd: FormData) => Promise<void>;
+  /** Página de volta (Cancelar e o painel). Padrão: a matéria no CMS; o módulo Publicações passa a própria página. */
+  pagina?: string;
 }) {
-  const pagina = `/studio/cms/${encodeURIComponent(id)}`;
+  const pagina = paginaBase ?? `/studio/cms/${encodeURIComponent(id)}`;
   if (!confirmando) {
     return (
       <p className="st-actions">

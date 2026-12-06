@@ -29,7 +29,7 @@ export interface ApiResponse<T> { status: number; body: T | ApiError }
 export type Action =
   | 'queue.list' | 'article.read' | 'article.review' | 'factcheck.read' | 'factcheck.recheck'
   | 'correction.list' | 'correction.manage' | 'correction.verify_requester' | 'correction.ack_legal'
-  | 'source.read' | 'source.review' | 'source.enable' | 'source.disable' | 'pauta.read' | 'pauta.submit' | 'piloto.read' | 'piloto.map' | 'piloto.leitura' | 'piloto.import';
+  | 'source.read' | 'source.review' | 'source.enable' | 'source.disable' | 'pauta.read' | 'pauta.submit' | 'collected.withdraw' | 'piloto.read' | 'piloto.map' | 'piloto.leitura' | 'piloto.import';
 
 /** Papéis de @ln/auth (stub do scaffold): admin, editor_chefe, editor, revisor, comercial, leitor. `comercial`/`leitor` não têm acesso editorial. */
 export const ACTION_ROLES: Readonly<Record<Action, readonly string[]>> = {
@@ -51,6 +51,8 @@ export const ACTION_ROLES: Readonly<Record<Action, readonly string[]>> = {
   // Pauta autoral (DP-29): quem propõe é a redação; revisor lê. A aprovação da matéria segue o fluxo de revisão comum.
   'pauta.read': ['admin', 'editor_chefe', 'editor', 'revisor'],
   'pauta.submit': ['admin', 'editor_chefe', 'editor'],
+  // Retirada de item coletado (L-15): apaga texto da caixa de pautas; só chefia, como o comando do operador.
+  'collected.withdraw': ['admin', 'editor_chefe'],
   // Piloto de 10 matérias: leitor 1 = proprietário (admin/editor_chefe), leitor 2 = revisor (QA 3); o fino está em pilot-handlers.
   'piloto.read': ['admin', 'editor_chefe', 'editor', 'revisor'],
   'piloto.map': ['admin', 'editor_chefe'],
