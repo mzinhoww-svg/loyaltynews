@@ -10,6 +10,7 @@
 //   LN_FACTORY_PAUSED=1          parada de emergência: a rodada não roda (lido a cada rodada)
 //   LN_FACTORY_MAX_DAILY=4       teto de PUBLICAÇÕES por dia (dia de São Paulo), contado no banco (trilha editorial), nunca em memória
 //   LN_FACTORY_MAX_DAILY_ATTEMPTS teto de matérias que entram no pipeline (gastam modelo) por dia; padrão 3 × LN_FACTORY_MAX_DAILY
+//   LN_FACTORY_MAX_AGE_DAYS=7    item publicado na fonte há mais dias que isto não vira matéria (0 desliga)
 //   LN_FACTORY_INTERVAL_MIN=120  intervalo entre rodadas; LN_FACTORY_FIRST_DELAY_MIN=10 espera depois da subida
 //   LN_MODEL_POLICY              caminho de outra política (padrão: @ln/modelops/policy-producao)
 //   ANTHROPIC_API_KEY            OBRIGATÓRIA: todo o texto na API da Anthropic (DP-116). Ausente = log `no_provider` e nada é redigido.
@@ -59,6 +60,8 @@ export const AUTOPILOT_LOCK_KEY = 7_010_101;
 export const DEFAULT_MAX_DAILY = 4;
 export const DEFAULT_INTERVAL_MIN = 120;
 export const DEFAULT_FIRST_DELAY_MIN = 10;
+/** Atualidade: item publicado na fonte há mais que isto (dias) não vira matéria; 0 desliga o filtro. */
+export const DEFAULT_MAX_AGE_DAYS = 7;
 /** Brasil sem horário de verão desde 2019: o dia editorial começa às 03:00 UTC. */
 const SAO_PAULO_OFFSET_MS = 3 * 3_600_000;
 
@@ -90,7 +93,7 @@ export function pgAdvisoryLock(pool: { connect(): Promise<{ query(sql: string, p
 }
 
 export interface AutopilotConfig {
-  paused: boolean; maxDaily: number; maxDailyAttempts: number; intervalMs: number; firstDelayMs: number;
+  paused: boolean; maxDaily: number; maxDailyAttempts: number; intervalMs: number; firstDelayMs: number; maxAgeDays: number;
   apiUrl: string | null; serviceToken: string | null; siteBaseUrl: string | null;
 }
 
@@ -109,6 +112,7 @@ export function autopilotConfig(env: Env): AutopilotConfig {
     maxDailyAttempts: posInt(env['LN_FACTORY_MAX_DAILY_ATTEMPTS'], maxDaily * 3, 'LN_FACTORY_MAX_DAILY_ATTEMPTS'),
     intervalMs: Math.max(1, posInt(env['LN_FACTORY_INTERVAL_MIN'], DEFAULT_INTERVAL_MIN, 'LN_FACTORY_INTERVAL_MIN')) * 60_000,
     firstDelayMs: posInt(env['LN_FACTORY_FIRST_DELAY_MIN'], DEFAULT_FIRST_DELAY_MIN, 'LN_FACTORY_FIRST_DELAY_MIN') * 60_000,
+    maxAgeDays: posInt(env['LN_FACTORY_MAX_AGE_DAYS'], DEFAULT_MAX_AGE_DAYS, 'LN_FACTORY_MAX_AGE_DAYS'),
     apiUrl: env['LN_FABRICA_API_URL']?.trim().replace(/\/+$/, '') || null,
     serviceToken: env['LN_FABRICA_SERVICE_TOKEN']?.trim() || null,
     siteBaseUrl: (env['NEXT_PUBLIC_SITE_URL'] ?? env['LN_SITE_URL'])?.trim().replace(/\/+$/, '') || null,
@@ -290,7 +294,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (anthropic || o.modelGateway) {
         const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
         const fr = await runEditorialFactory({
-          db: o.db, flags, dryRun: false, options: { maxArticles: remaining },
+          db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}) },
           ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
           ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
         });
@@ -300,6 +304,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
+        if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
         if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);
       }
     } else {

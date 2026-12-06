@@ -414,6 +414,217 @@
       "opcional": true,
       "dono_do_codigo": "packages/intelligence (leitor por provedor)",
       "nota": "SO staging, DESLIGADA por padrao (variavel ausente); em production o guard-env reprova se definida e o resolvedor de flags recusa. Reserva por provedor (flag leitorViaProvedor). Do cofre do OpenBot, gravada pelo PM por set_env direto da memoria; nunca em arquivo, chat, log ou commit. O guard-env reprova fora do staging."
+    },
+    {
+      "nome": "ANTHROPIC_API_KEY",
+      "secreto": true,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/modelops (DP-116)",
+      "nota": "Chave da API Anthropic, do cofre/painel. Sem ela a Fábrica não chama modelo."
+    },
+    {
+      "nome": "LN_MODEL_TRIAGE",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/modelops (DP-116)",
+      "nota": "Modelo da triagem (padrão Haiku 5.5)."
+    },
+    {
+      "nome": "LN_MODEL_DRAFT",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/modelops (DP-116)",
+      "nota": "Modelo da redação (padrão Sonnet 5.5)."
+    },
+    {
+      "nome": "LN_MODEL_CHECK",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/modelops (DP-116)",
+      "nota": "Modelo da checagem e revisão (padrão Opus 5.5); precisa ser distinto do da redação."
+    },
+    {
+      "nome": "LN_MODEL_POLICY",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/modelops",
+      "nota": "Caminho alternativo da política de modelos; sem ela vale @ln/modelops/policy-producao."
+    },
+    {
+      "nome": "LN_FABRICA_API_URL",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "URL do portal para as rotas de serviço da Fábrica (ex.: https://www.loyaltynews.com.br)."
+    },
+    {
+      "nome": "LN_FABRICA_SERVICE_TOKEN",
+      "secreto": true,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Token de serviço da Fábrica (64 hex). O web guarda só o SHA-256."
+    },
+    {
+      "nome": "LN_FABRICA_SERVICE_TOKEN_SHA256",
+      "secreto": true,
+      "apps": [
+        "web"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/web/app/api/_lib/editorial/servico-fabrica.ts",
+      "nota": "SHA-256 do token de serviço; sem ela as rotas de serviço respondem 404."
+    },
+    {
+      "nome": "LN_FACTORY_PAUSED",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "1 pausa a Fábrica (parada de emergência)."
+    },
+    {
+      "nome": "LN_FACTORY_MAX_DAILY",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Teto de publicações por dia de São Paulo (padrão 4)."
+    },
+    {
+      "nome": "LN_FACTORY_MAX_DAILY_ATTEMPTS",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Teto de matérias redigidas por dia (padrão 3 × o teto de publicações)."
+    },
+    {
+      "nome": "LN_FACTORY_INTERVAL_MIN",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Intervalo entre rodadas em minutos (padrão 120)."
+    },
+    {
+      "nome": "LN_FACTORY_FIRST_DELAY_MIN",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Atraso da primeira rodada depois do início, em minutos."
+    },
+    {
+      "nome": "LN_FACTORY_FLAGS",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Sobreposição das flags da Fábrica; normalmente ausente."
+    },
+    {
+      "nome": "LN_SOCIAL_PAUSED",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth/src/pipeline/linkedin-autopost.ts",
+      "nota": "1 pausa a postagem automática nas redes."
+    },
+    {
+      "nome": "LN_SOCIAL_MAX_DAILY",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth/src/pipeline/linkedin-autopost.ts",
+      "nota": "Teto de posts por canal por dia de São Paulo (padrão 3)."
+    },
+    {
+      "nome": "MLABS_LINKEDIN_PROFILE_ID",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth (LinkedIn via mLabs)",
+      "nota": "Perfil mLabs; só o padrão travado no código é aceito."
+    },
+    {
+      "nome": "MLABS_LINKEDIN_CHANNEL",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth (LinkedIn via mLabs)",
+      "nota": "Canal mLabs; só o padrão travado no código é aceito."
+    },
+    {
+      "nome": "MLABS_INSTAGRAM_PROFILE_ID",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth",
+      "nota": "Sem ela o Instagram não é chamado."
+    },
+    {
+      "nome": "MLABS_MCP_DEFAULT_URL",
+      "secreto": false,
+      "apps": [
+        "web",
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "packages/growth",
+      "nota": "URL do MCP do mLabs; padrão no código."
+    },
+    {
+      "nome": "LN_FACTORY_MAX_AGE_DAYS",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Item publicado na fonte há mais dias que isto não vira matéria (padrão 7; 0 desliga)."
     }
   ],
   "so_para_ci_nao_vai_para_a_vertra": [

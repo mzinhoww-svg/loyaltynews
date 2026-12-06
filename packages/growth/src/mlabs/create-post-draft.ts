@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { LiveOptions } from './live';
 import type { PostPayload, PublishReceipt } from './port';
+import { findScheduleId } from './schedule-id';
 
 // Mapeamento de `PostPayload` para os argumentos de `create_post` do mLabs, SOMENTE COMO RASCUNHO. Os campos vêm do
 // esquema documentado da própria ferramenta (leitura do esquema em 23/11/2026; nenhuma chamada feita): `status: 'draft'`
@@ -87,12 +88,3 @@ export function linkedinDraftMapper(opts: DraftMapperOptions): NonNullable<LiveO
   };
 }
 
-/** O formato exato da resposta NÃO foi verificado: procura `scheduleId` em formas plausíveis; se não achar, recusa. */
-function findScheduleId(raw: unknown): string | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const o = raw as Record<string, unknown>;
-  for (const cand of [o.scheduleId, (o.schedule as Record<string, unknown> | undefined)?.id, (o.data as Record<string, unknown> | undefined)?.scheduleId]) {
-    if (typeof cand === 'string' && cand.length > 0 && cand.length <= 200) return cand;
-  }
-  return null;
-}

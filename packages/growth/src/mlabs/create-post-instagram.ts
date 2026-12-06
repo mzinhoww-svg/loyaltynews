@@ -1,6 +1,7 @@
 import type { LiveOptions } from './live';
 import type { PostPayload, PublishReceipt } from './port';
 import { DraftMappingError, requestIdFor, type UploadedMedia } from './create-post-draft';
+import { findScheduleId } from './schedule-id';
 
 // Mapeamento de `PostPayload` (canal instagram) para `create_post` do mLabs, AGENDADO (publicação automática, sem aprovação humana).
 // Campos conferidos contra o esquema da ferramenta (lido de novo em 05/12/2026; nenhuma chamada feita): `profileId`, `content`,
@@ -45,9 +46,7 @@ export function instagramScheduledMapper(opts: InstagramMapperOptions): NonNulla
     },
 
     toReceipt(raw: unknown, payload: PostPayload, idempotencyKey: string): PublishReceipt {
-      const o = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-      const cands = [o.scheduleId, (o.schedule as Record<string, unknown> | undefined)?.id, (o.data as Record<string, unknown> | undefined)?.scheduleId];
-      const id = cands.find((c): c is string => typeof c === 'string' && c.length > 0 && c.length <= 200);
+      const id = findScheduleId(raw);
       if (!id) throw new DraftMappingError('resposta_inesperada', 'a resposta de create_post não trouxe scheduleId');
       return { id, channel: payload.channel, mode: 'live', simulated: false, createdAt: now(), status: 'scheduled', idempotencyKey };
     },
