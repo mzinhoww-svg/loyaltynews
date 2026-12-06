@@ -409,9 +409,10 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (fc.reviewedDraftSha256 !== undefined && fc.reviewedDraftSha256 !== rev.sha256) {
     return blocked(job, 'review', ['stale_approval'], [{ code: 'factcheck_for_other_draft', message: 'a checagem avaliou outra revisão do rascunho' }]);
   }
+  // A revisão recebe as evidências usadas: sem elas o revisor não conhece o tier `blog_ancora` nem a regra 7 (DP-59/DP-117) e recusa o que a regra permite.
   // Revisão também fora do provedor do redator (o gateway de modelos recusa `editorial_review` sem saber quem redigiu: draft_author_unknown).
   // Na independência por agente (piloto), quem decide é o adaptador do OpenBot: nada a excluir.
-  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria }, byAgent ? undefined : exclusionFor(d), rev);
+  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))) }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) return refused(job, 'review', r);
   await markOutput(deps, job, 'review', 'review', r);
   const crossOk = isIndependentOf(d, fc) && isIndependentOf(d, r);

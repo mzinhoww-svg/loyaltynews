@@ -17,13 +17,21 @@ const get = () => GET(new Request('http://localhost/api/health'));
 describe('/api/health com flags inválidas', () => {
   it('produção + flag sem decisão de produção: 503 flags_invalidas, no-store, sem ecoar valor', async () => {
     process.env.APP_ENV = 'production';
-    process.env.LN_FLAGS_ON = 'intelligencePessoas';
+    process.env.LN_FLAGS_ON = 'openbotDispatch';
     resetRuntimeFlagsForTest();
     const r = await get();
     expect(r.status).toBe(503);
     expect(r.headers.get('cache-control')).toBe('no-store');
     const body = await r.json();
     expect(body).toEqual({ status: 'indisponivel', motivo: 'flags_invalidas' });
+  });
+  it('produção + LN_FLAGS_ON com flag que TEM decisão de produção (DP-118): também 503, a variável segue proibida em produção', async () => {
+    process.env.APP_ENV = 'production';
+    process.env.LN_FLAGS_ON = 'intelligencePessoas';
+    resetRuntimeFlagsForTest();
+    const r = await get();
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ status: 'indisponivel', motivo: 'flags_invalidas' });
   });
   it('nome desconhecido: 503 sem ecoar o valor bruto', async () => {
     process.env.APP_ENV = 'staging';
@@ -33,7 +41,7 @@ describe('/api/health com flags inválidas', () => {
     expect(r.status).toBe(503);
     expect(await r.text()).not.toContain('sk-segredo');
   });
-  it('configuração válida segue 200 com flags (staging) e só as flags por commit (produção limpa, DP-57)', async () => {
+  it('configuração válida segue 200 com flags (staging) e só as flags por commit (produção limpa: só por commit, DP-57 a DP-118)', async () => {
     process.env.APP_ENV = 'staging';
     process.env.LN_FLAGS_ON = 'intelligencePessoas';
     resetRuntimeFlagsForTest();
@@ -43,6 +51,6 @@ describe('/api/health com flags inválidas', () => {
     process.env.APP_ENV = 'production';
     delete process.env.LN_FLAGS_ON;
     resetRuntimeFlagsForTest();
-    expect((await (await get()).json()).flags).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin']); // DP-57, DP-76 e DP-115, por commit
+    expect((await (await get()).json()).flags).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas']); // DP-57, DP-76, DP-115 e DP-118, por commit
   });
 });

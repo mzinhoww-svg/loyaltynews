@@ -9,7 +9,7 @@ export const PAPEIS_APROVACAO = ['admin'] as const;
 
 /**
  * DP-43 por ambiente: venda, aprovação e ativação no Studio só onde o proprietário liberou a venda (FLAG_RELEASES.adServerVendas, o mesmo
- * registro da flag e do CAPACITY_RELEASES). Hoje: staging = 'DP-43'; produção = null (só no go-live, com nova decisão). Ambiente desconhecido,
+ * registro da flag e do CAPACITY_RELEASES). Hoje: staging = 'DP-43'; produção = 'DP-118' (decisão do Founder, 06/12/2026). Ambiente desconhecido,
  * local ou CI: desligado. Quando a decisão de produção for preenchida, as telas acompanham sem mudar código aqui.
  */
 export function vendaLiberadaNoAmbiente(appEnv: string | undefined = process.env.APP_ENV): boolean {
@@ -18,7 +18,7 @@ export function vendaLiberadaNoAmbiente(appEnv: string | undefined = process.env
   const decisao = (FLAG_RELEASES as Partial<Record<string, Partial<Record<FlagEnv, string | null>>>>).adServerVendas?.[amb];
   return typeof decisao === 'string' && decisao.length > 0;
 }
-export const AVISO_VENDA_DESLIGADA = 'Venda, aprovação e ativação desligadas neste ambiente (DP-43: só no staging até a decisão do go-live).';
+export const AVISO_VENDA_DESLIGADA = 'Venda, aprovação e ativação desligadas neste ambiente (liberadas só no staging, DP-43, e na produção, DP-118).';
 export const podeAprovar = (roles: readonly string[]): boolean => roles.some((r) => (PAPEIS_APROVACAO as readonly string[]).includes(r));
 
 /** Período padrão das consultas de inventário: hoje + 30 dias. */
