@@ -13,6 +13,7 @@ import { EDITORIAL_ROUTES } from './_lib/editorial';
 import { INTELLIGENCE_ROUTES } from './_lib/intelligence';
 import { SOCIAL_ROUTES } from './_lib/social';
 import { FABRICA_SERVICE_ROUTES } from './_lib/editorial/servico-fabrica';
+import { OPENBOT_SERVICE_ROUTES } from './_lib/editorial/servico-openbot';
 import * as redirects from './site/redirects/route';
 import * as redirect from './site/redirects/[id]/route';
 
@@ -38,6 +39,8 @@ const SEM_SESSAO: readonly string[] = [
   'POST /api/editorial/right-of-reply',
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)
   'POST /api/servico/fabrica/materias/:articleId/recibos', 'POST /api/servico/fabrica/materias/:articleId/publicacao',
+  // OpenBot → Studio (L-04b): assinatura HMAC do corpo, sem sessão (servico-openbot.ts)
+  'POST /api/servico/openbot/fila', 'POST /api/servico/openbot/despublicacao',
 ];
 /** Envio de arquivo: o tipo esperado é multipart. */
 const MULTIPART: readonly string[] = ['POST /api/midia/arquivo', 'POST /api/commercial/studio/creatives/upload'];
@@ -67,6 +70,7 @@ function tabelaDe(arquivo: string): readonly { path: string; method: string }[] 
   if (arquivo.startsWith('api/intelligence/[...path]')) return INTELLIGENCE_ROUTES.filter((r) => !r.path.startsWith('/api/studio'));
   if (arquivo.startsWith('api/studio/social/[...path]')) return SOCIAL_ROUTES;
   if (arquivo.startsWith('api/servico/fabrica/[...path]')) return [...FABRICA_SERVICE_ROUTES];
+  if (arquivo.startsWith('api/servico/openbot/[...path]')) return [...OPENBOT_SERVICE_ROUTES];
   if (arquivo.startsWith('api/studio/correcoes/[[...path]]')) return [['POST', '/p1/atribuir'], ['POST', '/p1/decidir']].map(([method, p]) => ({ method: method!, path: `/api/studio/correcoes${p}` }));
   return null;
 }
