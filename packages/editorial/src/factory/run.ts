@@ -55,7 +55,7 @@ export interface FactoryReport {
   startedAt: string; dryRun: boolean;
   sources: SourceCollectReport[];
   duplicates: CollectOutcome['duplicates'];
-  /** Itens coletados e não processados por `maxArticles` (ficam para a próxima execução). */
+  /** Itens coletados e não processados por `maxArticles` (que conta só os que entram no pipeline de modelo) ou pelo limite de blogs barrados sem modelo. */
   deferred: string[];
   /** Itens descartados por data de publicação na fonte mais antiga que `maxAgeDays` (registrados como bloqueados). */
   stale: string[];
@@ -65,6 +65,9 @@ export interface FactoryReport {
 }
 
 /** Recusas do gateway que interrompem a rodada inteira (não adianta tentar as demais matérias). */
+/** Blogs barrados sem modelo (sem âncora primária) por rodada, no máximo. */
+export const MAX_PREMODEL_BLOCKS = 10;
+
 const HALTING = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch', 'model_disabled', 'unknown_rate']);
 
 export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): Promise<FactoryReport> {
@@ -95,17 +98,22 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       report.stale.push(i.articleId);
     } else fresh.push(i);
   }
-  fresh.sort((a, b) => (Number.isFinite(pubMs(b)) ? pubMs(b) : -Infinity) - (Number.isFinite(pubMs(a)) ? pubMs(a) : -Infinity) || 0);
-  const items = fresh.slice(0, opts.maxArticles ?? fresh.length);
-  report.deferred = fresh.slice(items.length).map((i) => i.articleId);
+  // fonte primária antes de blog (o blog sem âncora primária é barrado sem modelo); dentro de cada grupo, da mais recente
+  const tier = (i: (typeof collected.items)[number]): number => (i.evidence.sourceTier === 'secondary' ? 1 : 0);
+  const recent = (i: (typeof collected.items)[number]): number => (Number.isFinite(pubMs(i)) ? pubMs(i) : -Infinity);
+  fresh.sort((a, b) => tier(a) - tier(b) || (recent(b) - recent(a) || 0));
+  // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga, com até
+  // MAX_PREMODEL_BLOCKS por rodada (cada um custa uma busca das páginas linkadas)
+  const max = opts.maxArticles ?? fresh.length;
+  let modelSlots = 0; let premodel = 0;
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: collected.effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
     now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
     ...(deps.pilotSink ? { pilotSink: deps.pilotSink } : {}),
     ...(deps.independence ? { independence: deps.independence } : {}),
   };
-  for (const item of items) {
-    if (report.haltedBy) { report.deferred.push(item.articleId); continue; }
+  for (const item of fresh) {
+    if (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS)) { report.deferred.push(item.articleId); continue; }
     const row: ArticleRunReport = { articleId: item.articleId, sourceId: item.sourceId, url: item.evidence.url, status: 'rascunho', stages: [], blockers: [], findings: [] };
     report.articles.push(row);
     const queue = new InMemoryQueue();
@@ -137,6 +145,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
         const rec = await applyOutcome(deps.store, job, out, now().toISOString());
         row.status = rec.status; row.blockers = ['unanchored']; row.findings = out.blocked.findings.map((f) => `${f.code}: ${f.message}`);
         await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.article', target: item.articleId, detail: `${row.status}; sem âncora primária` });
+        premodel++;
         continue;
       }
       const unread = anc.considered - anc.anchors.length;
@@ -146,6 +155,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
           : 'sem página oficial linkada em fonte habilitada: confirmar no programa antes de publicar' };
       }
     }
+    modelSlots++;
     await queue.enqueue({ stage: 'triage', jobId: `${item.articleId}:triage:0`, data: job });
     await queue.drain(persisting);
     if (unconfirmed) {

@@ -53,6 +53,8 @@ export function copyDetail(findings: ReadonlyArray<{ code: string; message: stri
 
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
 export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
+/** Item barrado antes de qualquer chamada de modelo (blog sem âncora primária): registrado, mas não conta como tentativa do dia. */
+export const AUTOPILOT_PREMODEL_ACTION = 'factory.autopilot.premodel';
 export const AUTOPILOT_PUBLISH_SLOT_ACTION = 'factory.autopilot.publish_slot';
 export const AUTOPILOT_TARGET = 'factory-autopilot';
 /** Trava consultiva de sessão (pg_try_advisory_lock): uma rodada por vez entre instâncias. */
@@ -300,7 +302,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         });
         report.haltedBy = fr.haltedBy;
         for (const a of fr.articles) {
-          await store.appendAudit({ at: now().toISOString(), userId: null, action: AUTOPILOT_ARTICLE_ACTION, target: a.articleId, detail: `${a.status}; fonte ${a.sourceId}` });
+          await store.appendAudit({ at: now().toISOString(), userId: null, action: a.stages.length ? AUTOPILOT_ARTICLE_ACTION : AUTOPILOT_PREMODEL_ACTION, target: a.articleId, detail: `${a.status}; fonte ${a.sourceId}` });
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
