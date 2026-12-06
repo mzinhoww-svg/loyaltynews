@@ -240,3 +240,26 @@ test('autoral: gate exige aviso, tipo analise, 2 páginas primárias distintas e
   assert.deepEqual(codes({ ...base, evidenceIds: ['a', 'b'] }, [a, ev('b', 'secondary', 't', 'https://x.example/b')]), ['autoral_needs_anchors'], 'blog não conta como âncora');
   assert.deepEqual(checkAutoral(draftOf({}), []).findings, [], 'sem autoral, a regra não se aplica');
 });
+
+test('ordem e vagas: fonte primária antes de blog; blog barrado sem âncora não ocupa vaga de maxArticles', async () => {
+  await enable('mock-ri'); await enable('mock-blog');
+  const llm = new Llm();
+  // o blog é o mais recente (24/11), mas o tipo de fonte vem antes da data: a primária (23/11) entra primeiro
+  const w = web(BLOG_POST('<a href="https://outro-site.example/x">outro site</a>'));
+  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>Alfa e Beta fecham parceria de acúmulo</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Tue, 24 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
+  const rep = await runFactory(deps(llm, w), { maxArticles: 1 });
+  const first = rep.articles[0]!;
+  assert.equal(first.sourceId, 'mock-ri');
+  assert.ok(first.stages.length > 0, 'a primária entrou no pipeline');
+  assert.ok(!rep.articles.some((a) => a.sourceId === 'mock-blog'), 'vaga única já usada pela primária: o blog fica para depois');
+
+  // só o blog: barrado sem âncora, sem modelo e sem estágio; a vaga continua livre para a próxima
+  store = new InMemoryEditorialStore(); registry = new SourceRegistry([PRIMARY, BLOG]);
+  await enable('mock-blog');
+  const llm2 = new Llm();
+  const rep2 = await runFactory(deps(llm2, web(BLOG_POST('<a href="https://outro-site.example/x">outro site</a>'))), { maxArticles: 1, onlySourceIds: ['mock-blog'] });
+  const blog = rep2.articles.find((a) => a.sourceId === 'mock-blog')!;
+  assert.deepEqual(blog.blockers, ['unanchored']);
+  assert.deepEqual(blog.stages, []);
+  assert.equal(llm2.calls.length, 0);
+});
