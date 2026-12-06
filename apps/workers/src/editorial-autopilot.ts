@@ -317,6 +317,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
+        if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
         if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
         if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);
       }

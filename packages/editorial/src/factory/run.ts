@@ -8,6 +8,7 @@ import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
 import type { SourceRegistry } from '../sources/registry';
 import { applyOutcome } from '../api/store';
+import { isPortalTopic } from '../rules/loyalty-topic';
 import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
 import { collectFromSources } from './collect';
@@ -60,6 +61,8 @@ export interface FactoryReport {
   deferred: string[];
   /** Itens descartados por data de publicação na fonte mais antiga que `maxAgeDays` (registrados como bloqueados). */
   stale: string[];
+  /** Itens de fonte secundária fora das 10 editorias do portal (DP-117), barrados sem modelo. */
+  offTopic: string[];
   articles: ArticleRunReport[];
   /** Motivo de parada antecipada (orçamento esgotado, parada de emergência, modelos desabilitados). */
   haltedBy: string | null;
@@ -74,7 +77,7 @@ const HALTING = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch
 export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): Promise<FactoryReport> {
   requireFlag(deps.flags, 'editorialCollector');
   const now = deps.now ?? (() => new Date());
-  const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], stale: [], articles: [], haltedBy: null };
+  const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], stale: [], offTopic: [], articles: [], haltedBy: null };
   const collected = await collectFromSources(
     { store: deps.store, registry: deps.registry, collector: deps.collector },
     { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
@@ -108,7 +111,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga, com até
   // MAX_PREMODEL_BLOCKS por rodada (cada um custa uma busca das páginas linkadas)
   const max = opts.maxArticles ?? fresh.length;
-  let modelSlots = 0; let premodel = 0;
+  let modelSlots = 0; let premodel = 0; let offTopic = 0;
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: collected.effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
     now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
@@ -116,7 +119,9 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     ...(deps.independence ? { independence: deps.independence } : {}),
   };
   for (const item of fresh) {
-    if (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS)) { report.deferred.push(item.articleId); continue; }
+    // DP-117: secundária fora das 10 editorias é barrada já (sem custo de modelo nem de busca), mesmo sem vaga
+    const foraDoSetor = item.evidence.sourceTier === 'secondary' && !isPortalTopic(item.evidence);
+    if (!foraDoSetor && (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS))) { report.deferred.push(item.articleId); continue; }
     const row: ArticleRunReport = { articleId: item.articleId, sourceId: item.sourceId, url: item.evidence.url, status: 'rascunho', stages: [], blockers: [], findings: [] };
     report.articles.push(row);
     const queue = new InMemoryQueue();
@@ -136,6 +141,15 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     const job: ArticleJob = { articleId: item.articleId, editoria: item.editoria, evidences: [item.evidence], attempt: 0 };
     /** Aviso para a revisão (não bloqueia): blog autorizado sem confirmação oficial, ou com página oficial que não pôde ser lida. */
     let unconfirmed: Finding | null = null;
+    if (foraDoSetor) {
+      // DP-117: fonte secundária fora das 10 editorias não segue, sem busca de âncora nem modelo
+      const out: StageOutcome = { kind: 'blocked', blocked: { articleId: item.articleId, stage: 'triage', blockers: ['not_relevant'], findings: [{ code: 'off_topic', message: 'fonte secundária fora das editorias do portal (DP-117)' }] } };
+      const rec = await applyOutcome(deps.store, job, out, now().toISOString());
+      row.status = rec.status; row.blockers = ['not_relevant']; row.findings = out.blocked.findings.map((f) => `${f.code}: ${f.message}`);
+      offTopic++;
+      report.offTopic.push(item.articleId);
+      continue;
+    }
     if (item.evidence.sourceTier === 'secondary') {
       // DP-29: blog é pista. Sem âncora em fonte primária habilitada, a matéria não segue (nem gasta modelo), salvo DP-59.
       const anc = await anchorEvidences(deps.collector, collected.effective, item.evidence);
@@ -168,6 +182,6 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     }
     await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.article', target: item.articleId, detail: `${row.status}; estágios: ${row.stages.join('>')}` });
   }
-  await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.run', target: 'factory', detail: `${report.articles.length} matérias; ${report.stale.length} antigas descartadas; parada: ${report.haltedBy ?? 'não'}` });
+  await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.run', target: 'factory', detail: `${report.articles.length} matérias; ${report.stale.length} antigas descartadas; ${offTopic} fora das editorias; parada: ${report.haltedBy ?? 'não'}` });
   return report;
 }
