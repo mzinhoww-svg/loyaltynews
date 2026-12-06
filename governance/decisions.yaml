@@ -1480,5 +1480,18 @@
     "vinculo": [
       "DP-115"
     ]
+  },
+  {
+    "id": "DP-117",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, ampliar a lista de fontes secundárias que podem ancorar uma matéria (DP-59): entram os blogs de milhas Pontos pra Voar e Melhores Cartões e, SÓ em fidelidade e em finanças ligadas à fidelidade, os veículos InfoMoney e Seu Dinheiro. E pediu para aprimorar a regra: toda fonte secundária cujo assunto não cabe em nenhuma das 10 editorias do portal é barrada antes de gastar com modelo (o filtro não é exclusivo de fidelidade). Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: '1 sim mas foco em fidelidade e finanças para fidelidade / 2 sim / 3 aprimore'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "BLOG_ANCHOR_ALLOWLIST (packages/editorial/src/rules/blog-anchor.ts) com 6 fontes; InfoMoney e Seu Dinheiro com escopo 'fidelidade' (isLoyaltyTopic, packages/editorial/src/rules/loyalty-topic.ts). Na Fábrica (factory/run.ts), item de fonte secundária fora das 10 editorias (isPortalTopic) é bloqueado como not_relevant/off_topic sem busca de âncora nem modelo. Continuam: atribuição no texto ('segundo o <fonte>'), link, limite de cópia, checagem e revisão por modelo distinto do redator, citação entre aspas só com fonte primária.",
+    "vinculo": [
+      "DP-59",
+      "DP-103"
+    ]
   }
 ]

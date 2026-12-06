@@ -40,7 +40,7 @@ async function enable(id: string) {
   assert.equal((await setSourceEnabled(hctx(admin), { sourceId: id, enabled: true })).status, 200);
 }
 
-const BLOG_POST = (links: string) => `<html><head><title>MOCK Blog</title></head><body><article><h1>Alfa e Beta fecham parceria de acúmulo</h1>
+const BLOG_POST = (links: string) => `<html><head><title>MOCK Blog: acúmulo de pontos</title></head><body><article><h1>Alfa e Beta fecham parceria de acúmulo de pontos</h1>
 <p>Comentamos hoje que o Programa Alfa e a Varejista Beta anunciaram uma nova aliança para quem junta pontos nas compras do dia a dia, com regra própria de acúmulo.</p>
 <p>Na nossa leitura, a novidade interessa a quem já compra na rede e quer entender o ganho extra de pontos, que vale a partir do mês que vem segundo o comunicado. ${links}</p>
 <p>Vale acompanhar os próximos anúncios dos programas para saber se outras redes entram na mesma regra de acúmulo e como ficam as validades dos pontos.</p></article></body></html>`;
@@ -53,7 +53,7 @@ function web(post: string): MockFetcher {
   const w = mockWeb();
   w.routes.set('https://ri.mock.example/noticias/beta-comunicado', { status: 200, headers: {}, body: PAGE_BETA });
   w.routes.set('https://blog.mock.example/robots.txt', { status: 200, headers: {}, body: 'User-agent: *\nDisallow:' });
-  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>Alfa e Beta fecham parceria de acúmulo</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Mon, 23 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
+  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>Alfa e Beta fecham parceria de acúmulo de pontos</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Mon, 23 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
   w.routes.set('https://blog.mock.example/post-alfa-beta', { status: 200, headers: {}, body: post });
   return w;
 }
@@ -131,6 +131,23 @@ test('blog sem link para fonte primária: bloqueado como "unanchored" ANTES de c
   assert.equal(a.status, 'bloqueado');
   assert.deepEqual(a.blockers, ['unanchored']);
   assert.match(a.findings[0]!, /não linka nenhuma fonte primária habilitada/);
+  assert.equal(llm.calls.length, 0, 'nenhuma chamada de modelo');
+});
+
+test('DP-117: post de fonte secundária fora das editorias é barrado como off_topic, sem buscar âncora nem chamar modelo, mesmo com link primário', async () => {
+  await enable('mock-ri'); await enable('mock-blog');
+  const llm = new Llm();
+  const fora = `<html><head><title>MOCK Ibovespa fecha em alta</title></head><body><article><h1>MOCK Ibovespa fecha em alta</h1>
+<p>${'O índice da bolsa subiu com a melhora do cenário fiscal e a queda dos juros futuros no fechamento de hoje. '.repeat(4)}${LINK_PRIMARY}</p></article></body></html>`;
+  const w = web(fora);
+  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>MOCK Ibovespa fecha em alta</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Mon, 23 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
+  const rep = await runFactory(deps(llm, w), { onlySourceIds: ['mock-blog'], maxArticles: 0 });
+  const a = rep.articles[0]!;
+  assert.equal(a.status, 'bloqueado');
+  assert.deepEqual(a.blockers, ['not_relevant']);
+  assert.match(a.findings[0]!, /^off_topic:/);
+  assert.deepEqual(rep.offTopic, [a.articleId]);
+  assert.equal(a.anchors, undefined, 'não buscou âncora');
   assert.equal(llm.calls.length, 0, 'nenhuma chamada de modelo');
 });
 
@@ -246,7 +263,7 @@ test('ordem e vagas: fonte primária antes de blog; blog barrado sem âncora nã
   const llm = new Llm();
   // o blog é o mais recente (24/11), mas o tipo de fonte vem antes da data: a primária (23/11) entra primeiro
   const w = web(BLOG_POST('<a href="https://outro-site.example/x">outro site</a>'));
-  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>Alfa e Beta fecham parceria de acúmulo</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Tue, 24 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
+  w.routes.set('https://blog.mock.example/feed.xml', { status: 200, headers: {}, body: '<rss><channel><item><title>Alfa e Beta fecham parceria de acúmulo de pontos</title><link>https://blog.mock.example/post-alfa-beta</link><pubDate>Tue, 24 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>' });
   const rep = await runFactory(deps(llm, w), { maxArticles: 1 });
   const first = rep.articles[0]!;
   assert.equal(first.sourceId, 'mock-ri');

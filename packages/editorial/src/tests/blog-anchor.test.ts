@@ -35,13 +35,16 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
   assert.ok(decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId));
 });
 
-test('lista: exatamente os dois blogs da decisão, secundários no cadastro e com o mesmo host', () => {
+test('lista: as fontes das decisões DP-59 e DP-117, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);
-    assert.equal(s.kind, 'blog');
+    // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117)
+    if (s.kind === 'blog') assert.equal(a.escopo, undefined);
+    else { assert.equal(s.kind, 'trade_media'); assert.equal(a.escopo, 'fidelidade'); }
   }
 });
 
@@ -141,8 +144,8 @@ async function rodar(llm: Llm) {
   const post = `https://${HOST}/post-mock`;
   const fetcher = new MockFetcher({
     [`https://${HOST}/robots.txt`]: { status: 200, headers: {}, body: 'User-agent: *\nDisallow:' },
-    [`https://${HOST}/feed/`]: { status: 200, headers: {}, body: `<rss><channel><item><title>MOCK bônus</title><link>${post}</link></item></channel></rss>` },
-    [post]: { status: 200, headers: {}, body: `<html><head><title>MOCK bônus</title></head><body><article><h1>MOCK bônus</h1><p>${'Publicação fictícia sobre um bônus de 90 por cento no programa de exemplo, para teste. '.repeat(6)}</p></article></body></html>` },
+    [`https://${HOST}/feed/`]: { status: 200, headers: {}, body: `<rss><channel><item><title>MOCK bônus de milhas</title><link>${post}</link></item></channel></rss>` },
+    [post]: { status: 200, headers: {}, body: `<html><head><title>MOCK bônus de milhas</title></head><body><article><h1>MOCK bônus de milhas</h1><p>${'Publicação fictícia sobre um bônus de 90 por cento no programa de exemplo, para teste. '.repeat(6)}</p></article></body></html>` },
   });
   const audit = new InMemoryAuditLog();
   const rep = await runFactory({

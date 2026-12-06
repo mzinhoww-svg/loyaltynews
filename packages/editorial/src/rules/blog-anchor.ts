@@ -1,19 +1,28 @@
 import type { Evidence } from '../types';
+import { isLoyaltyTopic } from './loyalty-topic';
 
 /**
  * DP-59 (proprietário, 25/11/2026; confirmada pela DP-103 em 28/11): estes blogs de milhas podem ser a âncora principal de uma
  * matéria. Continuam obrigatórios: checagem por provedor diferente do redator, revisão independente, link, correção pública e não
  * reproduzir (DP-29, limite de cópia de fonte secundária). Citação entre aspas continua pedindo fonte primária.
  * Outro blog só entra por nova decisão registrada e commit revisado nesta lista. A entrada em decisions.yaml segue o 5º ato.
+ * DP-117 (proprietário, 06/12/2026): entram Pontos pra Voar e Melhores Cartões (blogs de milhas) e, só em fidelidade e finanças ligadas
+ * à fidelidade (`escopo: 'fidelidade'`, filtro em rules/loyalty-topic.ts), InfoMoney e Seu Dinheiro. Mesmas travas da DP-59.
  */
-export interface BlogAnchorList { decisionId: string; decidedOn: string; sources: ReadonlyArray<{ id: string; host: string; name: string }> }
+export interface BlogAnchorSource { id: string; host: string; name: string; decisionId: string; escopo?: 'fidelidade' }
+export interface BlogAnchorList { decisionId: string; decidedOn: string; extendedBy: ReadonlyArray<string>; sources: ReadonlyArray<BlogAnchorSource> }
 
 export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
   decisionId: 'DP-59',
   decidedOn: '2026-11-25',
+  extendedBy: Object.freeze(['DP-117']),
   sources: Object.freeze([
-    Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira' }),
-    Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas' }),
+    Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira', decisionId: 'DP-59' }),
+    Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas', decisionId: 'DP-59' }),
+    Object.freeze({ id: 'pontos-pra-voar', host: 'pontospravoar.com', name: 'Pontos pra Voar', decisionId: 'DP-117' }),
+    Object.freeze({ id: 'melhores-cartoes', host: 'www.melhorescartoes.com.br', name: 'Melhores Cartões', decisionId: 'DP-117' }),
+    Object.freeze({ id: 'infomoney', host: 'www.infomoney.com.br', name: 'InfoMoney', decisionId: 'DP-117', escopo: 'fidelidade' as const }),
+    Object.freeze({ id: 'seu-dinheiro', host: 'www.seudinheiro.com', name: 'Seu Dinheiro', decisionId: 'DP-117', escopo: 'fidelidade' as const }),
   ]),
 });
 
@@ -28,5 +37,7 @@ const hostOf = (url: string): string | null => {
 export function isPermittedBlogAnchor(e: Evidence, list: BlogAnchorList = BLOG_ANCHOR_ALLOWLIST): boolean {
   if (e.sourceTier !== 'secondary' || e.suspicious || e.acesso === 'via-provedor') return false;
   const entry = list.sources.find((s) => s.id === e.sourceId);
-  return !!entry && hostOf(e.url) === entry.host && hostOf(e.canonicalUrl) === entry.host;
+  if (!entry || hostOf(e.url) !== entry.host || hostOf(e.canonicalUrl) !== entry.host) return false;
+  // DP-117: imprensa geral só ancora em fidelidade e finanças ligadas à fidelidade
+  return entry.escopo !== 'fidelidade' || isLoyaltyTopic(e);
 }
