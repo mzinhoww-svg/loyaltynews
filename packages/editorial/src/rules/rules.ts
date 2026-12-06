@@ -1,7 +1,7 @@
 import { attributionNameOf } from '../collector/allowlist';
 import { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './blog-anchor';
 import type { CheckResult, Claim, Draft, Evidence, Finding, ImageDecision, RightsBasisKind, Source } from '../types';
-import { SIGNATURE } from '../types';
+import { SIGNATURE, sourceTier } from '../types';
 import { normalizeText } from '../dedupe/dedupe';
 import { parseNotices } from '../notices';
 import { ContentType } from '@ln/contracts';
@@ -337,12 +337,24 @@ export function checkEvidenceTrust(d: Draft, evidences: Evidence[]): CheckResult
 
 // ---------- Imagem (D08): só com base de direito registrada; senão sem foto ----------
 
-export function decideImage(source: Source, candidate: { url: string; credit: string; creditLink: string } | null): ImageDecision {
-  if (!candidate) return { mode: 'none', reason: 'sem imagem candidata' };
+/**
+ * DP-119 (proprietário, 06/12/2026): sem cadastro fonte a fonte, a imagem de divulgação que a PRÓPRIA página oficial declara (og:image) pode
+ * ilustrar a matéria, com crédito "Divulgação/<fonte>" e link para a página, e a base registrada na matéria. Só fonte PRIMÁRIA (programa,
+ * sala de imprensa, RI, associação, regulador, governo): imagem de blog ou imprensa tem autoria de terceiros (fotógrafo, agência) que o
+ * proprietário não pode liberar.
+ */
+export const DP119_BASIS = { kind: 'validated_exception', reference: 'DP-119: imagem de divulgação declarada pela página oficial da fonte (og:image)', registeredAt: '2026-12-06T00:00:00.000Z', validatedBy: 'proprietario' } as const;
+
+export function decideImage(source: Source, candidate: { url: string; credit: string; creditLink: string } | null, evidence?: Pick<Evidence, 'url' | 'imageUrl'>): ImageDecision {
+  const page = evidence?.imageUrl && /^https:\/\//i.test(evidence.imageUrl) ? { url: evidence.imageUrl, credit: `Divulgação/${source.name}`, creditLink: evidence.url } : null;
   const b = source.imageRights;
   if (!b || !BASIS_KINDS.includes(b.kind) || !b.reference || !b.validatedBy) {
+    if (page && sourceTier(source.kind) === 'primary') return { mode: 'source_image', sourceId: source.id, ...page, basis: { ...DP119_BASIS } };
+    if (!candidate && !page) return { mode: 'none', reason: 'sem imagem candidata' };
     return { mode: 'none', reason: 'sem base de direito de uso registrada para imagem da fonte; publicar sem foto' };
   }
+  candidate = page ?? candidate;
+  if (!candidate) return { mode: 'none', reason: 'sem imagem candidata' };
   if (!candidate.credit || !candidate.creditLink) return { mode: 'none', reason: 'crédito/link da imagem ausentes; publicar sem foto' };
   return { mode: 'source_image', sourceId: source.id, url: candidate.url, credit: candidate.credit, creditLink: candidate.creditLink, basis: b };
 }

@@ -1507,5 +1507,18 @@
       "DP-43",
       "DP-57"
     ]
+  },
+  {
+    "id": "DP-119",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, que a matéria usa a imagem da própria fonte, sem cadastro de direitos fonte a fonte, registrando os dados da imagem. Como no DP-115, este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'não precisa registrar fonte por fonte, apenas use a imagem da fonte e registre os dados'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "O coletor guarda a og:image (https) da página. Fonte PRIMÁRIA oficial (programa de fidelidade, sala de imprensa, RI, associação, regulador, governo) sem base própria: a imagem entra como source_image com crédito 'Divulgação/<fonte>', link para a página e base excecao_validada referenciando DP-119 (decideImage). Fonte secundária (blog, imprensa, blog de empresa) continua sem foto: a autoria é de terceiros (fotógrafo, agência) que o proprietário não pode liberar. URL de imagem sugerida pelo modelo nunca basta sem base registrada.",
+    "vinculo": [
+      "DP-29",
+      "DP-117"
+    ]
   }
 ]

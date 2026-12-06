@@ -2,17 +2,19 @@
 // (sessão + MFA + RBAC continuam exigidos nas rotas oficiais). Escopo mínimo:
 //   POST /api/servico/openbot/fila          { acao: 'fila', status?: [...] }                      → matérias por estado (só metadados, sem corpo)
 //   POST /api/servico/openbot/despublicacao { acao: 'despublicar', articleId, motivo, versaoEsperada? } → publicado/corrigido → despublicado
+//   POST /api/servico/openbot/metricas      { acao: 'metricas' }                                 → portal (7/30 dias, por editoria e estado) + LinkedIn (mLabs, leitura)
 // Identidade `servico:openbot` (papel `servico_openbot`). Autenticação: assinatura HMAC-SHA256 do corpo CRU, o mesmo esquema das rotas do
 // OpenBot (`x-ln-signature: v1=<hex>` de HMAC(segredo, `${timestampMs}.${corpo}`), `x-ln-timestamp: <ms>`, janela de ±5 min), com segredo
 // PRÓPRIO desta identidade (`LN_OPENBOT_STUDIO_HMAC_SECRET` e `_PREVIOUS` para rotação), distinto do segredo do despacho de tarefas.
 // Sem o segredo a rota NÃO existe (404). O corpo carrega a ação (`acao`), então uma assinatura de leitura não serve para despublicar.
 // Nunca publica, corrige, edita texto, apaga nada nem lê corpo de matéria; nunca loga corpo, cabeçalho ou segredo.
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, max } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
 import { audit } from '@ln/auth';
 import { ArticleStatus, canTransition } from '@ln/contracts';
 import { verifySignature } from '@ln/openbot';
+import { getMetricsSource } from '../social/metrics';
 import { execute, HttpError, json, newId, parse, type RouteCtx } from '../http';
 
 export const OPENBOT_SERVICE_ACTOR = 'servico:openbot';
@@ -25,6 +27,7 @@ const MIN_SECRET = 32;
 export const OPENBOT_SERVICE_ROUTES = [
   { method: 'POST', path: `${BASE}/fila` },
   { method: 'POST', path: `${BASE}/despublicacao` },
+  { method: 'POST', path: `${BASE}/metricas` },
 ] as const;
 
 export function openbotStudioSecrets(env: Record<string, string | undefined> = process.env): string[] {
@@ -53,6 +56,8 @@ const DespublicarIn = z.strictObject({
   motivo: z.string().trim().min(10).max(1000),
   versaoEsperada: z.number().int().positive().optional(),
 });
+
+const MetricasIn = z.strictObject({ acao: z.literal('metricas') });
 
 const FILA_PADRAO: ArticleStatus[] = ['em_checagem', 'aprovado', 'bloqueado', 'publicado', 'corrigido'];
 const DESPUBLICAVEL: readonly ArticleStatus[] = ['publicado', 'corrigido'];
@@ -98,15 +103,53 @@ async function despublicar(raw: unknown, c: RouteCtx): Promise<Response> {
   return json({ data: updated });
 }
 
+const DIA = 24 * 60 * 60 * 1000;
+const PUBLICADO: ArticleStatus[] = ['publicado', 'corrigido'];
+
+async function publicadasDesde(c: RouteCtx, desde: Date): Promise<{ total: number; porEditoria: Record<string, number> }> {
+  const rows = await c.deps.db
+    .select({ editoria: schema.articles.editoria, n: count() })
+    .from(schema.articles)
+    .where(and(inArray(schema.articles.status, PUBLICADO), gte(schema.articles.publicadoEm, desde)))
+    .groupBy(schema.articles.editoria);
+  const porEditoria: Record<string, number> = {};
+  let total = 0;
+  for (const r of rows) { porEditoria[String(r.editoria)] = Number(r.n); total += Number(r.n); }
+  return { total, porEditoria };
+}
+
+/** Só números (nenhum corpo de matéria). O LinkedIn vem do mLabs em leitura; sem token a seção diz "nao_configurada", nunca inventa número. */
+async function metricas(raw: unknown, c: RouteCtx): Promise<Response> {
+  parse(MetricasIn, raw);
+  const now = c.deps.now();
+  const [d7, d30, estados, ultima] = await Promise.all([
+    publicadasDesde(c, new Date(now.getTime() - 7 * DIA)),
+    publicadasDesde(c, new Date(now.getTime() - 30 * DIA)),
+    c.deps.db.select({ status: schema.articles.status, n: count() }).from(schema.articles).groupBy(schema.articles.status),
+    c.deps.db.select({ em: max(schema.articles.publicadoEm) }).from(schema.articles).where(inArray(schema.articles.status, PUBLICADO)),
+  ]);
+  const porEstado: Record<string, number> = {};
+  for (const r of estados) porEstado[String(r.status)] = Number(r.n);
+  const src = getMetricsSource();
+  let linkedin: unknown;
+  if (!src) linkedin = { status: 'nao_configurada' };
+  else {
+    try { linkedin = await src.read(); } catch { linkedin = { status: 'indisponivel' }; }
+  }
+  await trail(c, 'servico.metricas_lidas', null, {});
+  return json({ data: { geradoEm: now.toISOString(), portal: { ultimos7dias: d7, ultimos30dias: d30, porEstado, ultimaPublicacao: ultima[0]?.em ?? null }, linkedin } });
+}
+
 const HANDLERS: Record<string, { acao: string; fn: (raw: unknown, c: RouteCtx) => Promise<Response> }> = {
   fila: { acao: 'fila', fn: fila },
   despublicacao: { acao: 'despublicar', fn: despublicar },
+  metricas: { acao: 'metricas', fn: metricas },
 };
 
 /** Despacho: `execute` só traduz erros e dá o contexto; autenticação própria (assinatura do corpo), nunca a sessão do Studio. */
 export async function dispatchOpenbotService(req: Request): Promise<Response> {
   return execute(req, 'public', async (r, c) => {
-    const m = /^\/api\/servico\/openbot\/(fila|despublicacao)\/?$/.exec(c.url.pathname);
+    const m = /^\/api\/servico\/openbot\/(fila|despublicacao|metricas)\/?$/.exec(c.url.pathname);
     const h = m ? HANDLERS[m[1]!] : undefined;
     const secrets = openbotStudioSecrets();
     if (secrets.length === 0 || !h || r.method !== 'POST') throw new HttpError(404, 'NOT_FOUND', 'Rota inexistente.');

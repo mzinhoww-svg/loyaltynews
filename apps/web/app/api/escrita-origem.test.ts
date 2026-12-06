@@ -40,7 +40,7 @@ const SEM_SESSAO: readonly string[] = [
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)
   'POST /api/servico/fabrica/materias/:articleId/recibos', 'POST /api/servico/fabrica/materias/:articleId/publicacao',
   // OpenBot → Studio (L-04b): assinatura HMAC do corpo, sem sessão (servico-openbot.ts)
-  'POST /api/servico/openbot/fila', 'POST /api/servico/openbot/despublicacao',
+  'POST /api/servico/openbot/fila', 'POST /api/servico/openbot/despublicacao', 'POST /api/servico/openbot/metricas',
 ];
 /** Envio de arquivo: o tipo esperado é multipart. */
 const MULTIPART: readonly string[] = ['POST /api/midia/arquivo', 'POST /api/commercial/studio/creatives/upload'];

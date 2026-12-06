@@ -8,6 +8,7 @@ import { schema } from '@ln/db';
 import { signBody } from '@ln/openbot';
 import { makeApp } from '../../_lib/testkit';
 import { OPENBOT_SERVICE_ACTOR } from '../../_lib/editorial/servico-openbot';
+import { setMetricsSourceForTest } from '../../_lib/social/metrics';
 import * as servico from './[...path]/route';
 
 let app: Awaited<ReturnType<typeof makeApp>>;
@@ -50,7 +51,7 @@ afterEach(() => { delete process.env.LN_OPENBOT_STUDIO_HMAC_SECRET; delete proce
 const status = async (id: string) => (await app.db.select().from(schema.articles).where(eq(schema.articles.id, id)))[0]!.status;
 
 describe('autenticação (testes negativos por rota)', () => {
-  for (const [rota, corpo] of [['fila', { acao: 'fila' }], ['despublicacao', { acao: 'despublicar', articleId: 'pub-2', motivo: 'motivo de teste suficiente' }]] as const) {
+  for (const [rota, corpo] of [['fila', { acao: 'fila' }], ['despublicacao', { acao: 'despublicar', articleId: 'pub-2', motivo: 'motivo de teste suficiente' }], ['metricas', { acao: 'metricas' }]] as const) {
     it(`${rota}: sem segredo no servidor a rota não existe (404)`, async () => {
       delete process.env.LN_OPENBOT_STUDIO_HMAC_SECRET;
       expect((await pedir(rota, corpo)).status).toBe(404);
@@ -115,5 +116,29 @@ describe('escopo', () => {
     const r = await pedir('despublicacao', { acao: 'despublicar', articleId: 'pub-2', motivo: 'Motivo com versão errada.', versaoEsperada: 99 });
     expect(r.status).toBe(409);
     expect(await status('pub-2')).toBe('publicado');
+  });
+});
+
+describe('métricas', () => {
+  afterEach(() => setMetricsSourceForTest(undefined));
+  it('conta publicadas por janela, editoria e estado; LinkedIn não configurado não inventa número', async () => {
+    setMetricsSourceForTest(null);
+    const r = await pedir('metricas', { acao: 'metricas' });
+    expect(r.status).toBe(200);
+    const d = r.body.data;
+    expect(d.linkedin).toEqual({ status: 'nao_configurada' });
+    expect(d.portal.porEstado.rascunho).toBe(1);
+    expect(d.portal.ultimos30dias.total).toBe(d.portal.porEstado.publicado + (d.portal.porEstado.corrigido ?? 0));
+    expect(d.portal.ultimos30dias.porEditoria.pontos).toBe(d.portal.ultimos30dias.total);
+    expect(JSON.stringify(d)).not.toContain('Corpo MOCK');
+  });
+  it('LinkedIn vem da fonte de leitura; falha vira indisponível', async () => {
+    setMetricsSourceForTest({ read: async () => ({ status: 'ok' }) as any });
+    expect((await pedir('metricas', { acao: 'metricas' })).body.data.linkedin.status).toBe('ok');
+    setMetricsSourceForTest({ read: async () => { throw new Error('x'); } });
+    expect((await pedir('metricas', { acao: 'metricas' })).body.data.linkedin).toEqual({ status: 'indisponivel' });
+  });
+  it('corpo com campo extra é recusado', async () => {
+    expect((await pedir('metricas', { acao: 'metricas', extra: 1 })).status).toBe(400);
   });
 });

@@ -42,7 +42,7 @@ export function parseFeed(xml: string): FeedItem[] {
   return items;
 }
 
-export interface HtmlMeta { title: string; canonical: string | null; publishedAt: string | null; bodyHtml: string; /** links http(s) absolutos do corpo escolhido (até 25, sem repetição) */ links: string[] }
+export interface HtmlMeta { title: string; canonical: string | null; publishedAt: string | null; bodyHtml: string; /** links http(s) absolutos do corpo escolhido (até 25, sem repetição) */ links: string[]; /** og:image da página (https absoluta) ou null */ image: string | null }
 
 /** Blocos que nunca são conteúdo da matéria (menus, rodapé, avisos, formulários, mídia embutida). */
 const CHROME = /<(script|style|noscript|template|svg|iframe|nav|header|footer|aside|form|dialog|button|select)\b[\s\S]*?<\/\1>/gi;
@@ -86,6 +86,21 @@ export function linksIn(html: string, base?: string): string[] {
   return [...out];
 }
 
+/** DP-119: imagem de divulgação declarada pela própria página (og:image, em qualquer ordem de atributos). Só https absoluta; senão null. */
+export function ogImage(html: string, base?: string): string | null {
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tagTxt = m[0];
+    if (!/(?:property|name)=["']og:image(?::secure_url|:url)?["']/i.test(tagTxt)) continue;
+    const c = /content=["']([^"']+)["']/i.exec(tagTxt)?.[1];
+    if (!c) continue;
+    try {
+      const u = new URL(c.replace(/&amp;/g, '&').trim(), base);
+      if (u.protocol === 'https:' && u.toString().length <= 2000) return u.toString();
+    } catch { /* ignora URL inválida */ }
+  }
+  return null;
+}
+
 export function parseHtml(html: string, base?: string): HtmlMeta {
   const og = /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
   const t = tag(html, 'title');
@@ -102,7 +117,7 @@ export function parseHtml(html: string, base?: string): HtmlMeta {
     const paras = paragraphsHtml(html);
     if (main === null ? textLen(paras) >= MIN_BLOCK / 2 || textLen(paras) > textLen(block) : textLen(paras) > textLen(block)) bodyHtml = paras;
   }
-  return { title: stripHtml(og ?? h1 ?? t ?? ''), canonical, publishedAt: isoOrNull(pub), bodyHtml, links: linksIn(main ?? block, base) };
+  return { title: stripHtml(og ?? h1 ?? t ?? ''), canonical, publishedAt: isoOrNull(pub), bodyHtml, links: linksIn(main ?? block, base), image: ogImage(html, base) };
 }
 
 export interface SitemapEntry { loc: string; lastmod: string | null }

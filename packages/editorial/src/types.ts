@@ -107,6 +107,8 @@ export interface Evidence {
   sourceTier?: SourceTier;
   /** Links http(s) do corpo da página (até 25): usados para ANCORAR fatos de blog em fonte primária habilitada. */
   outboundLinks?: string[];
+  /** DP-119: og:image da página coletada (https). Usada como imagem de divulgação só quando a fonte é primária oficial. */
+  imageUrl?: string;
   /** 'via-provedor' quando lida por provedor de leitura (DP-31/DP-32); o texto guardado é só um trecho curto. */
   acesso?: AccessMode;
 }
