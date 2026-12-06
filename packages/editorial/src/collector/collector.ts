@@ -465,6 +465,7 @@ export class Collector {
       suspicious: san.suspicious, suspiciousReasons: san.reasons,
       sourceTier: sourceTier(source.kind),
       ...(meta.links.length ? { outboundLinks: meta.links } : {}),
+      ...(meta.image ? { imageUrl: meta.image } : {}),
       ...(dp31 ? { acesso: ACESSO_VIA_PROVEDOR } : {}),
     };
     if (dp31) evidence.text = capText(evidence.text, this.dp31MaxStoredChars);
