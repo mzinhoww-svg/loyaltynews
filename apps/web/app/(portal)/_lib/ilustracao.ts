@@ -33,9 +33,21 @@ export const TIPOS_COM_ILUSTRACAO: readonly ContentType[] = ['noticia', 'flash',
 
 export const ROTULO_ILUSTRACAO = ILLUSTRATION_LABEL;
 
-/** Imagem a mostrar no card: a publicada, senão a ilustração padrão da editoria (se o tipo permitir), senão nenhuma. */
+/**
+ * Cena genérica por editoria nos cards: DESLIGADA por decisão do Founder (06/12/2026). Com só 3 cenas escolhidas pela editoria, a
+ * imagem não tinha relação com o assunto (ex.: aeroporto numa matéria sobre apoio jurídico a agências). Sem imagem própria, o card
+ * mostra a placa neutra da marca (editoria) e a manchete fica só texto. `ilustracaoPadraoDaEditoria` fica para quem quiser religar.
+ */
+export const ILUSTRACAO_PADRAO_LIGADA = false;
+
+/** Imagem a mostrar no card: só a publicada (a ilustração padrão da editoria está desligada; ver ILUSTRACAO_PADRAO_LIGADA). */
 export function imagemDoCard(article: Article): ArticleImage | undefined {
   if (article.image?.src) return article.image;
+  return ILUSTRACAO_PADRAO_LIGADA ? ilustracaoPadraoDaEditoria(article) : undefined;
+}
+
+/** A cena padrão da editoria (F-04), se o tipo permitir. Não é usada nos cards enquanto ILUSTRACAO_PADRAO_LIGADA for false. */
+export function ilustracaoPadraoDaEditoria(article: Article): ArticleImage | undefined {
   const chave = ILUSTRACAO_POR_EDITORIA[article.editoriaSlug];
   if (!chave || !TIPOS_COM_ILUSTRACAO.includes(article.contentType) || article.corrections?.length) return undefined;
   return {
