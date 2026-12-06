@@ -1,27 +1,34 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { EDITORIAS, ILLUSTRATION_CREDIT, resolveFlags, type FlagState } from '@ln/contracts';
 import { SIGNATURE, validateCopy, withUtm } from '../copy/engine';
+import { renderNewsGradientCard, t01EditoriaLabel, type T01Photo } from '../creative/news-gradient';
+import { CreativeRefusal } from '../creative/post';
 import type { GrowthFlags } from '../flags';
+import type { UploadedMedia } from '../mlabs/create-post-draft';
 import { LIVE_ACK, type McpTransport } from '../mlabs/live';
 import { buildMcpHttpTransport } from '../mlabs/mcp-http-core.internal';
 import {
   ChannelNotAllowed, isAllowedLinkedInChannel, linkedinOnlyTransport, linkedinScheduledLinkMapper, type LinkedInLinkPreview,
 } from '../mlabs/create-post-linkedin';
+import { McpHttpError } from '../mlabs/mcp-http-types';
 import type { PublishReceipt } from '../mlabs/port';
-import { createSocialPublisher, PUBLISHER_SOCIAL } from '../publisher/publisher';
-import type { Article, Fact } from '../types';
+import { createSocialPublisher, PUBLISHER_SOCIAL, PublishRefused } from '../publisher/publisher';
+import type { Article, CreativeAsset, Fact } from '../types';
 import {
   autoPostIsPermanent, autoPostReasonOf, canonicalArticleUrl, DEFAULT_RETRY_BACKOFF_MS, DEFAULT_SCHEDULE_DELAY_MS, factsWithRealSource,
   hashtagsFor, maxDailyFrom, MLABS_MCP_DEFAULT_URL, saoPauloDay, summaryLines, type AutoPostArticle,
 } from './instagram-autopost';
-import type { UploadLedger } from './raster-upload';
+import { MediaUploadError, type PutBytes, type RasterizerPort, type UploadLedger } from './raster-upload';
 
 // Auto-post na página LinkedIn "Loyalty News" via mLabs quando uma matéria é PUBLICADA no portal (gancho `onPublished` da Fábrica), SEM
 // aprovação humana (DP-115; canal social = LinkedIn por decisão do Founder em 05/12/2026).
 // Fluxo: elegibilidade (flag `linkedin`, pausa, patrocinado, correção, simulado, fonte real, link canônico, imagem aprovada) → texto em
 // português (manchete, resumo de 1–2 frases da própria matéria, crédito da fonte, link com UTM, assinatura) → termos proibidos → limite diário →
-// reserva idempotente (`${articleId}:linkedin:auto:v1`) → `create_post` AGENDADO para daqui a 10 min, com PREVIEW DE LINK (`urlData` = URL
-// canônica) e SEM mídia (no LinkedIn `urlData` e mídia são exclusivos) e `labels: []` → registro do resultado.
+// reserva idempotente (`${articleId}:linkedin:auto:v1`) → card T01 "News gradient" (foto oficial da matéria com base de direito e
+// crédito, ou ilustração de contexto da marca) → PNG → `prepare_media_upload` (canal linkedin) → `create_post` AGENDADO para daqui a
+// 10 min como POST DE IMAGEM (`imageIds`, o link canônico com UTM vai no texto) e `labels: []` → registro do resultado.
+// Se o card não puder ser feito ou enviado (foto recusada → ilustração; card recusado, rasterizador ausente, envio falhou → PREVIEW DE
+// LINK `urlData` como antes), o post sai mesmo assim e o motivo vai no resultado (`imageFallback`) e no registro (`lipost:*:formato`).
 //
 // CANAL ÚNICO: o perfil do mLabs ("Novo Perfil") também guarda Instagram, Facebook, YouTube e TikTok do app Revela (OUTRA empresa).
 // Só `channels: ['linkedin']` pode sair: allowlist no mapeador, conferência do argumento final e `linkedinOnlyTransport` na fronteira da
@@ -64,8 +71,18 @@ export type LinkedInAutoPostSkip =
   | 'sem_fonte_real' | 'sem_rascunho' | 'sem_link_canonico' | 'sem_imagem_aprovada' | 'regra_de_copy' | 'mlabs_nao_configurado'
   | 'termo_proibido' | 'canal_nao_permitido' | 'perfil_nao_permitido' | 'duplicado' | 'limite_diario';
 
+/** Forma do post: `imagem` = card T01 em `imageIds`; `link` = preview de link (`urlData`). */
+export type LinkedInPostFormat = 'imagem' | 'link';
+
 export type LinkedInAutoPostResult =
-  | { status: 'posted'; articleId: string; receipt: PublishReceipt; scheduledAt: string; attempts: number; text: string; idempotencyKey: string }
+  | {
+      status: 'posted'; articleId: string; receipt: PublishReceipt; scheduledAt: string; attempts: number; text: string; idempotencyKey: string;
+      format: LinkedInPostFormat;
+      /** Só no post de imagem: a foto do card é a da matéria (`fonte`) ou a ilustração da marca (`ilustracao`). */
+      photo?: 'fonte' | 'ilustracao';
+      /** Por que o card não saiu como pedido (foto trocada pela ilustração, ou imagem trocada pelo preview de link). Código curto, sem segredo. */
+      imageFallback?: string;
+    }
   | { status: 'skipped'; articleId: string; reason: LinkedInAutoPostSkip; detail?: string[] }
   | { status: 'failed'; articleId: string; reason: string; attempts: number };
 
@@ -76,6 +93,12 @@ export interface LinkedInAutoPostLive {
   profileId: string;
   /** Chave do canal (padrão `linkedin`). Qualquer outra = recusa `canal_nao_permitido`. */
   channel?: string;
+  /** SVG → PNG do card T01 (`rasterizeCreative` de `@ln/growth/raster`). Sem ele, o post sai como preview de link. */
+  rasterizer?: RasterizerPort;
+  /** PUT dos bytes: só testes injetam; o padrão usa `fetch`. */
+  putBytes?: PutBytes;
+  /** Busca + recorte da foto oficial da matéria (`loadArticlePhoto`, só Node). Sem ele, o card usa a ilustração da marca. */
+  loadPhoto?: (url: string, credit: string) => Promise<T01Photo>;
 }
 
 export interface LinkedInAutoPostDeps {
@@ -134,6 +157,13 @@ interface Prepared {
   text: string;
   preview: LinkedInLinkPreview;
   imageRef: string;
+  /** Peças do card T01. */
+  headline: string;
+  deck: string;
+  /** Foto da matéria que PODE ir no card (fonte oficial com base de direito e crédito). */
+  photoSource?: { url: string; credit: string };
+  /** Texto + artigo quando o card cai na ilustração da marca (sem o crédito de imagem de terceiro); null = mesmo do principal. */
+  illustration: { article: Article; text: string } | null;
 }
 
 type Prep = { ok: true; value: Prepared } | { ok: false; reason: LinkedInAutoPostSkip; detail?: string[] };
@@ -164,17 +194,80 @@ function prepare(rec: AutoPostArticle): Prep {
   if (!approvedImage) return { ok: false, reason: 'sem_imagem_aprovada' };
 
   const editoriaNome = EDITORIAS.find((e) => e.slug === d.editoria)?.nome ?? d.editoria;
-  const article: Article = { id: rec.articleId, title: d.headline, deck: d.subtitulo ?? d.resumo, editoria: editoriaNome, url, facts, approvedImage, gatesPassed: true, mock: false };
-  const text = buildLinkedInAutoPost({
-    title: d.headline, resumo: d.resumo, sourceLine: sourceCreditLine(facts), link: withUtm(url, 'linkedin', { id: rec.articleId, editoria: d.editoria }), editoriaSlug: d.editoria, imageCredit: approvedImage.credit,
-  });
-  const violations = validateCopy(text, article, [], { requireLink: true });
-  if (text.length > LINKEDIN_MAX && !violations.some((v) => v.rule === 'texto_longo')) violations.push({ rule: 'texto_longo', detail: `${text.length} > ${LINKEDIN_MAX}` });
+  const compose = (img: NonNullable<Article['approvedImage']>) => {
+    const article: Article = { id: rec.articleId, title: d.headline, deck: d.subtitulo ?? d.resumo, editoria: editoriaNome, url, facts, approvedImage: img, gatesPassed: true, mock: false };
+    const text = buildLinkedInAutoPost({
+      title: d.headline, resumo: d.resumo, sourceLine: sourceCreditLine(facts), link: withUtm(url, 'linkedin', { id: rec.articleId, editoria: d.editoria }), editoriaSlug: d.editoria, imageCredit: img.credit,
+    });
+    const violations = validateCopy(text, article, [], { requireLink: true });
+    if (text.length > LINKEDIN_MAX && !violations.some((v) => v.rule === 'texto_longo')) violations.push({ rule: 'texto_longo', detail: `${text.length} > ${LINKEDIN_MAX}` });
+    return { article, text, violations };
+  };
+  const { article, text, violations } = compose(approvedImage);
   if (violations.length) return { ok: false, reason: 'regra_de_copy', detail: violations.map((v) => v.rule) };
-  const preview: LinkedInLinkPreview = { url, title: d.headline, description: summaryLines(d.resumo) || undefined };
+  const deck = summaryLines(d.resumo);
+  const preview: LinkedInLinkPreview = { url, title: d.headline, description: deck || undefined };
   const forbidden = forbiddenTermsIn([text, preview.title ?? '', preview.description ?? ''].join('\n'));
   if (forbidden.length) return { ok: false, reason: 'termo_proibido', detail: forbidden };
-  return { ok: true, value: { article, text, preview, imageRef: `linkpreview:${sha(url).slice(0, 24)}` } };
+  const img = d.image;
+  const photoSource = img?.mode === 'source_image' && img.basis && img.credit?.trim() && approvedImage.credit !== ILLUSTRATION_CREDIT ? { url: img.url, credit: approvedImage.credit } : undefined;
+  let illustration: Prepared['illustration'] = null;
+  if (photoSource) {
+    const alt = compose({ ref: `${url}#card-ilustracao`, credit: ILLUSTRATION_CREDIT });
+    illustration = alt.violations.length || forbiddenTermsIn(alt.text).length ? null : { article: alt.article, text: alt.text };
+  }
+  return { ok: true, value: { article, text, preview, imageRef: `linkpreview:${sha(url).slice(0, 24)}`, headline: d.headline, deck, ...(photoSource ? { photoSource } : {}), illustration } };
+}
+
+interface CardPlan {
+  card: CreativeAsset;
+  ref: string;
+  article: Article;
+  text: string;
+  photo: 'fonte' | 'ilustracao';
+  photoFallback?: string;
+}
+
+/** Código curto do motivo (sem mensagem livre, sem URL). */
+function codeOf(e: unknown): string {
+  if (e instanceof CreativeRefusal) return `card:${e.rule}`;
+  if (e instanceof Error && 'reason' in e && typeof (e as { reason: unknown }).reason === 'string') return `${e.name}:${(e as { reason: string }).reason}`;
+  return e instanceof Error ? e.name : 'erro';
+}
+
+/**
+ * Card T01 da matéria. Foto oficial (com base de direito e crédito) quando o carregador a entrega; qualquer recusa da foto cai na
+ * ilustração da marca no MESMO layout (e o texto deixa de creditar uma imagem que não aparece). Lança se nem o card com ilustração sair.
+ */
+async function planCard(p: Prepared, rec: AutoPostArticle, live: LinkedInAutoPostLive): Promise<CardPlan> {
+  const opts = { headline: p.headline, deck: p.deck };
+  const label = t01EditoriaLabel(p.article.editoria);
+  if (forbiddenTermsIn(label).length) throw new CreativeRefusal('termo_proibido', 'editoria');
+  const make = (card: CreativeAsset, photo: CardPlan['photo'], photoFallback?: string): CardPlan => {
+    if (card.brandStatus !== 'approved') throw new CreativeRefusal('brandkit_nao_aprovado', card.brandStatus);
+    const alt = photo === 'ilustracao' && p.illustration ? p.illustration : { article: p.article, text: p.text };
+    if (photo === 'ilustracao' && p.photoSource && !p.illustration) throw new CreativeRefusal('regra_de_copy', 'texto sem crédito de terceiro');
+    const ref = `creative://${rec.articleId}/${sha(card.svg).slice(0, 16)}`;
+    return { card, ref, article: { ...alt.article, approvedImage: { ...alt.article.approvedImage!, ref } }, text: alt.text, photo, ...(photoFallback ? { photoFallback } : {}) };
+  };
+  let photoFallback: string | undefined;
+  if (p.photoSource) {
+    if (!live.loadPhoto) photoFallback = 'foto:sem_carregador';
+    else {
+      try {
+        const photo = await live.loadPhoto(p.photoSource.url, p.photoSource.credit);
+        return make(renderNewsGradientCard(p.article, { ...opts, photo }), 'fonte');
+      } catch (e) {
+        photoFallback = `foto:${codeOf(e)}`;
+      }
+    }
+  }
+  return make(renderNewsGradientCard(p.article, opts), 'ilustracao', photoFallback);
+}
+
+/** Recusa explícita (antes da rede ou pelo próprio mLabs) do post de imagem: nada foi criado, então o preview de link pode sair. */
+function imagePostRefused(e: unknown): boolean {
+  return e instanceof ChannelNotAllowed || e instanceof PublishRefused || (e instanceof McpHttpError && e.reason === 'ferramenta_recusou') || (e instanceof Error && e.name === 'SimulatedSchemaError');
 }
 
 /**
@@ -254,15 +347,32 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
   }
 
   const scheduledAt = new Date(now().getTime() + (deps.scheduleDelayMs ?? DEFAULT_SCHEDULE_DELAY_MS)).toISOString();
+
+  // Card T01 (post de imagem). Sem rasterizador, desligado por LN_LINKEDIN_IMAGE_POST=0 ou recusado: preview de link, como antes.
+  let plan: CardPlan | null = null;
+  let imageFallback: string | undefined;
+  if ((deps.env ?? process.env).LN_LINKEDIN_IMAGE_POST?.trim() === '0') imageFallback = 'imagem_desligada';
+  else if (!live.rasterizer) imageFallback = 'sem_rasterizador';
+  else {
+    try {
+      plan = await planCard(prep.value, rec, live);
+      imageFallback = plan.photoFallback;
+    } catch (e) {
+      imageFallback = codeOf(e);
+    }
+  }
+
   // Publicador SÓ com o canal linkedin: a flag `linkedin` (DP-115) é a única que liga a escrita aqui; Instagram/The Loyal desligados.
   const growthFlags = (): GrowthFlags => ({ growth_linkedin_live: flagState().linkedin === true, growth_instagram_enabled: false, growth_the_loyal_enabled: false });
+  const uploads: Record<string, UploadedMedia> = {};
   const publisher = createSocialPublisher({
     mode: 'live',
     transport: linkedinOnlyTransport(live.transport, live.profileId),
     liveAck: LIVE_ACK,
     actor: PUBLISHER_SOCIAL,
     flags: growthFlags,
-    payloadMapper: linkedinScheduledLinkMapper({ profileId: live.profileId, channel, previews: { [imageRef]: preview }, scheduledAt, now: () => now().toISOString() }),
+    payloadMapper: linkedinScheduledLinkMapper({ profileId: live.profileId, channel, previews: { [imageRef]: preview }, uploads, scheduledAt, now: () => now().toISOString() }),
+    ...(live.rasterizer ? { media: { rasterizer: live.rasterizer, putBytes: live.putBytes, ledger } } : {}),
     now: () => now().toISOString(),
   });
 
@@ -270,18 +380,47 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   let lastReason = 'erro';
   let attempts = 0;
+  let key = idempotencyKey;
+  let retryNow = false;
   for (let i = 0; i <= Math.min(3, backoff.length); i++) {
-    if (i > 0) await sleep(backoff[i - 1]!);
+    if (i > 0 && !retryNow) await sleep(backoff[i - 1]!);
+    if (retryNow) i -= 1; // a troca imagem → link não gasta tentativa nem espera
+    retryNow = false;
     attempts += 1;
     try {
       if ((deps.env ?? process.env).LN_SOCIAL_PAUSED?.trim() === '1') {
         lastReason = 'pausado_durante_envio';
         break;
       }
-      const receipt = await publisher.publish(PUBLISHER_SOCIAL, { article, channel: 'linkedin', text, mentions: [], idempotencyKey, imageRef, scheduleAt: scheduledAt });
+      if (plan && !uploads[plan.ref]) {
+        try {
+          uploads[plan.ref] = await publisher.uploadMedia(PUBLISHER_SOCIAL, plan.card, plan.ref, 'linkedin');
+        } catch (e) {
+          // nenhum create_post saiu com esta chave: o preview de link usa a MESMA chave (sem risco de post duplicado)
+          imageFallback = `envio:${e instanceof MediaUploadError ? e.reason : codeOf(e)}`;
+          plan = null;
+        }
+      }
+      const req = plan
+        ? { article: plan.article, text: plan.text, imageRef: plan.ref }
+        : { article, text, imageRef };
+      const receipt = await publisher.publish(PUBLISHER_SOCIAL, { ...req, channel: 'linkedin', mentions: [], idempotencyKey: key, scheduleAt: scheduledAt });
       await ledger.putIfAbsent(`${claimKey}:ok`, { imageId: receipt.id.slice(0, 200), at: now().toISOString() });
-      return { status: 'posted', articleId, receipt, scheduledAt, attempts, text, idempotencyKey };
+      await ledger.putIfAbsent(`${claimKey}:formato`, { imageId: (plan ? `imagem:${plan.photo}` : `link:${imageFallback ?? '-'}`).slice(0, 200), at: now().toISOString() }).catch(() => undefined);
+      return {
+        status: 'posted', articleId, receipt, scheduledAt, attempts, text: req.text, idempotencyKey: key,
+        format: plan ? 'imagem' : 'link', ...(plan ? { photo: plan.photo } : {}), ...(imageFallback ? { imageFallback } : {}),
+      };
     } catch (e) {
+      if (plan && imagePostRefused(e)) {
+        // o post de imagem foi recusado explicitamente (nada criado): sai o preview de link. Recusa do próprio mLabs fica guardada no
+        // requestId da chave original, então o link usa uma chave derivada.
+        imageFallback = `post_imagem:${codeOf(e)}`;
+        if (!(e instanceof ChannelNotAllowed) && !(e instanceof PublishRefused)) key = `${idempotencyKey}:link`;
+        plan = null;
+        retryNow = true;
+        continue;
+      }
       if (e instanceof ChannelNotAllowed) {
         lastReason = `ChannelNotAllowed:${e.reason}`;
         break;
@@ -303,6 +442,10 @@ export function createLinkedInAutoPostHook(deps: LinkedInAutoPostDeps): (article
 
 export interface LinkedInAutoPostEnvOptions {
   ledger: UploadLedger;
+  /** Padrão: `rasterizeCreative` de `@ln/growth/raster` (sharp), carregado só no primeiro uso. */
+  rasterizer?: RasterizerPort;
+  /** Padrão: `loadArticlePhoto` (busca anti-SSRF + recorte), carregado só no primeiro uso. */
+  loadPhoto?: (url: string, credit: string) => Promise<T01Photo>;
   onResult?: (r: LinkedInAutoPostResult) => void;
   /** Só testes. */
   fetchImpl?: typeof fetch;
@@ -311,7 +454,8 @@ export interface LinkedInAutoPostEnvOptions {
 /**
  * Gancho pronto a partir do ambiente: `MLABS_MCP_TOKEN` (segredo, obrigatório), `MLABS_MCP_URL` (opcional, HTTPS),
  * `MLABS_LINKEDIN_PROFILE_ID` (padrão: o perfil da página Loyalty News; outro valor é recusado), `MLABS_LINKEDIN_CHANNEL` (padrão
- * `linkedin`; outro valor é recusado), `LN_SOCIAL_MAX_DAILY`, `LN_SOCIAL_PAUSED`, flags de produto por `resolveFlags` (flag `linkedin`).
+ * `linkedin`; outro valor é recusado), `LN_SOCIAL_MAX_DAILY`, `LN_SOCIAL_PAUSED`, `LN_LINKEDIN_IMAGE_POST` (`0` = volta ao preview de link),
+ * flags de produto por `resolveFlags` (flag `linkedin`).
  * Sem token, o gancho existe mas não envia nada (`mlabs_nao_configurado`). O transporte com escrita fica dentro do gancho.
  */
 export function createLinkedInAutoPostFromEnv(env: Record<string, string | undefined>, opts: LinkedInAutoPostEnvOptions): (article: AutoPostArticle) => Promise<void> {
@@ -322,7 +466,9 @@ export function createLinkedInAutoPostFromEnv(env: Record<string, string | undef
   if (token) {
     try {
       const transport = buildMcpHttpTransport({ url: env.MLABS_MCP_URL || MLABS_MCP_DEFAULT_URL, token, ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}) }, 'ln-growth-linkedin-autopost');
-      live = { transport, profileId, channel };
+      const rasterizer: RasterizerPort = opts.rasterizer ?? { rasterize: async (a) => (await import('../creative/raster')).rasterizeCreative(a) };
+      const loadPhoto = opts.loadPhoto ?? (async (url: string, credit: string) => (await import('./article-photo')).loadArticlePhoto(url, credit));
+      live = { transport, profileId, channel, rasterizer, loadPhoto };
     } catch {
       live = undefined; // configuração inválida (URL não HTTPS etc.): não envia
     }

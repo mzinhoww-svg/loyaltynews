@@ -7,6 +7,7 @@ export * from './mlabs/errors';
 export * from './copy/engine';
 export * from './creative/post';
 export * from './creative/social-cards';
+export * from './creative/news-gradient';
 export * from './publisher/publisher';
 export * from './package/linkedin';
 export * from './package/instagram';
