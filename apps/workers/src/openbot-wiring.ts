@@ -11,7 +11,7 @@ import { PostgresLedgerStore, type SqlDatabase } from '@ln/modelops';
 import {
   openbotFlagsFrom, OPENBOT_PERMISSIONS, OpenBotModelGateway, type GatewayTaskClass, type OpenBotDeps, type OpenBotFlags, type PilotGate, type PilotVerdictStreak,
 } from '@ln/openbot';
-import { PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo } from './openbot-pg';
+import { externalSpendForOpenbot, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo } from './openbot-pg';
 
 /** Perfil (dos agentes do piloto, rascunhos do AgentOps) que executa cada classe da Fábrica. `context` é a triagem; `roles` é do agente social. */
 export const PILOT_PROFILES: Record<GatewayTaskClass, string> = {
@@ -92,6 +92,7 @@ export async function createPilotWiring(env: Record<string, string | undefined>,
     queue: new PgLeaseQueue(db), ledger: new PgCostLedger(db, now), health: new PgHealthStore(db), callbacks: new PgCallbackStore(db),
     secrets: () => [], // o gateway não verifica assinatura (as rotas verificam)
     flags, now, requireDerivedResultRef: true,
+    externalSpendMicro: externalSpendForOpenbot(db, now), // L-13: teto único com o ledger do modelops
     pilot: { enabled: true, rows, state, gate: kit.canDispatchNext, verdictStreak: kit.verdictStreakReasons, resolved: () => resolutions.keys() },
   };
   const timeoutMs = Number(env['LN_OPENBOT_GATEWAY_TIMEOUT_MS']) > 0 ? Number(env['LN_OPENBOT_GATEWAY_TIMEOUT_MS']) : 10 * 60_000;

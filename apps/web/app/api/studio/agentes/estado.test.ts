@@ -71,15 +71,16 @@ describe('GET /api/studio/agentes', () => {
     o = (await getA(admin)).body.data.openbot;
     expect(o.saude.status).toBe('saudavel');
     expect(o.fila.pending).toBe(1);
-    expect(o).toMatchObject({ despachoLigado: true, custoDoMes: { totalMicro: 42_000_000, situacao: 'alerta' } });
+    // L-13: a situação olha o teto ÚNICO: 42 relatados + 5 da tarefa ainda pendente (o modelops está zerado)
+    expect(o).toMatchObject({ despachoLigado: true, custoDoMes: { totalMicro: 42_000_000, externoMicro: 5_000_000, agregadoMicro: 47_000_000, situacao: 'alerta' } });
   });
 });
 
 describe('GET /api/studio/modelops', () => {
-  it('política: versão, produção desligada, modelos com exclusões e qualificação desligada; diz de onde vem e que a aprovação não consta', async () => {
+  it('política: a de PRODUÇÃO (a mesma do BudgetGate da Fábrica), produção habilitada, teto 50, modelos e qualificação desligada; diz de onde vem', async () => {
     const d = (await getM(admin)).body.data;
-    expect(d.politica.origem).toMatch(/aprovação em vigor é decisão do proprietário/);
-    expect(d.politica).toMatchObject({ producaoHabilitada: false, tetoMensalUsd: 50 });
+    expect(d.politica.origem).toMatch(/policy-producao/);
+    expect(d.politica).toMatchObject({ producaoHabilitada: true, tetoMensalUsd: 50 });
     expect(typeof d.politica.versao).toBe('string');
     expect(d.politica.modelos.length).toBeGreaterThan(0);
     expect(d.politica.modelos.every((m: any) => typeof m.id === 'string' && typeof m.provedor === 'string')).toBe(true);
@@ -87,15 +88,17 @@ describe('GET /api/studio/modelops', () => {
     expect(d.politica.qualificacao === null || d.politica.qualificacao.ligada === false).toBe(true); // como entregue: desligada
   });
 
-  it('consumo e parada vêm do ledger canônico no PostgreSQL', async () => {
+  it('consumo e parada vêm do ledger canônico no PostgreSQL; o total é o do teto ÚNICO (modelops + OpenBot, L-13)', async () => {
     const before = (await getM(chefe)).body.data;
-    expect(before.consumo).toMatchObject({ totalMicro: 0, reservasAbertas: 0, reservasPendentes: 0 });
+    // o teste anterior deixou 42 relatados pelo OpenBot e uma tarefa de 5 pendente: contam no total, não no ledger do modelops
+    expect(before.consumo).toMatchObject({ totalMicro: 47_000_000, modelopsMicro: 0, externoMicro: { openbot_recorded: 42_000_000, openbot_in_flight: 5_000_000 }, reservasAbertas: 0, reservasPendentes: 0 });
     expect(before.parada.global.engaged).toBe(false);
+    // 47 do OpenBot já passam do degrau essencial (42): o BudgetGate do modelops recusa a reserva, porque o teto é um só
     const r = await budgetGate(app.db).reserve({ taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'm', escalation: false, amountUsd: 2, at: app.clock.now } as any);
-    expect(r.ok).toBe(true);
+    expect(r).toMatchObject({ ok: false, reason: 'step_ceiling' });
     const after = (await getM(chefe)).body.data;
-    expect(after.consumo).toMatchObject({ totalMicro: 2_000_000, reservasAbertas: 1, tetoMicro: 50_000_000 });
-    expect(after.consumo.gastoPorProvedorMicro).toEqual({ anthropic: 2_000_000 });
+    expect(after.consumo).toMatchObject({ totalMicro: 47_000_000, modelopsMicro: 0, reservasAbertas: 0, tetoMicro: 50_000_000 });
+    expect(after.consumo.gastoPorProvedorMicro).toEqual({});
     expect(after.consumo.origem).toMatch(/PostgreSQL/);
   });
 });

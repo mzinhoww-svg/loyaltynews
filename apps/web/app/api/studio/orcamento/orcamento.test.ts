@@ -8,6 +8,8 @@ import { call, makeApp, type Actor } from '../../_lib/testkit';
 import { budgetConfig, budgetGate, killFlags } from '../../_lib/orcamento';
 import * as orcamento from './route';
 import * as kill from './kill-switch/route';
+import { dispatchTask, openbotFlagsFrom, OPENBOT_PERMISSIONS, type OpenBotDeps } from '@ln/openbot';
+import { externalSpendForOpenbot, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue } from '@ln/workers/openbot-pg';
 
 // Orçamento de modelos no Studio: leitura do mês e kill switch persistido (só admin, com MFA, motivo obrigatório, auditado).
 let app: Awaited<ReturnType<typeof makeApp>>;
@@ -41,12 +43,14 @@ describe('GET /api/studio/orcamento', () => {
     expect((await get(chefe)).status).toBe(200);
   });
 
-  it('mês zerado: teto 50, verbas, reserva 8, escalonamento 5, degraus 35/40/42/50 e kill switch desligado', async () => {
+  it('mês zerado: teto 50 (único), verbas da política de PRODUÇÃO, reserva 8, escalonamento 5, degraus 35/40/42/50 e kill switch desligado', async () => {
     const r = await get(admin);
     expect(r.body.data).toMatchObject({
-      mes: '2026-11', tetoUsd: 50, gastoUsd: 0, restanteUsd: 50, reservasAbertas: 0, reservasPendentes: 0,
+      mes: '2026-11', tetoUsd: 50, tetoUnico: true, gastoUsd: 0, restanteUsd: 50, reservasAbertas: 0, reservasPendentes: 0,
+      composicaoUsd: { modelops: 0, openbotRelatado: 0, openbotEmCurso: 0 },
       reservaAuditoriaUsd: { usado: 0, limite: 8 }, escalonamentoUsd: { usado: 0, limite: 5 },
-      porProvedorUsd: { openai: { usado: 0, limite: 20 }, anthropic: { usado: 0, limite: 22 }, deepseek: { usado: 0, limite: 0 } },
+      // DP-116: texto todo na Anthropic (verba 42); OpenRouter/openai sem verba
+      porProvedorUsd: { openai: { usado: 0, limite: 0 }, anthropic: { usado: 0, limite: 42 }, deepseek: { usado: 0, limite: 0 } },
       degrausUsd: { premium: 35, naoEssencial: 40, essencial: 42, reserva: 50 },
       taxasDeRecargaUsd: 0, killSwitch: { global: { engaged: false }, routes: [] },
     });
@@ -200,5 +204,60 @@ describe('conciliação e taxa de compra persistidas', () => {
     await budgetGate(app.db).recordRefillFee(10, app.clock.now);
     expect((await app.db.select().from(schema.budgetRefillFees)).some((e) => e.amountMicrousd === 10_000_000)).toBe(true);
     expect((await budgetGate(app.db).snapshot(app.clock.now)).totalMicro).toBe(antes); // fora do teto (DP-11)
+  });
+});
+
+// L-13: UM teto de US$ 50 para os dois ledgers (budget_* do modelops e openbot_cost_entries do OpenBot), conferido dos dois lados.
+describe('teto único: modelops + OpenBot (L-13)', () => {
+  let app2: Awaited<ReturnType<typeof makeApp>>;
+  let adm: Actor;
+  beforeAll(async () => {
+    app2 = await makeApp();
+    adm = await app2.actor('admin');
+  }, 120_000);
+  afterAll(async () => {
+    await app2.close();
+  });
+  const res = (amountUsd: number, over: Record<string, unknown> = {}) =>
+    budgetGate(app2.db).reserve({ taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'claude-sonnet-5-5', escalation: false, amountUsd, at: app2.clock.now, ...over } as any);
+  const deps = async (): Promise<OpenBotDeps> => ({
+    queue: new PgLeaseQueue(app2.db as any), ledger: new PgCostLedger(app2.db as any, app2.deps.now), health: new PgHealthStore(app2.db as any), callbacks: new PgCallbackStore(app2.db as any),
+    secrets: () => [], flags: () => openbotFlagsFrom({ overrides: { openbotDispatch: true }, kill: false }), now: app2.deps.now,
+    externalSpendMicro: externalSpendForOpenbot(app2.db as any, app2.deps.now),
+  });
+  const dispatch = async (key: string, maxCostMicro: number) =>
+    dispatchTask(await deps(), { id: 'teste', permissions: [OPENBOT_PERMISSIONS.dispatch] }, { kind: 'editorial_draft', profileId: 'writer_pontos', refId: key, idempotencyKey: key, dataClass: 'public', maxCostMicro });
+
+  it('custo relatado e tarefa em curso do OpenBot entram no total de /api/studio/orcamento; o BudgetGate recusa o que passaria do degrau/teto', async () => {
+    const q = new PgLeaseQueue(app2.db as any);
+    const t = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-l13', idempotencyKey: 'l13-a', dataClass: 'public', maxCostMicro: 5_000_000 }, app2.clock.now)).task;
+    await new PgCostLedger(app2.db as any, app2.deps.now).record({ executionId: 'l13-e1', taskId: t.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 30_000_000 }, 50_000_000, app2.clock.now);
+    let d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
+    expect(d).toMatchObject({ tetoUsd: 50, gastoUsd: 35, restanteUsd: 15, composicaoUsd: { modelops: 0, openbotRelatado: 30, openbotEmCurso: 5 } });
+    expect((await res(6)).ok).toBe(true); // 35 + 6 = 41 <= 42 (degrau essencial)
+    expect(await res(2)).toMatchObject({ ok: false, reason: 'step_ceiling' }); // 43 > 42: recusado por causa do gasto do OpenBot
+    d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
+    expect(d).toMatchObject({ gastoUsd: 41, restanteUsd: 9, composicaoUsd: { modelops: 6, openbotRelatado: 30, openbotEmCurso: 5 } });
+    expect(d.porProvedorUsd.anthropic.usado).toBe(6); // a verba por provedor é só do modelops
+  });
+
+  it('o despacho do OpenBot soma o gasto do modelops (e as próprias tarefas em curso): o que não cabe no teto único é recusado', async () => {
+    // agregado 41: sobram 9; uma tarefa de 10 não cabe, uma de 9 cabe
+    const no = await dispatch('l13-b', 10_000_000);
+    expect(no.status).toBe(409);
+    expect((no.body as any).error.code).toBe('BUDGET_EXHAUSTED');
+    expect((await dispatch('l13-c', 9_000_000)).status).toBe(201);
+    // a nova tarefa em curso (9) já conta dos dois lados: agregado 50, nada mais cabe em nenhum dos dois
+    expect((await dispatch('l13-d', 1)).status).toBe(409);
+    expect(await res(0.01, { taskId: 'wf08_correction', taskClass: 'reserve' })).toMatchObject({ ok: false });
+    const d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
+    expect(d).toMatchObject({ gastoUsd: 50, restanteUsd: 0, composicaoUsd: { modelops: 6, openbotRelatado: 30, openbotEmCurso: 14 } });
+  });
+
+  it('sem conseguir ler o gasto de fora, o OpenBot NÃO despacha (falha fechada)', async () => {
+    const broken = { ...(await deps()), externalSpendMicro: async () => { throw new Error('banco fora'); } };
+    const r = await dispatchTask(broken, { id: 'teste', permissions: [OPENBOT_PERMISSIONS.dispatch] }, { kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'l13-e', idempotencyKey: 'l13-e', dataClass: 'public', maxCostMicro: 1 });
+    expect(r.status).toBe(503);
+    expect((r.body as any).error.code).toBe('BUDGET_UNAVAILABLE');
   });
 });

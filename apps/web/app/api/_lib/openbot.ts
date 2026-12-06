@@ -16,7 +16,7 @@ import {
   createOpenBotRoutes, ID_RE, LOCKED, openbotFlagsFrom, PILOT_PERMISSIONS, resultRefFor, resumePilot, verifySignature, toSignedRequest,
   type HandlerResult, type OpenBotDeps, type PilotControl, type PilotGate, type PilotVerdictStreak,
 } from '@ln/openbot';
-import { IoTooLargeError, MAX_RESULT_BYTES, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo, ResultConflict } from '@ln/workers/openbot-pg';
+import { externalSpendForOpenbot, IoTooLargeError, MAX_RESULT_BYTES, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo, ResultConflict } from '@ln/workers/openbot-pg';
 import { z } from 'zod';
 import { HttpError, json, type RouteCtx, type RouteFn } from './http';
 import { killFlags } from './orcamento';
@@ -76,6 +76,7 @@ export async function openbotDeps(c: RouteCtx, env: Record<string, string | unde
   return {
     queue: new PgLeaseQueue(db),
     ledger: new PgCostLedger(db, c.deps.now),
+    externalSpendMicro: externalSpendForOpenbot(db, c.deps.now), // L-13: o teto de US$ 50 é UM só com o ledger do modelops
     health: new PgHealthStore(db),
     callbacks: new PgCallbackStore(db),
     secrets: () => openbotSecrets(env),

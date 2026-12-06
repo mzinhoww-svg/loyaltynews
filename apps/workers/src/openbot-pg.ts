@@ -6,7 +6,7 @@
 import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
-import { monthKey } from '@ln/modelops';
+import { monthKey, OPENBOT_IN_FLIGHT, PostgresLedgerStore, replay, spentMicro, type SqlDatabase } from '@ln/modelops';
 import {
   FALLBACK_ROUTE, InputConflict, LeaseError,
   type Account, type CallbackStore, type ClaimRequest, type CostEntry, type CostLedger, type HealthStore, type LeaseQueue, type LeasedTask,
@@ -231,6 +231,23 @@ export class PgCostLedger implements CostLedger {
       .where(eq(schema.openbotCostEntries.monthKey, monthKey(this.clock())));
     return Number(r?.s ?? 0);
   }
+}
+
+/**
+ * L-13 (teto ÚNICO de US$ 50): o gasto que o OpenBot precisa somar ao seu, lido sob a trava do orçamento do modelops: reservas abertas,
+ * pendentes e conciliadas do mês em `budget_*` + o teto das tarefas do OpenBot ainda em curso. O relatado (`openbot_cost_entries`) NÃO entra
+ * aqui (o OpenBot já soma o próprio). É o espelho do que o BudgetGate soma do lado dele, então nenhum dos dois lados passa do teto.
+ */
+export function externalSpendForOpenbot(db: Db, clock: () => Date = () => new Date()): () => Promise<number> {
+  const store = new PostgresLedgerStore(db as unknown as SqlDatabase);
+  return () =>
+    store.withLock(async (io) => {
+      const month = monthKey(clock());
+      let own = 0;
+      for (const s of replay(await io.readAll()).values()) if (s.monthKey === month) own += spentMicro(s);
+      const ext = io.externalSpend ? await io.externalSpend(month) : {};
+      return own + (ext[OPENBOT_IN_FLIGHT] ?? 0);
+    });
 }
 
 /** Último pull recebido (linha única). */

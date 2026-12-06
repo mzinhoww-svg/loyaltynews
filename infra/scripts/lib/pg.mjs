@@ -43,16 +43,61 @@ export function parseUserTables(rows) {
 
 const SQL_USER_TABLES = "select table_schema||'.'||table_name as t from information_schema.tables where table_type='BASE TABLE' and table_schema not in ('pg_catalog','information_schema','drizzle') order by 1";
 
-/** PEM vindo de variável da Vertra: aspas ao redor, CRLF e \n escapado (a Vertra entrega só a 1ª linha de variável multilinha; por isso os PEM vão em UMA linha com \n escapado). Mesmo critério de packages/db/src/tls.ts. */
+const PEM_BLOCK = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/g;
+
+/**
+ * PEM vindo de variável da Vertra, em QUALQUER forma que o painel entrega: aspas ao redor, CRLF, `\n` escapado (a Vertra entrega só a 1ª linha
+ * de variável multilinha; por isso os PEM vão em UMA linha com `\n` escapado), achatado com ESPAÇOS no lugar das quebras, ou o PEM inteiro em
+ * base64. PORTE FIEL de `normalizePem` em packages/db/src/tls.ts (o runtime do web e dos workers): o backup e o ensaio de restauração aceitam
+ * exatamente os mesmos valores que o processo em produção aceita (antes, um PEM achatado com espaços conectava no runtime e quebrava o backup).
+ * Reconstrói cada bloco com o corpo em linhas de 64 colunas; forma canônica é mantida como veio.
+ */
 export function normalizarPem(raw) {
   if (raw === undefined || raw === null) return undefined;
-  const bruto = String(raw);
-  let v = bruto.trim();
-  if (!v) return undefined;
+  let v = String(raw).trim();
   if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1).trim();
-  if (v.includes('\n') || !v.includes('\\n')) return bruto; // já multilinha (ou sem escape): entrega como veio
-  v = v.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n');
-  return v.endsWith('\n') ? v : v + '\n';
+  v = v.replace(/\r\n/g, '\n');
+  if (!v.includes('\n') && v.includes('\\n')) v = v.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n');
+  if (!v.includes('-----BEGIN ') && /^[A-Za-z0-9+/=\s]+$/.test(v) && v.length > 80) {
+    const dec = Buffer.from(v.replace(/\s+/g, ''), 'base64').toString('utf8');
+    if (dec.includes('-----BEGIN ')) v = dec.trim();
+  }
+  if (!v) return undefined;
+  const blocks = [];
+  for (const m of v.matchAll(PEM_BLOCK)) {
+    const rawBody = (m[2] ?? '').trim();
+    const canonical = /^[A-Za-z0-9+/=]+(?:\n[A-Za-z0-9+/=]+)*$/.test(rawBody);
+    const body = rawBody.replace(/\\+(?:r\\+)?n/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
+    const lines = canonical ? rawBody.split('\n') : (body.match(/.{1,64}/g) ?? []);
+    blocks.push(`-----BEGIN ${m[1]}-----\n${lines.join('\n')}\n-----END ${m[1]}-----`);
+  }
+  if (blocks.length > 0) return `${blocks.join('\n')}\n`;
+  return v.endsWith('\n') ? v : `${v}\n`;
+}
+
+/** Major do PostgreSQL a partir de `server_version_num` (180002 → 18) ou da saída de `pg_dump --version` ("pg_dump (PostgreSQL) 18.1" → 18). */
+export function pgMajor(v) {
+  const s = String(v ?? '').trim();
+  if (/^\d{5,6}$/.test(s)) return Math.floor(Number(s) / 10000);
+  const m = /(?:PostgreSQL\)?\s*)(\d+)(?:\.\d+)?/.exec(s.replace(/^.*\(PostgreSQL\)/, '(PostgreSQL)'));
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * pg_dump/pg_restore precisam ser da MESMA versão major do servidor ou mais novos (o pg_dump mais velho aborta com "server version mismatch";
+ * o pg_restore mais velho não lê o formato novo). Devolve null se ok, ou a mensagem do problema. Versão ilegível = problema (falha fechada).
+ */
+export function toolVersionProblem(tool, toolVersion, serverVersionNum) {
+  const t = pgMajor(toolVersion);
+  const sv = pgMajor(serverVersionNum);
+  if (t === null || sv === null) return `não foi possível ler a versão do ${tool} (${String(toolVersion).slice(0, 60)}) ou do servidor (${serverVersionNum})`;
+  if (t < sv) return `${tool} ${t} é mais velho que o servidor PostgreSQL ${sv}: instale o cliente ${sv} ou mais novo (ex.: pacote postgresql-client-${sv})`;
+  return null;
+}
+
+/** `server_version_num` do servidor (via psql, com o mesmo TLS). */
+export function serverVersionNum(env, psql = process.env.PSQL_BIN || 'psql') {
+  return must(psql, ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', 'show server_version_num'], { env, capture: true }).stdout.trim();
 }
 
 /** Opções de conexão do módulo pg a partir de DATABASE_URL e DB_SSL_*_PEM (TLS verify-full com certificado de cliente; nunca disable aqui). */

@@ -35,6 +35,7 @@ import {
   loadPolicyFile, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
 } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
+import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
@@ -207,24 +208,45 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   let first: ReturnType<typeof setTimeout> | null = null;
   let interval: ReturnType<typeof setInterval> | null = null;
 
+  /** Registro do pulo na trilha (só o código do motivo): a sonda pública diz POR QUE a Fábrica não roda. Falha ao gravar só vai ao log. */
+  const recordSkip = async (reason: SkipReason): Promise<void> => {
+    await store.appendAudit({ at: now().toISOString(), userId: null, action: SKIP_ACTION, target: AUTOPILOT_TARGET, detail: skipDetail(reason) })
+      .catch((e: unknown) => log(`[workers] fábrica autônoma: registro do pulo falhou: ${e instanceof Error ? e.message : String(e)}`));
+  };
+
+  /** Vigia de dentro do processo (L-11): a mesma regra da rota /api/status/fabrica, sobre a trilha; alerta vai ao log do worker. */
+  const watch = async (): Promise<void> => {
+    try {
+      const h = factoryHealth((await store.listAudit()).filter((a) => a.action === RUN_ACTION || a.action === SKIP_ACTION), now(), null);
+      const graves = h.motivos.filter((m) => m !== 'pausada');
+      if (graves.length) log(`[workers] ALERTA fábrica: estado=${h.estado} motivos=${graves.join(',')} rodadasSeguidasTodasBloqueadas=${h.rodadasSeguidasTodasBloqueadas} ultimaRodadaOkEm=${h.ultimaRodadaOkEm ?? 'nenhuma'}`);
+    } catch (e) {
+      log(`[workers] fábrica autônoma: vigia falhou: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const tick = async (): Promise<AutopilotTickReport> => {
     if (running || stopped) return { ran: false, skipped: 'busy', articles: [] };
     running = true;
     try {
       const cfg = autopilotConfig(env);
-      if (cfg.paused) { log('[workers] fábrica autônoma: PAUSADA (LN_FACTORY_PAUSED=1); rodada não executada'); return { ran: false, skipped: 'paused', articles: [] }; }
-      if (!o.flags('publicacaoPortal')) { log('[workers] fábrica autônoma: publicacaoPortal desligada; rodada não executada (nada seria publicado)'); return { ran: false, skipped: 'portal_flag_off', articles: [] }; }
+      if (cfg.paused) { log('[workers] fábrica autônoma: PAUSADA (LN_FACTORY_PAUSED=1); rodada não executada'); await recordSkip('pausada'); return { ran: false, skipped: 'paused', articles: [] }; }
+      if (!o.flags('publicacaoPortal')) { log('[workers] fábrica autônoma: publicacaoPortal desligada; rodada não executada (nada seria publicado)'); await recordSkip('portal_desligado'); return { ran: false, skipped: 'portal_flag_off', articles: [] }; }
       const missing = [!cfg.siteBaseUrl && 'NEXT_PUBLIC_SITE_URL/LN_SITE_URL', !o.port && !cfg.apiUrl && 'LN_FABRICA_API_URL', !o.port && !cfg.serviceToken && 'LN_FABRICA_SERVICE_TOKEN'].filter(Boolean);
-      if (missing.length) { log(`[workers] fábrica autônoma: configuração ausente (${missing.join(', ')}); rodada não executada`); return { ran: false, skipped: 'not_configured', detail: missing.join(','), articles: [] }; }
+      if (missing.length) { log(`[workers] fábrica autônoma: configuração ausente (${missing.join(', ')}); rodada não executada`); await recordSkip('nao_configurada'); return { ran: false, skipped: 'not_configured', detail: missing.join(','), articles: [] }; }
       const release = o.lock ? await o.lock.tryAcquire() : async () => {};
       if (!release) { log('[workers] fábrica autônoma: outra instância está na rodada; pulando'); return { ran: false, skipped: 'locked', articles: [] }; }
       try {
-        return await round(cfg);
+        const r = await round(cfg);
+        await watch();
+        return r;
       } finally {
         await release();
       }
     } catch (e) {
       log(`[workers] fábrica autônoma: rodada falhou: ${e instanceof Error ? e.message : String(e)}`);
+      await recordSkip('falha');
+      await watch();
       return { ran: false, detail: e instanceof Error ? e.message : String(e), articles: [] };
     } finally {
       await purgeRawText(store, now()).catch(() => undefined); // prazo do texto bruto (a coleta contínua não roda junto com esta)
@@ -299,7 +321,16 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       }
       log(line(row));
     }
-    await store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.autopilot.run', target: AUTOPILOT_TARGET, detail: `${report.articles.length} matéria(s); publicadas: ${report.articles.filter((a) => a.publication === 'published').length}; parada: ${report.haltedBy ?? 'não'}` });
+    // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
+    const counts = {
+      articles: report.articles.length,
+      approved: report.articles.filter((a) => a.status === 'aprovado').length,
+      published: report.articles.filter((a) => a.publication === 'published').length,
+      blocked: report.articles.filter((a) => a.status === 'bloqueado').length,
+      halted: !!report.haltedBy,
+      ...(report.skipped ? { reason: report.skipped } : {}),
+    };
+    await store.appendAudit({ at: now().toISOString(), userId: null, action: RUN_ACTION, target: AUTOPILOT_TARGET, detail: runDetail(counts, report.haltedBy ?? null) });
     return report;
   };
 

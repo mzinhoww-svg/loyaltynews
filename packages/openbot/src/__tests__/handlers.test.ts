@@ -118,6 +118,35 @@ describe('disparo (lado LN)', () => {
     assert.equal(r.status, 409);
     assert.equal(code(r.body), 'BUDGET_EXHAUSTED');
   });
+
+  // L-13: o teto é UM só com o ledger do modelops. O gasto de fora (`externalSpendMicro`) é somado em todo julgamento de saldo.
+  test('teto único: o gasto do modelops entra no despacho, no estado e no callback (pauseModelCalls)', async () => {
+    let fora = 47_000_000;
+    deps.externalSpendMicro = async () => fora;
+    assert.equal(code((await dispatchTask(deps, ADMIN, task({ maxCostMicro: 3_000_001 }))).body), 'BUDGET_EXHAUSTED'); // sobram 3
+    const t = await dispatchAndPull({ maxCostMicro: 3_000_000 });
+    const st = ok(await getOpenBotStatus(deps, ADMIN));
+    assert.deepEqual({ ...st.cost, executions: 0 }, { totalMicro: 0, externalMicro: 47_000_000, aggregateMicro: 47_000_000, capMicro: 50_000_000, status: 'alerta', remainingMicro: 3_000_000, executions: 0 });
+    fora = 49_000_000; // o modelops gastou enquanto a tarefa rodava
+    const cb = ok<CallbackResult>(await handleCallback(deps, signed({ callbackId: 'cb-l13', taskId: t.id, leaseId: t.leaseId, outcome: 'completed', usage: usage(t, { costMicro: 1_500_000 }) })));
+    assert.equal(cb.pauseModelCalls, true); // 49 + 1,5 > 50: manda pausar
+    assert.equal(cb.budget.status, 'estourado');
+  });
+
+  test('teto único: valor externo inválido ou leitura que falha = despacho recusado (503) e callback manda pausar; nunca vira zero', async () => {
+    deps.externalSpendMicro = async () => -1;
+    assert.equal(code((await dispatchTask(deps, ADMIN, task())).body), 'BUDGET_UNAVAILABLE');
+    deps.externalSpendMicro = async () => { throw new Error('banco fora'); };
+    const r = await dispatchTask(deps, ADMIN, task());
+    assert.equal(r.status, 503);
+    assert.equal((await deps.queue.counts()).pending, 0);
+    delete deps.externalSpendMicro;
+    const t = await dispatchAndPull();
+    deps.externalSpendMicro = async () => { throw new Error('banco fora'); };
+    const cb = ok<CallbackResult>(await handleCallback(deps, signed({ callbackId: 'cb-l13b', taskId: t.id, leaseId: t.leaseId, outcome: 'completed', usage: usage(t) })));
+    assert.equal(cb.costRecorded, true); // o custo que aconteceu é registrado mesmo assim
+    assert.equal(cb.pauseModelCalls, true);
+  });
 });
 
 describe('pull do OpenBot (assinado, só saída)', () => {

@@ -137,6 +137,25 @@ export class PgEditorialStore implements EditorialStore {
     });
   }
 
+  /**
+   * Registros mais recentes das ações pedidas (do mais novo ao mais velho), feitos pelo sistema (sem usuário), com prazo no banco:
+   * leitura da sonda pública da Fábrica (L-11). Só `action`, `at` e `detail` saem daqui.
+   */
+  async recentSystemAudit(actions: readonly string[], limit = 50, prazoMs = 2000): Promise<Array<{ action: string; at: string; detail?: string }>> {
+    const t = schema.editorialAudit;
+    if (actions.length === 0) return [];
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('statement_timeout', ${`${Math.trunc(prazoMs)}ms`}, true)`);
+      const rows = await tx.select({ record: t.record }).from(t)
+        .where(sql`${t.record}->>'action' in (${sql.join(actions.map((a) => sql`${a}`), sql`, `)}) and ${t.record}->>'userId' is null`)
+        .orderBy(desc(t.id)).limit(Math.max(1, Math.min(500, Math.trunc(limit))));
+      return rows.map((r) => {
+        const a = r.record as AuditItem;
+        return { action: a.action, at: a.at, ...(a.detail !== undefined ? { detail: a.detail } : {}) };
+      });
+    });
+  }
+
   async appendAudit(a: AuditItem) {
     await this.db.insert(schema.editorialAudit).values({ at: a.at, record: plain(a) });
   }

@@ -1,17 +1,20 @@
 // Orçamento de modelos no Studio (DP-04, ADR-015, ADR-020): leitura do mês e kill switch, acionável por PESSOA com MFA (sem agente).
 // ÚNICO ledger: as tabelas `budget_*` de @ln/db, escritas só pelo `PostgresLedgerStore` de @ln/modelops (uma transação com
 // `pg_advisory_xact_lock` por operação do BudgetGate). Nada de tabela de eventos paralela.
+// TETO ÚNICO (L-13): o custo relatado pelo OpenBot (`openbot_cost_entries`) e o teto das tarefas dele ainda em curso são lidos na MESMA transação
+// e somados ao total que o BudgetGate confere; o OpenBot, por sua vez, soma o gasto do modelops antes de despachar. US$ 50 é para os dois juntos.
+// Política: a de PRODUÇÃO (`@ln/modelops/policy-producao`), a mesma do BudgetGate da Fábrica no worker, para a tela mostrar as verbas que valem.
 import { z } from 'zod';
 import { desc, like, sql } from 'drizzle-orm';
 import { audit, sanitizeAuditRow } from '@ln/auth';
-import { BudgetGate, PostgresLedgerStore, gateConfigFromPolicy, microToUsd, monthKey, validatePolicy, type GateConfig, type SqlDatabase } from '@ln/modelops';
-import policyRaw from '@ln/modelops/policy';
+import { BudgetGate, OPENBOT_IN_FLIGHT, OPENBOT_RECORDED, PostgresLedgerStore, gateConfigFromPolicy, microToUsd, monthKey, validatePolicy, type GateConfig, type SqlDatabase } from '@ln/modelops';
+import policyRaw from '@ln/modelops/policy-producao';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import { HttpError, json, readBody, type RouteFn } from './http';
 
 let cfg: GateConfig | null = null;
-/** Configuração do portão a partir da política validada (DP-02 v5: teto, verbas por provedor e degraus). */
+/** Configuração do portão a partir da política de produção validada (teto, verbas por provedor e degraus; DP-116). */
 export function budgetConfig(): GateConfig {
   if (cfg) return cfg;
   const check = validatePolicy(policyRaw);
@@ -54,7 +57,10 @@ export async function killDetail(db: Db) {
 
 const usd = (micro: number) => microToUsd(micro);
 
-/** GET: gasto do mês, por provedor, reserva, escalonamento, abertas/pendentes, degraus, taxas de recarga e kill switch. */
+/**
+ * GET: gasto AGREGADO do mês (modelops + OpenBot, teto único de US$ 50: L-13) e a composição, por provedor (só modelops), reserva, escalonamento,
+ * abertas/pendentes, degraus, taxas de recarga e kill switch.
+ */
 export const getBudget: RouteFn = async (_req, c) => {
   const db = c.deps.db;
   const config = budgetConfig();
@@ -65,8 +71,14 @@ export const getBudget: RouteFn = async (_req, c) => {
     data: {
       mes: snap.monthKey,
       tetoUsd: usd(config.capMicro),
+      tetoUnico: true, // um só teto para modelops e OpenBot (L-13)
       gastoUsd: usd(snap.totalMicro),
       restanteUsd: usd(config.capMicro - snap.totalMicro),
+      composicaoUsd: {
+        modelops: usd(snap.ownMicro),
+        openbotRelatado: usd(snap.externalMicro[OPENBOT_RECORDED] ?? 0),
+        openbotEmCurso: usd(snap.externalMicro[OPENBOT_IN_FLIGHT] ?? 0), // teto das tarefas do OpenBot ainda pendentes ou com lease
+      },
       verbaUsd: usd(snap.allocationMicro),
       reservaAuditoriaUsd: { usado: usd(snap.reserveMicro), limite: usd(config.reserveMicro) },
       escalonamentoUsd: { usado: usd(snap.escalationMicro), limite: usd(config.escalationSublimitMicro) },
