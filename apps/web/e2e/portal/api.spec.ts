@@ -138,12 +138,17 @@ test.describe('matéria via API pública', () => {
     expect(m.cobertura).toBeLessThanOrEqual(0.5);
   });
 
-  test('sem imagem publicada, o card não ganha cena genérica da editoria (desligada em 06/12/2026); a matéria segue sem figura', async ({ page }) => {
+  test('F-04: notícia sem imagem numa grade só de elegíveis mostra a ilustração conceitual da editoria, com rótulo; a matéria segue sem figura', async ({ page }) => {
     await page.goto('/editoria/pontos');
     const card = page.locator('article.ln-card', { hasText: 'imagem venceu' });
-    await expect(card).toBeVisible();
-    await expect(card.locator('img[src^="/ilustracoes/"]')).toHaveCount(0);
+    const img = card.locator('img');
+    await expect(img).toHaveAttribute('src', '/ilustracoes/viagem.svg');
+    await expect(img).toHaveAttribute('alt', 'Ilustração conceitual de Pontos & Milhas');
+    await expect(card.locator('.ln-card__imglabel')).toHaveText('Ilustração conceitual');
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    // alt e texto do card não citam IA, modelo ou ferramenta (D09).
     expect(await card.innerText()).not.toMatch(/\bIA\b|modelo|prompt|gerad/i);
+    // Só de exibição: a página da matéria sem imagem continua sem figura.
     await page.goto('/noticia/api-sem-imagem');
     await expect(page.getByTestId('article-image')).toHaveCount(0);
   });
