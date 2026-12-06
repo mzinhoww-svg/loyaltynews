@@ -1540,5 +1540,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "passagens-promo (passagenspromo.com.br) entra em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-121). Blogs brasileiros de fidelidade cadastrados no futuro entram na lista por esta decisão. Ficam de fora blogs brasileiros que não são de fidelidade (viagem geral, finanças pessoais, CRM). Travas do DP-59/DP-117 mantidas.",
     "vinculo": ["DP-59", "DP-117", "DP-120"]
+  },
+  {
+    "id": "DP-122",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, retirar da coleta as fontes em inglês (blogs e imprensa estrangeiros). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Retire os inglês'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "A fábrica não coleta fonte SECUNDÁRIA da editoria global (os 33 blogs e veículos estrangeiros em inglês do cadastro: The Points Guy, Simple Flying, View from the Wing, Travel Codex, Point Hacks e demais), por isRetiredEnglishSecondary em packages/editorial/src/factory/collect.ts. Fontes PRIMÁRIAS oficiais em inglês (IATA, A4A, oneworld, Star Alliance, RI da LATAM, Nubank) continuam: são emissores dos próprios fatos.",
+    "vinculo": ["DP-29", "DP-117"]
   }
 ]
