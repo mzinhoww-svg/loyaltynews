@@ -5,6 +5,7 @@ import { eligibility, SourceRegistry } from '../sources/registry';
 import { effectiveSource, resolveEffectiveSources } from '../sources/state';
 import type { Editoria, Evidence, Source } from '../types';
 import type { EditorialStore } from '../api/store';
+import { sourceTier } from '../types';
 
 /**
  * Coleta das fontes HABILITADAS (revisão humana registrada, termos aprovados, URL verificada: ver source-handlers).
@@ -46,6 +47,8 @@ export async function collectFromSources(
   const seenIds = new Set<string>(known.map((a) => a.articleId));
   for (const s of effective.all()) {
     if (opts.onlySourceIds && !opts.onlySourceIds.includes(s.id)) continue;
+    // DP-122: fonte SECUNDÁRIA internacional (editoria global, em inglês) não é mais coletada; fonte primária oficial em inglês continua.
+    if (isRetiredEnglishSecondary(s)) continue;
     const el = eligibility(s);
     if (!el.ok) continue; // só relatamos o que foi tentado; o painel de fontes mostra o motivo de inelegibilidade
     // A rodada é longa: desabilitar a fonte no Studio vale antes de a coleta DELA começar. Só restringe: quem não era elegível no início continua fora.
@@ -79,4 +82,9 @@ async function collectOne(
     out.items.push({ articleId: id, editoria: s.editorias[0] ?? 'mercado', sourceId: s.id, evidence: ev });
   }
   return { sourceId: s.id, status: 'collected', evidences: res.evidences.length, skipped: res.skipped };
+}
+
+/** DP-122 (proprietário, 06/12/2026): blogs e imprensa estrangeiros (secundários da editoria global, em inglês) saem da coleta. */
+export function isRetiredEnglishSecondary(s: Pick<Source, 'kind' | 'editorias'>): boolean {
+  return sourceTier(s.kind) === 'secondary' && s.editorias.includes('global');
 }
