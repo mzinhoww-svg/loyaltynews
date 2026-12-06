@@ -8,6 +8,7 @@ import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
 import type { SourceRegistry } from '../sources/registry';
 import { applyOutcome } from '../api/store';
+import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
 import { collectFromSources } from './collect';
 import { anchorEvidences } from './anchor';
@@ -98,10 +99,12 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       report.stale.push(i.articleId);
     } else fresh.push(i);
   }
-  // fonte primária antes de blog (o blog sem âncora primária é barrado sem modelo); dentro de cada grupo, da mais recente
+  // prioridade da fonte (setor primeiro, governo por último; ver sources/priority.ts); secundária depois de primária no mesmo nível;
+  // dentro de cada grupo, da mais recente
+  const prio = (i: (typeof collected.items)[number]): number => sourcePriority(collected.effective.get(i.sourceId));
   const tier = (i: (typeof collected.items)[number]): number => (i.evidence.sourceTier === 'secondary' ? 1 : 0);
   const recent = (i: (typeof collected.items)[number]): number => (Number.isFinite(pubMs(i)) ? pubMs(i) : -Infinity);
-  fresh.sort((a, b) => tier(a) - tier(b) || (recent(b) - recent(a) || 0));
+  fresh.sort((a, b) => prio(a) - prio(b) || tier(a) - tier(b) || (recent(b) - recent(a) || 0));
   // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga, com até
   // MAX_PREMODEL_BLOCKS por rodada (cada um custa uma busca das páginas linkadas)
   const max = opts.maxArticles ?? fresh.length;
