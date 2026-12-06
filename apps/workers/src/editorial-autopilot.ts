@@ -37,6 +37,18 @@ import {
 import { PgEditorialStore } from './editorial-store';
 import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 
+/**
+ * Qual sub-checagem de cópia barrou (campo e tamanho/taxa), para diagnóstico pelo log. Só mensagens do gate no formato fixo, que
+ * trazem números e o id da fonte; nenhum texto da matéria ou da fonte passa por aqui.
+ */
+const COPY_MSG = /^(resumo copia trecho|subtitulo copia trecho|titulo copia trecho|\d+ palavras consecutivas idênticas|\d+% dos 5-gramas coincidem)/;
+export function copyDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
+  const parts = (findings ?? []).filter((f) => f.code === 'copy_literal' && COPY_MSG.test(f.message))
+    .map((f) => f.message.replace(/ copia trecho da fonte .*$/, ':titulo_resumo').replace(/^(\d+) palavras consecutivas.*$/, 'seq=$1').replace(/^(\d+)% dos 5-gramas.*$/, 'taxa5=$1%'))
+    .map((x) => x.replace(/^(resumo|subtitulo|titulo):titulo_resumo$/, '$1'));
+  return parts.length ? ` cópia=[${[...new Set(parts)].join(';')}]` : '';
+}
+
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
 export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
 export const AUTOPILOT_PUBLISH_SLOT_ACTION = 'factory.autopilot.publish_slot';
@@ -279,7 +291,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
-      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}`;
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}`;
       if (rec?.status === 'aprovado') {
         if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios

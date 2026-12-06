@@ -5,7 +5,7 @@
 ## Resultado
 
 - **10 matérias** simuladas (2 por fonte): **5 aprovadas** pelos gates e **5 bloqueadas** de propósito; **10/10** fizeram exatamente o que o cenário previa (status, bloqueio e achado do gate).
-- **Chamadas a modelo real: 0.** Chamadas ao "modelo" simulado (saída roteirizada, custo 0): 44 (triage 10, context 10, draft 12, factcheck 7, review 5). Prompt fixado: `editorial-0.4`.
+- **Chamadas a modelo real: 0.** Chamadas ao "modelo" simulado (saída roteirizada, custo 0): 44 (triage 10, context 10, draft 12, factcheck 7, review 5). Prompt fixado: `editorial-0.5`.
 - **Publicadas: 0.** Os 7 rascunhos gravados foram recusados pela publicação com `simulated_content` (o texto leva a marca SIMULADO).
 - Coletor: 5 fontes coletadas, **2 evidências cada**; menor intervalo medido entre requisições ao mesmo host: **3 s** (exigido: 3 s). URLs proibidas requisitadas: 0.
 
