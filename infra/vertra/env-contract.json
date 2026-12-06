@@ -496,6 +496,26 @@
       "nota": "SHA-256 do token de serviço; sem ela as rotas de serviço respondem 404."
     },
     {
+      "nome": "LN_OPENBOT_STUDIO_HMAC_SECRET",
+      "secreto": true,
+      "apps": [
+        "web"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/web/app/api/_lib/editorial/servico-openbot.ts",
+      "nota": "Segredo HMAC da identidade de serviço do OpenBot no Studio (L-04b), mínimo 32 caracteres; sem ele as rotas /api/servico/openbot respondem 404."
+    },
+    {
+      "nome": "LN_OPENBOT_STUDIO_HMAC_SECRET_PREVIOUS",
+      "secreto": true,
+      "apps": [
+        "web"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/web/app/api/_lib/editorial/servico-openbot.ts",
+      "nota": "Segredo anterior aceito durante a rotação de LN_OPENBOT_STUDIO_HMAC_SECRET."
+    },
+    {
       "nome": "LN_FACTORY_PAUSED",
       "secreto": false,
       "apps": [
