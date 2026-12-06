@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api:*)",
+      "Bash(gh run:*)",
+      "Bash(git:*)",
+      "Bash(curl:*)",
+      "Bash(npm run:*)",
+      "Bash(npx vitest:*)",
+      "Bash(node:*)",
+      "Bash(python3:*)",
+      "mcp__Vertra__get_app",
+      "mcp__Vertra__get_logs",
+      "mcp__Vertra__list_apps",
+      "mcp__Vertra__list_envs",
+      "mcp__Vertra__list_files",
+      "mcp__Vertra__read_file",
+      "mcp__Vertra__list_releases",
+      "mcp__Vertra__get_release_log",
+      "mcp__Vertra__set_env",
+      "mcp__Vertra__restart_app",
+      "mcp__Vertra__create_snapshot",
+      "mcp__https_mcp_mlabs_io_mcp__list_profiles",
+      "mcp__https_mcp_mlabs_io_mcp__list_channels",
+      "mcp__https_mcp_mlabs_io_mcp__list_scheduled_posts",
+      "mcp__https_mcp_mlabs_io_mcp__list_schedule_logs",
+      "mcp__https_mcp_mlabs_io_mcp__create_post"
+    ]
+  }
+}
