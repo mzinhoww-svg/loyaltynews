@@ -15,6 +15,7 @@ import {
 import { PgEditorialStore } from './editorial-store';
 import { AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
 import { enableSources, parseSourcesEnableArgs } from './sources-enable';
+import { factoryHealth, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION } from './factory-health';
 import { COLLECT_ON, FakeResolver, MOCK_ARTICLE_ALFA, MOCK_PUBLIC_IP, MockFetcher } from '../../../packages/editorial/fixtures/mock-web.mock';
 import { goodDraftOutput } from '../../../packages/editorial/fixtures/mock-gateway.mock';
 
@@ -258,6 +259,46 @@ describe('fábrica autônoma: rodada', () => {
     expect(r.articles).toEqual([]);
     expect(fetched).toBe(0);
     expect(s.lines.join('\n')).toMatch(/no_provider: ANTHROPIC_API_KEY ausente/);
+    await s.client.close();
+  });
+});
+
+describe('fábrica autônoma: trilha de saúde (L-11) e vigia de dentro do processo', () => {
+  const trail = async (store: PgEditorialStore) => (await store.listAudit()).filter((a) => a.action === RUN_ACTION || a.action === SKIP_ACTION);
+
+  it('rodada publicada grava as contagens em formato fixo (sem texto de matéria) e a saúde fica ok', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    await startEditorialAutopilot(s.opts, false)!.tick();
+    const t = await trail(s.store);
+    expect(t).toHaveLength(1);
+    expect(parseRun(t[0]!.detail)).toEqual({ articles: 1, approved: 1, published: 1, blocked: 0, halted: false });
+    expect(t[0]!.detail).not.toMatch(/Alfa|bcb\.gov|http/i);
+    expect(factoryHealth(t, NOW, { usedMicro: 0, capMicro: 50_000_000 })).toMatchObject({ estado: 'ok', motivos: [], ultimaRodadaOkEm: NOW.toISOString() });
+    expect(s.lines.join('\n')).not.toMatch(/ALERTA fábrica/);
+    await s.client.close();
+  });
+
+  it('pausa, flag do portal e configuração ausente gravam o pulo (só o código); a pausa vira estado `pausada`', async () => {
+    const s = await setup({ LN_FACTORY_PAUSED: '1' });
+    await startEditorialAutopilot(s.opts, false)!.tick();
+    expect((await trail(s.store)).map((a) => parseSkip(a.detail))).toEqual(['pausada']);
+    expect(factoryHealth(await trail(s.store), NOW, null).estado).toBe('pausada');
+    await startEditorialAutopilot({ ...s.opts, env: { NEXT_PUBLIC_SITE_URL: SITE }, flags: flagsOf(ALL_ON.filter((f) => f !== 'publicacaoPortal')) }, false)!.tick();
+    await startEditorialAutopilot({ ...s.opts, env: {}, port: undefined }, false)!.tick();
+    expect((await trail(s.store)).map((a) => parseSkip(a.detail))).toEqual(['pausada', 'portal_desligado', 'nao_configurada']);
+    await s.client.close();
+  });
+
+  it('três rodadas seguidas com tudo bloqueado: o vigia escreve ALERTA no log (rodada sem matéria nova é neutra)', async () => {
+    const s = await setup();
+    for (let i = 0; i < 3; i++) {
+      await s.store.appendAudit({ at: new Date(NOW.getTime() - (3 - i) * 3_600_000).toISOString(), userId: null, action: RUN_ACTION, target: 'factory-autopilot', detail: runDetail({ articles: 2, approved: 0, published: 0, blocked: 2, halted: false }, null) });
+    }
+    await startEditorialAutopilot(s.opts, false)!.tick(); // sem fonte habilitada: rodada sem matéria
+    const h = factoryHealth(await trail(s.store), NOW, null);
+    expect(h).toMatchObject({ estado: 'alerta', rodadasSeguidasTodasBloqueadas: 3, motivos: ['tudo_bloqueado'] });
+    expect(s.lines.join('\n')).toMatch(/ALERTA fábrica: estado=alerta motivos=tudo_bloqueado rodadasSeguidasTodasBloqueadas=3/);
     await s.client.close();
   });
 });

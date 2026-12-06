@@ -62,8 +62,10 @@ O processo é um só (`node apps/workers/dist/index.js`). Exige `DATABASE_URL` e
 |---|---|---|---|---|---|
 | Consumidores BullMQ | contínuo | fila com `mode:'on'` | só a fila `entidades`: matéria publicada ou corrigida vira organização no Intelligence (sem modelo) | WF06 | `handlers.ts`, `runtime.ts` |
 | Reconciliador do outbox | 5 s | sempre | move linhas `outbox` pendentes para o BullMQ (jobId determinístico) | infraestrutura | `runtime.ts`, `reconciler.ts` |
-| Coleta contínua | primeira rodada 5 min após a subida, depois a cada 2 h; até 5 itens por fonte | flag `editorialCollector` (ligada em produção pela DP-115) | lê as fontes habilitadas e grava na caixa de pautas, sem modelo; apaga o texto bruto vencido | WF01 | `editorial-collector.ts` |
-| Vigia da coleta | 15 min | junto com a coleta | sem rodada boa há mais de 5 h, grava alerta em log e na trilha (`collector.alert`) | WF01, WF13 | `editorial-collector.ts` |
+| **Fábrica autônoma** | primeira rodada `LN_FACTORY_FIRST_DELAY_MIN` (padrão 10 min) após a subida, depois a cada `LN_FACTORY_INTERVAL_MIN` (padrão 120 min); trava consultiva entre instâncias | flags `editorialCollector`, `editorialPipeline`, `modelosHabilitados`, `publicacaoAutonoma` (e `publicacaoPortal`); `LN_FACTORY_PAUSED` diferente de `1`; `ANTHROPIC_API_KEY`, `LN_FABRICA_API_URL`, `LN_FABRICA_SERVICE_TOKEN` | coleta das fontes habilitadas → triagem (Haiku 5.5) → redação (Sonnet 5.5) → checagem e revisão (Opus 5.5) → publicação pelas rotas de serviço, até `LN_FACTORY_MAX_DAILY` por dia → post no LinkedIn. Registra cada rodada (`factory.autopilot.run`, só contagens) ou o motivo de não rodar (`factory.autopilot.skip`) | WF01, WF02, WF03, WF04 | `editorial-autopilot.ts`, `social-autopost.ts` |
+| Vigia da Fábrica | depois de cada rodada | junto com a Fábrica | mesma regra de `GET /api/status/fabrica`: grava `[workers] ALERTA fábrica: estado=… motivos=…` no log quando a Fábrica está atrasada (5 h sem rodada boa), tem 3 rodadas seguidas com tudo bloqueado, ou a última rodada parou (falha, orçamento esgotado, sem modelo). A porcentagem do orçamento só entra na rota pública | WF13 | `editorial-autopilot.ts`, `factory-health.ts` |
+| Coleta contínua (só sem a Fábrica) | primeira rodada 5 min após a subida, depois a cada 2 h; até 5 itens por fonte | flag `editorialCollector` **e** Fábrica autônoma desligada (com a Fábrica ligada, a coleta é dela) | lê as fontes habilitadas e grava na caixa de pautas, sem modelo; apaga o texto bruto vencido | WF01 | `editorial-collector.ts` |
+| Vigia da coleta | 15 min | junto com a coleta contínua (portanto desligado em produção, onde a Fábrica roda) | sem rodada boa há mais de 5 h, grava alerta em log e na trilha (`collector.alert`) | WF01, WF13 | `editorial-collector.ts` |
 | Entrega de anúncios | 60 s | sempre | passa do Redis para `ad_delivery_daily` | WF10 | `ad-redis.ts` |
 | Batida do ad server | 60 s | sempre | audita perda do Redis e abre lacuna em `ad_delivery_gaps` | WF10, WF13 | `ad-redis-watch.ts` |
 | Batimento dos workers | 15 s (validade de 60 s) | sempre | publica a saúde lida por `GET /api/status/workers` | WF13 | `batimento.ts` |
@@ -81,9 +83,9 @@ O Redis guarda só `{refId, idempotencyKey}`. A verdade fica no PostgreSQL (tabe
 |---|---|---|
 | `entidades` | **on** | publicação e correção viram organizações no Intelligence (aliases `intelligence-ingest` e `article-corrected`) |
 | `coleta` | off | a coleta roda por temporizador, não por fila |
-| `redacao` | off | exige modelo autorizado; a redação roda pela Fábrica em comando próprio |
+| `redacao` | off | a redação roda pela Fábrica autônoma, no próprio worker |
 | `checagem` | off | exige modelo; pedido de nova checagem recebe 501 `QUEUE_DISABLED` |
-| `social` | off | exige modelo, e a publicação real não existe |
+| `social` | off | o post automático do LinkedIn roda no gancho de publicação da Fábrica, não por fila |
 | `metricas` | off | não tem produtor |
 | `reunioes` | off | as reuniões são do AgentOps (`meeting_runs`) |
 
@@ -93,7 +95,7 @@ Falhas ficam como DLQ lógica (`removeOnFail:false`, 5 tentativas com backoff ex
 
 | Comando | Build | Onde roda | O que faz |
 |---|---|---|---|
-| `node dist/editorial-factory.js [--run --simulate] [--max N] [--autoral] [--reprocess <id> --stage <etapa> --motivo --operator]` | `npm run build:factory -w @ln/workers` | **só staging** (`assertFactoryEnvironment`, DP-94: sai com código 2 fora de staging ou de outro banco) | Fábrica: coleta, triagem, contexto, redação, checagem, revisão e pacote social. `LN_FACTORY_FLAGS` restringe a `editorialCollector, editorialPipeline, publicacaoPortal, publicacaoAutonoma, modelosHabilitados` |
+| `node dist/editorial-factory.js [--run --simulate] [--max N] [--autoral] [--reprocess <id> --stage <etapa> --motivo --operator]` | `npm run build:factory -w @ln/workers` | **só staging** (`assertFactoryEnvironment`, DP-94: sai com código 2 fora de staging ou de outro banco). Em produção a Fábrica roda dentro do worker (§2) | Fábrica avulsa para ensaio e reprocessamento: coleta, triagem, contexto, redação, checagem, revisão e pacote social. `LN_FACTORY_FLAGS` restringe a `editorialCollector, editorialPipeline, publicacaoPortal, publicacaoAutonoma, modelosHabilitados` |
 | `node dist/editorial-withdraw.js --ambiente staging\|production (--fonte <id>\|--url <https>) [--confirmar]` | `build:withdraw` | banco registrado em `infra/vertra/bindings.json` | retira item da caixa de pautas (sem `--confirmar`, só conta) |
 | `node dist/budget-cli.js status \| kill on\|off "<motivo>" [--route <nome>] --actor <id> \| reconcile <AAAA-MM>` | `build:budget-cli` | quem tem acesso ao banco | lê o mês, aciona a parada, concilia com o OpenRouter (`OPENROUTER_API_KEY`) |
 
@@ -117,6 +119,6 @@ Com o piloto ativo (DP-41), `effectiveRoute` põe a conta `opencode` como via e 
 |---|---|---|
 | 1 | Rituais cadastrados e não executados | Ligar `scheduler.ts` num job do worker; liberar a flag `rituais` com decisão; ratificar a P5 v2 (L-09) |
 | 2 | Perfis e workflows com `enabled:false`; rascunho dos 8 agentes OpenBot não aprovado | Aprovar `openbot-profiles.draft.json` e passar `enabled` por decisão registrada (L-09) |
-| 3 | Fábrica só em staging | Executor de produção dentro do worker (L-02) |
+| 3 | Resolvida: a Fábrica roda em produção no worker (L-02) | — |
 | 4 | Filas `redacao`, `checagem`, `social` e `metricas` desligadas | Produtores e handlers, ou manter a Fábrica como executor único e documentar (L-10) |
-| 5 | Vigia da coleta vive no próprio processo | Sonda externa de `GET /api/status/coleta` (L-11) |
+| 5 | O vigia da Fábrica vive no próprio processo | Sonda externa de `GET /api/status/fabrica` pelo OpenBot, com canal de alerta (L-11; sondas em `operacao-e-recuperacao.md` §1) |

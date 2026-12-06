@@ -464,7 +464,7 @@ test('pg: parseUserTables lê a saída do psql (vazio = banco novo; uma linha po
   assert.throws(() => pgClientConfig({}), /variáveis ausentes: DATABASE_URL/);
   const cfg = pgClientConfig({ DATABASE_URL: 'postgres://u:p@h:1/d', DB_SSL_CA_PEM: 'a', DB_SSL_CERT_PEM: 'b', DB_SSL_KEY_PEM: 'c' });
   assert.equal(cfg.ssl.rejectUnauthorized, true);
-  assert.deepEqual([cfg.ssl.ca, cfg.ssl.cert, cfg.ssl.key], ['a', 'b', 'c']);
+  assert.deepEqual([cfg.ssl.ca, cfg.ssl.cert, cfg.ssl.key], ['a\n', 'b\n', 'c\n']); // mesma normalização do runtime (normalizePem, packages/db/src/tls.ts)
 });
 
 test('package-web: --app só aceita web ou workers; --vitrine não vale para workers', () => {

@@ -8,8 +8,8 @@ import { buildOrganization, loadRegistries } from '@ln/agents';
 import { isEnabled } from '@ln/contracts';
 import { schema } from '@ln/db';
 import { monthKey, validatePolicy } from '@ln/modelops';
-import policyRaw from '@ln/modelops/policy';
-import { PgCostLedger, PgHealthStore, PgLeaseQueue } from '@ln/workers/openbot-pg';
+import policyRaw from '@ln/modelops/policy-producao';
+import { externalSpendForOpenbot, PgCostLedger, PgHealthStore, PgLeaseQueue } from '@ln/workers/openbot-pg';
 import { budgetConfig, budgetGate, killDetail } from './orcamento';
 import { budgetStatus, evaluateHealth, MONTHLY_CAP_MICRO } from '@ln/openbot';
 import { HttpError, json, type RouteFn } from './http';
@@ -41,7 +41,8 @@ export const getAgentesEstado: RouteFn = async (_req, c) => {
   const queue = await new PgLeaseQueue(db).counts();
   const ledger = new PgCostLedger(db, c.deps.now);
   const total = await ledger.totalMicro();
-  const b = budgetStatus(total, MONTHLY_CAP_MICRO);
+  const externo = await externalSpendForOpenbot(db, c.deps.now)(); // L-13: teto único (modelops + tarefas em curso do OpenBot)
+  const b = budgetStatus(total + externo, MONTHLY_CAP_MICRO);
   return json({
     data: {
       organizacao: {
@@ -71,7 +72,7 @@ export const getAgentesEstado: RouteFn = async (_req, c) => {
         parada: openbotKill,
         saude: health,
         fila: queue,
-        custoDoMes: { mes: monthKey(now), totalMicro: total, tetoMicro: MONTHLY_CAP_MICRO, situacao: b.status, restanteMicro: b.remainingMicro },
+        custoDoMes: { mes: monthKey(now), totalMicro: total, externoMicro: externo, agregadoMicro: total + externo, tetoMicro: MONTHLY_CAP_MICRO, situacao: b.status, restanteMicro: b.remainingMicro },
       },
     },
   });
@@ -92,7 +93,7 @@ export const getModelopsEstado: RouteFn = async (_req, c) => {
   return json({
     data: {
       politica: {
-        origem: '@ln/modelops/policy (arquivo da política carregado e validado; a aprovação em vigor é decisão do proprietário e não consta do arquivo)',
+        origem: '@ln/modelops/policy-producao (a política de PRODUÇÃO, a mesma do BudgetGate da Fábrica no worker; DP-116)',
         versao: p.version,
         tabelaDePrecosEm: p.rate_card_as_of,
         producaoHabilitada: p.rules.production_enabled,
@@ -107,9 +108,11 @@ export const getModelopsEstado: RouteFn = async (_req, c) => {
       flags: { modelosHabilitados: isEnabled('modelosHabilitados', c.deps.flags), openbotDispatch: c.deps.flags.openbotDispatch === true },
       parada: kill,
       consumo: {
-        origem: 'PostgreSQL (ledger canônico budget_*)',
+        origem: 'PostgreSQL (ledger canônico budget_* + openbot_cost_entries e tarefas do OpenBot em curso: teto único, L-13)',
         mes: snap.monthKey,
         totalMicro: snap.totalMicro,
+        modelopsMicro: snap.ownMicro,
+        externoMicro: snap.externalMicro,
         tetoMicro: cfg.capMicro,
         verbaPorProvedorMicro: cfg.providerAllocationMicro,
         gastoPorProvedorMicro: snap.providerMicro,
