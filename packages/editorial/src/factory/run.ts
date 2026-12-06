@@ -36,7 +36,15 @@ export interface FactoryDeps {
   independence?: IndependenceMode;
   now?: () => Date;
 }
-export interface FactoryOptions { maxArticles?: number; limitPerSource?: number; onlySourceIds?: readonly string[]; dryRun?: boolean }
+export interface FactoryOptions {
+  maxArticles?: number; limitPerSource?: number; onlySourceIds?: readonly string[]; dryRun?: boolean;
+  /**
+   * Atualidade: item cuja data de publicação na fonte é mais antiga que isto (em dias) não vira matéria. É registrado como bloqueado
+   * (`not_relevant`, achado `stale_source`) sem chamar modelo e sem ocupar vaga de `maxArticles`, e não volta na próxima coleta.
+   * Item sem data na fonte segue (a triagem decide). Sem a opção, não filtra.
+   */
+  maxAgeDays?: number;
+}
 
 export interface ArticleRunReport {
   articleId: string; sourceId: string; url: string; status: string; stages: Stage[]; blockers: BlockerCode[]; findings: string[];
@@ -49,6 +57,8 @@ export interface FactoryReport {
   duplicates: CollectOutcome['duplicates'];
   /** Itens coletados e não processados por `maxArticles` (ficam para a próxima execução). */
   deferred: string[];
+  /** Itens descartados por data de publicação na fonte mais antiga que `maxAgeDays` (registrados como bloqueados). */
+  stale: string[];
   articles: ArticleRunReport[];
   /** Motivo de parada antecipada (orçamento esgotado, parada de emergência, modelos desabilitados). */
   haltedBy: string | null;
@@ -60,7 +70,7 @@ const HALTING = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch
 export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): Promise<FactoryReport> {
   requireFlag(deps.flags, 'editorialCollector');
   const now = deps.now ?? (() => new Date());
-  const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], articles: [], haltedBy: null };
+  const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], stale: [], articles: [], haltedBy: null };
   const collected = await collectFromSources(
     { store: deps.store, registry: deps.registry, collector: deps.collector },
     { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
@@ -72,8 +82,22 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   }
   requireFlag(deps.flags, 'editorialPipeline');
 
-  const items = collected.items.slice(0, opts.maxArticles ?? collected.items.length);
-  report.deferred = collected.items.slice(items.length).map((i) => i.articleId);
+  // Atualidade: notícia velha não vira matéria (sem modelo); as novas vão da mais recente para a mais antiga (sem data, por último)
+  const pubMs = (i: (typeof collected.items)[number]): number => { const t = Date.parse(i.evidence.publishedAt ?? ''); return Number.isFinite(t) ? t : Number.NaN; };
+  const maxAgeMs = opts.maxAgeDays && opts.maxAgeDays > 0 ? opts.maxAgeDays * 86_400_000 : null;
+  const fresh: typeof collected.items = [];
+  for (const i of collected.items) {
+    const t = pubMs(i);
+    if (maxAgeMs !== null && Number.isFinite(t) && now().getTime() - t > maxAgeMs) {
+      const job: ArticleJob = { articleId: i.articleId, editoria: i.editoria, evidences: [i.evidence], attempt: 0 };
+      const out: StageOutcome = { kind: 'blocked', blocked: { articleId: i.articleId, stage: 'triage', blockers: ['not_relevant'], findings: [{ code: 'stale_source', message: `publicada na fonte em ${new Date(t).toISOString().slice(0, 10)}, mais de ${opts.maxAgeDays} dias atrás` }] } };
+      await applyOutcome(deps.store, job, out, now().toISOString());
+      report.stale.push(i.articleId);
+    } else fresh.push(i);
+  }
+  fresh.sort((a, b) => (Number.isFinite(pubMs(b)) ? pubMs(b) : -Infinity) - (Number.isFinite(pubMs(a)) ? pubMs(a) : -Infinity) || 0);
+  const items = fresh.slice(0, opts.maxArticles ?? fresh.length);
+  report.deferred = fresh.slice(items.length).map((i) => i.articleId);
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: collected.effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
     now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
@@ -131,6 +155,6 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     }
     await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.article', target: item.articleId, detail: `${row.status}; estágios: ${row.stages.join('>')}` });
   }
-  await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.run', target: 'factory', detail: `${report.articles.length} matérias; parada: ${report.haltedBy ?? 'não'}` });
+  await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.run', target: 'factory', detail: `${report.articles.length} matérias; ${report.stale.length} antigas descartadas; parada: ${report.haltedBy ?? 'não'}` });
   return report;
 }

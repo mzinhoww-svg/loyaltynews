@@ -96,7 +96,7 @@ async function setup(env: Record<string, string> = {}, over: Partial<EditorialAu
   const illustrated: string[] = [];
   const published: ArticleRecord[] = [];
   const opts: EditorialAutopilotOptions = {
-    db, flags: flagsOf(ALL_ON), env: { NEXT_PUBLIC_SITE_URL: SITE, ...env }, store, port, modelGateway: createLlmGateway(llm), collector: collector(), registry,
+    db, flags: flagsOf(ALL_ON), env: { NEXT_PUBLIC_SITE_URL: SITE, LN_FACTORY_MAX_AGE_DAYS: '30', ...env }, store, port, modelGateway: createLlmGateway(llm), collector: collector(), registry,
     now: () => NOW, log: (l) => lines.push(l),
     hooks: { illustrate: async (a) => { illustrated.push(a.articleId); }, onPublished: async (a) => { published.push(a); } },
     ...over,
@@ -152,6 +152,17 @@ describe('fábrica autônoma: rodada', () => {
     expect(s.llm.calls).toHaveLength(0);
     expect((await s.store.getSourceState('bcb'))).toBeUndefined();
     await s.client.close();
+  });
+
+  it('atualidade (padrão 7 dias): item publicado na fonte há 12 dias é descartado sem redação nem modelo', async () => {
+    const s = await setup({ LN_FACTORY_MAX_AGE_DAYS: '' });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles.filter((a) => a.publication === 'published')).toHaveLength(0);
+    expect(s.llm.calls).toHaveLength(0);
+    expect(s.lines.some((l) => /publicado\(s\) na fonte há mais de 7 dias descartado/.test(l))).toBe(true);
+    expect(autopilotConfig({}).maxAgeDays).toBe(7);
+    expect(autopilotConfig({ LN_FACTORY_MAX_AGE_DAYS: '0' }).maxAgeDays).toBe(0);
   });
 
   it('parada de emergência LN_FACTORY_PAUSED=1: nada roda', async () => {

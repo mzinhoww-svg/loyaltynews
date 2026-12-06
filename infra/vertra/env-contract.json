@@ -615,6 +615,16 @@
       "opcional": true,
       "dono_do_codigo": "packages/growth",
       "nota": "URL do MCP do mLabs; padrão no código."
+    },
+    {
+      "nome": "LN_FACTORY_MAX_AGE_DAYS",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
+      "nota": "Item publicado na fonte há mais dias que isto não vira matéria (padrão 7; 0 desliga)."
     }
   ],
   "so_para_ci_nao_vai_para_a_vertra": [

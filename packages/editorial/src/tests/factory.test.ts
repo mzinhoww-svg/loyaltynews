@@ -334,3 +334,30 @@ test('fábrica: 1ª redação barrada por cópia volta à redação UMA vez pela
   assert.equal(rec.draft!.id, `${alfa.articleId}:d0:r1`);
   assert.doesNotMatch(rec.draft!.body, /informou nesta segunda-feira/);
 });
+
+test('atualidade: item publicado na fonte há mais de maxAgeDays não vira matéria, não chama modelo e não volta na próxima coleta', async () => {
+  await enableSource();
+  const llm = new FakeLlm();
+  // o item do mock foi publicado em 23/11/2026 e o relógio do teste está em 25/11: 2 dias
+  const rep = await runFactory(deps(llm), { maxAgeDays: 1 });
+  assert.equal(llm.calls.length, 0, 'nenhuma chamada de modelo para item velho');
+  // o item de injeção do mock não tem data: segue e é barrado antes do modelo (suspicious_evidence)
+  assert.ok(rep.articles.every((a) => !rep.stale.includes(a.articleId) && a.blockers.includes('suspicious_evidence')));
+  assert.ok(rep.stale.length >= 1);
+  const rec = await store.getArticle(rep.stale[0]!);
+  assert.equal(rec?.status, 'bloqueado');
+  assert.deepEqual(rec?.blockers, ['not_relevant']);
+  assert.ok(rec?.findings.some((f) => f.code === 'stale_source' && f.message.includes('2026-11-23')));
+  const again = await runFactory(deps(llm), { maxAgeDays: 1 });
+  assert.equal(again.stale.length, 0, 'já registrado: a coleta seguinte o trata como duplicado');
+  assert.equal(llm.calls.length, 0);
+});
+
+test('atualidade: dentro do prazo (ou sem a opção) o item segue para a triagem', async () => {
+  await enableSource();
+  const llm = new FakeLlm();
+  const rep = await runFactory(deps(llm), { maxAgeDays: 7 });
+  assert.equal(rep.stale.length, 0);
+  assert.ok(rep.articles.length >= 1);
+  assert.ok(llm.calls.length > 0);
+});
