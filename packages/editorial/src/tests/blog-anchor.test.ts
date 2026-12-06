@@ -35,15 +35,15 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
   assert.ok(decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId));
 });
 
-test('lista: as fontes das decisões DP-59 e DP-117, secundárias no cadastro e com o mesmo host', () => {
+test('lista: as fontes das decisões DP-59, DP-117 e DP-120, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117']);
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);
-    // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117)
-    if (s.kind === 'blog') assert.equal(a.escopo, undefined);
+    // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117); Consumidor Moderno (CRM & CX) sem escopo (DP-120)
+    if (s.kind === 'blog' || a.decisionId === 'DP-120') assert.equal(a.escopo, undefined);
     else { assert.equal(s.kind, 'trade_media'); assert.equal(a.escopo, 'fidelidade'); }
   }
 });

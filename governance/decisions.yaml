@@ -1520,5 +1520,15 @@
       "DP-29",
       "DP-117"
     ]
+  },
+  {
+    "id": "DP-120",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) autorizou, em 06/12/2026, Melhores Destinos (www.melhoresdestinos.com.br) e Consumidor Moderno (consumidormoderno.com.br) a ancorar matéria, como os blogs do DP-59/DP-117. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Pode liberar'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "As duas entram em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-120). Continuam: filtro das 10 editorias (DP-117), atribuição no texto, link, limite de cópia, checagem e revisão por modelo distinto do redator, citação entre aspas só com fonte primária.",
+    "vinculo": ["DP-59", "DP-117"]
   }
 ]
