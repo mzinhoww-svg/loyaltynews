@@ -164,6 +164,8 @@ test('fábrica: post de blog autorizado sem página oficial segue, com link, reg
   assert.ok(rec.draft!.body.includes(`https://${HOST}/post-mock`), 'link da fonte');
   assert.equal(rec.draft!.promptVersion, 'editorial-0.5+dp59');
   assert.ok(llm.calls.find((c) => c.taskClass === 'draft')!.messages[0]!.content.includes(BLOG_ANCHOR_RULE));
+  // o revisor também recebe a regra 7: sem ela recusava justamente o que a regra permite (rodada de 06/12)
+  assert.ok(llm.calls.find((c) => c.taskClass === 'review')!.messages[0]!.content.includes(BLOG_ANCHOR_RULE), 'regra 7 na revisão');
   assert.ok(rec.findings.some((f) => f.code === 'blog_unconfirmed'), 'sem página oficial: achado para a revisão');
 });
 
