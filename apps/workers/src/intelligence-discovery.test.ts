@@ -38,6 +38,30 @@ describe('varredura semanal do Intelligence', () => {
     const r = await runDiscoverySweep({ db, store: store([ev('d4', { sourceId: 'desconhecida' })]), now: NOW, sourceName: nome });
     expect(r).toMatchObject({ evidencias: 1, ingeridas: 0, falhas: 1 });
   });
+  it('modelo propõe menção; só entra a que tem trecho literal com nome, empresa e cargo; evidência lida não é relida', async () => {
+    const text = 'MOCK A Empresa Beta Exemplo anunciou mudanças. Na nova estrutura, Bruno Exemplo ocupa o cargo de diretor comercial na Beta Exemplo.';
+    const audit: Array<{ action: string; target: string }> = [];
+    const st: DiscoveryStore = { listArticles: async () => [{ evidences: [ev('e5', { text })] }], listAudit: async () => audit, appendAudit: async (a) => { audit.push(a); } };
+    let calls = 0;
+    const gateway = { invoke: async () => { calls++; return { ok: true as const, provider: 'mock', model: 'mock', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 }, output: { mentions: [
+      { personName: 'Bruno Exemplo', orgName: 'Beta Exemplo', title: 'Diretor comercial', kind: 'present', excerpt: 'Na nova estrutura, Bruno Exemplo ocupa o cargo de diretor comercial na Beta Exemplo.' },
+      { personName: 'Pessoa Inventada', orgName: 'Beta Exemplo', title: 'CEO', kind: 'present', excerpt: 'Pessoa Inventada é CEO da Beta Exemplo.' },
+    ] } }; } };
+    const r1 = await runDiscoverySweep({ db, store: st, now: NOW, sourceName: nome, gateway });
+    expect(r1).toMatchObject({ evidencias: 1, ingeridas: 1, porModelo: 1, falhas: 0 });
+    expect(calls).toBe(1);
+    const r2 = await runDiscoverySweep({ db, store: st, now: NOW, sourceName: nome, gateway });
+    expect(r2).toMatchObject({ evidencias: 0, lidasAntes: 1 });
+    expect(calls).toBe(1);
+  });
+  it('recusa do gateway (teto) interrompe a varredura sem marcar a evidência como lida', async () => {
+    const audit: Array<{ action: string; target: string }> = [];
+    const st: DiscoveryStore = { listArticles: async () => [{ evidences: [ev('f6'), ev('g7')] }], listAudit: async () => audit, appendAudit: async (a) => { audit.push(a); } };
+    const gateway = { invoke: async () => ({ ok: false as const, refusal: 'budget_exhausted' as const }) };
+    const r = await runDiscoverySweep({ db, store: st, now: NOW, sourceName: nome, gateway });
+    expect(r).toMatchObject({ evidencias: 2, ingeridas: 0, falhas: 1 });
+    expect(audit).toHaveLength(0);
+  });
   it('só liga com LN_INTELLIGENCE_REREAD=on e a flag intelligencePessoas', () => {
     const s = store([]);
     expect(startIntelligenceDiscovery({ db, store: s, env: {}, flags: () => true, log: () => {} })).toBeNull();

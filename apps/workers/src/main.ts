@@ -13,7 +13,9 @@ import { startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
-import { pgAdvisoryLock, startEditorialAutopilot } from './editorial-autopilot';
+import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
+import { createAnthropicTransport } from './editorial-factory';
+import { createLlmGateway } from '@ln/editorial';
 import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-redis-watch';
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
@@ -149,7 +151,11 @@ async function main() {
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
   // varredura semanal de pessoas e empresas novas nas evidências oficiais da semana (mesmas chaves da releitura)
-  const discovery = startIntelligenceDiscovery({ db: intelDbPort, store: new PgEditorialStore(db), flags, ready: seedBoot });
+  const discovery = startIntelligenceDiscovery({
+    db: intelDbPort, store: new PgEditorialStore(db), flags, ready: seedBoot,
+    // modelo de triagem com o MESMO ledger persistente e teto mensal da Fábrica; sem chave/política válida = só regras
+    gateway: () => { const c = productionComposition({ db }, process.env); return c.anthropic ? createLlmGateway(createAnthropicTransport(c.anthropic)) : undefined; },
+  });
   // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags
   // editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma; parada: LN_FACTORY_PAUSED=1; teto: LN_FACTORY_MAX_DAILY
   // Redes sociais depois da publicação (DP-115): LinkedIn (página Loyalty News, só channels ['linkedin']) com a flag `linkedin`, MLABS_MCP_TOKEN,
