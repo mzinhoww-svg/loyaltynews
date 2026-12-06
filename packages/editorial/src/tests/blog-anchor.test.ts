@@ -35,10 +35,10 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
   assert.ok(decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId));
 });
 
-test('lista: as fontes das decisões DP-59, DP-117 e DP-120, secundárias no cadastro e com o mesmo host', () => {
+test('lista: as fontes das decisões DP-59, DP-117, DP-120 e DP-121, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120']);
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);

@@ -1530,5 +1530,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "As duas entram em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-120). Continuam: filtro das 10 editorias (DP-117), atribuição no texto, link, limite de cópia, checagem e revisão por modelo distinto do redator, citação entre aspas só com fonte primária.",
     "vinculo": ["DP-59", "DP-117"]
+  },
+  {
+    "id": "DP-121",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, liberar todos os blogs brasileiros de fidelidade a ancorar matéria. Do cadastro, são blogs de fidelidade no Brasil: Passageiro de Primeira, Mestre das Milhas, Pontos pra Voar, Melhores Cartões, Melhores Destinos (já liberados) e Passagens Promo (incluído aqui). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Libere todos os blogs de fidelidade no Brasil'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "passagens-promo (passagenspromo.com.br) entra em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-121). Blogs brasileiros de fidelidade cadastrados no futuro entram na lista por esta decisão. Ficam de fora blogs brasileiros que não são de fidelidade (viagem geral, finanças pessoais, CRM). Travas do DP-59/DP-117 mantidas.",
+    "vinculo": ["DP-59", "DP-117", "DP-120"]
   }
 ]
