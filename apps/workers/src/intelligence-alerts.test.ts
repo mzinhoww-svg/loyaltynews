@@ -12,16 +12,24 @@ const FLAG = { APP_ENV: 'staging', LN_FLAGS_ON: 'intelligencePessoas' };
 const db0 = { query: async () => ({ rows: [] }) } as unknown as IntelDb;
 
 describe('job de alertas das watchlists: desligado por padrão (resolvedor único da ADR-022)', () => {
-  it('sem a chave operacional ou sem a flag pelo resolvedor não liga; LN_INTELLIGENCE_PESSOAS ou LN_FLAGS_ON no env do job não ligam nada', () => {
+  it('sem a chave operacional ou sem a flag pelo resolvedor (staging sem variável, ambiente local/desconhecido) não liga; LN_INTELLIGENCE_PESSOAS ou LN_FLAGS_ON no env do job não ligam nada', () => {
     const lines: string[] = [];
     const log = (l: string) => lines.push(l);
     expect(startIntelligenceAlerts({ db: db0, env: {}, flags: workerFlagResolver(FLAG, quiet), log })).toBeNull();
     expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, log })).toBeNull();
     expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on', LN_INTELLIGENCE_PESSOAS: 'on', ...FLAG }, log })).toBeNull();
     expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, flags: workerFlagResolver({ APP_ENV: 'staging' }, quiet), log })).toBeNull();
-    expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, flags: workerFlagResolver({ APP_ENV: 'production' }, quiet), log })).toBeNull();
+    expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, flags: workerFlagResolver({ APP_ENV: 'local', LN_FLAGS_ON: 'intelligencePessoas' }, quiet), log })).toBeNull();
     expect(startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, flags: () => { throw new Error('x'); }, log })).toBeNull();
     expect(lines.join(' | ')).toMatch(/flag intelligencePessoas desligada/);
+  });
+
+  it('produção (DP-118): a flag vem por commit; sem a chave operacional o job segue desligado, com ela liga', () => {
+    const prod = workerFlagResolver({ APP_ENV: 'production' }, quiet);
+    expect(startIntelligenceAlerts({ db: db0, env: {}, flags: prod, log: quiet })).toBeNull();
+    const h = startIntelligenceAlerts({ db: db0, env: { LN_INTELLIGENCE_ALERTS: 'on' }, flags: prod, log: quiet });
+    expect(h).not.toBeNull();
+    h!.stop();
   });
 
   it('com a chave e a flag pelo resolvedor (staging) liga (janela 30 d; piso de 5 min) e o stop cancela os timers', () => {
