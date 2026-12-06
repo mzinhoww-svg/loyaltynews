@@ -22,6 +22,8 @@ const PAGINAS: readonly (readonly [RegExp, string])[] = [
   [/^cms\/[^/]+$/, 'Matéria'],
   [/^cms\/[^/]+\/corrigir-fabrica$/, 'Corrigir matéria da Fábrica'],
   [/^fontes\/fabrica$/, 'Fontes da Fábrica'],
+  [/^fontes\/retirada$/, 'Retirar item coletado'],
+  [/^publicacoes\/[^/]+$/, 'Publicação'],
   [/^fontes\/[^/]+$/, 'Fonte'],
   [/^entidades\/pessoa$/, 'Pessoas'],
   [/^entidades\/pessoa\/[^/]+$/, 'Pessoa'],

@@ -65,7 +65,7 @@ As flags de produção vêm do commit (`PRODUCTION_FLAGS_ON`). Voltar a um relea
 |---|---|---|---|
 | 1. Conter | Acionar o kill switch global: `POST /api/studio/orcamento/kill-switch` `{escopo:'global', acionar:true, motivo}`, ou `budget-cli kill on "<motivo>" --actor <id>`. Isso para as chamadas de modelo e o OpenBot (423) | admin com MFA, ou operador com acesso ao banco | `apps/web/app/api/_lib/orcamento.ts`, `apps/workers/src/budget-cli.ts` |
 | 2. Cortar a entrada | Desabilitar as fontes envolvidas: `POST /api/studio/editorial/sources/:id/enabled {enabled:false}`. Se for preciso, `stop_app` na app de workers | editor-chefe ou admin; Vertra | `source-handlers.ts` |
-| 3. Despublicar | `POST /api/materias/{id}/transicao {para:'despublicado', nota, versaoEsperada}` | admin ou editor-chefe com MFA | `apps/web/app/api/_lib/articles.ts` |
+| 3. Despublicar | Studio: `/studio/publicacoes` → matéria → "Despublicar matéria" (motivo obrigatório); é a mesma rota `POST /api/materias/{id}/transicao {para:'despublicado', nota, versaoEsperada}` | admin ou editor-chefe com MFA | `apps/web/app/api/_lib/articles.ts` |
 | 4. Corrigir (se a matéria deve voltar) | Fluxo de correção: `POST /api/studio/editorial/corrections` → `triage` → nova checagem → recibo → `publication` com `correcao` → `publish-notice` | idem | `publicacao-e-regras.md` §7 |
 | 5. Redes | Apagar ou pausar o post no mLabs; `reconcile-social` no caso | Growth | `mlabs-e-redes.md` |
 | 6. Intelligence | `entities-rebuilt` no caso (a fila `entidades` reprocessa com o hash novo) | idem | `apps/workers/src/handlers.ts` |

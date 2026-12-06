@@ -62,7 +62,7 @@ export interface StageDeps {
   pilotSink?: PilotRowSink;
 }
 
-const PROMPT_VERSION = 'editorial-0.4';
+const PROMPT_VERSION = 'editorial-0.5';
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -278,7 +278,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     rules: [
       'usar somente fatos que as evidências sustentam diretamente; nenhuma dedução, comparação ou contexto de fora',
       'não inventar falas, fontes, entrevistas ou métricas; todo número e toda data precisam aparecer na evidência',
-      'escrever tudo com suas palavras, em português: no máximo 5 palavras seguidas iguais a qualquer evidência (exceto nomes próprios, nomes oficiais de programas e produtos, números e datas); reestruturar as frases, não só trocar sinônimos',
+      'escrever tudo com suas palavras, em português: no máximo 5 palavras seguidas iguais a qualquer evidência, contando nomes próprios, nomes de programas e produtos, números e datas (o verificador conta tudo); reestruturar as frases, não só trocar sinônimos; não seguir a ordem das frases da fonte',
       'título inteiramente novo, sem reaproveitar o título nem trechos da fonte',
       'aspas só para fala literal, curta e atribuída, idêntica à evidência (com fonte "secondary", só se constar em evidência "primary"); nunca aspas para destaque',
       `resumo obrigatório de até ${RESUMO_MAX} caracteres, sem números ou citações fora da fonte`, `não assinar com nome de pessoa; assinatura é ${SIGNATURE}`,

@@ -6,6 +6,7 @@ import { checkAccess, findModule } from '@/lib/studio/modules';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { ESCRITA_EDITORIAL } from '@/lib/studio/papeis';
+import { PAPEIS_RETIRADA } from '@/lib/studio/retirada-view';
 import { requireModule } from '../../_lib/guard';
 import { Flash } from '../../_components/Flash';
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
@@ -48,6 +49,12 @@ export default async function FontesPage({ searchParams }: { searchParams: Promi
       <Flash tipo={tipo} aviso={aviso} />
       <p>
         <Link href="/studio/fontes/fabrica">Fontes da Fábrica editorial (habilitação da coleta)</Link>
+        {checkAccess(session, PAPEIS_RETIRADA).ok ? (
+          <>
+            {' · '}
+            <Link href="/studio/fontes/retirada">Retirar item coletado (por fonte ou endereço)</Link>
+          </>
+        ) : null}
       </p>
 
       {fontes.length === 0 ? (

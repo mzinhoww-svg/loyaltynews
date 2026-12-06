@@ -85,9 +85,9 @@ Formas de parar que **existem hoje**:
 
 | Situação | Como fazer | Permissão |
 |---|---|---|
-| Despublicar matéria | `POST /api/materias/{id}/transicao` `{para:'despublicado', nota, versaoEsperada}` (transições em `packages/contracts/src/workflow-editorial.ts`: `publicado → despublicado\|corrigido`) | `materias:publish` (admin, editor-chefe), MFA |
+| Despublicar matéria | Studio: `/studio/publicacoes/{id}`; ou `POST /api/materias/{id}/transicao` `{para:'despublicado', nota, versaoEsperada}` (transições em `packages/contracts/src/workflow-editorial.ts`: `publicado → despublicado\|corrigido`) | `materias:publish` (admin, editor-chefe), MFA |
 | Corrigir matéria da Fábrica | abrir o caso em `POST /api/studio/editorial/corrections` → `triage` → nova checagem e recibo → `POST .../articles/{id}/publication` com `correcao` → `publish-notice` → `reconcile-social` → `entities-rebuilt` → `close` | `materias:transition` e `materias:publish` |
 | Corrigir matéria do CMS | `PATCH /api/materias/{id}` com `casoCorrecaoId`; descartar a revisão com `DELETE /api/materias/{id}/correcao` | `materias:update` e `materias:transition` |
 | Direito de resposta (público) | `POST /api/editorial/right-of-reply` | público, com limite |
-| Retirar item coletado (ainda sem matéria) | `editorial-withdraw` (seção 4 de `rotinas-e-workflows.md`) | operador com acesso ao banco |
+| Retirar item coletado (ainda sem matéria) | Studio: `/studio/fontes/retirada` (`POST /api/studio/editorial/collected/withdraw`, simulação e retirada com motivo, auditada); ou `editorial-withdraw` (seção 4 de `rotinas-e-workflows.md`) | Studio: admin ou editor-chefe com MFA; comando: operador com acesso ao banco |
 | Pedido do titular (pessoas no Intelligence) | `POST /api/publico/correcoes` → fila em `/api/studio/correcoes/*` | `titular` (editor-chefe, admin) |

@@ -1,7 +1,7 @@
 {
   "versao": "2026-11-23",
   "relogioDoEnsaio": "2026-11-26T12:00:00.000Z",
-  "prompt": "editorial-0.4",
+  "prompt": "editorial-0.5",
   "chamadasModeloReal": 0,
   "chamadasSimuladas": 44,
   "chamadasSimuladasPorClasse": {
