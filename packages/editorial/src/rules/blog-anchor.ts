@@ -15,7 +15,7 @@ export interface BlogAnchorList { decisionId: string; decidedOn: string; extende
 export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
   decisionId: 'DP-59',
   decidedOn: '2026-11-25',
-  extendedBy: Object.freeze(['DP-117', 'DP-120']),
+  extendedBy: Object.freeze(['DP-117', 'DP-120', 'DP-121']),
   sources: Object.freeze([
     Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira', decisionId: 'DP-59' }),
     Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas', decisionId: 'DP-59' }),
@@ -25,6 +25,7 @@ export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
     Object.freeze({ id: 'seu-dinheiro', host: 'www.seudinheiro.com', name: 'Seu Dinheiro', decisionId: 'DP-117', escopo: 'fidelidade' as const }),
     Object.freeze({ id: 'melhores-destinos', host: 'www.melhoresdestinos.com.br', name: 'Melhores Destinos', decisionId: 'DP-120' }),
     Object.freeze({ id: 'consumidor-moderno', host: 'consumidormoderno.com.br', name: 'Consumidor Moderno', decisionId: 'DP-120' }),
+    Object.freeze({ id: 'passagens-promo', host: 'passagenspromo.com.br', name: 'Passagens Promo', decisionId: 'DP-121' }),
   ]),
 });
 
