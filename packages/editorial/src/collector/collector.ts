@@ -101,7 +101,11 @@ export class ChainedReader implements ReaderPort {
   }
 }
 
-export const USER_AGENT = 'LoyaltyNewsBot/0.1 (+coletor determinístico; respeita robots.txt)';
+/**
+ * Só ASCII: o fetcher do Node manda o cabeçalho em latin1, e o "í" de "determinístico" saía como o byte 0xED (UTF-8 inválido).
+ * Servidores PHP respondem 500 a isso (E-commerce Brasil: robots.txt com 500, logo robots_unavailable em toda rodada).
+ */
+export const USER_AGENT = 'LoyaltyNewsBot/0.1 (+coletor deterministico; respeita robots.txt)';
 const MAX_REDIRECTS = 3;
 /** Validade do robots.txt em memória: regras lidas e leitura que falhou (um coletor vive tanto quanto o processo). */
 const ROBOTS_TTL_MS = 24 * 3_600_000;
@@ -434,6 +438,14 @@ export class Collector {
       this.notifyDirect({ url, sourceId: source.id, status: 0, ms: Date.now() - t0 }, source);
       return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
     }
+    // Página servida em gzip mesmo com 'accept-encoding: identity' (ex.: exame.com): o fetcher entrega só os bytes e o corpo vazio
+    // virava 'empty_content'. Descomprime com teto (mesma defesa de zip bomb dos sitemaps) antes de qualquer leitura do corpo.
+    if (!r.body && r.bytes && isGzip(r.bytes)) {
+      try { r = { ...r, body: await gunzipCapped(r.bytes, MAX_BODY_CHARS * 2) }; } catch (e) {
+        if (e instanceof GzipError) return { skip: { url, code: e.code, detail: e.code === 'decompressed_too_large' ? `página descomprimida passa de ${MAX_BODY_CHARS * 2} bytes` : e.message } };
+        throw e;
+      }
+    }
     this.notifyDirect({ url, sourceId: source.id, status: r.status, body: r.body, ms: Date.now() - t0 }, source);
     // Ordem importa: 429 e erros HTTP vêm ANTES de paywall/desafio (uma página de erro com "faça login" não pode esconder o 429 e manter a coleta insistindo).
     if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: `HTTP 429 da fonte${r.headers['retry-after'] ? ` (Retry-After: ${r.headers['retry-after']})` : ''}` } };
@@ -718,13 +730,24 @@ export class Collector {
       }
       const chal = detectChallenge({ status: r.status, headers: r.headers, html: r.body, text: stripHtml(r.body) });
       if (chal) { await this.pauseHost(source); return { skip: { url, code: 'challenge', detail: chal } }; }
-      const gate = detectGate(r);
-      if (gate.gated) return { skip: { url, code: 'gated', detail: gate.reasons.join(',') } };
+      // Feed/sitemap em XML é só a lista de links: a palavra "paywall" ou "assinantes" no TEXTO de um item (ex.: matéria do Brazil Journal
+      // sobre o paywall de um jornal) travava o feed inteiro. Cada página listada continua passando pelo detectGate em collectUrl;
+      // corpo em HTML (página de login no lugar do feed) continua conferido aqui.
+      if (!looksLikeXmlListing(r.body)) {
+        const gate = detectGate(r);
+        if (gate.gated) return { skip: { url, code: 'gated', detail: gate.reasons.join(',') } };
+      }
       return { body: r.body };
     } catch (e) {
       return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
     }
   }
+}
+
+/** Corpo é um feed (RSS/Atom/RDF) ou sitemap em XML, e não uma página HTML? Olha só o começo do documento (BOM, declaração XML e comentários ignorados). */
+export function looksLikeXmlListing(body: string): boolean {
+  const head = body.slice(0, 2000).replace(/^\uFEFF/, '').replace(/<\?xml[^>]*\?>/gi, '').replace(/<!--[\s\S]*?-->/g, '').trimStart();
+  return /^<(rss|feed|rdf:RDF|urlset|sitemapindex)[\s>]/i.test(head);
 }
 
 /** Trecho curto (DP-31): corta no fim de frase quando dá, sem passar de `max` caracteres. */
