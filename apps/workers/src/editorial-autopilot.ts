@@ -28,7 +28,7 @@ import type { Db } from '@ln/auth';
 import type { FlagName, FlagState } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
-  type PublishingPort, type PublishRow, type SourceRegistry,
+  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, TavilyReader, parseTavilyKeys,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -234,6 +234,21 @@ export interface EditorialAutopilotOptions {
   anthropicMessages?: AnthropicMessagesApi;
   collector?: Collector;
   registry?: SourceRegistry;
+  /** Serviço de leitura falso (teste). Produção: TavilyReader com LN_TAVILY_API_KEYS / LN_TAVILY_API_KEY. */
+  reader?: ReaderPort;
+}
+
+/**
+ * DP-127 (proprietário, 07/12/2026): fontes com acesso 'via-provedor' (sites dos programas com robots.txt barrado para IP de nuvem ou sem
+ * feed) são lidas pela Tavily quando a chave existe no ambiente (LN_TAVILY_API_KEYS ou LN_TAVILY_API_KEY; nunca no repositório).
+ * Uma busca por fonte a cada LN_PROVEDOR_DESCOBERTA_H horas (padrão 12) e até 5 páginas por host por dia: cabe no plano gratuito.
+ */
+export function providerReading(env: NodeJS.ProcessEnv, injected?: ReaderPort): { reader?: ReaderPort; collectorOptions?: { dp31DiscoverEveryMs: number } } {
+  const h = Number(env.LN_PROVEDOR_DESCOBERTA_H ?? '12');
+  const collectorOptions = { dp31DiscoverEveryMs: (Number.isFinite(h) && h >= 0 ? h : 12) * 3_600_000 };
+  if (injected) return { reader: injected, collectorOptions };
+  const keys = parseTavilyKeys(env);
+  return keys.length ? { reader: new TavilyReader({ apiKeys: keys }), collectorOptions } : {};
 }
 
 export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; stop(): void }
@@ -347,6 +362,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}) },
           ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
           ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
+          ...providerReading(env, o.reader),
         });
         report.haltedBy = fr.haltedBy;
         for (const a of fr.articles) {

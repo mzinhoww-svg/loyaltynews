@@ -99,11 +99,12 @@ describe('coleta via provedor', () => {
     expect(r.evidences).toHaveLength(1);
   });
 
-  it.each(INDISPONIVEL)('robots indisponível (%s): o provedor não é chamado', async (_nome, resp) => {
+  // DP-127 (07/12/2026): com o robots.txt direto indisponível, o provedor é chamado SÓ para ler o robots.txt; ilegível também por ele = a página não é lida.
+  it.each(INDISPONIVEL)('robots indisponível (%s): o provedor só tenta o robots.txt, nunca a página', async (_nome, resp) => {
     const { f } = webCom(BL('/robots.txt'), resp, BL('/nada'));
     const l = leitor();
     expect((await coletor(f, l.r).collectUrl(PROVEDOR, BL('/post-1'))).skip?.code).toBe('robots_unavailable');
-    expect(l.calls).toEqual([]);
+    expect(l.calls).toEqual([BL('/robots.txt')]);
   });
 
   it('Crawl-delay acima do máximo também vale pelo provedor', async () => {

@@ -190,6 +190,11 @@ export interface CollectorOptions {
   dp31MaxPagesPerDay?: number;
   /** DP-31: só se guarda um trecho curto do texto (nunca o texto integral). Padrão 1500 caracteres. */
   dp31MaxStoredChars?: number;
+  /**
+   * DP-127 (proprietário, 07/12/2026): intervalo mínimo entre DESCOBERTAS (busca no serviço) da mesma fonte via provedor, em ms.
+   * Cada busca custa crédito do serviço; 0 = toda rodada (padrão, testes). O worker usa 12 h (LN_PROVEDOR_DESCOBERTA_H).
+   */
+  dp31DiscoverEveryMs?: number;
   /** Teto de bytes de um sitemap DESCOMPRIMIDO (.xml.gz). Padrão 10 MB; acima disso a leitura é recusada ('decompressed_too_large'). */
   sitemapMaxDecompressedBytes?: number;
   /** Máximo de filhos que um índice de sitemap SEM lastmod pode ter para ser lido inteiro (cada filho é uma requisição). Padrão 12. */
@@ -239,6 +244,9 @@ export class Collector {
   private readonly dp31SpacingMs: number;
   private readonly dp31MaxPagesPerDay: number;
   private readonly dp31MaxStoredChars: number;
+  private readonly dp31DiscoverEveryMs: number;
+  /** robots.txt lido PELO SERVIÇO (DP-127), por host, quando a leitura direta falha. */
+  private readonly robotsViaReaderCache = new Map<string, { rules: ReturnType<typeof parseRobots> | null; at: number }>();
   private readonly sitemapMaxDecompressedBytes: number;
   private readonly sitemapMaxChildren: number;
   private readonly sitemapMaxPagesPerRun: number;
@@ -270,6 +278,7 @@ export class Collector {
     this.dp31SpacingMs = opts.dp31SpacingMs ?? 10_000;
     this.dp31MaxPagesPerDay = opts.dp31MaxPagesPerDay ?? 5;
     this.dp31MaxStoredChars = opts.dp31MaxStoredChars ?? 1500;
+    this.dp31DiscoverEveryMs = opts.dp31DiscoverEveryMs ?? 0;
     this.sitemapMaxDecompressedBytes = opts.sitemapMaxDecompressedBytes ?? DEFAULT_MAX_DECOMPRESSED_BYTES;
     this.sitemapMaxChildren = opts.sitemapMaxChildren ?? 12;
     this.sitemapMaxPagesPerRun = opts.sitemapMaxPagesPerRun ?? SITEMAP_MAX_PAGES_PER_RUN;
@@ -578,7 +587,10 @@ export class Collector {
     const host = source.host;
     let rules: ReturnType<typeof parseRobots> | null;
     try { rules = await this.robotsFor(source); } catch (e) { return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } }; }
-    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível; não coletar' } };
+    // DP-127: o site barra a leitura direta do robots.txt (WAF/CDN contra IP de nuvem). Para fonte via provedor, lê o robots.txt pelo próprio
+    // serviço; se nem assim, vale a conferência registrada no cadastro (verification.robots === 'permitido'). Proibição explícita continua valendo.
+    if (!rules) rules = await this.robotsViaReader(source);
+    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível (direto e pelo serviço); não coletar' } };
     const target = new URL(url);
     if (!isAllowedByRobots(rules, target.pathname + target.search)) return { skip: { url, code: 'robots_disallow', detail: target.pathname } };
     const delaySec = rules.crawlDelaySec ?? 0;
@@ -594,6 +606,27 @@ export class Collector {
     if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: `HTTP 429 (${this.reader.name})${r.retryAfterSec ? ` (Retry-After: ${r.retryAfterSec})` : ''}` } };
     if (r.status < 200 || r.status >= 300) return { skip: { url, code: 'http_error', detail: String(r.status) } };
     return { r };
+  }
+
+  /**
+   * DP-127: robots.txt pelo serviço de leitura. 200 com texto (não HTML) = regras lidas; 404 = sem restrição; qualquer outra resposta cai na
+   * conferência registrada no cadastro: só 'permitido' libera (regras vazias). Cache de 24 h por host (o serviço cobra por leitura).
+   */
+  private async robotsViaReader(source: Source): Promise<ReturnType<typeof parseRobots> | null> {
+    if (!this.reader) return null;
+    const cached = this.robotsViaReaderCache.get(source.host);
+    if (cached && this.now().getTime() - cached.at < ROBOTS_TTL_MS) return cached.rules;
+    let rules: ReturnType<typeof parseRobots> | null = null;
+    try {
+      const r = await this.reader.read(`https://${source.host}/robots.txt`);
+      const body = r.body ?? '';
+      if (!r.quotaExhausted && !r.failedUrl && r.status === 200 && body.trim() && !/<\s*(html|head|body|!doctype)/i.test(body.slice(0, 1000))
+        && /(user-agent|disallow|allow|sitemap)\s*:/i.test(body)) rules = parseRobots(body, this.uaFor(source));
+      else if (r.status === 404) rules = parseRobots('', this.uaFor(source));
+    } catch { rules = null; }
+    if (!rules && source.verification?.robots === 'permitido') rules = parseRobots('', this.uaFor(source));
+    this.robotsViaReaderCache.set(source.host, { rules, at: this.now().getTime() });
+    return rules;
   }
 
   /** Corpo do serviço → HTML mínimo (o serviço devolve texto/markdown): parágrafos escapados dentro de <article>. */
@@ -624,6 +657,11 @@ export class Collector {
     const refusal = this.readerRefusal(source.host);
     if (refusal || !this.reader) { out.skipped.push(refusal!); return out; }
     let items: Array<{ url: string; title?: string; publishedAt?: string | null }> = [];
+    if (this.reader.discover && this.dp31DiscoverEveryMs > 0) {
+      // DP-127: uma descoberta por fonte a cada intervalo (crédito do serviço). Fora da janela a rodada não busca nada, sem erro.
+      const slot = await this.readBudget.reserve(`descoberta:${source.id}`, this.now().getTime(), 1, this.dp31DiscoverEveryMs, 0);
+      if (!slot.allowed) return out;
+    }
     if (this.reader.discover) {
       try { items = await this.reader.discover(source, limit); } catch (e) { out.skipped.push({ url: source.host, code: 'http_error', detail: e instanceof Error ? e.message.slice(0, 160) : 'erro na descoberta' }); return out; }
     } else if (source.feedUrl) {
