@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 87,
+    "tabelas": 88,
     "views": 2,
-    "objetos": 89,
-    "campos": 757,
+    "objetos": 90,
+    "campos": 772,
     "porClasse": {
       "publico": 13,
-      "interno": 44,
+      "interno": 45,
       "restrito": 32
     }
   },
@@ -1716,6 +1716,31 @@
         "tactical": "interno",
         "actor_id": "interno",
         "at": "interno"
+      }
+    },
+    "public.image_bank": {
+      "schema": "public",
+      "tabela": "image_bank",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Banco de imagens da redação: endereço, crédito, link e base de direito de fotos já publicadas nas matérias, com etiquetas de editoria, marca e tema; sem arquivo e sem dado pessoal.",
+      "fonte": "Banco de imagens (packages/editorial/src/images/bank.ts; apps/workers/src/image-bank.ts)",
+      "campos": {
+        "id": "interno",
+        "url": "interno",
+        "credit": "interno",
+        "credit_link": "interno",
+        "basis": "interno",
+        "alt": "interno",
+        "tags": "interno",
+        "editoria": "interno",
+        "source_id": "interno",
+        "origin": "interno",
+        "first_article_id": "interno",
+        "use_count": "interno",
+        "last_used_at": "interno",
+        "active": "interno",
+        "created_at": "interno"
       }
     }
   }

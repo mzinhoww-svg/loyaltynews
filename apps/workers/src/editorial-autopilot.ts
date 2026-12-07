@@ -434,14 +434,13 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
 }
 
 /**
- * Ilustração NUNCA bloqueia a publicação: se o gancho falha (ex.: OpenRouter/flux 402) ou deixa o rascunho reprovável no gate
- * (ilustração gerada sem a conferência humana dos limites de uso, ADR-018), o registro volta ao que era antes. Sem imagem própria,
- * o Portal mostra a ilustração conceitual da biblioteca do Brandkit por editoria (só exibição; nada gravado na matéria).
+ * Imagem NUNCA bloqueia a publicação: se o gancho (hoje o banco de imagens, image-bank.ts) falha ou deixa o rascunho reprovável no gate,
+ * o registro volta ao que era antes. Sem imagem própria, o Portal mostra a imagem padrão da editoria (só exibição; nada gravado na matéria).
  */
 export async function illustrateSafely(store: EditorialStore, before: ArticleRecord, illustrate: (a: ArticleRecord) => Promise<void>, log: (l: string) => void): Promise<'illustrated' | 'reverted' | 'unchanged'> {
   const restore = async (why: string) => {
     await store.putArticle(before);
-    log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (${why}); segue com a ilustração padrão do Brandkit`);
+    log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (${why}); segue com a imagem padrão da editoria`);
     return 'reverted' as const;
   };
   try {
@@ -449,7 +448,7 @@ export async function illustrateSafely(store: EditorialStore, before: ArticleRec
   } catch (e) {
     const now = await store.getArticle(before.articleId);
     if (now && JSON.stringify(now) !== JSON.stringify(before)) return restore(`falhou: ${e instanceof Error ? e.message : String(e)}`);
-    log(`[workers] fábrica autônoma: ilustração falhou para ${before.articleId} (segue com a ilustração padrão do Brandkit): ${e instanceof Error ? e.message : String(e)}`);
+    log(`[workers] fábrica autônoma: ilustração falhou para ${before.articleId} (segue com a imagem padrão da editoria): ${e instanceof Error ? e.message : String(e)}`);
     return 'unchanged';
   }
   const after = await store.getArticle(before.articleId);
