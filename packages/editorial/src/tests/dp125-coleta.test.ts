@@ -56,3 +56,22 @@ describe('DP-125: fetcher pede gzip e entrega os bytes comprimidos', () => {
     } finally { server.close(); }
   });
 });
+
+describe('robots.txt com redirecionamento no mesmo host (BNDES)', () => {
+  it('segue o salto como leitura do robots.txt, sem laço, e coleta a página', async () => {
+    const { Collector } = await import('../collector/collector');
+    const { COLLECT_ON, FakeResolver, MOCK_PUBLIC_IP, MOCK_SOURCE, MockFetcher } = await import('../../fixtures/mock-web.mock');
+    const HOST = 'agencia.robots-redir.mock';
+    const src = { ...MOCK_SOURCE, id: 'redir-mock', host: HOST, pathPrefix: null, listingUrl: `https://${HOST}/`, feedUrl: null, maxRequestsPerHour: 60 };
+    const fetcher = new MockFetcher({
+      [`https://${HOST}/robots.txt`]: { status: 302, headers: { location: '/export/sites/abn/robots.txt' }, body: '' },
+      [`https://${HOST}/export/sites/abn/robots.txt`]: 'User-agent: *\nDisallow: /privado/\n',
+      [`https://${HOST}/noticia/1`]: page(''),
+    });
+    const c = new Collector(fetcher, { now: () => new Date('2026-12-07T12:00:00Z'), sleep: async () => undefined, resolver: new FakeResolver({ [HOST]: [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
+    const ok = await c.collectUrl(src, `https://${HOST}/noticia/1`);
+    expect(ok.skip).toBeUndefined();
+    expect(ok.evidence?.text).toMatch(/Texto aberto/);
+    expect((await c.collectUrl(src, `https://${HOST}/privado/x`)).skip).toMatchObject({ code: 'robots_disallow' });
+  });
+});

@@ -50,3 +50,14 @@ describe('fontes aprovadas pelo proprietário (DP-125)', () => {
     }
   });
 });
+
+describe('DP-125: as fontes novas passam pelo caminho do Studio', () => {
+  it('cada fonte da lista é habilitada e fica elegível', async () => {
+    const t = await createTestDb();
+    const store = new PgEditorialStore(t.db as unknown as Db);
+    const rows = await aplicarAprovacoes(store, APROVACOES, registry);
+    expect(rows.map((r) => `${r.sourceId}:${r.outcome}${r.reason ? `(${r.reason})` : ''}`)).toEqual(APROVACOES[0]!.ids.map((id) => `${id}:enabled`));
+    for (const id of APROVACOES[0]!.ids) expect(eligibility(effectiveSource(registry.get(id)!, await store.getSourceState(id))).ok, id).toBe(true);
+    await t.client.close();
+  });
+});

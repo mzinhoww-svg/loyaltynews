@@ -9,7 +9,8 @@ import type { Source } from '../types';
 // sitemapPathExclude: caminhos que o prefixo não consegue tirar (listagens com lastmod renovado, a própria seção). Caso real: o sitemap do Accor tem 35
 // páginas /en/news-stories/page/N com o lastmod da última geração, que passariam à frente das matérias no corte de 5 por rodada.
 const NOW = new Date('2026-11-25T12:00:00Z');
-const live = (id: string): Source => ({ ...SEED_SOURCES.find((s) => s.id === id)!, enabled: true, termsStatus: 'approved', urlVerified: true, robotsRespected: true, paywall: 'none' });
+// Accor foi retirada da coleta (DP-125); o cadastro dela segue como caso real da regra de exclusão, por isso o teste tira a marca de retirada.
+const live = (id: string): Source => ({ ...SEED_SOURCES.find((s) => s.id === id)!, desativada: undefined, enabled: true, termsStatus: 'approved', urlVerified: true, robotsRespected: true, paywall: 'none' });
 const xmlOk = (xml: string): HttpResponse => ({ status: 200, headers: { 'content-type': 'application/xml' }, body: xml });
 const urlset = (es: Array<[string, string?]>) => `<?xml version="1.0"?><urlset>${es.map(([l, m]) => `<url><loc>${l}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('')}</urlset>`;
 const page = (u: string) => `<html><head><title>Texto ${u.split('/').pop()}</title></head><body><article><h1>Texto ${u.split('/').pop()}</h1><p>Texto de ensaio, usado só em teste offline e sem relação com notícia real.</p></article></body></html>`;
@@ -29,9 +30,9 @@ describe('sitemapPathExclude no cadastro', () => {
     expect(() => new SourceRegistry([{ ...base, sitemapPathExclude: Array.from({ length: 11 }, (_, i) => `^/a${i}$`) }])).toThrow(/mais de 10/);
     expect(() => new SourceRegistry([{ ...base, sitemapPathExclude: ['^/noticia/?$'] }])).not.toThrow();
   });
-  it('as fontes que usam a regra: Accor (listagens page/N), IDV e Mobile Time (a própria seção), CVM e ANAC (anexos e pastas de ano), todas ancoradas', () => {
+  it('as fontes que usam a regra: Accor (listagens page/N), IDV e Mobile Time (a própria seção), CVM e ANAC (anexos e pastas de ano), BNDES (a página da seção), todas ancoradas', () => {
     const com = SEED_SOURCES.filter((s) => s.sitemapPathExclude?.length).map((s) => s.id).sort();
-    expect(com).toEqual(['accor-newsroom', 'anac', 'cvm', 'idv', 'mobile-time']);
+    expect(com).toEqual(['accor-newsroom', 'anac', 'bndes-noticias', 'cvm', 'idv', 'mobile-time']);
     for (const s of SEED_SOURCES.filter((x) => x.sitemapPathExclude?.length)) for (const p of s.sitemapPathExclude!) { expect(p.startsWith('^') && p.endsWith('$'), `${s.id}: ${p} ancorado`).toBe(true); expect(() => new RegExp(p)).not.toThrow(); }
   });
 });

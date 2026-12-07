@@ -354,9 +354,12 @@ export class Collector {
    */
   private async safeGet(url: string, source: Source): Promise<HttpResponse> {
     let cur = url;
+    // Leitura do robots.txt: os saltos de redirecionamento dela continuam sendo a leitura do robots.txt (BNDES manda /robots.txt para
+    // /export/sites/abn/robots.txt). Antes, o salto pedia o robots.txt de novo para conferir a si mesmo, que redirecionava de novo: laço sem fim.
+    const robotsFetch = new URL(url).pathname === '/robots.txt';
     for (let i = 0; i <= MAX_REDIRECTS; i++) {
-      const isRobots = new URL(cur).pathname === '/robots.txt';
-      const here = assertAllowedUrl(cur, [source.host], source.pathPrefix, { allowRobots: isRobots });
+      const isRobots = robotsFetch || new URL(cur).pathname === '/robots.txt';
+      const here = assertAllowedUrl(cur, [source.host], source.pathPrefix, { allowRobots: new URL(cur).pathname === '/robots.txt' });
       if (i > 0 && !isRobots) {
         // Redirecionamento: o destino também precisa passar pelo robots.txt (mesmo host; outro host já é recusado acima).
         const rules = await this.robotsFor(source);

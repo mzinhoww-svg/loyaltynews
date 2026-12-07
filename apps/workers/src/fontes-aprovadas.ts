@@ -15,7 +15,7 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
     revisor: 'proprietario-dp125',
     nota: 'DP-125: o proprietário aprovou em 07/12/2026 a inclusão destas fontes oficiais; robots, termos, ausência de login/paywall e leitura pelo coletor conferidos na pesquisa registrada no cadastro.',
     em: '2026-12-07T15:00:00Z',
-    ids: [],
+    ids: ['agencia-sebrae', 'abear', 'cade'],
   },
 ];
 
