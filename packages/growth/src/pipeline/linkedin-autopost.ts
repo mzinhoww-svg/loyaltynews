@@ -69,7 +69,7 @@ const LINKEDIN_MAX = 3000;
 export type LinkedInAutoPostSkip =
   | 'pausado' | 'flags_invalidas' | 'flag_linkedin_desligada' | 'materia_nao_publicada' | 'correcao' | 'patrocinado' | 'mock'
   | 'sem_fonte_real' | 'sem_rascunho' | 'sem_link_canonico' | 'sem_imagem_aprovada' | 'regra_de_copy' | 'mlabs_nao_configurado'
-  | 'termo_proibido' | 'canal_nao_permitido' | 'perfil_nao_permitido' | 'duplicado' | 'limite_diario';
+  | 'termo_proibido' | 'canal_nao_permitido' | 'perfil_nao_permitido' | 'duplicado' | 'limite_diario' | 'sem_imagem';
 
 /** Forma do post: `imagem` = card T01 em `imageIds`; `link` = preview de link (`urlData`). */
 export type LinkedInPostFormat = 'imagem' | 'link';
@@ -219,6 +219,9 @@ function prepare(rec: AutoPostArticle): Prep {
   return { ok: true, value: { article, text, preview, imageRef: `linkpreview:${sha(url).slice(0, 24)}`, headline: d.headline, deck, ...(photoSource ? { photoSource } : {}), illustration } };
 }
 
+/** DP-126: o preview de link no lugar do card T01 fica desligado (só post com a foto da matéria). `LN_LINKEDIN_LINK_FALLBACK=1` volta ao antigo. */
+export const linkFallbackOn = (env: Record<string, string | undefined>): boolean => env.LN_LINKEDIN_LINK_FALLBACK?.trim() === '1';
+
 interface CardPlan {
   card: CreativeAsset;
   ref: string;
@@ -361,6 +364,14 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
       imageFallback = codeOf(e);
     }
   }
+  // DP-126 (proprietário, 07/12/2026): no LinkedIn só sai post com o card T01 e a FOTO da matéria. Sem card, ou com o card caindo na
+  // ilustração da marca, não posta (nada de preview de link): a vaga do dia e a reserva da matéria são devolvidas.
+  const strictPhoto = !linkFallbackOn(env);
+  if (strictPhoto && (!plan || plan.photo !== 'fonte')) {
+    await ledger.delete(claimKey).catch(() => undefined);
+    if (slotIsNew) await ledger.delete(slotKey).catch(() => undefined);
+    return skip('sem_imagem', [imageFallback ?? (plan ? `foto:${plan.photo}` : 'sem_card')]);
+  }
 
   // Publicador SÓ com o canal linkedin: a flag `linkedin` (DP-115) é a única que liga a escrita aqui; Instagram/The Loyal desligados.
   const growthFlags = (): GrowthFlags => ({ growth_linkedin_live: flagState().linkedin === true, growth_instagram_enabled: false, growth_the_loyal_enabled: false });
@@ -397,7 +408,13 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
           uploads[plan.ref] = await publisher.uploadMedia(PUBLISHER_SOCIAL, plan.card, plan.ref, 'linkedin');
         } catch (e) {
           // nenhum create_post saiu com esta chave: o preview de link usa a MESMA chave (sem risco de post duplicado)
+          // DP-126: sem a imagem não há post (nunca preview de link)
           imageFallback = `envio:${e instanceof MediaUploadError ? e.reason : codeOf(e)}`;
+          if (strictPhoto) {
+            lastReason = `sem_imagem:${imageFallback}`;
+            if (e instanceof MediaUploadError) break;
+            continue;
+          }
           plan = null;
         }
       }
@@ -412,6 +429,10 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
         format: plan ? 'imagem' : 'link', ...(plan ? { photo: plan.photo } : {}), ...(imageFallback ? { imageFallback } : {}),
       };
     } catch (e) {
+      if (plan && imagePostRefused(e) && strictPhoto) {
+        lastReason = `sem_imagem:post_imagem:${codeOf(e)}`;
+        break;
+      }
       if (plan && imagePostRefused(e)) {
         // o post de imagem foi recusado explicitamente (nada criado): sai o preview de link. Recusa do próprio mLabs fica guardada no
         // requestId da chave original, então o link usa uma chave derivada.

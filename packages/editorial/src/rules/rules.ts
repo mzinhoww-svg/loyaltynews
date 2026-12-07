@@ -346,11 +346,20 @@ export function checkEvidenceTrust(d: Draft, evidences: Evidence[]): CheckResult
  */
 export const DP119_BASIS = { kind: 'validated_exception', reference: 'DP-119: imagem de divulgação declarada pela página oficial da fonte (og:image)', registeredAt: '2026-12-06T00:00:00.000Z', validatedBy: 'proprietario' } as const;
 
+/**
+ * DP-126 (proprietário, 07/12/2026): toda matéria vai ao ar com imagem, sem travar a publicação. A og:image que a página de QUALQUER
+ * fonte declara (inclusive imprensa e blog) pode ilustrar a matéria, com crédito "Reprodução/<fonte>" e link para a página. O proprietário
+ * assumiu o risco de direito autoral de fotógrafo/agência ao escolher esta opção.
+ */
+export const DP126_BASIS = { kind: 'validated_exception', reference: 'DP-126: imagem declarada pela página da fonte (og:image), qualquer tipo de fonte, com crédito e link', registeredAt: '2026-12-07T18:12:00.000Z', validatedBy: 'proprietario' } as const;
+
 export function decideImage(source: Source, candidate: { url: string; credit: string; creditLink: string } | null, evidence?: Pick<Evidence, 'url' | 'imageUrl'>): ImageDecision {
   const page = evidence?.imageUrl && /^https:\/\//i.test(evidence.imageUrl) ? { url: evidence.imageUrl, credit: `Divulgação/${source.name}`, creditLink: evidence.url } : null;
   const b = source.imageRights;
   if (!b || !BASIS_KINDS.includes(b.kind) || !b.reference || !b.validatedBy) {
     if (page && sourceTier(source.kind) === 'primary') return { mode: 'source_image', sourceId: source.id, ...page, basis: { ...DP119_BASIS } };
+    // DP-126: a og:image da página de fonte secundária também ilustra, com crédito "Reprodução/<fonte>" e link para a página.
+    if (page) return { mode: 'source_image', sourceId: source.id, ...page, credit: `Reprodução/${source.name}`, basis: { ...DP126_BASIS } };
     if (!candidate && !page) return { mode: 'none', reason: 'sem imagem candidata' };
     return { mode: 'none', reason: 'sem base de direito de uso registrada para imagem da fonte; publicar sem foto' };
   }

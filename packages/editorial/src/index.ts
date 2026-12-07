@@ -3,6 +3,7 @@ export * from './flags';
 export * from './gateway';
 export { SourceRegistry, eligibility } from './sources/registry';
 export { SEED_SOURCES, SEED_BASE_SOURCES } from './sources/seed';
+export { sourcePriority, PRIORIDADE_POR_TIPO } from './sources/priority';
 export { SEED_BLOG_SOURCES } from './sources/seed-blogs';
 export { SEED_EMPRESA_SOURCES } from './sources/seed-empresas';
 export { Collector, validateEvidence, USER_AGENT, stopsCollection, capText } from './collector/collector';

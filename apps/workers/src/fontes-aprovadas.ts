@@ -17,6 +17,13 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
     em: '2026-12-07T15:00:00Z',
     ids: ['agencia-sebrae', 'abear', 'cade'],
   },
+  {
+    decisao: 'DP-126',
+    revisor: 'proprietario-dp126',
+    nota: 'DP-126: o proprietário mandou ligar a Agência BNDES de Notícias em 07/12/2026 ("deixa ligado e rode normalmente"), ciente de que os termos do Portal BNDES vedam acesso automatizado sem autorização; coleta pequena (6 requisições/hora), robots respeitado.',
+    em: '2026-12-07T18:13:00Z',
+    ids: ['bndes-noticias'],
+  },
 ];
 
 export async function aplicarAprovacoes(store: EditorialStore, aprovacoes: readonly AprovacaoFontes[] = APROVACOES, registry = new SourceRegistry(SEED_SOURCES)): Promise<SourcesEnableRow[]> {

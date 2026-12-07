@@ -147,6 +147,19 @@ export function saoPauloDayStart(now: Date): number {
 }
 
 /** Contagem no banco (trilha editorial) desde `sinceMs`. */
+/**
+ * Fontes com problema na rodada, pelo nome (pedido do proprietário, 07/12/2026): toda fonte que não foi lida ou que teve página pulada,
+ * com o estado e os códigos de pulo (`id:estado:codigo=n|codigo=n`). Só ids e códigos, nunca texto. Sem problema, nenhuma linha.
+ */
+export function collectProblemsLine(sources: Array<{ sourceId: string; status: string; evidences: number; skipped: Array<{ code: string }> }>): string | null {
+  const rows = sources.filter((x) => x.status !== 'collected' || x.skipped.length > 0).map((x) => {
+    const codes = new Map<string, number>();
+    for (const k of x.skipped) codes.set(k.code, (codes.get(k.code) ?? 0) + 1);
+    return `${x.sourceId}:${x.status}${codes.size ? `:${[...codes].map(([c, n]) => `${c}=${n}`).join('|')}` : ''}`;
+  });
+  return rows.length ? `[workers] fábrica autônoma: coleta fontes_com_problema=${rows.length} ${rows.join(',')}` : null;
+}
+
 /** Uma linha por rodada: quantas fontes foram lidas, o que veio novo, o que já era conhecido e os motivos de pulo mais frequentes. */
 export function collectSummaryLine(sources: Array<{ sourceId: string; status: string; evidences: number; skipped: Array<{ code: string }>; known?: number }>, novos: number, duplicadas: number): string {
   const by = (st: string) => sources.filter((x) => x.status === st).length;
@@ -336,7 +349,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
-        if (fr.sources?.length) log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0));
+        if (fr.sources?.length) { log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0)); const pf = collectProblemsLine(fr.sources); if (pf) log(pf); }
         if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
         if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
         if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);

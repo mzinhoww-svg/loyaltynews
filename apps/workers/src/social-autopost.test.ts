@@ -3,9 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleRecord } from '@ln/editorial';
 import { InMemoryUploadLedger } from '@ln/growth';
-import { composeOnPublished, socialOnPublishedFromEnv } from './social-autopost';
+import { composeOnPublished, isPrincipal, socialOnPublishedFromEnv } from './social-autopost';
 
-const article = { articleId: 'ART-1', status: 'publicado' } as unknown as ArticleRecord;
+const article = { articleId: 'ART-1', status: 'publicado', editoria: 'programas', evidences: [] } as unknown as ArticleRecord;
 
 describe('redes sociais depois da publicação', () => {
   it('LinkedIn é o canal ativo; Instagram fica desligado sem MLABS_INSTAGRAM_PROFILE_ID (o atalho MLABS_PROFILE_ID não liga)', () => {
@@ -35,5 +35,20 @@ describe('redes sociais depois da publicação', () => {
     await expect(s.onPublished(article)).resolves.toBeUndefined();
     expect(fetches).toBe(0);
     expect(lines).toEqual(['[workers] social linkedin: ART-1 skipped motivo=materia_nao_publicada']);
+  });
+
+  it('DP-126: LinkedIn só com as principais do dia (fonte do setor/oficial ou editoria núcleo); o resto fica só no site', async () => {
+    const reg = { get: (id: string) => ({ 'prog': { kind: 'loyalty_program' }, 'reg': { kind: 'regulator' }, 'blog': { kind: 'blog' }, 'gov': { kind: 'government' } } as Record<string, unknown>)[id] } as never;
+    const a = (editoria: string, sourceId?: string) => ({ editoria, evidences: sourceId ? [{ sourceId }] : [] }) as unknown as ArticleRecord;
+    expect(isPrincipal(a('mercado', 'prog'), reg)).toBe(true);
+    expect(isPrincipal(a('regulacao', 'reg'), reg)).toBe(true);
+    expect(isPrincipal(a('pontos', 'blog'), reg)).toBe(true);
+    expect(isPrincipal(a('programas'), reg)).toBe(true);
+    expect(isPrincipal(a('travel', 'blog'), reg)).toBe(false);
+    expect(isPrincipal(a('regulacao', 'gov'), reg)).toBe(false);
+    const lines: string[] = [];
+    const s = socialOnPublishedFromEnv({ APP_ENV: 'production' }, { ledger: new InMemoryUploadLedger(), log: (l) => lines.push(l) });
+    await s.onPublished({ articleId: 'ART-2', status: 'publicado', editoria: 'travel', evidences: [] } as unknown as ArticleRecord);
+    expect(lines).toEqual(['[workers] social linkedin: ART-2 skipped motivo=nao_principal']);
   });
 });
