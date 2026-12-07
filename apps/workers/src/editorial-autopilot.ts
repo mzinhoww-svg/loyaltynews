@@ -28,7 +28,7 @@ import type { Db } from '@ln/auth';
 import type { FlagName, FlagState } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
-  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry,
+  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -120,7 +120,7 @@ export function pgAdvisoryLock(pool: { connect(): Promise<{ query(sql: string, p
 }
 
 export interface AutopilotConfig {
-  paused: boolean; maxDaily: number; maxDailyAttempts: number; intervalMs: number; firstDelayMs: number; maxAgeDays: number;
+  paused: boolean; maxDaily: number; maxDailyAttempts: number; intervalMs: number; firstDelayMs: number; maxAgeDays: number; minBodyWords: number;
   apiUrl: string | null; serviceToken: string | null; siteBaseUrl: string | null;
 }
 
@@ -140,6 +140,8 @@ export function autopilotConfig(env: Env): AutopilotConfig {
     intervalMs: Math.max(1, posInt(env['LN_FACTORY_INTERVAL_MIN'], DEFAULT_INTERVAL_MIN, 'LN_FACTORY_INTERVAL_MIN')) * 60_000,
     firstDelayMs: posInt(env['LN_FACTORY_FIRST_DELAY_MIN'], DEFAULT_FIRST_DELAY_MIN, 'LN_FACTORY_FIRST_DELAY_MIN') * 60_000,
     maxAgeDays: posInt(env['LN_FACTORY_MAX_AGE_DAYS'], DEFAULT_MAX_AGE_DAYS, 'LN_FACTORY_MAX_AGE_DAYS'),
+    // DP-128 (proprietário, 07/12/2026): matéria com corpo de pelo menos 180 palavras (0 desliga)
+    minBodyWords: posInt(env['LN_BODY_MIN_WORDS'], BODY_MIN_WORDS, 'LN_BODY_MIN_WORDS'),
     apiUrl: env['LN_FABRICA_API_URL']?.trim().replace(/\/+$/, '') || null,
     serviceToken: env['LN_FABRICA_SERVICE_TOKEN']?.trim() || null,
     siteBaseUrl: (env['NEXT_PUBLIC_SITE_URL'] ?? env['LN_SITE_URL'])?.trim().replace(/\/+$/, '') || null,
@@ -360,7 +362,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (anthropic || o.modelGateway) {
         const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
         const fr = await runEditorialFactory({
-          db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}) },
+          db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}) },
           ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
           ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
           ...providerReading(env, o.reader),

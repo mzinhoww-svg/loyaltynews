@@ -45,6 +45,8 @@ export interface FactoryOptions {
    * Item sem data na fonte segue (a triagem decide). Sem a opção, não filtra.
    */
   maxAgeDays?: number;
+  /** DP-128: piso de palavras do corpo da matéria (o worker usa 180). Ausente = sem piso. */
+  minBodyWords?: number;
 }
 
 export interface ArticleRunReport {
@@ -116,6 +118,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
     ...(deps.pilotSink ? { pilotSink: deps.pilotSink } : {}),
     ...(deps.independence ? { independence: deps.independence } : {}),
+    ...(opts.minBodyWords ? { minBodyWords: opts.minBodyWords } : {}),
   };
   for (const item of fresh) {
     // DP-117: secundária fora das 10 editorias é barrada já (sem custo de modelo nem de busca), mesmo sem vaga

@@ -197,7 +197,8 @@ export function createSocialPublisher(config: PublisherConfig): SocialPublisher 
       if (!article.approvedImage || !req.imageRef) refuse(actor, 'publish', channel, 'sem_imagem_aprovada', article.id);
 
       const mentions = req.mentions ?? [];
-      const violations = validateCopy(req.text, article, mentions, { requireLink: channel !== 'instagram' });
+      // DP-128: no LinkedIn o crédito da foto vai sobre a imagem do card T01 (ou na página do portal, no preview), não no texto
+      const violations = validateCopy(req.text, article, mentions, { requireLink: channel !== 'instagram', imageCreditOnMedia: channel === 'linkedin' });
       if (violations.length) {
         refuse(actor, 'publish', channel, `copy_invalida:${violations.map((v) => v.rule).join('+')}`, article.id);
       }

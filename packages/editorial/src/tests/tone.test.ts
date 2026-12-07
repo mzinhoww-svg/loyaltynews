@@ -111,8 +111,8 @@ test('estágio de redação: título com "!" ou emoji ganha até DUAS reescritas
   assert.equal(o3.kind, 'next'); if (o3.kind === 'next') assert.equal(o3.next.stage, 'factcheck');
 });
 
-test('prompt editorial-0.5 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
-  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.5'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
+test('prompt editorial-0.6 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
+  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.6'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
   const sys = (t: Parameters<typeof buildMessages>[0]['taskClass']) => buildMessages({ taskClass: t, input: {} })[0]!.content;
   for (const t of ['draft', 'review', 'social_pack'] as const) assert.ok(sys(t).includes(TOM_DE_VOZ), t);
   for (const t of ['factcheck', 'triage', 'context', 'roles'] as const) assert.ok(!sys(t).includes(TOM_DE_VOZ), t);

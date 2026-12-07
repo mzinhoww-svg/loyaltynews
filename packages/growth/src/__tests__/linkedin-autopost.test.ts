@@ -110,7 +110,9 @@ describe('caminho feliz (mLabs simulado)', () => {
     const lines = content.split('\n');
     assert.equal(lines[0], 'Programa Exemplo muda regra de validade dos pontos');
     assert.equal(lines[2], 'O programa mudou a regra de validade dos pontos. A mudança foi anunciada no regulamento.');
-    assert.ok(lines.includes('Fonte: programa-exemplo.com.br'));
+    // DP-128: o post fala com a voz do LN, sem "Fonte:" nem "Imagem:" no texto
+    assert.equal(content.includes('Fonte:'), false);
+    assert.equal(content.includes('Imagem:'), false);
     assert.ok(lines.some((l) => l.startsWith(`Leia a matéria completa: ${canonical}?utm_source=linkedin`)));
     assert.equal(lines.at(-1), 'Redação Loyalty News · #ProgramasDeFidelidade #Fidelidade #LoyaltyNews');
     assert.equal(content.includes('Outra frase'), false);
@@ -395,7 +397,7 @@ describe('post de IMAGEM com o card T01 (mLabs, PUT e rasterizador simulados)', 
     const content = String(args.content);
     assert.ok(content.includes('Leia a matéria completa: https://www.loyaltynews.com.br/noticia/'), 'o link canônico com UTM continua no texto');
     assert.match(content, /utm_source=linkedin/);
-    assert.ok(content.includes('Imagem: Divulgação/Programa Exemplo'), 'crédito da foto no texto');
+    assert.equal(content.includes('Imagem:'), false, 'DP-128: o crédito da foto fica sobre a foto do card, não no texto');
     for (const re of FORBIDDEN_IN_POST) assert.doesNotMatch(content, re);
     const h = createHash('sha256').update(linkedinAutoPostKey('IMG-1')).digest('hex').slice(0, 40);
     assert.equal((await ledger.get(`lipost:${h}:formato`))?.imageId, 'imagem:fonte');
