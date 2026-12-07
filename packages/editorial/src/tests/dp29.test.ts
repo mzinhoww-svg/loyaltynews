@@ -189,13 +189,17 @@ test('gate de âncora: só secundária falha; número só no blog falha; fato do
   assert.deepEqual(codes(draftOf({ evidenceIds: ['prim'], claims: [claim('number', ['prim'])] }), [legacy]), []);
 });
 
-test('gate de cópia mais rígido para fonte secundária: 7 palavras seguidas iguais barram blog (limite 6) e passam fonte primária (limite 8)', () => {
-  const trecho = 'o programa anunciou regras novas de acúmulo'; // 7 palavras
+test('DP-124: gate de cópia em 15 palavras seguidas para fonte secundária e primária; 14 passam', () => {
+  const trecho = 'o programa anunciou regras novas de acúmulo de pontos para todos os clientes cadastrados no'; // 15 palavras
+  const quatorze = 'o programa anunciou regras novas de acúmulo de pontos para todos os clientes cadastrados'; // 14
   const body = `Segundo informações recentes, ${trecho} para todos os clientes do país nesta semana, e ainda há muito o que explicar sobre vigência, limites mensais, validade e parceiros envolvidos no regulamento completo divulgado.`;
   const d = draftOf({ body, evidenceIds: ['e'] });
   const text = `Introdução diferente aqui. ${trecho} e depois outra coisa qualquer completamente distinta sem relação nenhuma com o corpo.`;
-  assert.ok(checkOriginality(d, [ev('e', 'secondary', text)]).findings.some((f) => f.code === 'copy_literal'));
-  assert.deepEqual(checkOriginality(d, [ev('e', 'primary', text)]).findings, []);
+  for (const tier of ['secondary', 'primary'] as const) {
+    assert.ok(checkOriginality(d, [ev('e', tier, text)]).findings.some((f) => f.code === 'copy_literal' && /consecutivas/.test(f.message)), tier);
+    const t14 = `Introdução diferente aqui. ${quatorze} e depois outra coisa qualquer completamente distinta sem relação nenhuma com o corpo.`;
+    assert.ok(!checkOriginality(d, [ev('e', tier, t14)]).findings.some((f) => /consecutivas/.test(f.message)), `${tier}: 14 passam`);
+  }
 });
 
 test('prompts: tom de voz só na redação/revisão/social; regra de tier e de reescrita no sistema; prompt autoral por mode', () => {

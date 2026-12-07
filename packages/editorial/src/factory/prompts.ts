@@ -1,4 +1,19 @@
 import { EDITORIAS, SIGNATURE } from '../types';
+
+/** DP-124: escopo de cada editoria na triagem (o modelo decide relevância contra as 10, não contra "fidelidade" só). */
+const TRIAGE_SCOPE_BY_SLUG: Record<string, string> = {
+  mercado: 'mercado: negócios, resultados, aquisições, executivos e estratégia de empresas do setor de fidelidade, pagamentos, varejo, viagens e relacionamento',
+  programas: 'programas: programas de fidelidade e de vantagens (regras, parcerias, lançamentos, campanhas)',
+  pontos: 'pontos: pontos e milhas (acúmulo, resgate, transferências bonificadas, promoções)',
+  bancos: 'bancos: bancos, fintechs e cartões (cartões com benefícios, anuidade, salas VIP, open finance, meios de pagamento)',
+  varejo: 'varejo: varejo, e-commerce, marketplaces, cupons, cashback e clubes de assinatura',
+  travel: 'travel: companhias aéreas, aeroportos, hotelaria, turismo e cruzeiros',
+  tech: 'tech: LoyaltyTech, martech, plataformas, dados e IA aplicados a fidelidade, marketing e relacionamento',
+  crm: 'crm: CRM, experiência do cliente, atendimento, retenção, engajamento e marketing de relacionamento',
+  global: 'global: fidelidade e viagens no exterior',
+  regulacao: 'regulacao: proteção de dados (LGPD/ANPD), defesa do consumidor, regras da aviação e do setor financeiro que afetem clientes',
+};
+const TRIAGE_SCOPE = EDITORIAS.map((e) => `- ${TRIAGE_SCOPE_BY_SLUG[e] ?? e}`).join('\n');
 import { RESUMO_MAX } from '../publishable';
 import type { GatewayRequest, TaskClass } from '../gateway';
 
@@ -44,7 +59,7 @@ export const TOM_DE_VOZ = [
 ].join('\n');
 
 const FORMAT: Record<TaskClass, string> = {
-  triage: `Tarefa: triagem. Decida se a pauta é relevante para o portal e em qual editoria (${EDITORIAS.join(', ')}).\nFormato: {"relevant": boolean, "editoria": "<slug>"}`,
+  triage: `Tarefa: triagem. Decida se a pauta tem ângulo para ALGUMA das 10 editorias do portal e escolha a mais adequada.\n${TRIAGE_SCOPE}\nRelevante = o fato principal tem ligação clara com pelo menos uma editoria, mesmo vindo de veículo de finanças, marketing, tecnologia ou negócios (ex.: banco lançando cartão ou benefício, varejista com programa ou cashback, empresa de CX/CRM, IA aplicada a relacionamento com cliente, regra de proteção de dados ou do consumidor, aérea ou hotel). Não relevante = política, bolsa, câmbio, economia geral ou assunto sem ligação com nenhuma editoria.\nFormato: {"relevant": boolean, "editoria": "<slug>"}`,
   context: 'Tarefa: contexto. Liste notas de contexto úteis, cada uma ancorada em evidências.\nFormato: {"notes": [{"text": string, "evidenceIds": [string]}]} (evidenceIds obrigatórios e existentes).',
   draft: [
     'Tarefa: redigir a matéria a partir das evidências, em português do Brasil, tom jornalístico direto.',

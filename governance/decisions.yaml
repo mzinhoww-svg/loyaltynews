@@ -1560,5 +1560,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "Worker de produção: LN_FACTORY_MAX_DAILY=1000 e LN_FACTORY_MAX_DAILY_ATTEMPTS=3000 (na prática sem teto) e LN_FACTORY_INTERVAL_MIN=30; o limitador é o teto único de custo de US$ 50/mês (MONTHLY_CAP_MICRO), que não foi alterado. Nova varredura semanal (apps/workers/src/intelligence-discovery.ts): evidências PRIMÁRIAS oficiais coletadas nos últimos 7 dias passam pelo consumidor do Intelligence (nome, cargo e empresa declarados; Move detectado pede revisão humana); roda na subida e a cada 7 dias. Card T01 do LinkedIn em implementação.",
     "vinculo": ["DP-115", "DP-118", "DP-119"]
+  },
+  {
+    "id": "DP-124",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 07/12/2026, subir o limite do gate de originalidade para 15 palavras seguidas iguais à fonte (era 6 para fonte secundária e 8 para primária) e ampliar o filtro de tema: veículos de finanças, marketing e tecnologia podem trazer pauta de qualquer uma das 10 editorias (o escopo 'fidelidade' de InfoMoney e Seu Dinheiro deixa de restringir a pauta e a âncora); a triagem por modelo decide a relevância contra o escopo das 10 editorias. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: COPY_RUN_LIMIT e COPY_RUN_LIMIT_SECONDARY = 15; vocabulário das editorias ampliado (bancos, marketing, tecnologia, mercado); isOffTopicSecondary e isPermittedBlogAnchor usam as 10 editorias para fontes com escopo fidelidade; triagem com escopo de cada editoria.",
+    "vinculo": ["DP-29", "DP-117", "DP-123"]
   }
 ]

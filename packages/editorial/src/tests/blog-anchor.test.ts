@@ -84,12 +84,12 @@ test('título: copiado do blog sem aspas é barrado, pelo texto ou pelo título 
   const b = ev('b', { title: 'Programa muda regra de transferência', text: 'Segundo apurado, o programa vai dobrar os pontos de quem transferir até domingo.' });
   const copia = (headline: string) => checkOriginality({ headline, body: 'Texto próprio.', evidenceIds: ['b'] } as unknown as Draft, [b]).findings.map((f) => f.message);
   assert.deepEqual(copia('Programa muda regra de transferência'), ['titulo copia trecho da fonte passageiro-de-primeira'], 'igual ao título da fonte');
-  assert.deepEqual(copia('Programa vai dobrar os pontos de quem transferir'), ['titulo copia trecho da fonte passageiro-de-primeira'], 'seis palavras seguidas do texto');
+  assert.deepEqual(copia('Programa vai dobrar os pontos de quem transferir'), [], 'DP-124: seis palavras seguidas ficam abaixo do limite de 15');
   assert.deepEqual(copia('Transferência bonificada: o que muda para os pontos'), []);
-  const p = { ...oficial('p'), title: 'Associação publica guia de boas práticas para programas de fidelidade', text: 'Texto oficial sobre outro assunto.' };
+  const p = { ...oficial('p'), title: 'Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e de vantagens no país', text: 'Texto oficial sobre outro assunto.' };
   const primaria = (headline: string) => checkOriginality({ headline, body: 'Texto próprio.', evidenceIds: ['p'] } as unknown as Draft, [p]).findings.length;
-  assert.equal(primaria('Associação publica guia de boas práticas para programas hoje'), 1, 'oito palavras seguidas do título oficial');
-  assert.equal(primaria('Associação publica guia de boas práticas para fidelidade'), 0, 'sete ficam abaixo do limite da fonte primária');
+  assert.equal(primaria('Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e de vantagens agora'), 1, 'DP-124: quinze palavras seguidas do título oficial');
+  assert.equal(primaria('Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e clubes'), 0, 'catorze ficam abaixo do limite');
   assert.equal(primaria('Guia novo reúne orientações para quem tem programa de fidelidade'), 0, 'título próprio passa');
 });
 
