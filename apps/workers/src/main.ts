@@ -14,6 +14,7 @@ import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
 import { startAgendaCollector } from './agenda-collector';
+import { migrateOnBoot } from './migrate-boot';
 import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
 import { createAnthropicTransport } from './editorial-factory';
 import { createLlmGateway } from '@ln/editorial';
@@ -89,6 +90,8 @@ async function main() {
   }
   const pool = new Pool(poolConfig);
   pool.on('error', onClientError('[workers] pg (conexão ociosa)')); // C1: sem ouvinte o Node imprime o erro inteiro, com o objeto do TLS
+  // DP-126: migrações pendentes aplicadas pelo próprio worker quando LN_DB_MIGRATE_ON_BOOT=on (antes de qualquer job usar o banco)
+  await migrateOnBoot({ env: process.env, pool, log: (l) => (l.includes('FALHOU') ? console.error(l) : console.log(l)) });
   const db = drizzle(pool, { schema }) as unknown as Db;
   // L-11: alertas, falhas e erros também vão para o banco (`ops.log`), porque a Vertra não exporta logs
   startOpsLog(new PgEditorialStore(db));
