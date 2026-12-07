@@ -188,6 +188,7 @@ async function main() {
           try { await bankHooks.collect(article); } catch (e) { console.error(errLine('[workers] banco de imagens: guardar a foto publicada falhou', e)); }
           await social.onPublished(article);
         },
+        onDuplicates: social.onDuplicates,
       },
     });
   } catch (e) {

@@ -24,7 +24,7 @@ export interface SourceCollectReport {
 export interface CollectOutcome {
   items: CollectedItem[];
   /** Itens descartados por já existirem (mesma URL canônica, mesmo hash ou texto muito parecido). */
-  duplicates: Array<{ url: string; of: string; reason: 'same_url' | 'same_hash' | 'similar' | 'already_in_store' }>;
+  duplicates: Array<{ url: string; of: string; reason: 'same_url' | 'same_hash' | 'similar' | 'already_in_store'; /** fonte que trouxe a repetição (réplica entre portais) */ sourceId?: string }>;
   sources: SourceCollectReport[];
   /** Registro efetivo (estado das fontes aplicado): é ele que o pipeline usa para checar direitos na triagem. */
   effective: SourceRegistry;
@@ -75,13 +75,13 @@ async function collectOne(
     }
     throw e;
   }
-  for (const url of res.knownUrls ?? []) out.duplicates.push({ url, of: articleIdFor(canonicalUrl(url)), reason: 'already_in_store' });
+  for (const url of res.knownUrls ?? []) out.duplicates.push({ url, of: articleIdFor(canonicalUrl(url)), reason: 'already_in_store', sourceId: s.id });
   for (const ev of res.evidences) {
     const canonical = canonicalUrl(ev.canonicalUrl);
     const id = articleIdFor(canonical);
-    if (seenIds.has(id) || knownUrls.has(canonical)) { out.duplicates.push({ url: ev.url, of: id, reason: 'already_in_store' }); continue; }
+    if (seenIds.has(id) || knownUrls.has(canonical)) { out.duplicates.push({ url: ev.url, of: id, reason: 'already_in_store', sourceId: s.id }); continue; }
     const m = dedupe.add({ id, url: canonical, title: ev.title, text: ev.text });
-    if (m) { out.duplicates.push({ url: ev.url, of: m.of, reason: m.reason }); continue; }
+    if (m) { out.duplicates.push({ url: ev.url, of: m.of, reason: m.reason, sourceId: s.id }); continue; }
     seenIds.add(id);
     out.items.push({ articleId: id, editoria: s.editorias[0] ?? 'mercado', sourceId: s.id, evidence: ev });
   }

@@ -65,6 +65,9 @@ export function startIntelligenceReread(opts: {
       const r = await runRereadCycle(opts.db, sources, { read, cfg: { personIngestion: true, extendedPersonalData: false }, config: { enabled: true, intervalHours } });
       const by = (s: string) => r.pages.filter((p) => p.status === s).length;
       log(`[intelligence-reread] páginas=${r.pages.length} alteradas=${by('changed')} revisar=${by('review')} suspeitas=${by('page_suspect')} falhas=${by('read_failed')} moves=${r.moves}`);
+      // quais páginas falharam ou ficaram suspeitas, e por quê (só id e motivo curto; nunca texto da página)
+      const prob = r.pages.filter((p) => p.status === 'read_failed' || p.status === 'page_suspect').map((p) => `${p.id}:${p.status}(${(p.reasons ?? []).join('|').slice(0, 80)})`);
+      if (prob.length) log(`[intelligence-reread] problemas: ${prob.join(', ')}`);
     } catch (e) {
       log(`[intelligence-reread] ciclo falhou: ${e instanceof Error ? e.message.slice(0, 120) : 'erro'}`);
     } finally {
