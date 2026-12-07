@@ -55,6 +55,14 @@ export function copyDetail(findings: ReadonlyArray<{ code: string; message: stri
  * Motivo da recusa do revisor (achados `editor_rejected`), para diagnóstico pelo log: até 2 motivos, uma linha cada, cortados em 160 caracteres.
  * O texto é a justificativa do revisor (não o corpo da matéria); quebras de linha e aspas saem para manter o log em uma linha.
  */
+/** ` título="..."` (até 100 caracteres, uma linha) e ` motivo=antiga|fora_editorias|triagem` para itens barrados como fora do tema. */
+export function offTopicDetail(title: string | undefined, findings: ReadonlyArray<{ code: string }> | undefined): string {
+  const codes = new Set((findings ?? []).map((f) => f.code));
+  const motivo = codes.has('stale_source') ? 'antiga' : codes.has('off_topic') ? 'fora_editorias' : 'triagem';
+  const t = (title ?? '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+  return ` motivo=${motivo}${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}`;
+}
+
 export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
   const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
     .slice(0, 2)
@@ -345,6 +353,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const rec = await store.getArticle(c.articleId);
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
       if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
+      // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
+      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(rec.evidences[0]?.title, rec.findings);
       if (rec?.status === 'aprovado') {
         if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
