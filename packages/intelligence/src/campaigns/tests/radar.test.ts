@@ -168,3 +168,20 @@ describe('ponte com o coletor', () => {
     expect(items[0]!.summary).toHaveLength(400);
   });
 });
+
+describe('métricas de desempenho', () => {
+  it('backtest sem olhar o futuro: a LATAM responde à Smiles em 6 de 8 semanas, e o modelo acerta melhor que moeda', () => {
+    const r = buildRadar({ items: history(), now: brt('2026-12-07') });
+    expect(r.metrics.coleta.campanhas).toBe(r.campaigns.length);
+    expect(r.metrics.previsao.avaliadas).toBeGreaterThan(0);
+    expect(r.metrics.previsao.brier!).toBeLessThan(0.25);
+  });
+  it('precisão do contra-ataque vem do rótulo do editor', () => {
+    const items = [item('Livelo oferece até 100% de bônus para Smiles', brt('2026-12-07', '09:00')), item('LATAM Pass: 90% de bônus na transferência de todos os cartões, só hoje', brt('2026-12-07', '13:00'))];
+    const base = buildRadar({ items, now: brt('2026-12-08') });
+    const cm = base.counterMoves[0]!;
+    const fb: TacticalFeedback[] = [{ triggerId: cm.trigger.id, responseId: cm.response.id, tactical: true, by: 'u1', at: brt('2026-12-08') }];
+    const r = buildRadar({ items, now: brt('2026-12-08'), feedback: fb });
+    expect(r.metrics.contraAtaque).toMatchObject({ rotulados: 1, confirmados: 1, precisao: 1, revocacao: 1 });
+  });
+});

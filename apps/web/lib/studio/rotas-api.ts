@@ -6,6 +6,9 @@ import * as materiaFontesRoute from '@/app/api/materias/[id]/fontes/route';
 import * as materiaReciboRoute from '@/app/api/materias/[id]/recibos/route';
 import * as materiaTransicaoRoute from '@/app/api/materias/[id]/transicao/route';
 import * as publicacoesRoute from '@/app/api/studio/publicacoes/route';
+import * as radarRoute from '@/app/api/studio/radar/route';
+import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
+import type { RadarDados } from '@/lib/studio/radar-view';
 import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
 import type { PublicacaoHistorico, PublicacaoLinha } from '@/lib/studio/publicacoes-view';
 import type { CorpoRetirada, RespostaRetirada } from '@/lib/studio/retirada-view';
@@ -406,6 +409,12 @@ export const api = {
     habilitarFonte: (sourceId: string, enabled: boolean, extra?: { direto?: boolean; observacao?: string; confirmarRisco?: boolean }) => chamar(dispatchEditorial, `${E}/sources/${encodeURIComponent(sourceId)}/enabled`, { metodo: 'POST', corpo: { enabled, ...(extra ?? {}) } }),
     /** Retirada de item coletado (L-15): sem `confirmar` só conta; com ele apaga o texto da caixa de pautas (chefia, MFA, auditado). */
     retirarColetado: (corpo: CorpoRetirada) => chamar<RespostaRetirada>(dispatchEditorial, `${E}/collected/withdraw`, { metodo: 'POST', corpo }),
+  },
+  /** Radar de campanhas (Intelligence): agenda do mês, contra-ataques, previsões, cobertura e métricas; o rótulo do editor ensina o motor. */
+  radar: {
+    obter: (query: { mes?: string; visao?: string } = {}) => chamar<{ data: RadarDados }>(radarRoute.GET as Despachante, '/api/studio/radar', { query }),
+    rotular: (corpo: { triggerId: string; responseId: string; tactical: boolean }) =>
+      chamar<{ data: { triggerId: string; responseId: string; tactical: boolean } }>(radarRotulosRoute.POST as Despachante, '/api/studio/radar/rotulos', { metodo: 'POST', corpo }),
   },
   /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
   publicacoes: {

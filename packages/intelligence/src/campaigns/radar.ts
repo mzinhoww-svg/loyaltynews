@@ -4,8 +4,9 @@ import { brtDay, brtTime, extractSignals, type CampaignExtractor } from './extra
 import { clusterSignals } from './cluster';
 import { detectCounterMoves, fitModel, forecast, type CounterMove, type NextMoveForecast, type RadarModel, type ResponseForecast } from './model';
 import { aggressiveness } from './model';
+import { radarMetrics, type RadarMetrics } from './metrics';
 import { AIRLINE_PROGRAMS, LANE_LABEL, LANES, TRANSFER_ORIGINS, laneOf, type AirlineGroup, type Lane } from './programs';
-import type { Campaign, CollectedItem, TacticalFeedback } from './types';
+import type { Campaign, CampaignSignal, CollectedItem, TacticalFeedback } from './types';
 
 const DAY = 86_400_000;
 /** Sem data de fim declarada, a barra vai até a duração típica do tipo (mediana do histórico) ou 3 dias, marcada como estimada. */
@@ -127,6 +128,7 @@ export interface RadarReport {
   /** Campanhas vigentes hoje (ou sem término declarado), com o nível de ameaça. */
   today: Array<{ campaign: Campaign; vigencia: Vigencia; ameaca: Ameaca }>;
   coverage: CoverageCell[];
+  metrics: RadarMetrics;
 }
 
 export interface RadarInput {
@@ -141,8 +143,13 @@ export interface RadarInput {
 }
 
 export function buildRadar(input: RadarInput): RadarReport {
+  return buildRadarFromSignals({ ...input, signals: extractSignals(input.items, input.extractor) });
+}
+
+/** Mesmo radar, a partir de leituras já extraídas (o histórico guardado no banco). */
+export function buildRadarFromSignals(input: Omit<RadarInput, 'items' | 'extractor'> & { signals: CampaignSignal[] }): RadarReport {
   const feedback = input.feedback ?? [];
-  const campaigns = clusterSignals(extractSignals(input.items, input.extractor));
+  const campaigns = clusterSignals(input.signals);
   const model = fitModel(campaigns, feedback, input.now);
   const counterMoves = detectCounterMoves(campaigns, model, feedback);
   const month = input.month ?? brtDay(input.now).slice(0, 7);
@@ -155,5 +162,6 @@ export function buildRadar(input: RadarInput): RadarReport {
   const today = campaigns.map((c) => ({ campaign: c, vigencia: vigenciaOn(c, day) }))
     .filter((x) => x.vigencia === 'ativa' || (x.vigencia === 'nc' && Date.parse(input.now) - Date.parse(x.campaign.lastSeenAt) <= 3 * DAY))
     .map((x) => ({ ...x, ameaca: threatOf(x.campaign, model, input.perspective ?? null, counterBy.get(x.campaign.id)) }));
-  return { generatedAt: input.now, month, model, campaigns, top, calendar, counterMoves, forecasts: forecast(campaigns, model, input.now), today, coverage: transferCoverage(campaigns, day) };
+  return { generatedAt: input.now, month, model, campaigns, top, calendar, counterMoves, forecasts: forecast(campaigns, model, input.now), today, coverage: transferCoverage(campaigns, day),
+    metrics: radarMetrics(input.signals, campaigns, counterMoves, feedback, input.now) };
 }

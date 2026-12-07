@@ -1,7 +1,8 @@
 # Radar de campanhas (Intelligence) — desenho e primeira versão
 
 Código: `src/campaigns/` (exportado pelo pacote). Testes: `src/campaigns/tests/radar.test.ts`.
-Estado: motor e dados das telas prontos, com testes. **Ainda não roda em produção**: falta guardar o histórico, ligar ao worker e fazer a tela do Studio (ver "Próximos passos").
+Estado: motor, histórico no banco (migração `0038_campaign_radar`) e tela no Studio (**Intelligence > Radar de campanhas**, `/studio/radar`). Interno: nada vai ao portal.
+Rotas: `GET /api/studio/radar?mes=AAAA-MM&visao=neutra|latam|gol|azul` (`entidades:read`) e `POST /api/studio/radar/rotulos` (`entidades:update`, auditado). Código da rota: `apps/web/app/api/_lib/radar.ts`.
 
 ## O que o radar responde
 1. **Principais notícias de fidelidade** da semana, ordenadas por relevância (bônus, confirmação oficial, repercussão, ser contra-ataque).
@@ -23,9 +24,16 @@ O coletor já guarda, por item, fonte, título, link, **hora de publicação** (
   - Toda saída é probabilidade com tamanho da amostra (`confiança baixa/média/alta`), nunca um sim/não fixo.
 - **Ameaça** (`threatOf`): `própria / baixa / média / alta / crítica`, a partir de um ponto de vista opcional (`perspective: 'latam'`). Sem ponto de vista, mede só a intensidade (visão neutra do portal).
 
+## Histórico e métricas
+- A cada abertura do radar, os itens novos da caixa de pautas viram leituras em `campaign_signals` (só fatos curtos + título e link). O título do item sobrevive ao prazo de 7 dias do texto bruto, então nada se perde entre aberturas. Pedido de retirada (título apagado) apaga a leitura.
+- `campaign_feedback` guarda cada rótulo do editor; o motor usa o mais recente de cada par.
+- **Métricas de desempenho** (`metrics.ts`, no topo da tela): campanhas, leituras e fontes; % com hora exata; precisão e revocação do contra-ataque contra o rótulo do editor; **Brier** e acertos da previsão de resposta, testada contra o passado (para cada gatilho encerrado, o modelo é reajustado só com o que existia antes dele).
+
+## Rumo (pedido do dono, 07/12)
+O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
+
 ## Próximos passos (cada um é uma rodada separada)
-1. **Guardar o histórico**: tabela de campanhas e de rótulos do editor (proposta de migração), para o radar não depender do prazo de retenção do texto bruto. O motor só guarda fatos curtos (programa, %, datas, link), nunca o texto.
-2. **Rodar no worker** depois de cada coleta, atrás de uma flag nova desligada por padrão.
-3. **Tela no Studio**: agenda do mês, lista de contra-ataques com botão confirmar/descartar (é o que ensina o motor), previsões e cobertura.
-4. **Coleta mais frequente nas fontes de campanha** (hoje 2 h): a precisão do "9h → 13h" depende disso e da hora que a fonte publica.
-5. Decidir o que vai ao leitor no portal (sem menção a IA) e o que fica interno.
+1. **Coleta mais frequente nas fontes de campanha** (hoje 2 h): a precisão do "9h → 13h" depende disso e da hora que a fonte publica.
+2. **Bloco do radar na newsletter** (The Loyal): agenda da semana, contra-ataques confirmados e previsões, a partir do mesmo `RadarReport`.
+3. **Produto com acesso antecipado**: área de assinante com ponto de vista por cliente, alertas de contra-ataque e histórico; decidir o que é público (sem menção a IA) e o que é pago.
+4. Extrator com modelo barato só para títulos que as regras não entendem, dentro do teto de US$ 50/mês, medindo o ganho nas métricas.
