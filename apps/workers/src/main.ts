@@ -170,7 +170,7 @@ async function main() {
   const social = socialOnPublishedFromEnv(process.env, { ledger: new PgUploadLedger(db) });
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   try {
-    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool), hooks: { onPublished: social.onPublished } });
+    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool), hooks: { onPublished: social.onPublished, onDuplicates: social.onDuplicates } });
   } catch (e) {
     console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
   }

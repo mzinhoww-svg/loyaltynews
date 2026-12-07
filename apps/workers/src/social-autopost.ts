@@ -37,15 +37,53 @@ export function composeOnPublished(hooks: readonly SocialHook[], log: (line: str
 }
 
 /**
- * DP-126 (proprietário, 07/12/2026): LinkedIn sem teto numérico, mas só com as PRINCIPAIS matérias do dia, para não virar spam.
- * Principal = a fonte que ancora a matéria é do setor ou oficial (prioridade 1 ou 2: programa de fidelidade, sala de imprensa, RI,
- * associação, regulador), ou a matéria é das editorias núcleo (programas, pontos). Imprensa, blog e notícia legislativa ficam só no site.
+ * DP-126 (proprietário, 07/12/2026): LinkedIn sem teto numérico, mas só com as PRINCIPAIS do dia, para não virar spam. Principal =
+ * (a) a notícia mais replicada entre os portais: a mesma história trazida por pelo menos REPLICA_MIN_PORTAIS fontes distintas (a de origem
+ * e as réplicas que a coleta descartou como repetição); (b) fonte oficial ou do setor (prioridade 1 ou 2: programa, sala de imprensa,
+ * RI, associação, regulador); (c) editorial próprio (conteúdo autoral). O resto fica só no site.
  */
-export const EDITORIAS_NUCLEO: readonly string[] = ['programas', 'pontos'];
-export function isPrincipal(article: Pick<ArticleRecord, 'editoria' | 'evidences'>, registry: Pick<SourceRegistry, 'get'> = new SourceRegistry(SEED_SOURCES)): boolean {
-  if (EDITORIAS_NUCLEO.includes(article.editoria)) return true;
+export const REPLICA_MIN_PORTAIS = 2;
+export function isPrincipal(
+  article: Pick<ArticleRecord, 'evidences'> & { draft?: { autoral?: unknown } },
+  registry: Pick<SourceRegistry, 'get'> = new SourceRegistry(SEED_SOURCES),
+  portais = 1,
+): boolean {
+  if (article.draft?.autoral) return true;
+  if (portais >= REPLICA_MIN_PORTAIS) return true;
   const src = article.evidences?.[0]?.sourceId ? registry.get(article.evidences[0].sourceId) : undefined;
   return sourcePriority(src) <= 2;
+}
+
+/** Réplicas por matéria no registro durável: chave `replicas:<matéria>`, valor = ids das fontes distintas (sem a de origem). */
+const replicaKey = (articleId: string) => `replicas:${articleId}`;
+async function readReplicas(ledger: UploadLedger, articleId: string): Promise<string[]> {
+  const e = await ledger.get(replicaKey(articleId)).catch(() => null);
+  return e?.imageId ? e.imageId.split(',').filter(Boolean) : [];
+}
+/** Quantos portais trazem a mesma história (origem + réplicas). */
+export async function portaisDa(ledger: UploadLedger, article: Pick<ArticleRecord, 'articleId' | 'evidences'>): Promise<number> {
+  const origem = article.evidences?.[0]?.sourceId;
+  return 1 + (await readReplicas(ledger, article.articleId)).filter((s) => s !== origem).length;
+}
+/**
+ * Grava as réplicas da rodada (repetição vinda de OUTRA fonte: mesmo texto, texto parecido ou a mesma URL já conhecida) e devolve as
+ * matérias que passaram a ter REPLICA_MIN_PORTAIS portais nesta gravação.
+ */
+export async function registrarReplicas(ledger: UploadLedger, dups: ReadonlyArray<{ of: string; sourceId?: string; reason: string }>, origemDe: (articleId: string) => Promise<string | undefined>): Promise<string[]> {
+  const porMateria = new Map<string, Set<string>>();
+  for (const d of dups) if (d.sourceId) (porMateria.get(d.of) ?? porMateria.set(d.of, new Set()).get(d.of)!).add(d.sourceId);
+  const cruzaram: string[] = [];
+  for (const [of, fontes] of porMateria) {
+    const origem = await origemDe(of);
+    const antes = new Set((await readReplicas(ledger, of)).filter((s) => s !== origem));
+    const depois = new Set(antes);
+    for (const f of fontes) if (f !== origem) depois.add(f);
+    if (depois.size === antes.size) continue;
+    await ledger.delete(replicaKey(of)).catch(() => undefined);
+    await ledger.putIfAbsent(replicaKey(of), { imageId: [...depois].join(',').slice(0, 1000), at: new Date().toISOString() });
+    if (1 + antes.size < REPLICA_MIN_PORTAIS && 1 + depois.size >= REPLICA_MIN_PORTAIS) cruzaram.push(of);
+  }
+  return cruzaram;
 }
 
 export interface SocialAutoPostOptions {
@@ -60,7 +98,7 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
   const log = o.log ?? ((l: string) => console.log(l));
   const extra = o.fetchImpl ? { fetchImpl: o.fetchImpl } : {};
   const hooks: SocialHook[] = [
-    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), log) },
+    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), o.ledger, log) },
   ];
   if (env.MLABS_INSTAGRAM_PROFILE_ID?.trim()) {
     const igEnv: Env = { ...env, MLABS_PROFILE_ID: undefined };
@@ -70,16 +108,26 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
 }
 
 /** LinkedIn só com as principais do dia (DP-126); as demais ficam só no site e saem no log com motivo próprio. */
-function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, log: (l: string) => void): (article: AutoPostArticle) => Promise<void> {
+function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, ledger: UploadLedger, log: (l: string) => void): (article: AutoPostArticle) => Promise<void> {
   const registry = new SourceRegistry(SEED_SOURCES);
   return async (article) => {
-    const rec = article as unknown as Pick<ArticleRecord, 'editoria' | 'evidences' | 'articleId'>;
-    if (!isPrincipal(rec, registry)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal`); return; }
+    const rec = article as unknown as Pick<ArticleRecord, 'evidences' | 'articleId'> & { draft?: { autoral?: unknown } };
+    const portais = await portaisDa(ledger, rec);
+    if (!isPrincipal(rec, registry, portais)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal portais=${portais}`); return; }
     await run(article);
   };
 }
 
-export function socialOnPublishedFromEnv(env: Env, o: SocialAutoPostOptions): { channels: SocialHook['channel'][]; onPublished: (article: ArticleRecord) => Promise<void> } {
+export function socialOnPublishedFromEnv(env: Env, o: SocialAutoPostOptions): {
+  channels: SocialHook['channel'][];
+  onPublished: (article: ArticleRecord) => Promise<void>;
+  /** Réplicas da rodada; devolve as matérias que passaram a ser das mais replicadas (para o LinkedIn reavaliar). */
+  onDuplicates: (dups: ReadonlyArray<{ of: string; sourceId?: string; reason: string }>, origemDe: (articleId: string) => Promise<string | undefined>) => Promise<string[]>;
+} {
   const hooks = socialHooksFromEnv(env, o);
-  return { channels: hooks.map((h) => h.channel), onPublished: composeOnPublished(hooks, o.log ?? ((l: string) => console.log(l))) };
+  return {
+    channels: hooks.map((h) => h.channel),
+    onPublished: composeOnPublished(hooks, o.log ?? ((l: string) => console.log(l))),
+    onDuplicates: (dups, origemDe) => registrarReplicas(o.ledger, dups, origemDe),
+  };
 }

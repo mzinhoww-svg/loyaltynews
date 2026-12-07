@@ -3,9 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleRecord } from '@ln/editorial';
 import { InMemoryUploadLedger } from '@ln/growth';
-import { composeOnPublished, isPrincipal, socialOnPublishedFromEnv } from './social-autopost';
+import { composeOnPublished, isPrincipal, portaisDa, registrarReplicas, socialOnPublishedFromEnv } from './social-autopost';
 
-const article = { articleId: 'ART-1', status: 'publicado', editoria: 'programas', evidences: [] } as unknown as ArticleRecord;
+const article = { articleId: 'ART-1', status: 'publicado', editoria: 'programas', evidences: [{ sourceId: 'livelo-programa' }] } as unknown as ArticleRecord;
 
 describe('redes sociais depois da publicação', () => {
   it('LinkedIn é o canal ativo; Instagram fica desligado sem MLABS_INSTAGRAM_PROFILE_ID (o atalho MLABS_PROFILE_ID não liga)', () => {
@@ -37,18 +37,30 @@ describe('redes sociais depois da publicação', () => {
     expect(lines).toEqual(['[workers] social linkedin: ART-1 skipped motivo=materia_nao_publicada']);
   });
 
-  it('DP-126: LinkedIn só com as principais do dia (fonte do setor/oficial ou editoria núcleo); o resto fica só no site', async () => {
+  it('DP-126: LinkedIn só com as principais do dia (mais replicadas entre portais, fonte oficial ou editorial próprio); o resto fica só no site', async () => {
     const reg = { get: (id: string) => ({ 'prog': { kind: 'loyalty_program' }, 'reg': { kind: 'regulator' }, 'blog': { kind: 'blog' }, 'gov': { kind: 'government' } } as Record<string, unknown>)[id] } as never;
-    const a = (editoria: string, sourceId?: string) => ({ editoria, evidences: sourceId ? [{ sourceId }] : [] }) as unknown as ArticleRecord;
-    expect(isPrincipal(a('mercado', 'prog'), reg)).toBe(true);
-    expect(isPrincipal(a('regulacao', 'reg'), reg)).toBe(true);
-    expect(isPrincipal(a('pontos', 'blog'), reg)).toBe(true);
-    expect(isPrincipal(a('programas'), reg)).toBe(true);
-    expect(isPrincipal(a('travel', 'blog'), reg)).toBe(false);
-    expect(isPrincipal(a('regulacao', 'gov'), reg)).toBe(false);
+    const a = (sourceId?: string, autoral = false) => ({ evidences: sourceId ? [{ sourceId }] : [], ...(autoral ? { draft: { autoral: { formato: 'analise' } } } : {}) }) as unknown as ArticleRecord;
+    expect(isPrincipal(a('prog'), reg)).toBe(true);
+    expect(isPrincipal(a('reg'), reg)).toBe(true);
+    expect(isPrincipal(a('blog'), reg)).toBe(false);
+    expect(isPrincipal(a('blog'), reg, 2)).toBe(true);
+    expect(isPrincipal(a('gov'), reg)).toBe(false);
+    expect(isPrincipal(a(undefined, true), reg)).toBe(true);
     const lines: string[] = [];
     const s = socialOnPublishedFromEnv({ APP_ENV: 'production' }, { ledger: new InMemoryUploadLedger(), log: (l) => lines.push(l) });
-    await s.onPublished({ articleId: 'ART-2', status: 'publicado', editoria: 'travel', evidences: [] } as unknown as ArticleRecord);
-    expect(lines).toEqual(['[workers] social linkedin: ART-2 skipped motivo=nao_principal']);
+    await s.onPublished({ articleId: 'ART-2', status: 'publicado', editoria: 'travel', evidences: [{ sourceId: 'passageiro-de-primeira' }] } as unknown as ArticleRecord);
+    expect(lines).toEqual(['[workers] social linkedin: ART-2 skipped motivo=nao_principal portais=1']);
+  });
+
+  it('DP-126: réplicas de outras fontes contam portais; a matéria que cruza o mínimo volta para o LinkedIn', async () => {
+    const ledger = new InMemoryUploadLedger();
+    const origem = async () => 'passageiro-de-primeira';
+    expect(await registrarReplicas(ledger, [{ of: 'A', sourceId: 'passageiro-de-primeira', reason: 'already_in_store' }], origem)).toEqual([]);
+    expect(await portaisDa(ledger, { articleId: 'A', evidences: [{ sourceId: 'passageiro-de-primeira' }] } as unknown as ArticleRecord)).toBe(1);
+    expect(await registrarReplicas(ledger, [{ of: 'A', sourceId: 'melhores-destinos', reason: 'similar' }], origem)).toEqual(['A']);
+    expect(await registrarReplicas(ledger, [{ of: 'A', sourceId: 'melhores-destinos', reason: 'similar' }, { of: 'A', sourceId: 'pontos-pra-voar', reason: 'similar' }], origem)).toEqual([]);
+    expect(await portaisDa(ledger, { articleId: 'A', evidences: [{ sourceId: 'passageiro-de-primeira' }] } as unknown as ArticleRecord)).toBe(3);
+    const s = socialOnPublishedFromEnv({ APP_ENV: 'production' }, { ledger, log: () => undefined });
+    expect(await s.onDuplicates([{ of: 'B', sourceId: 'x', reason: 'same_hash' }], async () => 'y')).toEqual(['B']);
   });
 });
