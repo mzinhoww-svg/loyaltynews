@@ -108,7 +108,8 @@ export class TavilyReader implements ReaderPort {
     if (status === 429) throw new Error('HTTP 429 do Tavily na busca');
     if (status < 200 || status >= 300) throw new Error(`HTTP ${status} do Tavily na busca`);
     const results = Array.isArray(json?.['results']) ? (json!['results'] as unknown[]) : [];
-    const prefix = source.pathPrefix ?? '';
+    // DP-127: a seção verificada do sitemap (ex.: /imprensa/) é mais estreita que o prefixo da fonte; vale a mais estreita.
+    const prefix = source.sitemapPathPrefix ?? source.pathPrefix ?? '';
     return results.filter(isObj).flatMap((r) => {
       const u = typeof r['url'] === 'string' ? r['url'] : '';
       try { const p = new URL(u); if (p.host.toLowerCase() !== source.host.toLowerCase() || !p.pathname.startsWith(prefix || '/')) return []; } catch { return []; }

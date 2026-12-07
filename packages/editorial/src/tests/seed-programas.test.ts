@@ -102,7 +102,8 @@ describe('coleta offline com recortes reais dos sitemaps (config real do seed)',
     for (const x of Object.values(sit)) for (const u of locs(x)) routes[u] = page(u);
     const fetcher = new MockFetcher(routes);
     const store = new InMemoryEditorialStore();
-    const registry = new SourceRegistry(SEED_PROGRAMA_SOURCES);
+    // ensaio do caminho DIRETO por sitemap (cadastro de 24/11); a DP-127 (07/12) leva estas fontes ao provedor em produção
+    const registry = new SourceRegistry(SEED_PROGRAMA_SOURCES.map(({ acesso: _acesso, ...s }) => s));
     const ctx = (a: Actor): HandlerCtx => ({ actor: a, store, sources: registry, now: () => N, newId: () => 'i' });
     for (const id of ids) {
       expect((await reviewSource(ctx(chefe), { sourceId: id, termsStatus: 'approved', termsNote: 'ENSAIO: revisão simulada em memória; nenhum ato humano real.', urlVerified: true, robotsChecked: true, paywall: 'none' })).status, id).toBe(200);

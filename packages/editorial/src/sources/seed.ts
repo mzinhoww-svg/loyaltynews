@@ -539,6 +539,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "enabled": false,
     "imageRights": null,
     "maxRequestsPerHour": 6,
+    "acesso": "via-provedor",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",

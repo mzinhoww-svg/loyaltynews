@@ -83,7 +83,9 @@ export async function runPilotoDryrun(): Promise<DryrunReport> {
   const now = () => new Date(t);
   const sleep = async (ms: number) => { t += ms; };
   const store = new InMemoryEditorialStore();
-  const registry = new SourceRegistry(SEED_SOURCES.filter((s) => (DRYRUN_SOURCE_IDS as readonly string[]).includes(s.id)));
+  const registry = new SourceRegistry(SEED_SOURCES.filter((s) => (DRYRUN_SOURCE_IDS as readonly string[]).includes(s.id))
+    // ensaio de 23/11 com o coletor direto: o acesso via provedor da DP-127 (07/12) não entra no ensaio versionado
+    .map(({ acesso: _acesso, ...s }) => s));
   const chefe: Actor = { userId: 'ensaio-editor-chefe', roles: ['editor_chefe'], mfa: true };
   const admin: Actor = { userId: 'ensaio-admin', roles: ['admin'], mfa: true };
   const hctx = (actor: Actor): HandlerCtx => ({ actor, store, sources: registry, now, newId: () => 'ensaio' });
