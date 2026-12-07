@@ -122,6 +122,28 @@ describe('leitura direta da releitura: recusa não vira provedor', () => {
     expect(t.fallback).toHaveBeenCalledTimes(1);
   });
 
+  // DP-127 (proprietário, 07/12/2026): 403 ou desafio em página PERMITIDA vai ao serviço de leitura; 429, 5xx, redirecionamento e robots que proíbe não.
+  const rodarBloq = async (fetchImpl: ReturnType<typeof web>) => {
+    const blockedFallback = vi.fn(async (url: string) => ({ ok: true as const, text: TEXTO, finalUrl: url }));
+    const r = await createDirectPageReader({ blockedFallback, pauseMs: 0, fetchImpl: fetchImpl as unknown as typeof fetch })(URL_ALVO);
+    return { r, blockedFallback };
+  };
+  it.each([['CAPTCHA', html(CAPTCHA)], ['HTTP 403', html('negado', 403)]])('DP-127: página permitida com %s é lida pelo serviço', async (_n, pagina) => {
+    const t = await rodarBloq(web(livre(), pagina));
+    expect(t.r.ok).toBe(true);
+    expect(t.blockedFallback).toHaveBeenCalledTimes(1);
+  });
+  it.each([['HTTP 429', html('devagar', 429)], ['HTTP 503', html('x', 503)]])('DP-127: página com %s não vai ao serviço', async (_n, pagina) => {
+    const t = await rodarBloq(web(livre(), pagina));
+    expect(t.r.ok).toBe(false);
+    expect(t.blockedFallback).not.toHaveBeenCalled();
+  });
+  it('DP-127: robots que proíbe continua sem leitura, nem pelo serviço', async () => {
+    const t = await rodarBloq(web(res(200, 'User-agent: *\nDisallow: /'), html('negado', 403)));
+    expect(t.r.ok).toBe(false);
+    expect(t.blockedFallback).not.toHaveBeenCalled();
+  });
+
   it('contrato do verificador: 404/410 = sem regras; erro = indisponível (não busca); agente próprio vale para o grupo específico', async () => {
     const com = (r: Response) => (async () => r.clone()) as typeof fetch;
     for (const status of [404, 410]) expect((await robotsAllows(URL_ALVO, com(res(status)))).allowed).toBe(true);
