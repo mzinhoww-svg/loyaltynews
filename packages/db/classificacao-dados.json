@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 85,
+    "tabelas": 87,
     "views": 2,
-    "objetos": 87,
-    "campos": 733,
+    "objetos": 89,
+    "campos": 757,
     "porClasse": {
       "publico": 13,
-      "interno": 42,
+      "interno": 44,
       "restrito": 32
     }
   },
@@ -1672,6 +1672,50 @@
         "chave_dedupe": "restrito",
         "recebido_em": "restrito",
         "atualizado_em": "restrito"
+      }
+    },
+    "public.campaign_signals": {
+      "schema": "public",
+      "tabela": "campaign_signals",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Histórico do radar de campanhas: fatos curtos de campanhas de programas de fidelidade (programa, bônus, datas) com título e link da fonte pública; sem texto da página e sem dado pessoal.",
+      "fonte": "Radar de campanhas (packages/intelligence/src/campaigns; RADAR_CAMPANHAS.md)",
+      "campos": {
+        "id": "interno",
+        "source_id": "interno",
+        "official": "interno",
+        "url": "interno",
+        "title": "interno",
+        "observed_at": "interno",
+        "precision": "interno",
+        "kind": "interno",
+        "origin": "interno",
+        "destination": "interno",
+        "beneficiary": "interno",
+        "bonus_pct": "interno",
+        "all_partners": "interno",
+        "flash": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "confidence": "interno",
+        "extracted_at": "interno"
+      }
+    },
+    "public.campaign_feedback": {
+      "schema": "public",
+      "tabela": "campaign_feedback",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Rótulo do editor (contra-ataque tático sim/não) que reajusta o motor do radar; guarda só o id do usuário que rotulou.",
+      "fonte": "Radar de campanhas (packages/intelligence/src/campaigns; RADAR_CAMPANHAS.md)",
+      "campos": {
+        "id": "interno",
+        "trigger_id": "interno",
+        "response_id": "interno",
+        "tactical": "interno",
+        "actor_id": "interno",
+        "at": "interno"
       }
     }
   }
