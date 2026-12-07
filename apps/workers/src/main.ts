@@ -32,6 +32,7 @@ import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
+import { backfillImageBank, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
 import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
 
@@ -168,9 +169,27 @@ async function main() {
   // Redes sociais depois da publicação (DP-115): LinkedIn (página Loyalty News, só channels ['linkedin']) com a flag `linkedin`, MLABS_MCP_TOKEN,
   // LN_SOCIAL_PAUSED e LN_SOCIAL_MAX_DAILY; Instagram só com MLABS_INSTAGRAM_PROFILE_ID. Falha é só registrada: nunca bloqueia nem desfaz a publicação.
   const social = socialOnPublishedFromEnv(process.env, { ledger: new PgUploadLedger(db) });
+  // Banco de imagens próprio (pedido do proprietário, 07/12/2026): povoado na subida com as fotos já publicadas; matéria aprovada sem imagem
+  // recebe a foto do banco que casa com as etiquetas antes de publicar; cada matéria publicada com foto entra no banco. Nunca trava a publicação.
+  const imageBankStore = new PgEditorialStore(db);
+  const imageBank = new PgImageBank(db);
+  const ownHosts = ownHostsFrom(process.env);
+  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts });
+  void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
+    .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
+    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   try {
-    autopilot = startEditorialAutopilot({ db, flags, lock: pgAdvisoryLock(pool), hooks: { onPublished: social.onPublished } });
+    autopilot = startEditorialAutopilot({
+      db, flags, lock: pgAdvisoryLock(pool),
+      hooks: {
+        illustrate: bankHooks.illustrate,
+        onPublished: async (article) => {
+          try { await bankHooks.collect(article); } catch (e) { console.error(errLine('[workers] banco de imagens: guardar a foto publicada falhou', e)); }
+          await social.onPublished(article);
+        },
+      },
+    });
   } catch (e) {
     console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
   }

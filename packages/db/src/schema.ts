@@ -164,3 +164,4 @@ export * from './schema/titular';
 // Creative Studio (cards sociais), Backend 3.
 export * from './schema/creative';
 export * from './schema/campaign-radar';
+export * from './schema/image-bank';

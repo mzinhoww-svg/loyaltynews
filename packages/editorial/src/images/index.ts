@@ -12,3 +12,8 @@ export type { IllustrationMotif } from './prompt';
 export { ILLUSTRATION_PALETTE } from './palette';
 export { rasterInfo } from './image-size';
 export type { RasterInfo, RasterMime } from './image-size';
+export {
+  BANK_BRANDS, BANK_THEMES, BANK_REUSE_COOLDOWN_MS, bankable, bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor,
+  normalizeImageUrl, pickBankImage,
+} from './bank';
+export type { BankImage, BankPick, NewBankImage } from './bank';

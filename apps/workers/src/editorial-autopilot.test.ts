@@ -13,6 +13,7 @@ import {
   type ArticleRecord, type ChatRequest, type ChatResult, type ChatTransport, type PublishingPort,
 } from '@ln/editorial';
 import { PgEditorialStore } from './editorial-store';
+import { createImageBankHooks, type ImageBankRepo } from './image-bank';
 import { AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
 import { enableSources, parseSourcesEnableArgs } from './sources-enable';
 import { factoryHealth, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION } from './factory-health';
@@ -435,6 +436,33 @@ describe('fábrica autônoma: texto todo na API da Anthropic (DP-116; SDK falso;
     expect(r.articles[0]?.publication).toBe('published');
     expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.image.mode).not.toBe('conceptual');
     expect(s.lines.join('\n')).toMatch(/ilustração descartada/);
+    await s.client.close();
+  });
+
+  it('banco de imagens: matéria aprovada sem imagem recebe a foto do banco antes de publicar, com crédito e link, e passa no gate', async () => {
+    const holder: { db?: Db } = {};
+    const used: string[] = [];
+    const bank: ImageBankRepo = {
+      add: async () => true,
+      candidates: async (tags) => [{ id: 'foto-1', url: 'https://img.banco.example/foto.jpg', credit: 'Reprodução/Fonte', creditLink: 'https://fonte.example/m', basis: { kind: 'validated_exception', reference: 'DP-126: teste', registeredAt: '2026-12-07T00:00:00.000Z', validatedBy: 'proprietario' }, alt: null, tags: tags.filter((t) => t.startsWith('editoria:')), editoria: null, sourceId: 'fonte-x', useCount: 0, lastUsedAt: null }],
+      markUsed: async (id) => { used.push(id); },
+    };
+    const s = await setup({}, {
+      hooks: {
+        illustrate: async (a) => {
+          const withoutImage = { ...a, draft: { ...a.draft!, image: { mode: 'none' as const, reason: 'sem imagem candidata' } } };
+          await new PgEditorialStore(holder.db!).putArticle(withoutImage);
+          await createImageBankHooks({ store: new PgEditorialStore(holder.db!), bank, log: () => {} }).illustrate(withoutImage);
+        },
+      },
+    });
+    holder.db = s.db;
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]?.publication).toBe('published');
+    expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.image).toMatchObject({ mode: 'source_image', url: 'https://img.banco.example/foto.jpg', credit: 'Reprodução/Fonte' });
+    expect(used).toEqual(['foto-1']);
+    expect(s.lines.join('\n')).not.toMatch(/ilustração descartada/);
     await s.client.close();
   });
 });
