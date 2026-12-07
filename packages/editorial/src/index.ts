@@ -15,6 +15,7 @@ export { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './rules/blog-ancho
 export { EXCLUDED_SOURCES, RESTRICTED_BLOGS, isExcludedSource, isRestrictedBlog } from './collector/restricted';
 export { TavilyReader, parseTavilyKeys } from './collector/tavily-reader';
 export { FirecrawlReader, parseFirecrawlKey } from './collector/firecrawl-reader';
+export { ExaReader, parseExaKey } from './collector/exa-reader';
 export type { Fetcher, FetchOptions, HttpResponse, CollectResult, Skip, CollectorOptions } from './collector/collector';
 export { assertAllowedUrl, isPrivateHost, UrlRejected } from './collector/ssrf';
 export { parseRobots, isAllowedByRobots } from './collector/robots';
