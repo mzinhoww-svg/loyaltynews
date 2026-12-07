@@ -3,10 +3,14 @@
 // gravada. Só age sobre fonte que NUNCA teve estado no CMS: uma fonte que alguém revisou, desabilitou ou mudou no Studio fica como está.
 // Idempotente: na subida seguinte a fonte já tem estado e é ignorada.
 import type { EditorialStore } from '@ln/editorial';
-import { SEED_SOURCES, SourceRegistry } from '@ln/editorial';
+import { SEED_SOURCES, SourceRegistry, sourceFingerprint } from '@ln/editorial';
 import { enableSources, type SourcesEnableRow } from './sources-enable';
 
-export interface AprovacaoFontes { decisao: string; revisor: string; nota: string; em: string; ids: readonly string[] }
+export interface AprovacaoFontes {
+  decisao: string; revisor: string; nota: string; em: string; ids: readonly string[];
+  /** Refaz a revisão de fonte que estava HABILITADA e cuja revisão perdeu a validade só porque o cadastro mudou (fingerprint). Fonte desligada no Studio continua desligada. */
+  reRevisar?: boolean;
+}
 
 /** DP-125 (07/12/2026): o proprietário mandou acrescentar as fontes oficiais pesquisadas nesta data. */
 export const APROVACOES: readonly AprovacaoFontes[] = [
@@ -24,6 +28,14 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
     em: '2026-12-07T18:13:00Z',
     ids: ['bndes-noticias'],
   },
+  {
+    decisao: 'DP-127',
+    revisor: 'proprietario-dp127',
+    nota: 'DP-127: o proprietário mandou religar em 07/12/2026 as fontes dos programas, que passaram a ser lidas via provedor de leitura (robots e termos conferidos na pesquisa do cadastro; sem login/paywall).',
+    em: '2026-12-07T21:00:00Z',
+    ids: ['smiles-conteudo', 'latampass-novidades', 'latampass-regulamentos', 'livelo-programa', 'livelo-imprensa', 'dotz-site', 'km-de-vantagens', 'petrobras-premmia'],
+    reRevisar: true,
+  },
 ];
 
 export async function aplicarAprovacoes(store: EditorialStore, aprovacoes: readonly AprovacaoFontes[] = APROVACOES, registry = new SourceRegistry(SEED_SOURCES)): Promise<SourcesEnableRow[]> {
@@ -32,7 +44,12 @@ export async function aplicarAprovacoes(store: EditorialStore, aprovacoes: reado
     const novas: string[] = [];
     for (const id of a.ids) {
       if (!registry.get(id)) { out.push({ sourceId: id, outcome: 'refused', reason: 'fonte não está no cadastro' }); continue; }
-      if (await store.getSourceState(id)) continue; // já tem estado no CMS: decisão humana prevalece
+      const st = await store.getSourceState(id);
+      if (st) {
+        // Já tem estado no CMS: decisão humana prevalece, salvo revisão vencida só por mudança de cadastro numa fonte que seguia habilitada.
+        const vencida = a.reRevisar && st.enabled && st.review && st.review.fingerprint !== sourceFingerprint(registry.get(id)!);
+        if (!vencida) continue;
+      }
       novas.push(id);
     }
     if (!novas.length) continue;
