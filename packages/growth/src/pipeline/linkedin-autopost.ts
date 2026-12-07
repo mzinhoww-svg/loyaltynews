@@ -138,15 +138,14 @@ export function sourceCreditLine(facts: Fact[]): string {
 }
 
 /**
- * Texto do post em português: manchete, resumo (1–2 frases da própria matéria), crédito da fonte, crédito da imagem (quando de terceiro),
- * link do portal com UTM, assinatura e hashtags (sem nenhuma que cite IA). O preview do link vai em `urlData` (URL canônica).
+ * Texto do post em português: manchete, resumo (1–2 frases da própria matéria), link do portal com UTM, assinatura e hashtags (sem nenhuma que cite IA). O preview do link vai em `urlData` (URL canônica).
  */
 export function buildLinkedInAutoPost(input: { title: string; resumo: string; sourceLine: string; link: string; editoriaSlug: string; imageCredit?: string }): string {
   const lines = [input.title.trim(), ''];
   const summary = summaryLines(input.resumo);
   if (summary) lines.push(summary, '');
-  lines.push(input.sourceLine);
-  if (input.imageCredit && input.imageCredit !== ILLUSTRATION_CREDIT) lines.push(`Imagem: ${input.imageCredit}`);
+  // DP-128 (proprietário, 07/12/2026): o post fala com a voz do LN, sem "Fonte:" nem "Imagem:" no texto. O crédito da foto fica
+  // discreto sobre a própria foto do card T01; o crédito da fonte fica no bloco "Fontes" da matéria no portal.
   const tags = hashtagsFor(input.editoriaSlug).filter((t) => forbiddenTermsIn(t.replace(/^#/, '')).length === 0);
   lines.push('', `Leia a matéria completa: ${input.link}`, '', `${SIGNATURE} · ${(tags.length ? tags : ['#LoyaltyNews']).join(' ')}`);
   return lines.join('\n');
@@ -199,7 +198,7 @@ function prepare(rec: AutoPostArticle): Prep {
     const text = buildLinkedInAutoPost({
       title: d.headline, resumo: d.resumo, sourceLine: sourceCreditLine(facts), link: withUtm(url, 'linkedin', { id: rec.articleId, editoria: d.editoria }), editoriaSlug: d.editoria, imageCredit: img.credit,
     });
-    const violations = validateCopy(text, article, [], { requireLink: true });
+    const violations = validateCopy(text, article, [], { requireLink: true, imageCreditOnMedia: true });
     if (text.length > LINKEDIN_MAX && !violations.some((v) => v.rule === 'texto_longo')) violations.push({ rule: 'texto_longo', detail: `${text.length} > ${LINKEDIN_MAX}` });
     return { article, text, violations };
   };

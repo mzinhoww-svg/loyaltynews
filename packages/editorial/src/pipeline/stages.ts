@@ -60,6 +60,8 @@ export interface StageDeps {
   slugExists?: (slug: string) => Promise<boolean>;
   /** Linha do piloto (planilha): veredito do gate e `output_valid` por tarefa. Ausente = nada é gravado. */
   pilotSink?: PilotRowSink;
+  /** DP-128: piso de palavras do corpo no gate da redação (reescrita guiada se curto). Ausente = sem piso. */
+  minBodyWords?: number;
 }
 
 const PROMPT_VERSION = 'editorial-0.5';
@@ -219,7 +221,7 @@ function parseClaims(x: unknown): Claim[] | null {
 
 const FINDING_TO_BLOCKER: Record<string, BlockerCode> = {
   copy_literal: 'copy_literal', rights_basis_unresolved: 'rights_basis_unresolved', suspicious_evidence: 'suspicious_evidence',
-  needs_primary_anchor: 'unanchored', unanchored_claim: 'unanchored', quote_from_secondary: 'unanchored', blog_attribution_missing: 'unanchored',
+  needs_primary_anchor: 'unanchored', unanchored_claim: 'unanchored', quote_from_secondary: 'unanchored',
   autoral_needs_anchors: 'autoral_invalid', autoral_label_missing: 'autoral_invalid', autoral_wrong_type: 'autoral_invalid', autoral_quote: 'autoral_invalid',
 };
 const blockerOf = (code: string): BlockerCode => FINDING_TO_BLOCKER[code] ?? (code.startsWith('tone_') ? 'tone_lint' : 'unsupported_claim');
@@ -316,7 +318,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
     modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
   };
-  const chk = runDeterministicChecks(d, job.evidences);
+  const chk = runDeterministicChecks(d, job.evidences, deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {});
   // Veredito do gate da redação na linha do piloto (planilha): quem mede bloqueios por gate lê a linha, não só o registro da matéria.
   await patchRow(deps, job, 'draft', r, chk.verdict === 'pass' ? { gate_verdict: 'approved', gate_reasons: [] } : { gate_verdict: 'blocked', gate_reasons: toBlockers(chk.findings) });
   if (chk.verdict !== 'pass') {

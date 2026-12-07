@@ -93,10 +93,8 @@ test('título: copiado do blog sem aspas é barrado, pelo texto ou pelo título 
   assert.equal(primaria('Guia novo reúne orientações para quem tem programa de fidelidade'), 0, 'título próprio passa');
 });
 
-test('nome do blog: quando só ele ancora, o texto precisa dizer o nome dele', () => {
-  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.'), [ev('b')]), ['blog_attribution_missing:']);
-  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.\n\nFontes:\n- Passageiro de Primeira: https://x'), [ev('b')]), ['blog_attribution_missing:'], 'o bloco de fontes não conta');
-  assert.deepEqual(codes(draft([], ['b'], 'De acordo com o Passageiro de Primeira, o bônus vai até domingo.'), [ev('b')]), []);
+test('DP-128: o texto é da redação; o blog que ancora NÃO precisa ser nomeado no corpo (o crédito vai no bloco Fontes)', () => {
+  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.'), [ev('b')]), []);
   assert.deepEqual(codes(draft([], ['b', 'p'], 'O bônus vai até domingo.'), [ev('b'), oficial('p')]), []);
 });
 
@@ -174,4 +172,17 @@ test('fábrica: checagem no mesmo provedor do redator continua barrando matéria
   const a = rep.articles[0]!;
   assert.equal(a.status, 'bloqueado');
   assert.ok(a.blockers.includes('cross_provider_check_failed'), a.blockers.join(','));
+});
+
+test('DP-128: piso de tamanho do corpo só quando pedido; achado revisável (reescrita guiada) com código de tom', async () => {
+  const { checkBodyLength, BODY_MIN_WORDS } = await import('../rules/rules');
+  const { isRevisableFinding } = await import('../pipeline/stages');
+  const curto = draft([], ['b'], 'Texto curto demais.');
+  assert.equal(BODY_MIN_WORDS, 180);
+  const f = checkBodyLength(curto).findings;
+  assert.equal(f[0]?.code, 'tone_body_too_short');
+  assert.ok(isRevisableFinding(f[0]!));
+  assert.deepEqual(checkBodyLength(curto, 3).findings, [], 'piso configurável');
+  const longo = draft([], ['b'], Array.from({ length: 200 }, (_, i) => `palavra${i}`).join(' '));
+  assert.deepEqual(checkBodyLength(longo).findings, []);
 });

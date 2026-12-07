@@ -97,7 +97,7 @@ async function setup(env: Record<string, string> = {}, over: Partial<EditorialAu
   const illustrated: string[] = [];
   const published: ArticleRecord[] = [];
   const opts: EditorialAutopilotOptions = {
-    db, flags: flagsOf(ALL_ON), env: { NEXT_PUBLIC_SITE_URL: SITE, LN_FACTORY_MAX_AGE_DAYS: '30', ...env }, store, port, modelGateway: createLlmGateway(llm), collector: collector(), registry,
+    db, flags: flagsOf(ALL_ON), env: { NEXT_PUBLIC_SITE_URL: SITE, LN_FACTORY_MAX_AGE_DAYS: '30', LN_BODY_MIN_WORDS: '0', ...env }, store, port, modelGateway: createLlmGateway(llm), collector: collector(), registry,
     now: () => NOW, log: (l) => lines.push(l),
     hooks: { illustrate: async (a) => { illustrated.push(a.articleId); }, onPublished: async (a) => { published.push(a); } },
     ...over,
