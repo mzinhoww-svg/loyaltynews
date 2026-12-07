@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { ogImage, parseHtml } from '../collector/parse';
-import { decideImage, DP119_BASIS } from '../rules/rules';
+import { decideImage, DP119_BASIS, DP126_BASIS } from '../rules/rules';
 import type { Source } from '../types';
 
 const fonte = (kind: Source['kind'], imageRights: Source['imageRights'] = null): Source => ({
@@ -28,8 +28,16 @@ test('fonte primária sem cadastro de direitos: usa a imagem da página com cré
   assert.deepEqual(d.basis, DP119_BASIS);
 });
 
-test('fonte secundária (blog, imprensa): nunca usa a imagem da página', () => {
-  for (const k of ['blog', 'trade_media', 'company_blog'] as const) assert.equal(decideImage(fonte(k), null, ev).mode, 'none');
+test('DP-126: fonte secundária (blog, imprensa) usa a imagem da página com crédito Reprodução, link e base DP-126', () => {
+  for (const k of ['blog', 'trade_media', 'company_blog'] as const) {
+    const d = decideImage(fonte(k), null, ev);
+    assert.equal(d.mode, 'source_image');
+    if (d.mode !== 'source_image') return;
+    assert.equal(d.url, ev.imageUrl);
+    assert.equal(d.credit, 'Reprodução/Programa MOCK');
+    assert.equal(d.creditLink, ev.url);
+    assert.deepEqual(d.basis, DP126_BASIS);
+  }
 });
 
 test('URL vinda do modelo nunca basta sem base registrada; sem evidência o comportamento antigo continua', () => {

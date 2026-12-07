@@ -68,7 +68,7 @@ beforeEach(() => {
   sleeps = [];
   results = [];
   flags = LI_ON;
-  env = {};
+  env = { LN_LINKEDIN_LINK_FALLBACK: '1' }; // comportamento antigo (preview de link); o modo DP-126 tem testes próprios
   deps = {
     ledger, env, flags: () => flags, now: () => NOW, sleep: async (ms) => void sleeps.push(ms), onResult: (r) => void results.push(r),
     live: { transport, profileId: PROFILE },
@@ -258,14 +258,14 @@ describe('autonomia: limites, pausa e flag', () => {
     const rest: LinkedInAutoPostDeps = { ...deps };
     delete rest.flags;
     for (const e of [{}, { APP_ENV: 'staging' }, { LN_FLAGS_ON: 'linkedin' }]) {
-      const off = await postPublishedArticleLinkedIn(published(), { ...rest, env: e });
+      const off = await postPublishedArticleLinkedIn(published(), { ...rest, env: { ...e, LN_LINKEDIN_LINK_FALLBACK: '1' } });
       assert.equal(off.status === 'skipped' && off.reason, 'flag_linkedin_desligada', JSON.stringify(e));
     }
-    const bad = await postPublishedArticleLinkedIn(published(), { ...rest, env: { APP_ENV: 'production', LN_FLAGS_ON: 'linkedin' } });
+    const bad = await postPublishedArticleLinkedIn(published(), { ...rest, env: { APP_ENV: 'production', LN_FLAGS_ON: 'linkedin', LN_LINKEDIN_LINK_FALLBACK: '1' } });
     assert.equal(bad.status === 'skipped' && bad.reason, 'flags_invalidas');
     assert.deepEqual(transport.calls, []);
-    assert.equal((await postPublishedArticleLinkedIn(published('S1'), { ...rest, env: { APP_ENV: 'staging', LN_FLAGS_ON: 'linkedin' } })).status, 'posted');
-    assert.equal((await postPublishedArticleLinkedIn(published('P1'), { ...rest, env: { APP_ENV: 'production' } })).status, 'posted');
+    assert.equal((await postPublishedArticleLinkedIn(published('S1'), { ...rest, env: { APP_ENV: 'staging', LN_FLAGS_ON: 'linkedin', LN_LINKEDIN_LINK_FALLBACK: '1' } })).status, 'posted');
+    assert.equal((await postPublishedArticleLinkedIn(published('P1'), { ...rest, env: { APP_ENV: 'production', LN_LINKEDIN_LINK_FALLBACK: '1' } })).status, 'posted');
   });
 
   const cases: [string, () => ArticleRecord, string][] = [

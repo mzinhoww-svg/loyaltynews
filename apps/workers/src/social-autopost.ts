@@ -7,6 +7,7 @@
 // é recusado), MLABS_LINKEDIN_CHANNEL (padrão linkedin; outro valor é recusado), LN_SOCIAL_MAX_DAILY, LN_SOCIAL_PAUSED,
 // LN_LINKEDIN_IMAGE_POST (0 = preview de link no lugar do card T01); flag `linkedin`.
 import type { ArticleRecord } from '@ln/editorial';
+import { SEED_SOURCES, SourceRegistry, sourcePriority } from '@ln/editorial';
 import {
   createInstagramAutoPostFromEnv, createLinkedInAutoPostFromEnv, type AutoPostArticle, type AutoPostResult, type LinkedInAutoPostResult, type UploadLedger,
 } from '@ln/growth';
@@ -35,6 +36,18 @@ export function composeOnPublished(hooks: readonly SocialHook[], log: (line: str
   };
 }
 
+/**
+ * DP-126 (proprietário, 07/12/2026): LinkedIn sem teto numérico, mas só com as PRINCIPAIS matérias do dia, para não virar spam.
+ * Principal = a fonte que ancora a matéria é do setor ou oficial (prioridade 1 ou 2: programa de fidelidade, sala de imprensa, RI,
+ * associação, regulador), ou a matéria é das editorias núcleo (programas, pontos). Imprensa, blog e notícia legislativa ficam só no site.
+ */
+export const EDITORIAS_NUCLEO: readonly string[] = ['programas', 'pontos'];
+export function isPrincipal(article: Pick<ArticleRecord, 'editoria' | 'evidences'>, registry: Pick<SourceRegistry, 'get'> = new SourceRegistry(SEED_SOURCES)): boolean {
+  if (EDITORIAS_NUCLEO.includes(article.editoria)) return true;
+  const src = article.evidences?.[0]?.sourceId ? registry.get(article.evidences[0].sourceId) : undefined;
+  return sourcePriority(src) <= 2;
+}
+
 export interface SocialAutoPostOptions {
   ledger: UploadLedger;
   log?: (line: string) => void;
@@ -47,13 +60,23 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
   const log = o.log ?? ((l: string) => console.log(l));
   const extra = o.fetchImpl ? { fetchImpl: o.fetchImpl } : {};
   const hooks: SocialHook[] = [
-    { channel: 'linkedin', run: createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }) },
+    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), log) },
   ];
   if (env.MLABS_INSTAGRAM_PROFILE_ID?.trim()) {
     const igEnv: Env = { ...env, MLABS_PROFILE_ID: undefined };
     hooks.push({ channel: 'instagram', run: createInstagramAutoPostFromEnv(igEnv, { ledger: o.ledger, onResult: (r) => log(socialResultLine('instagram', r)), ...extra }) });
   }
   return hooks;
+}
+
+/** LinkedIn só com as principais do dia (DP-126); as demais ficam só no site e saem no log com motivo próprio. */
+function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, log: (l: string) => void): (article: AutoPostArticle) => Promise<void> {
+  const registry = new SourceRegistry(SEED_SOURCES);
+  return async (article) => {
+    const rec = article as unknown as Pick<ArticleRecord, 'editoria' | 'evidences' | 'articleId'>;
+    if (!isPrincipal(rec, registry)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal`); return; }
+    await run(article);
+  };
 }
 
 export function socialOnPublishedFromEnv(env: Env, o: SocialAutoPostOptions): { channels: SocialHook['channel'][]; onPublished: (article: ArticleRecord) => Promise<void> } {

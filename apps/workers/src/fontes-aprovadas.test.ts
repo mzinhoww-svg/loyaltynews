@@ -56,8 +56,8 @@ describe('DP-125: as fontes novas passam pelo caminho do Studio', () => {
     const t = await createTestDb();
     const store = new PgEditorialStore(t.db as unknown as Db);
     const rows = await aplicarAprovacoes(store, APROVACOES, registry);
-    expect(rows.map((r) => `${r.sourceId}:${r.outcome}${r.reason ? `(${r.reason})` : ''}`)).toEqual(APROVACOES[0]!.ids.map((id) => `${id}:enabled`));
-    for (const id of APROVACOES[0]!.ids) expect(eligibility(effectiveSource(registry.get(id)!, await store.getSourceState(id))).ok, id).toBe(true);
+    expect(rows.map((r) => `${r.sourceId}:${r.outcome}${r.reason ? `(${r.reason})` : ''}`)).toEqual(APROVACOES.flatMap((a) => a.ids).map((id) => `${id}:enabled`));
+    for (const id of APROVACOES.flatMap((a) => a.ids)) expect(eligibility(effectiveSource(registry.get(id)!, await store.getSourceState(id))).ok, id).toBe(true);
     await t.client.close();
   });
 });

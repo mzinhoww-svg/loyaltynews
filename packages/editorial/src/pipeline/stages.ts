@@ -433,7 +433,18 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (!r.output['approve']) {
     const issues = Array.isArray(r.output['issues']) ? r.output['issues'].map(String) : [];
     await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: ['approval_missing'], cross_provider_ok: crossOk });
-    return blocked(job, 'review', ['approval_missing'], issues.map((m) => ({ code: 'editor_rejected', message: m })));
+    const findings: Finding[] = issues.map((m) => ({ code: 'editor_rejected', message: m }));
+    // DP-126 (proprietário, 07/12/2026): campanhas de milhas e pontos do dia caíam aqui por ajustes de texto que o próprio revisor aponta
+    // (verbo sem respaldo, item a mais, conta errada). Uma reescrita guiada com os apontamentos do revisor, depois nova checagem e nova
+    // revisão; se for recusada de novo, bloqueia. Só uma vez por matéria e só na 1ª redação.
+    if (!job.editorRevised && job.attempt === 0 && findings.length > 0) {
+      deps.audit.record({
+        at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'draft_revision_requested',
+        promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'editor_rejected',
+      });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, editorRevised: true });
+    }
+    return blocked(job, 'review', ['approval_missing'], findings);
   }
   await patchRow(deps, job, 'review', r, { gate_verdict: 'approved', gate_reasons: [], cross_provider_ok: crossOk });
   return { kind: 'done', event: 'article.approved', data: { ...job, approved: true, review: { provider: r.provider, model: r.model, reviewedDraftTaskId: rev.taskId, reviewedDraftSha256: rev.sha256 } } };
