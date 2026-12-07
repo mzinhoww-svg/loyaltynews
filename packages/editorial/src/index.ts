@@ -67,3 +67,4 @@ export * from './factory/shadow-port';
 export * from './factory/autoral';
 export * from './factory/publish';
 export * from './images';
+export * from './agenda';

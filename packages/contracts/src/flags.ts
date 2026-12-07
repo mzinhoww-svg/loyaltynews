@@ -39,6 +39,8 @@ export const FLAG_DEFAULTS = {
   portalFormularios: false,
   /** Fábrica editorial: coletor determinístico de fontes (ADR-007). */
   editorialCollector: false,
+  /** Agenda de eventos: semente curada + Panrotas (página de cada evento), gravada aprovada pelo serviço com fonte (DP-126). */
+  agendaColetor: false,
   /** Fábrica editorial: pipeline de redação e checagem (WF01/WF02). */
   editorialPipeline: false,
   /** Despacho de tarefas ao OpenBot pelo adaptador `@ln/openbot` (ADR-003, R2-10; protocolo em packages/openbot/docs/PROTOCOL.md). */
@@ -77,6 +79,7 @@ export const FLAG_RELEASES = {
   // DP-115 (05/12/2026): fábrica editorial, ilustrações e Instagram autônomos em produção; regras determinísticas, checagem, recibo, tetos diários,
   // kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto de US$ 50/mês continuam obrigatórios. rotulagemIa fica desligada: o Founder decidiu em 05/12/2026 que não há rótulo de IA ao leitor.
   editorialCollector: { staging: 'DP-115', production: 'DP-115' },
+  agendaColetor: { staging: 'DP-126', production: 'DP-126' }, // DP-126 (07/12/2026): o Founder pede a agenda preenchida; só fatos com fonte, sem modelo
   editorialPipeline: { staging: 'DP-115', production: 'DP-115' },
   modelosHabilitados: { staging: 'DP-115', production: 'DP-115' },
   publicacaoAutonoma: { staging: 'DP-115', production: 'DP-115' },
@@ -105,6 +108,8 @@ export const PRODUCTION_FLAGS_ON = [
   // DP-118: Intelligence com pessoas e venda de anúncios (comercial) em produção
   'intelligencePessoas',
   'adServerVendas',
+  // DP-126: agenda de eventos coletada (semente curada + Panrotas)
+  'agendaColetor',
 ] as const satisfies readonly FlagName[];
 
 /**

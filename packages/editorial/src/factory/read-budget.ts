@@ -58,4 +58,6 @@ export class StoreHostBudget implements ReadBudget {
  * hora no banco; nos outros, só o contador dos blogs com restrição (as fontes excluídas o coletor recusa sempre: restricted.ts).
  */
 export const registeredCollectorGuards = (store: EditorialStore, use: CollectorUse, list: CollectorAllowlist = COLLECTOR_ALLOWLIST): { allowlist?: CollectorAllowlist; hostBudget?: ReadBudget; restrictedBudget?: ReadBudget } =>
+  // agenda (DP-126): fora da lista de fontes de notícia, mas com o MESMO contador e a mesma pausa por host no banco (a Panrotas vê um teto só)
+  use === 'agenda' ? { hostBudget: new StoreHostBudget(store) } :
   list.appliesTo.includes(use) ? { allowlist: list, hostBudget: new StoreHostBudget(store) } : { restrictedBudget: new StoreHostBudget(store) };
