@@ -83,7 +83,10 @@ test('resumo e subtítulo passam pelos mesmos gates do corpo: número inventado,
   assert.ok(chk({ resumo: 'Alta de 87% no trimestre.' }).includes('unsupported_metric'));
   assert.ok(chk({ subtitulo: 'Segundo a empresa, "nenhuma parceria nova foi anunciada este ano" disse a diretora.' }).includes('invented_quote'));
   assert.ok(chk({ resumo: 'Em entrevista exclusiva à Redação, a diretora comentou.' }).includes('fabricated_reporting'));
-  assert.ok(chk({ resumo: 'Maria Teste será a nova diretora de Marketing da Empresa Fictícia Alfa, a partir de 1º de dezembro de 2026.' }).includes('copy_literal'));
+  // DP-129: a cópia não barra mais por padrão; o detector continua disponível (reescrita guiada) com originality: true
+  const resumoCopiado = { resumo: 'Maria Teste será a nova diretora de Marketing da Empresa Fictícia Alfa, a partir de 1º de dezembro de 2026.' };
+  assert.ok(!chk(resumoCopiado).includes('copy_literal'));
+  assert.ok(runDeterministicChecks({ ...d, ...resumoCopiado }, [ev], { originality: true }).findings.some((f) => f.code === 'copy_literal'));
   // campos publicáveis inválidos
   const p = (over: Partial<Draft>) => checkPublishable({ ...d, ...over }).findings.map((f) => f.code);
   assert.deepEqual(p({ slug: 'Slug Inválido' }), ['slug_invalid']);

@@ -104,7 +104,7 @@ export async function runPilotoDryrun(): Promise<DryrunReport> {
   const rows: Array<{ taskId: string; stage: string; patch: PilotRowPatch }> = [];
   const pilotSink: PilotRowSink = { async patch(p) { rows.push({ taskId: p.taskId, stage: p.stage, patch: p.patch }); } };
 
-  const run = await runFactory({ store, registry, collector, gateway, audit: new InMemoryAuditLog(), flags: { editorialCollector: true, editorialPipeline: true }, pilotSink, now }, {});
+  const run = await runFactory({ store, registry, collector, gateway, audit: new InMemoryAuditLog(), flags: { editorialCollector: true, editorialPipeline: true }, pilotSink, now }, { copyBlocks: true }); // ensaio histórico (23/11): regra de cópia da época, anterior ao DP-129
 
   // Provedores vistos pelo gateway do ensaio (a checagem barrada não grava registro de checagem na matéria).
   const checkOf = (slot: string): { provedor: string; independente: boolean } | null => {

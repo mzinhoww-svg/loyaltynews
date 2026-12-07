@@ -47,6 +47,8 @@ export interface FactoryOptions {
   maxAgeDays?: number;
   /** DP-128: piso de palavras do corpo da matéria (o worker usa 180). Ausente = sem piso. */
   minBodyWords?: number;
+  /** Regra anterior ao DP-129 (cópia que resiste às reescritas bloqueia); só o ensaio histórico do piloto liga. */
+  copyBlocks?: boolean;
 }
 
 export interface ArticleRunReport {
@@ -119,6 +121,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     ...(deps.pilotSink ? { pilotSink: deps.pilotSink } : {}),
     ...(deps.independence ? { independence: deps.independence } : {}),
     ...(opts.minBodyWords ? { minBodyWords: opts.minBodyWords } : {}),
+    ...(opts.copyBlocks ? { copyBlocks: true } : {}),
   };
   for (const item of fresh) {
     // DP-117: secundária fora das 10 editorias é barrada já (sem custo de modelo nem de busca), mesmo sem vaga

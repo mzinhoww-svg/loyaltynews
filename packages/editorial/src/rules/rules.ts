@@ -1,5 +1,5 @@
 import { attributionNameOf } from '../collector/allowlist';
-import { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './blog-anchor';
+import { isPermittedBlogAnchor } from './blog-anchor';
 import type { CheckResult, Claim, Draft, Evidence, Finding, ImageDecision, RightsBasisKind, Source } from '../types';
 import { SIGNATURE, sourceTier } from '../types';
 import { normalizeText } from '../dedupe/dedupe';
@@ -485,6 +485,7 @@ export interface CheckOptions {
   /** Textos dos avisos já registrados na matéria (em ordem). */ notices?: readonly string[];
   /** Tom lint BLOQUEANTE (guia de tom v0.2). Padrão ligado; a correção de matéria JÁ publicada o desliga (não reprova texto antigo). */ tone?: boolean;
   /** DP-128: piso de palavras do corpo, só na redação da fábrica (o worker passa BODY_MIN_WORDS). Ausente = sem piso. */ minBodyWords?: number;
+  /** DP-129 (proprietário, 07/12/2026): o bloqueio de trecho copiado da fonte (copy_literal) saiu. Só volta se alguém passar true. */ originality?: boolean;
 }
 
 /** Bloqueios objetivos do guia de tom (emoji, "!" no título, título > 90, "veja/saiba/confira", frase do rodapé em inglês). Avisos: checkTone(d).warnings. */
@@ -500,7 +501,7 @@ export function checkBodyLength(d: Draft, min = BODY_MIN_WORDS): CheckResult {
 export function runDeterministicChecks(d: Draft, evidences: Evidence[], opts: CheckOptions = {}): CheckResult {
   const parts = [
     checkSignature(d), checkNoFabricatedReporting(d), checkEvidenceTrust(d, evidences), checkClaims(d, evidences),
-    checkBodyGrounding(d, evidences), checkOriginality(d, evidences), checkAnchoring(d, evidences), checkAutoral(d, evidences), checkAttribution(d, evidences), checkImage(d.image), checkPublishable(d), checkNotices(d, opts.notices ?? []),
+    checkBodyGrounding(d, evidences), ...(opts.originality ? [checkOriginality(d, evidences)] : []), checkAnchoring(d, evidences), checkAutoral(d, evidences), checkAttribution(d, evidences), checkImage(d.image), checkPublishable(d), checkNotices(d, opts.notices ?? []),
     ...(opts.tone === false ? [] : [checkToneBlocking(d)]),
     ...(opts.minBodyWords ? [checkBodyLength(d, opts.minBodyWords)] : []),
   ];
