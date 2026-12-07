@@ -1,0 +1,150 @@
+// Extração de campanha a partir do título + resumo curto de um item coletado. Por regras, sem modelo (custo zero no teto de US$ 50).
+// O extrator é uma porta: um extrator por modelo barato (Haiku) pode substituí-lo ou completá-lo depois, com a mesma saída.
+import { createHash } from 'node:crypto';
+import { fold, programsMentioned, type LoyaltyProgram } from './programs';
+import type { CampaignKind, CampaignSignal, CollectedItem, TimePrecision } from './types';
+
+export interface CampaignExtractor {
+  extract(item: CollectedItem): CampaignSignal | null;
+}
+
+const MONTHS: Record<string, number> = {
+  janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12,
+};
+
+/** BRT fixo (UTC−3, sem horário de verão desde 2019): o radar raciocina em hora de Brasília. */
+export const BRT_OFFSET_MS = -3 * 3_600_000;
+export const toBrt = (iso: string): Date => new Date(Date.parse(iso) + BRT_OFFSET_MS);
+/** Data BRT 'YYYY-MM-DD'. */
+export const brtDay = (iso: string): string => toBrt(iso).toISOString().slice(0, 10);
+/** Hora BRT 'HH:MM'. */
+export const brtTime = (iso: string): string => toBrt(iso).toISOString().slice(11, 16);
+
+const BONUS_RE = /(?:ate\s+)?(\d{2,3})\s?%\s*(?:de\s+)?(?:bonus|bonificad|a mais|extra)|bonus\s+(?:de\s+)?(?:ate\s+)?(\d{2,3})\s?%/g;
+const ANY_PCT_RE = /(\d{2,3})\s?%/g;
+
+function kindOf(t: string): CampaignKind | null {
+  if (/\bclube\b/.test(t)) return 'club';
+  if (/transf(er|ir)|\bconver(sao|ta|ter)\b/.test(t)) return 'transfer_bonus';
+  if (/\b(compra|comprar|compre|venda) (de |com )?(pontos|milhas)|milhas (com|em) desconto|pontos (com|em) desconto/.test(t)) return 'points_purchase';
+  if (/\bresgate|passagens? (a partir|por|com) |trechos? (a partir|por) |\bmilhas? (pela metade|com desconto no resgate)/.test(t)) return 'award_sale';
+  if (/pontos por (real|dolar|r\$)|acumul|turbinad|\bpontos em dobro\b|\bmilhas em dobro\b/.test(t)) return 'accrual';
+  if (/\bbonus\b|\bpromo(cao)?\b|\bcampanha\b/.test(t)) return 'other';
+  return null;
+}
+
+function bonusOf(t: string): number | null {
+  let best: number | null = null;
+  for (const m of t.matchAll(BONUS_RE)) {
+    const v = Number(m[1] ?? m[2]);
+    if (v >= 10 && v <= 300 && (best === null || v > best)) best = v;
+  }
+  if (best === null && /\bbonus\b/.test(t)) {
+    for (const m of t.matchAll(ANY_PCT_RE)) {
+      const v = Number(m[1]);
+      if (v >= 10 && v <= 300 && (best === null || v > best)) best = v;
+    }
+  }
+  return best;
+}
+
+function dayIso(year: number, month: number, day: number, endOfDay: boolean): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  // fim do dia em BRT = 23:59 BRT = 02:59Z do dia seguinte
+  const ms = Date.UTC(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0) - BRT_OFFSET_MS;
+  return new Date(ms).toISOString();
+}
+
+/** "até 10/12", "até 10 de dezembro", "até amanhã", "só hoje". Ano: o da observação (vira o ano quando o mês já passou). */
+function validToOf(t: string, observedAt: string): string | null {
+  const obs = toBrt(observedAt);
+  const y = obs.getUTCFullYear();
+  const yearFor = (month: number): number => (month < obs.getUTCMonth() + 1 - 6 ? y + 1 : y);
+  let m = /\bate (?:o dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(t);
+  if (m) {
+    const mo = Number(m[2]);
+    const yy = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : yearFor(mo);
+    return dayIso(yy, mo, Number(m[1]), true);
+  }
+  m = /\bate (?:o dia )?(\d{1,2}) de ([a-z]+)/.exec(t);
+  if (m && MONTHS[m[2]!]) return dayIso(yearFor(MONTHS[m[2]!]!), MONTHS[m[2]!]!, Number(m[1]), true);
+  const d = obs.getUTCDate(), mo = obs.getUTCMonth() + 1;
+  if (/\b(so|apenas|somente) hoje\b|\bate hoje\b|\bate a meia-noite\b/.test(t)) return dayIso(y, mo, d, true);
+  if (/\bate amanha\b/.test(t)) return new Date(Date.parse(dayIso(y, mo, d, true)!) + 86_400_000).toISOString();
+  return null;
+}
+
+function precisionOf(item: CollectedItem): { at: string; precision: TimePrecision } {
+  if (item.publishedAt && !Number.isNaN(Date.parse(item.publishedAt))) {
+    const at = new Date(item.publishedAt).toISOString();
+    // data sem hora (meia-noite exata em UTC ou em BRT) = só o dia
+    const midnight = at.endsWith('T00:00:00.000Z') || at.endsWith('T03:00:00.000Z');
+    return { at, precision: midnight ? 'day' : 'exact' };
+  }
+  return { at: new Date(item.fetchedAt).toISOString(), precision: 'fetched' };
+}
+
+/** Origem e destino: em transferência, o 1º hub/banco é a origem e a 1ª aérea o destino; fora disso, a aérea citada é quem faz a campanha. */
+function roles(progs: LoyaltyProgram[], kind: CampaignKind): { origin: LoyaltyProgram | null; destination: LoyaltyProgram | null } {
+  const airline = progs.find((p) => p.role === 'airline') ?? null;
+  const source = progs.find((p) => p.role !== 'airline') ?? null;
+  if (kind === 'transfer_bonus') return { origin: source, destination: airline ?? progs[1] ?? null };
+  return { origin: source, destination: airline ?? source };
+}
+
+const ALL_PARTNERS_RE = /\btodos os (cartoes|bancos|parceiros|programas)\b|\bqualquer (cartao|banco|parceiro)\b|\bdiversos (bancos|parceiros)\b/;
+const FLASH_RE = /\brelampago\b|\b(so|apenas|somente) hoje\b|\bate (hoje|amanha|a meia-noite)\b|\bpor (poucas|\d{1,2}) horas\b|\b24 ?h(oras)?\b|\bultimas horas\b/;
+
+export const signalId = (url: string, title: string): string => createHash('sha256').update(`${url}\n${title}`).digest('hex').slice(0, 16);
+
+export class RuleExtractor implements CampaignExtractor {
+  extract(item: CollectedItem): CampaignSignal | null {
+    // o título manda; o resumo só completa o que o título não diz (o corpo de blog cita outras campanhas e outros números)
+    const tt = fold(item.title), ts = fold(item.summary ?? ''), t = `${tt} ${ts}`;
+    let kind = kindOf(tt) ?? kindOf(ts);
+    if (!kind) return null;
+    const fromTitle = programsMentioned(item.title);
+    const progs = fromTitle.length ? fromTitle : programsMentioned(item.summary ?? '');
+    if (!progs.length) return null;
+    const bonusPct = bonusOf(tt) ?? bonusOf(ts);
+    // "Livelo dá 100% de bônus para Smiles": hub/banco + aérea + bônus percentual, sem outro mecanismo = transferência
+    if (kind === 'other' && bonusPct !== null && progs.some((p) => p.role === 'airline') && progs.some((p) => p.role === 'hub' || p.role === 'bank')) kind = 'transfer_bonus';
+    const { origin, destination } = roles(progs, kind);
+    const allPartners = ALL_PARTNERS_RE.test(t);
+    const flash = FLASH_RE.test(t);
+    const { at, precision } = precisionOf(item);
+    let confidence = 0.35;
+    if (bonusPct !== null) confidence += 0.25;
+    if (kind !== 'other') confidence += 0.2;
+    if (destination?.role === 'airline') confidence += 0.1;
+    if (item.sourceTier === 'primary') confidence += 0.1;
+    return {
+      id: signalId(item.url, item.title),
+      sourceId: item.sourceId,
+      official: item.sourceTier === 'primary',
+      url: item.url,
+      title: item.title.slice(0, 200),
+      observedAt: at,
+      precision,
+      kind,
+      origin: allPartners && kind === 'transfer_bonus' ? null : origin?.id ?? null,
+      destination: destination?.id ?? null,
+      beneficiary: destination?.group ?? null,
+      bonusPct,
+      allPartners,
+      flash,
+      validFrom: null,
+      validTo: validToOf(tt, at) ?? validToOf(ts, at),
+      confidence: Math.min(1, Number(confidence.toFixed(2))),
+    };
+  }
+}
+
+export function extractSignals(items: CollectedItem[], extractor: CampaignExtractor = new RuleExtractor()): CampaignSignal[] {
+  const out = new Map<string, CampaignSignal>();
+  for (const it of items) {
+    const s = extractor.extract(it);
+    if (s && !out.has(s.id)) out.set(s.id, s);
+  }
+  return [...out.values()].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+}
