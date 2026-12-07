@@ -17,7 +17,8 @@ import { startAgendaCollector } from './agenda-collector';
 import { migrateOnBoot } from './migrate-boot';
 import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
 import { createAnthropicTransport } from './editorial-factory';
-import { createLlmGateway, parseTavilyKeys } from '@ln/editorial';
+import { createLlmGateway } from '@ln/editorial';
+import { providerChainLine } from './provider-reader';
 import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-redis-watch';
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
@@ -198,7 +199,7 @@ async function main() {
     console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
   }
   if (autopilot) console.log(`[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática); redes depois da publicação: ${social.channels.join(', ')}`);
-  if (autopilot) console.log(`[workers] leitura via provedor (Tavily, DP-127): ${parseTavilyKeys(process.env).length ? `ligada, descoberta a cada ${process.env.LN_PROVEDOR_DESCOBERTA_H ?? '12'} h por fonte` : 'desligada (sem LN_TAVILY_API_KEY no ambiente)'}`);
+  if (autopilot) console.log(`[workers] leitura via provedor (DP-127): ${providerChainLine(process.env)}`);
   // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
   // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
   const collector = autopilot ? null : startEditorialCollector({

@@ -28,7 +28,7 @@ import type { Db } from '@ln/auth';
 import type { FlagName, FlagState } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
-  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, TavilyReader, parseTavilyKeys,
+  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -38,6 +38,7 @@ import {
 import { PgEditorialStore } from './editorial-store';
 import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
+import { providerChainFromEnv } from './provider-reader';
 
 /**
  * Qual sub-checagem de cópia barrou (campo e tamanho/taxa), para diagnóstico pelo log. Só mensagens do gate no formato fixo, que
@@ -240,15 +241,15 @@ export interface EditorialAutopilotOptions {
 
 /**
  * DP-127 (proprietário, 07/12/2026): fontes com acesso 'via-provedor' (sites dos programas com robots.txt barrado para IP de nuvem ou sem
- * feed) são lidas pela Tavily quando a chave existe no ambiente (LN_TAVILY_API_KEYS ou LN_TAVILY_API_KEY; nunca no repositório).
+ * feed) são lidas pela cadeia de serviços (Tavily, reserva Firecrawl) quando há chave no ambiente (nunca no repositório).
  * Uma busca por fonte a cada LN_PROVEDOR_DESCOBERTA_H horas (padrão 12) e até 5 páginas por host por dia: cabe no plano gratuito.
  */
 export function providerReading(env: NodeJS.ProcessEnv, injected?: ReaderPort): { reader?: ReaderPort; collectorOptions?: { dp31DiscoverEveryMs: number } } {
   const h = Number(env.LN_PROVEDOR_DESCOBERTA_H ?? '12');
   const collectorOptions = { dp31DiscoverEveryMs: (Number.isFinite(h) && h >= 0 ? h : 12) * 3_600_000 };
   if (injected) return { reader: injected, collectorOptions };
-  const keys = parseTavilyKeys(env);
-  return keys.length ? { reader: new TavilyReader({ apiKeys: keys }), collectorOptions } : {};
+  const reader = providerChainFromEnv(env);
+  return reader ? { reader, collectorOptions } : {};
 }
 
 export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; stop(): void }

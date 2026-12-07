@@ -34,11 +34,11 @@ export function parseTavilyKeys(env: { LN_TAVILY_API_KEYS?: string | undefined; 
   return [...new Set(raw.split(',').map((k) => k.trim()).filter(Boolean))];
 }
 
-/** 432/433 = limite do plano/PAYG (documentação); 429 só conta como cota quando o corpo fala de crédito/cota/limite de uso, não de ritmo. */
+/** 402/432/433 = sem crédito ou limite do plano/PAYG; 429 só conta como cota quando o corpo fala de crédito/cota/limite de uso, não de ritmo. */
 const QUOTA_BODY = /(credit|cr[ée]dito|quota|cota|usage limit|plan'?s? (set )?(usage )?limit|monthly|mensal)/i;
 const RATE_BODY = /(excessive requests|too many requests|rate limit|reduce the rate)/i;
 const isQuota = (status: number, json: J | null): boolean => {
-  if (status === 432 || status === 433) return true;
+  if (status === 402 || status === 432 || status === 433) return true; // 402: chave sem crédito (visto em produção, 07/12/2026)
   if (status !== 429) return false;
   const text = JSON.stringify(json ?? {});
   return QUOTA_BODY.test(text) && !RATE_BODY.test(text);
