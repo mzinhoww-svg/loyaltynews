@@ -326,7 +326,7 @@ test('workers: todo coletor construído declara o uso, e o main não substitui a
   const dir = join(ROOT, 'apps/workers/src');
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts') && !x.endsWith('.test.ts'))) {
     const src = readFileSync(join(dir, f), 'utf8');
-    for (const linha of src.split('\n').filter((l) => l.includes('new Collector('))) assert.match(linha, /registeredCollectorGuards\(store, '(coleta_continua|fabrica|pauta_autoral)'\)/, f);
+    for (const linha of src.split('\n').filter((l) => l.includes('new Collector('))) assert.match(linha, /registeredCollectorGuards\(store, '(coleta_continua|fabrica|pauta_autoral|agenda)'\)/, f);
     if (f.endsWith('main.ts')) assert.ok(!/collectorGuards\s*:|collector\s*:/.test(src), `${f} não pode substituir o coletor nem as travas`);
   }
 });

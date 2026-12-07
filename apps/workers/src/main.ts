@@ -13,6 +13,7 @@ import { startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
+import { startAgendaCollector } from './agenda-collector';
 import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
 import { createAnthropicTransport } from './editorial-factory';
 import { createLlmGateway } from '@ln/editorial';
@@ -184,6 +185,14 @@ async function main() {
     onAlert: (line) => console.error(`[workers] ALERTA coleta: ${line}`),
   });
   if (collector) console.log('[workers] coleta contínua ligada (caixa de pautas, sem modelo)');
+  // agenda de eventos (DP-126): semente + Panrotas (só a página de cada evento; a lista deles é vedada pelo robots.txt), uma vez por dia
+  const agenda = startAgendaCollector({
+    db,
+    flags,
+    onResult: (_r, linha) => console.log(`[workers] ${linha}`),
+    onError: (e) => console.error(errLine('[workers] agenda falhou', e)),
+  });
+  if (agenda) console.log('[workers] coleta da agenda de eventos ligada (diária)');
   // batimento: saúde verificável do processo e alerta de falha definitiva (lido por GET /api/status/workers); só lê as filas
   const ligadas = QUEUE_NAMES.filter(isQueueEnabled);
   const contadas = new Map(ligadas.map((nome) => {
@@ -210,6 +219,7 @@ async function main() {
     alerts?.stop();
     discovery?.stop();
     collector?.stop();
+    agenda?.stop();
     autopilot?.stop();
     clearInterval(adFlush);
     adWatch.stop();

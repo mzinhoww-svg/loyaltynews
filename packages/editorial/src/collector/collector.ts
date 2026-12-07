@@ -461,6 +461,44 @@ export class Collector {
     return this.toEvidence(source, u, r.body, hint);
   }
 
+  /**
+   * Lê UMA página pelas mesmas travas do coletor (elegibilidade, trava das fontes, robots.txt, SSRF, teto por hora, intervalo, pausa
+   * por recusa, desafio contra robô), mas devolve o HTML em vez de virar evidência. Usado pela agenda de eventos, que extrai fatos
+   * (nome, data, local) da página. Só leitura direta: fonte "via provedor" é recusada.
+   */
+  async fetchPage(source: Source, url: string): Promise<{ body: string; skip?: undefined } | { skip: Skip; body?: undefined }> {
+    requireFlag(this.flags, 'editorialCollector');
+    const el = eligibility(source);
+    if (!el.ok) return { skip: { url, code: 'source_not_eligible', detail: el.reasons.join(',') } };
+    const refused = this.notAllowed(source);
+    if (refused) return { skip: { url, code: 'source_not_allowed', detail: refused } };
+    if (source.acesso === ACESSO_VIA_PROVEDOR) return { skip: { url, code: 'source_not_allowed', detail: 'leitura de página só direta' } };
+    let u: URL;
+    try { u = assertAllowedUrl(url, [source.host], source.pathPrefix); } catch (e) {
+      return { skip: { url, code: 'url_rejected', detail: e instanceof UrlRejected ? e.code : 'invalid' } };
+    }
+    let rules: ReturnType<typeof parseRobots> | null;
+    try { rules = await this.robotsFor(source); } catch (e) { return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } }; }
+    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível; não coletar' } };
+    if (!isAllowedByRobots(rules, u.pathname + u.search)) return { skip: { url, code: 'robots_disallow', detail: u.pathname } };
+    let r: HttpResponse;
+    try { r = await this.safeGet(u.toString(), source); } catch (e) {
+      return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
+    }
+    if (!r.body && r.bytes && isGzip(r.bytes)) {
+      try { r = { ...r, body: await gunzipCapped(r.bytes, MAX_BODY_CHARS * 2) }; } catch (e) {
+        if (e instanceof GzipError) return { skip: { url, code: e.code, detail: e.message } };
+        throw e;
+      }
+    }
+    if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: 'HTTP 429 da fonte' } };
+    if (r.status < 200 || r.status >= 300) return { skip: { url, code: 'http_error', detail: String(r.status) } };
+    const chal = detectChallenge({ status: r.status, headers: r.headers, html: r.body, text: stripHtml(r.body) });
+    if (chal) { await this.pauseHost(source); return { skip: { url, code: 'challenge', detail: chal } }; }
+    if (r.body.length > MAX_BODY_CHARS) return { skip: { url, code: 'body_too_large', detail: String(r.body.length) } };
+    return { body: r.body };
+  }
+
   /** Aviso ao observador (shadow). Nunca lança e nunca é aguardado: o coletor não depende dele. */
   private notifyDirect(e: DirectReadEvent, source: Source): void {
     // a sombra releria a página por outros provedores: nunca para os blogs com restrição

@@ -15,7 +15,8 @@ export interface AllowedSource {
 }
 
 /** Quem monta um coletor nos workers: a coleta contínua, a fábrica avulsa (inclui o piloto) e a pauta autoral. */
-export type CollectorUse = 'coleta_continua' | 'fabrica' | 'pauta_autoral';
+/** 'agenda' (DP-126): só a página de evento do cadastro da agenda (PANROTAS_AGENDA_SOURCE), com teto e pausa por host no banco. */
+export type CollectorUse = 'coleta_continua' | 'fabrica' | 'pauta_autoral' | 'agenda';
 
 export interface CollectorAllowlist {
   decisionId: string;

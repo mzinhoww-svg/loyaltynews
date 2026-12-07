@@ -1580,5 +1580,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "packages/editorial: detectGate com declaresFree; fetcher com accept-encoding gzip; campo desativada no cadastro (motivo source_retired); apps/workers/src/fontes-aprovadas.ts (APROVACOES) aplicado na subida.",
     "vinculo": ["DP-32", "DP-58", "DP-121", "DP-123"]
+  },
+  {
+    "id": "DP-126",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) pediu, em 07/12/2026, a agenda de eventos do portal preenchida, a partir da agenda da Panrotas e de mais fontes do setor. Fica assim: (1) semente curada de eventos de fidelização, pagamentos e varejo com data conferida na página citada como fonte; (2) Panrotas lida só na página de cada evento (/agenda-eventos/AAAA/M/slug_ID.html, liberada pelo robots.txt), nunca a lista por ajax (vedada pelo robots.txt); (3) só fatos (nome, período, local, site oficial) com a página da fonte como proveniência pública; (4) o evento entra aprovado pelo serviço (servico:agenda) e o Studio pode rejeitar ou editar; o coletor não mexe em rejeitado nem em evento moderado por gente. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw524jfzcdDRuYQ42ck), pedido do proprietário: 'precisamos preencher as agendas, o panrotas tem o inicio da populada dos conteudos, mas busque mais eventos e fontes para esse tipo de conteudo'",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "Flag agendaColetor (staging e produção, DP-126). packages/editorial/src/agenda (parser de datas em português, parser da página de evento da Panrotas, semente, rodada); Collector.fetchPage (mesmas travas da coleta); apps/workers/src/agenda-collector.ts (rodada diária, até 15 ids novos e 8 conferências por dia na Panrotas, teto por host compartilhado com a coleta de notícias).",
+    "vinculo": ["DP-29", "DP-115", "DP-125"]
   }
 ]
