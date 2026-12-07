@@ -66,6 +66,11 @@ export interface Source {
   acesso?: AccessMode;
   notes?: string;
   verification?: SourceVerification;
+  /**
+   * Fonte retirada da coleta por decisão registrada (ex.: falha persistente). Vale acima do estado do CMS: a fonte continua no cadastro
+   * (o Studio a mostra com o motivo) e nunca é elegível enquanto o campo existir. Para voltar, remove-se o campo no cadastro.
+   */
+  desativada?: { em: string; decisao: string; motivo: string };
 }
 
 /** Resultado da pesquisa somente-leitura da fonte (não aprova uso; a aprovação é do QA/responsável). */

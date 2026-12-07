@@ -88,7 +88,7 @@ test('collectSitemap: índice abre só os 2 filhos mais recentes; 429 no sitemap
 test('por sitemap: as 3 empresas conferidas + ANAC, CVM e ANPD (gov.br, .xml.gz) têm sitemap e prefixo; mesmo host da fonte; todas nascem desabilitadas', async () => {
   const { SEED_SOURCES: ALL } = await import('../sources/seed');
   const wired = ALL.filter((s) => s.sitemapUrl && s.sitemapPathPrefix); // coletáveis por sitemap: só com prefixo verificado
-  assert.deepEqual(wired.map((s) => s.id).sort(), ['accor-newsroom', 'anac', 'anatel', 'anpd', 'bradesco-ri', 'cvm', 'dinheirama', 'ecommerce-brasil', 'esfera-campanhas', 'guia-bolso-blog', 'idv', 'latampass-novidades', 'latampass-regulamentos', 'livelo-imprensa', 'livelo-programa', 'mobile-time', 'mtur', 'natura-ri', 'nubank-newsroom', 'one-mile-at-a-time', 'rd-station-blog', 'smiles-conteudo']);
+  assert.deepEqual(wired.map((s) => s.id).sort(), ['accor-newsroom', 'anac', 'anatel', 'anpd', 'bndes-noticias', 'bradesco-ri', 'cade', 'cvm', 'dinheirama', 'ecommerce-brasil', 'esfera-campanhas', 'guia-bolso-blog', 'idv', 'latampass-novidades', 'latampass-regulamentos', 'livelo-imprensa', 'livelo-programa', 'mobile-time', 'mtur', 'natura-ri', 'nubank-newsroom', 'one-mile-at-a-time', 'rd-station-blog', 'smiles-conteudo']);
   for (const s of wired) {
     assert.equal(new URL(s.sitemapUrl!).host, s.host, s.id);
     assert.match(s.sitemapPathPrefix ?? '', /^(\/[A-Za-z0-9-]+)+(\/|-)?$/, `${s.id}: prefixo da seção de notícias`);
@@ -107,10 +107,13 @@ test('por sitemap: as 3 empresas conferidas + ANAC, CVM e ANPD (gov.br, .xml.gz)
   // e os filhos lidos em 24/11: 1 robots (uma vez por host) + por fonte (1 índice + filhos .gz + 5 páginas). O limite de cada fonte precisa cobrir o total,
   // porque a checagem do último a rodar já vê as requisições dos anteriores.
   // 25/11: ANATEL (4 filhos) e Ministério do Turismo (11 filhos) entraram no host; a rodada conjunta passou de 34 para 61 requisições.
-  const filhos: Record<string, number> = { anac: 9, cvm: 4, anpd: 2, anatel: 4, mtur: 11 };
+  // 07/12 (DP-125): o CADE entrou no host com sitemap de notícias SEM índice (https://www.gov.br/cade/sitemap.xml, 0 filhos): +1 sitemap +5 páginas, de 61 para 67.
+  const filhos: Record<string, number> = { anac: 9, cvm: 4, anpd: 2, anatel: 4, mtur: 11, cade: 0 };
   const PAGINAS = 5;
   const rodada = 1 + Object.values(filhos).reduce((n, k) => n + 1 + k + PAGINAS, 0);
-  assert.equal(rodada, 61);
+  assert.equal(rodada, 67);
+  const cade = ALL.find((s) => s.id === 'cade')!;
+  assert.equal(cade.host, 'www.gov.br'); assert.equal(cade.pathPrefix, '/cade'); assert.equal(cade.sitemapUrl, 'https://www.gov.br/cade/sitemap.xml'); assert.equal(cade.feedUrl, null);
   for (const id of Object.keys(filhos)) assert.ok(ALL.find((s) => s.id === id)!.maxRequestsPerHour >= rodada, `${id}: cobre a rodada conjunta de ${rodada} requisições`);
   const nat = ALL.find((s) => s.id === 'natura-ri')!;
   assert.equal(nat.kind, 'investor_relations'); assert.equal(nat.verification?.researchedBy, 'ln-editorial-engineer');

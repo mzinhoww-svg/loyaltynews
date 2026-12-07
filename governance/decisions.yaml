@@ -1570,5 +1570,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "packages/editorial: COPY_RUN_LIMIT e COPY_RUN_LIMIT_SECONDARY = 15; vocabulário das editorias ampliado (bancos, marketing, tecnologia, mercado); isOffTopicSecondary e isPermittedBlogAnchor usam as 10 editorias para fontes com escopo fidelidade; triagem com escopo de cada editoria.",
     "vinculo": ["DP-29", "DP-117", "DP-123"]
+  },
+  {
+    "id": "DP-125",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 07/12/2026: (1) página que se declara gratuita no schema.org (isAccessibleForFree true, sem nenhuma parte marcada como paga) tem os marcadores de paywall conferidos só no HTML visível (Exame e Panrotas trazem a palavra 'paywall' no script em toda matéria aberta); formulário de senha, HTTP 401/402/403 e paywall visível continuam barrando; (2) o coletor pede respostas comprimidas (gzip), com o teto de 2 MB valendo sobre os bytes da rede e a descompressão com teto; (3) Passagens Promo e Accor saem da coleta por falha persistente; (4) entram fontes oficiais novas pesquisadas nesta data, habilitadas na subida do worker pelo mesmo caminho do Studio, só se nunca tiveram estado no CMS. Posts no LinkedIn sobre matérias de IA continuam bloqueados. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: detectGate com declaresFree; fetcher com accept-encoding gzip; campo desativada no cadastro (motivo source_retired); apps/workers/src/fontes-aprovadas.ts (APROVACOES) aplicado na subida.",
+    "vinculo": ["DP-32", "DP-58", "DP-121", "DP-123"]
   }
 ]

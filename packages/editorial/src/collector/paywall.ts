@@ -16,6 +16,17 @@ const MARKERS: Array<[string, RegExp]> = [
 const VISIBLE_ONLY = new Set(['login_required']);
 const withoutScripts = (html: string): string => html.replace(/<script\b[\s\S]*?<\/script\s*>/gi, ' ').replace(/<style\b[\s\S]*?<\/style\s*>/gi, ' ');
 
+/**
+ * DP-125: página que se declara gratuita no schema.org (`"isAccessibleForFree": true`) e não marca NENHUMA parte como paga
+ * (`isAccessibleForFree: false`, padrão do Google para conteúdo com paywall) tem os marcadores de texto e de classe de paywall
+ * conferidos só no HTML visível. Exame e Panrotas carregam a palavra "paywall" no script do Piano/config em TODA matéria aberta.
+ * Formulário de senha e HTTP 401/402/403 continuam barrando sempre: nenhum paywall ou login passa a ser lido.
+ */
+const FREE_TRUE = /"isAccessibleForFree"\s*:\s*"?true"?/i;
+const FREE_FALSE = /"isAccessibleForFree"\s*:\s*"?false"?/i;
+export function declaresFree(html: string): boolean { return FREE_TRUE.test(html) && !FREE_FALSE.test(html); }
+const VISIBLE_WHEN_FREE = new Set(['paywall_text', 'paywall_marker']);
+
 /** Detecta login/paywall: a página NÃO deve ser ingerida (nunca contornar). */
 export function detectGate(p: PageProbe): { gated: boolean; reasons: string[] } {
   const reasons: string[] = [];
@@ -23,8 +34,10 @@ export function detectGate(p: PageProbe): { gated: boolean; reasons: string[] } 
   if (p.status === 402) reasons.push('http_402');
   if (p.status === 403) reasons.push('http_403');
   let visible: string | undefined;
+  const free = declaresFree(p.body);
   for (const [name, re] of MARKERS) {
-    const body = VISIBLE_ONLY.has(name) ? (visible ??= withoutScripts(p.body)) : p.body;
+    const onlyVisible = VISIBLE_ONLY.has(name) || (free && VISIBLE_WHEN_FREE.has(name));
+    const body = onlyVisible ? (visible ??= withoutScripts(p.body)) : p.body;
     if (re.test(body)) reasons.push(name);
   }
   return { gated: reasons.length > 0, reasons };

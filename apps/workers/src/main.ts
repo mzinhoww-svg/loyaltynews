@@ -31,6 +31,7 @@ import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
+import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
@@ -89,6 +90,11 @@ async function main() {
   const db = drizzle(pool, { schema }) as unknown as Db;
   // L-11: alertas, falhas e erros também vão para o banco (`ops.log`), porque a Vertra não exporta logs
   startOpsLog(new PgEditorialStore(db));
+  // Fontes aprovadas pelo proprietário (DP-125): habilita só as que nunca tiveram estado no CMS; falha aqui não derruba o worker.
+  await aplicarAprovacoes(new PgEditorialStore(db)).then(
+    (rows) => { for (const r of rows) console.log(`[fontes] ${r.sourceId}: ${r.outcome}${r.reason ? ` (${r.reason})` : ''}`); },
+    (e: unknown) => console.error(`[fontes] aprovações não aplicadas: ${e instanceof Error ? e.message : String(e)}`),
+  );
   const connection = new IORedis(REDIS_URL, { maxRetriesPerRequest: null, ...redisTls }); // exigido pelo BullMQ nos workers
   connection.on('error', onClientError('[workers] redis'));
 

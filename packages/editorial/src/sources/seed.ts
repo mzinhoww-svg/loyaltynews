@@ -164,7 +164,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 64,
+    "maxRequestsPerHour": 70,
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "lido",
@@ -307,7 +307,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 64,
+    "maxRequestsPerHour": 70,
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",
@@ -785,6 +785,11 @@ export const SEED_BASE_SOURCES: Source[] = [
   {
     "id": "accor-newsroom",
     "name": "Accor - Newsroom do grupo",
+    "desativada": {
+      "em": "2026-12-07",
+      "decisao": "DP-125",
+      "motivo": "falha persistente na coleta: newsroom em inglês, sem feed nem sitemap de notícias e páginas que respondem vazio (rodadas de 06 e 07/12/2026)"
+    },
     "kind": "press_room",
     "editorias": [
       "travel"
@@ -898,7 +903,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 64,
+    "maxRequestsPerHour": 70,
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",
@@ -933,7 +938,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 64,
+    "maxRequestsPerHour": 70,
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",
@@ -998,7 +1003,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 64,
+    "maxRequestsPerHour": 70,
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",
@@ -1330,6 +1335,146 @@ export const SEED_BASE_SOURCES: Source[] = [
       "imageRightsNote": "não informado",
       "notes": "Acesso automatizado bloqueado (403) tanto em robots.txt quanto na pagina de noticias testada (https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/ -> 403). Nenhuma URL de listagem/feed foi confirmada; nao cadastrar como fonte automatizada. Reavaliar manualmente ou substituir por EDPB. Checagem de coleta 25/11/2026 (Editorial): a URL correta da listagem é a de notícias e blogs. O ICO declara um feed em https://ico.org.uk/global/rss-feeds/news-and-blogs/ (página de RSS do próprio ICO, via busca); NÃO cadastrado como feedUrl porque não foi conferido: o Cloudflare devolve 403 (Just a moment) ao nosso agente, robots.txt inclusive, e nada foi contornado. Segue inacessível."
     }
+  },
+  {
+    "id": "agencia-sebrae",
+    "name": "Agência Sebrae de Notícias (ASN Nacional)",
+    "kind": "press_room",
+    "editorias": [
+      "varejo",
+      "mercado"
+    ],
+    "host": "agenciasebrae.com.br",
+    "pathPrefix": null,
+    "listingUrl": "https://agenciasebrae.com.br/ultimas-noticias/",
+    "feedUrl": "https://agenciasebrae.com.br/feed/",
+    "termsUrl": null,
+    "termsStatus": "pending",
+    "urlVerified": false,
+    "robotsRespected": true,
+    "paywall": "none",
+    "enabled": false,
+    "imageRights": null,
+    "maxRequestsPerHour": 6,
+    "notes": "DP-125 (proprietário, 07/12/2026): fonte oficial acrescentada para ampliar a pauta de varejo e pequenos negócios. Agência de notícias do próprio Sebrae (emissor oficial), distinta da fonte secundária sebrae-noticias (sebrae.com.br). Termos de uso não encontrados: a revisão humana decide.",
+    "verification": {
+      "researchedBy": "ln-editorial-engineer",
+      "level": "lido",
+      "robots": "permitido",
+      "robotsNote": "https://agenciasebrae.com.br/robots.txt (200, com o nosso User-Agent e com Mozilla/5.0): 'User-agent: *' com 'Disallow: /wp-admin/' e 'Allow: /wp-admin/admin-ajax.php'; sitemaps declarados: /wp-sitemap.xml e /news-sitemap.xml. /feed/ e as matérias permitidos. Sem Crawl-delay.",
+      "termsExcerpt": null,
+      "termsFetchedAt": null,
+      "consultedAt": "2026-12-07",
+      "imageRightsNote": "Nenhuma base de direito de imagem registrada (regra D08). As matérias trazem fotos com crédito de terceiros ('Foto: divulgação', 'Crédito: ...').",
+      "notes": "Checagem de 07/12/2026 (DP-125): feed RSS 2.0 (WordPress, application/rss+xml, 200) com itens datados, o mais recente de 05/12/2026 ('Quando a inclusão abre portas, os negócios ganham novos mercados'). Também há news-sitemap.xml (Google News, news:language pt). Sondagem com o coletor do projeto (Collector + createNodeFetcher, elegibilidade forçada só no teste): 3 evidências em 3 tentativas, nenhum pulo; páginas em HTML com texto extraível (4,8 mil a 12 mil caracteres), sem login nem paywall. Termos de uso: não encontrados (/termos-de-uso/ e /politica-de-privacidade/ dão 404; o rodapé só traz 'Agência Sebrae de Notícias © 2026' e as páginas 'Sobre a ASN' e 'Siga nosso feed rss' não tratam de reprodução). Os subdomínios estaduais (ex.: rj.agenciasebrae.com.br) são outros hosts e não são lidos por esta fonte."
+    }
+  },
+  {
+    "id": "abear",
+    "name": "ABEAR - Associação Brasileira das Empresas Aéreas (Notícias)",
+    "kind": "association",
+    "editorias": [
+      "travel",
+      "mercado",
+      "regulacao"
+    ],
+    "host": "abear.com.br",
+    "pathPrefix": null,
+    "listingUrl": "https://abear.com.br/noticias/",
+    "feedUrl": "https://abear.com.br/feed/",
+    "termsUrl": null,
+    "termsStatus": "pending",
+    "urlVerified": false,
+    "robotsRespected": true,
+    "paywall": "none",
+    "enabled": false,
+    "imageRights": null,
+    "maxRequestsPerHour": 6,
+    "notes": "DP-125 (proprietário, 07/12/2026): fonte oficial do setor aéreo (associação das companhias). Host sem www: é o que os links do feed usam (www.abear.com.br serve o mesmo conteúdo, mas o coletor não aceita outro host). Termos de uso de conteúdo não encontrados: a revisão humana decide.",
+    "verification": {
+      "researchedBy": "ln-editorial-engineer",
+      "level": "lido",
+      "robots": "permitido",
+      "robotsNote": "https://abear.com.br/robots.txt (200 com o nosso User-Agent): 'User-agent: *' com 'Allow: /'; sitemap declarado https://www.abear.com.br/sitemap.xml. Sem Crawl-delay. Observação: com User-Agent 'Mozilla/5.0' o servidor responde 406 (Mod_Security) em algumas URLs (robots.txt do www e /politicas/); com o nosso User-Agent tudo respondeu 200.",
+      "termsExcerpt": null,
+      "termsFetchedAt": null,
+      "consultedAt": "2026-12-07",
+      "imageRightsNote": "Nenhuma base de direito de imagem registrada (regra D08).",
+      "notes": "Checagem de 07/12/2026 (DP-125): feed RSS 2.0 (WordPress; servido como text/html, mas o corpo é XML <rss version=2.0>) com itens datados; o mais recente é de 24/09/2026 ('Presidente da Abear ressalta atuação conjunta do setor...'), depois 30/06/2026 e 18/06/2026 (ritmo baixo). Sitemap Yoast (sitemap_index.xml, post-sitemap.xml com lastmod de 01/12/2026) também existe. Sondagem com o coletor do projeto (elegibilidade forçada só no teste): 3 evidências em 3 tentativas, nenhum pulo; páginas em HTML com texto extraível (2,8 mil a 3,6 mil caracteres), sem login nem paywall. Termos de uso: não encontrados; a única página de políticas (https://abear.com.br/politicas/) trata de cookies, privacidade (LGPD) e estatuto, sem regra de reprodução de conteúdo."
+    }
+  },
+  {
+    "id": "cade",
+    "name": "CADE - Conselho Administrativo de Defesa Econômica (Notícias)",
+    "kind": "regulator",
+    "editorias": [
+      "regulacao",
+      "mercado"
+    ],
+    "host": "www.gov.br",
+    "pathPrefix": "/cade",
+    "listingUrl": "https://www.gov.br/cade/pt-br/assuntos/noticias",
+    "feedUrl": null,
+    "termsUrl": "https://www.gov.br/pt-br/termos-de-uso",
+    "termsStatus": "pending",
+    "urlVerified": false,
+    "robotsRespected": true,
+    "paywall": "none",
+    "enabled": false,
+    "imageRights": null,
+    "maxRequestsPerHour": 70,
+    "notes": "DP-125 (proprietário, 07/12/2026): regulador da concorrência (fusões, cartéis, mercados digitais, varejo e meios de pagamento). Host compartilhado www.gov.br: exige pathPrefix '/cade'. Limite por hora igual ao das outras fontes de sitemap do gov.br, porque a janela por hora é do HOST e é dividida entre os órgãos: com o CADE a rodada conjunta no www.gov.br passou de 61 para 67 requisições, e o limite das seis fontes do host subiu de 64 para 70.",
+    "verification": {
+      "researchedBy": "ln-editorial-engineer",
+      "level": "lido",
+      "robots": "permitido",
+      "robotsNote": "https://www.gov.br/robots.txt (200; é o que o coletor lê): 'User-Agent: *' bloqueia só /economia/pt-br/internet/*, /*sendto_form$, /*folder_factories$ e caminhos de /ebserh e /mre; /cade não é bloqueado. https://www.gov.br/cade/robots.txt (200): 'User-agent: *' com 'Disallow:' vazio.",
+      "termsExcerpt": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+      "termsFetchedAt": "2026-12-07",
+      "consultedAt": "2026-12-07",
+      "imageRightsNote": "Rodapé da listagem de notícias do CADE declara licença CC BY-ND 3.0 para todo o conteúdo; sem regra específica de imagens.",
+      "notes": "Checagem de 07/12/2026 (DP-125): o CADE está no gov.br novo (Volto): /cade/sitemap-index.xml, /cade/sitemap.xml.gz e /RSS dão 404. O sitemap de notícias https://www.gov.br/cade/sitemap.xml (200, text/xml, Google News) tem 200 URLs com news:publication_date de 03/09/2026 a 04/12/2026, sem lastmod, em ordem do mais novo para o mais antigo; 98 em /cade/pt-br/assuntos/noticias/ e o resto em inglês (/cade/en/...), que o sitemapPathPrefix deixa de fora. Existe também RSS 1.0 em https://www.gov.br/cade/pt-br/@@search_rss, mas ele mistura anexos (.png/view); não usado. Sondagem com o coletor do projeto (elegibilidade forçada só no teste): 3 evidências em 3 tentativas, nenhum pulo; páginas em HTML com texto extraível (2,2 mil a 6,5 mil caracteres). A data da matéria não veio na evidência (publishedAt nulo; o sitemap não tem lastmod). Termos: o rodapé aponta para /pt-br/termos-de-uso (www.gov.br/pt-br/termos-de-uso, 200), com a mesma linha da licença CC."
+    },
+    "sitemapUrl": "https://www.gov.br/cade/sitemap.xml",
+    "sitemapPathPrefix": "/cade/pt-br/assuntos/noticias/"
+  },
+  {
+    "id": "bndes-noticias",
+    "name": "Agência BNDES de Notícias",
+    "kind": "government",
+    "editorias": [
+      "bancos",
+      "mercado"
+    ],
+    "host": "agenciadenoticias.bndes.gov.br",
+    "pathPrefix": null,
+    "listingUrl": "https://agenciadenoticias.bndes.gov.br/todas-noticias/index.html",
+    "feedUrl": null,
+    "termsUrl": "https://www.bndes.gov.br/wps/portal/site/home/acesso-a-informacao/termos-de-uso-e-politica-de-privacidade-do-site-do-bndes",
+    "termsStatus": "pending",
+    "urlVerified": false,
+    "robotsRespected": true,
+    "paywall": "none",
+    "enabled": false,
+    "imageRights": null,
+    "maxRequestsPerHour": 6,
+    "notes": "DP-125 (proprietário, 07/12/2026): agência de notícias oficial do BNDES (banco público de fomento: crédito, pequenos negócios, mercado). ATENÇÃO para a revisão humana: os termos de uso do Portal BNDES vedam 'usar qualquer sistema/aplicação automatizada para realizar consultas, acessos ou qualquer outra operação massificada, para qualquer finalidade, sem autorização do BNDES'. A coleta prevista é pequena (6 requisições/hora), mas a habilitação depende dessa leitura.",
+    "verification": {
+      "researchedBy": "ln-editorial-engineer",
+      "level": "lido",
+      "robots": "permitido",
+      "robotsNote": "https://agenciadenoticias.bndes.gov.br/robots.txt responde 302 para /export/sites/abn/robots.txt (mesmo host; 200, com o nosso User-Agent e com Mozilla/5.0): 'User-agent: *' só com regras de /busca (Allow de /busca?term= e /busca?page=, Disallow das combinações de parâmetros); Sitemap: agenciadenoticias.bndes.gov.br/sitemap.xml. /noticia/ e /sitemap.xml permitidos. Sem Crawl-delay. O coletor segue esse redirecionamento do robots.txt desde a correção de 07/12/2026 (dp125-coleta.test.ts).",
+      "termsExcerpt": "usar qualquer sistema/aplicação automatizada para realizar consultas, acessos ou qualquer outra operação massificada, para qualquer finalidade, sem autorização do BNDES",
+      "termsFetchedAt": "2026-12-07",
+      "consultedAt": "2026-12-07",
+      "imageRightsNote": "Nenhuma base de direito de imagem registrada (regra D08). Termos, item 10.1: 'O uso do site não implica autorização, licença ou cessão de direitos de propriedade intelectual.'",
+      "notes": "Checagem de 07/12/2026 (DP-125): sem feed (/rss dá 404 e a home não declara link alternate). Sitemap https://agenciadenoticias.bndes.gov.br/sitemap.xml (200, application/xml, ~520 KB, sem índice) com 2.632 URLs, 2.514 em /noticia/, COM lastmod nas matérias (a mais recente de 05/12/2026; 108 com lastmod em outubro a dezembro de 2026); as páginas de seção (/noticia/index.html e outras /*/index.html) não têm lastmod e a de /noticia/ é excluída por sitemapPathExclude. O coletor ordena por lastmod e pega as mais novas. Sondagem com o coletor do projeto (elegibilidade forçada só no teste, limite 5): 3 evidências de 05 e 06/12/2026 (texto HTML extraível, 5,7 mil a 6,7 mil caracteres, publishedAt preenchido), a 4ª parou no limite de 6 requisições/hora (robots com redirecionamento conta 2 + sitemap 1 + 3 páginas). Sem login nem paywall. Termos: link 'Termos de Uso e Políticas' do rodapé aponta para o portal www.bndes.gov.br (outro host; lido em 07/12/2026)."
+    },
+    "sitemapUrl": "https://agenciadenoticias.bndes.gov.br/sitemap.xml",
+    "sitemapPathPrefix": "/noticia/",
+    "sitemapPathExclude": [
+      "^/noticia/index\\.html$"
+    ]
   }
 ] as unknown as Source[];
 
