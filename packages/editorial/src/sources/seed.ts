@@ -177,7 +177,11 @@ export const SEED_BASE_SOURCES: Source[] = [
       "notes": "Horário exato não registrado. Feed é RSS 1.0 (rdf:RDF), confirmado; itens vistos no feed: 21/10/2026 e 03/07/2026 (o feed parece defasado frente à listagem HTML, que tinha itens de 18-19/11/2026: verificar). O rodapé da listagem aponta 'Termos de Uso' para o href relativo /pt-br/termos-de-uso (resolve para www.gov.br/pt-br/termos-de-uso; gov.br/cvm/pt-br/termos-de-uso dá 404); essa página só repetiu a linha da licença CC. Política de privacidade CVM: https://www.gov.br/cvm/pt-br/acesso-a-informacao-cvm/acoes-e-programas/politica-de-privacidade . CC BY-ND implica não adaptar o texto (citar e linkar). | Feed confirmado como XML RSS 2.0 (Plone). O feed raiz mistura pastas de ano (itens '2021', '2026'...) com noticias; o feed util por ano e https://www.gov.br/cvm/pt-br/assuntos/noticias/2026/rss.xml (confirmado: itens reais com titulo, descricao, pubDate, guid; ex.: 06/11/2026). Tambem existe RSS 1.0 em .../noticias/RSS (200, XML rdf). Pagina HTML anuncia link rel=alternate RSS. Manchetes lidas em 19/11/2026 (ex.: acordo com Ibracon). Links de termos no rodape: /pt-br/termos-de-uso e politica de privacidade https://www.gov.br/cvm/pt-br/acesso-a-informacao-cvm/acoes-e-programas/politica-de-privacidade."
     },
     "sitemapUrl": "https://www.gov.br/cvm/sitemap-index.xml",
-    "sitemapPathPrefix": "/cvm/pt-br/assuntos/noticias/"
+    "sitemapPathPrefix": "/cvm/pt-br/assuntos/noticias/",
+    "sitemapPathExclude": [
+      "^/cvm/pt-br/assuntos/noticias/anexos(/.*)?$",
+      "^/cvm/pt-br/assuntos/noticias/[0-9]{4}(-[0-9]+)?/?$"
+    ]
   },
   {
     "id": "bcb",
@@ -316,7 +320,10 @@ export const SEED_BASE_SOURCES: Source[] = [
       "notes": "Horário exato não registrado. Fonte adicional (não estava na lista obrigatória): regulador de aviação civil, relevante para direitos do passageiro, bagagem e bilhetes/milhas. A listagem de notícias vem sem itens no HTML lido ('Carregando', JS); página modificada em 19/11/2026. /RSS retornou 404 -> feedUrl=null. Verificar manualmente endpoint de listagem ou newsletter 'ANAC Informa'. | A pagina /anac/pt-br/noticias abriu, mas a lista de noticias nao veio no fetch (so cabecalho, banner da newsletter 'ANAC Informa'). Tentativa /anac/pt-br/assuntos/noticias tambem sem itens. Sem RSS visivel. Item util para regulacao de aviacao (direitos do passageiro, bagagem)."
     },
     "sitemapUrl": "https://www.gov.br/anac/sitemap-index.xml",
-    "sitemapPathPrefix": "/anac/pt-br/noticias/"
+    "sitemapPathPrefix": "/anac/pt-br/noticias/",
+    "sitemapPathExclude": [
+      "^/anac/pt-br/noticias/[0-9]{4}(-[0-9]+)?/?$"
+    ]
   },
   {
     "id": "iata",

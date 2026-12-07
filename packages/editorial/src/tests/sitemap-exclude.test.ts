@@ -29,9 +29,9 @@ describe('sitemapPathExclude no cadastro', () => {
     expect(() => new SourceRegistry([{ ...base, sitemapPathExclude: Array.from({ length: 11 }, (_, i) => `^/a${i}$`) }])).toThrow(/mais de 10/);
     expect(() => new SourceRegistry([{ ...base, sitemapPathExclude: ['^/noticia/?$'] }])).not.toThrow();
   });
-  it('as fontes que usam a regra: Accor (listagens page/N) e IDV (a própria /noticia/), ambas ancoradas e dentro do prefixo do sitemap', () => {
+  it('as fontes que usam a regra: Accor (listagens page/N), IDV e Mobile Time (a própria seção), CVM e ANAC (anexos e pastas de ano), todas ancoradas', () => {
     const com = SEED_SOURCES.filter((s) => s.sitemapPathExclude?.length).map((s) => s.id).sort();
-    expect(com).toEqual(['accor-newsroom', 'idv']);
+    expect(com).toEqual(['accor-newsroom', 'anac', 'cvm', 'idv', 'mobile-time']);
     for (const s of SEED_SOURCES.filter((x) => x.sitemapPathExclude?.length)) for (const p of s.sitemapPathExclude!) { expect(p.startsWith('^') && p.endsWith('$'), `${s.id}: ${p} ancorado`).toBe(true); expect(() => new RegExp(p)).not.toThrow(); }
   });
 });
