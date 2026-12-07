@@ -14,6 +14,7 @@ export { purgeRawText, withdrawCollected, RAW_TEXT_RETENTION_DAYS, RAW_TEXT_ACTI
 export { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './rules/blog-anchor';
 export { EXCLUDED_SOURCES, RESTRICTED_BLOGS, isExcludedSource, isRestrictedBlog } from './collector/restricted';
 export { TavilyReader, parseTavilyKeys } from './collector/tavily-reader';
+export { FirecrawlReader, parseFirecrawlKey } from './collector/firecrawl-reader';
 export type { Fetcher, FetchOptions, HttpResponse, CollectResult, Skip, CollectorOptions } from './collector/collector';
 export { assertAllowedUrl, isPrivateHost, UrlRejected } from './collector/ssrf';
 export { parseRobots, isAllowedByRobots } from './collector/robots';

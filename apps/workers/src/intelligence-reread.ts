@@ -11,7 +11,7 @@ import {
   DEFAULT_REREAD_CONFIG, createBrightDataStagingReader, createDirectPageReader, rereadSourcesFromSeed, runRereadCycle, validateSeed,
   type Db as IntelDb, type PageReader, type SeedDataset,
 } from '@ln/intelligence';
-import { TavilyReader, parseTavilyKeys } from '@ln/editorial';
+import { providerChainFromEnv } from './provider-reader';
 
 type Env = Record<string, string | undefined>;
 const TICK_MS = 6 * 3_600_000;
@@ -55,17 +55,16 @@ export function startIntelligenceReread(opts: {
     const r = await provider.read({ url });
     return r.ok ? { ok: true, text: r.text, finalUrl: r.finalUrl ?? url } : { ok: false, failure: r.failure ?? 'falha' };
   };
-  // DP-127: página permitida pelo robots.txt mas barrada na leitura direta (403/desafio) é lida pela Tavily, se a chave existir no ambiente
-  const tavilyKeys = parseTavilyKeys(env);
-  const tavily = tavilyKeys.length ? new TavilyReader({ apiKeys: tavilyKeys }) : undefined;
-  const blockedFallback: PageReader | undefined = tavily ? async (url) => {
+  // DP-127: página permitida pelo robots.txt mas barrada na leitura direta (403/desafio) é lida pela cadeia de serviços (Tavily, Firecrawl)
+  const servico = providerChainFromEnv(env);
+  const blockedFallback: PageReader | undefined = servico ? async (url) => {
     try {
-      const r = await tavily.read(url);
-      if (r.quotaExhausted) return { ok: false, failure: 'leitura pela Tavily: cota esgotada' };
-      if (r.failedUrl || r.status < 200 || r.status >= 300) return { ok: false, failure: `leitura pela Tavily falhou (HTTP ${r.status})` };
-      if ((r.body ?? '').trim().length < 200) return { ok: false, failure: 'leitura pela Tavily: texto vazio' };
+      const r = await servico.read(url);
+      if (r.quotaExhausted) return { ok: false, failure: 'leitura pelo serviço: cota esgotada em todos' };
+      if (r.failedUrl || r.status < 200 || r.status >= 300) return { ok: false, failure: `leitura por ${servico.name} falhou (HTTP ${r.status})` };
+      if ((r.body ?? '').trim().length < 200) return { ok: false, failure: 'leitura pelo serviço: texto vazio' };
       return { ok: true, text: r.body, finalUrl: url };
-    } catch (e) { return { ok: false, failure: `leitura pela Tavily falhou: ${e instanceof Error ? e.message.slice(0, 60) : 'erro'}` }; }
+    } catch (e) { return { ok: false, failure: `leitura pelo serviço falhou: ${e instanceof Error ? e.message.slice(0, 60) : 'erro'}` }; }
   } : undefined;
   const read = createDirectPageReader({ fallback, ...(blockedFallback ? { blockedFallback } : {}) });
   const intervalHours = Math.max(Number(env.LN_REREAD_INTERVAL_HOURS) || DEFAULT_REREAD_CONFIG.intervalHours, 24);
