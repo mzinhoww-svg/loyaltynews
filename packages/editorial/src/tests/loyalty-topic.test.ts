@@ -75,8 +75,11 @@ describe('isOffTopicSecondary', () => {
   const base = { id: 'e', url: 'u', canonicalUrl: 'u', fetchedAt: '', contentSha256: '', publishedAt: null, suspicious: false, suspiciousReasons: [], sourceTier: 'secondary' as const };
   const cartao = { title: 'MOCK Banco lança cartão de crédito com cashback', text: 'MOCK' };
   const bancos = { title: 'MOCK Banco amplia uso do Pix para pagamentos', text: 'MOCK' };
-  it('InfoMoney fora de fidelidade sai antes do modelo; dentro de fidelidade segue; blog do setor segue', () => {
-    expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'infomoney' })).toBe(true);
+  it('DP-124: InfoMoney com pauta de qualquer editoria segue; fora das 10 editorias sai; blog do setor segue', () => {
+    expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'infomoney' })).toBe(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'melhores-cartoes' }));
+    expect(isOffTopicSecondary({ ...base, title: 'MOCK Ibovespa fecha em alta com dólar em queda', text: 'MOCK', sourceId: 'infomoney' })).toBe(true);
+    expect(isOffTopicSecondary({ ...base, title: 'MOCK Banco digital lança cartão com benefícios', text: 'MOCK', sourceId: 'infomoney' })).toBe(false);
+    expect(isOffTopicSecondary({ ...base, title: 'MOCK Varejista aposta em marketing de relacionamento', text: 'MOCK', sourceId: 'infomoney' })).toBe(false);
     expect(isOffTopicSecondary({ ...base, ...cartao, sourceId: 'infomoney' })).toBe(false);
     expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'melhores-cartoes' })).toBe(false);
     expect(isOffTopicSecondary({ ...base, ...bancos, sourceId: 'infomoney', sourceTier: 'primary' })).toBe(false);

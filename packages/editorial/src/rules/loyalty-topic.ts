@@ -37,6 +37,11 @@ const OUTRAS: Termos = [
   ['regulacao', /\b(?:lgpd|anpd|prote[çc][ãa]o de dados|procon|senacon|defesa do consumidor|anac|direitos? do (?:consumidor|passageiro))\b/],
   ['pagamentos', /\b(?:meios? de pagamento|pix|carteiras? digita(?:l|is)|bandeiras? (?:de cart[ãa]o|visa|mastercard|elo)|visa|mastercard|american express|amex|elo)\b/],
   ['varejo', /\b(?:varejo|varejistas?|e-commerce|marketplaces?|supermercados?|atacarejo|cupons?|clubes? de assinatura)\b/],
+  // DP-124: finanças, marketing e tecnologia também alimentam as editorias (bancos, crm, tech, mercado)
+  ['bancos', /\b(?:bancos? digita(?:l|is)|fintechs?|open finance|neobancos?|emissores? de cart[õo]es|cart(?:ão|ao|ões|oes)(?: de d[ée]bito| pr[ée]-pago| corporativo)?|maquininhas?|adquir[êe]ncia|credenciadoras?)\b/],
+  ['marketing', /\b(?:marketing de relacionamento|marketing|engajamento|campanhas? promociona(?:l|is)|promo[çc][õo]es|branding|comportamento do consumidor|consumidores?|clientes? fi[ée]is)\b/],
+  ['tecnologia', /\b(?:intelig[êe]ncia artificial|ia generativa|machine learning|plataformas? digita(?:l|is)|superapps?|aplicativos?|apps?)\b/],
+  ['mercado', /\b(?:aquisi[çc][ãa]o|fus[ãa]o|parcerias?|joint venture|ipo|resultados? trimestra(?:l|is)|balan[çc]o|faturamento|executivos?|nomea(?:do|da|[çc][ãa]o)|ceo)\b/],
   ['global', /\b(?:frequent flyer|loyalty|rewards?(?: program)?|award (?:seat|ticket|chart|space)|miles|elite status|airline lounge|lounge|aadvantage|mileageplus|skymiles|flying blue|avios|lifemiles|connectmiles|tap miles|marriott bonvoy|hilton honors|world of hyatt|ihg one rewards|accor (?:live limitless|all)|airlines?|hotels?)\b/],
 ];
 

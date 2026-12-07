@@ -255,10 +255,11 @@ export function copiedPassages(text: string, source: string, minWords: number, m
   return out;
 }
 
-export const COPY_RUN_LIMIT = 8;
+/** DP-124 (proprietário, 07/12/2026): 15 palavras seguidas iguais à fonte (era 8). */
+export const COPY_RUN_LIMIT = 15;
 export const COPY_RATIO_LIMIT = 0.3;
 /** DP-29 ("nunca reproduzir"): blogs e imprensa de nicho (fonte secundária) têm limite de cópia mais rígido. */
-export const COPY_RUN_LIMIT_SECONDARY = 6;
+export const COPY_RUN_LIMIT_SECONDARY = 15; // DP-124: era 6
 export const COPY_RATIO_LIMIT_SECONDARY = 0.2;
 const isSecondary = (e: Evidence): boolean => e.sourceTier === 'secondary';
 
