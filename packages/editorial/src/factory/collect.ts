@@ -18,6 +18,8 @@ export interface SourceCollectReport {
   status: 'collected' | 'not_eligible' | 'no_feed' | 'error';
   reasons?: string[];
   evidences: number; skipped: Skip[];
+  /** Itens do feed/sitemap que a Fábrica já tinha: pulados sem gastar leitura. */
+  known?: number;
 }
 export interface CollectOutcome {
   items: CollectedItem[];
@@ -65,13 +67,15 @@ async function collectOne(
 ): Promise<SourceCollectReport> {
   if (!s.feedUrl && !s.sitemapUrl && s.acesso !== 'via-provedor') return { sourceId: s.id, status: 'no_feed', evidences: 0, skipped: [] };
   let res;
-  try { res = s.feedUrl || s.acesso === 'via-provedor' ? await collector.collectFeed(s, limit) : await collector.collectSitemap(s, limit); } catch (e) {
+  const known = (url: string): boolean => { const c = canonicalUrl(url); return knownUrls.has(c) || seenIds.has(articleIdFor(c)); };
+  try { res = s.feedUrl || s.acesso === 'via-provedor' ? await collector.collectFeed(s, limit, known) : await collector.collectSitemap(s, limit, known); } catch (e) {
     // flag desligada (FlagDisabled) é decisão do dono e sobe; qualquer outra falha de uma fonte não derruba as demais
     if (e instanceof Error && e.name !== 'FlagDisabled' && !/flag desligada/.test(e.message)) {
       return { sourceId: s.id, status: 'error', reasons: [e.message], evidences: 0, skipped: [] };
     }
     throw e;
   }
+  for (const url of res.knownUrls ?? []) out.duplicates.push({ url, of: articleIdFor(canonicalUrl(url)), reason: 'already_in_store' });
   for (const ev of res.evidences) {
     const canonical = canonicalUrl(ev.canonicalUrl);
     const id = articleIdFor(canonical);
@@ -81,7 +85,7 @@ async function collectOne(
     seenIds.add(id);
     out.items.push({ articleId: id, editoria: s.editorias[0] ?? 'mercado', sourceId: s.id, evidence: ev });
   }
-  return { sourceId: s.id, status: 'collected', evidences: res.evidences.length, skipped: res.skipped };
+  return { sourceId: s.id, status: 'collected', evidences: res.evidences.length + (res.known ?? 0), skipped: res.skipped, ...(res.known ? { known: res.known } : {}) };
 }
 
 /** DP-122 (proprietário, 06/12/2026): blogs e imprensa estrangeiros (secundários da editoria global, em inglês) saem da coleta. */

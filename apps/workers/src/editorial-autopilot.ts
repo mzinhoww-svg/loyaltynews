@@ -139,6 +139,17 @@ export function saoPauloDayStart(now: Date): number {
 }
 
 /** Contagem no banco (trilha editorial) desde `sinceMs`. */
+/** Uma linha por rodada: quantas fontes foram lidas, o que veio novo, o que já era conhecido e os motivos de pulo mais frequentes. */
+export function collectSummaryLine(sources: Array<{ sourceId: string; status: string; evidences: number; skipped: Array<{ code: string }>; known?: number }>, novos: number, duplicadas: number): string {
+  const by = (st: string) => sources.filter((x) => x.status === st).length;
+  const codes = new Map<string, number>();
+  for (const x of sources) for (const k of x.skipped) codes.set(k.code, (codes.get(k.code) ?? 0) + 1);
+  const top = [...codes].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c}=${n}`).join(',') || '-';
+  const comItens = sources.filter((x) => x.evidences > 0).map((x) => `${x.sourceId}:${x.evidences}`).join(',') || '-';
+  const conhecidas = sources.reduce((n, x) => n + (x.known ?? 0), 0);
+  return `[workers] fábrica autônoma: coleta fontes=${sources.length} lidas=${by('collected')} erro=${by('error')} inelegiveis=${by('not_eligible')} paginas_lidas=${sources.reduce((n, x) => n + x.evidences - (x.known ?? 0), 0)} novas=${novos} conhecidas_sem_leitura=${conhecidas} duplicadas=${duplicadas} pulos=${top} com_paginas=${comItens}`;
+}
+
 async function countSince(store: EditorialStore, action: string, sinceMs: number): Promise<{ count: number; targets: Set<string> }> {
   const targets = new Set<string>();
   let count = 0;
@@ -317,6 +328,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
+        if (fr.sources?.length) log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0));
         if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
         if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
         if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);

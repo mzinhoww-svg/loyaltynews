@@ -151,7 +151,7 @@ export interface Skip {
   /** O desafio/CAPTCHA veio pela leitura via provedor (registro; para a coleta como no caminho direto). */
   viaProvider?: true;
 }
-export interface CollectResult { evidences: Evidence[]; skipped: Skip[] }
+export interface CollectResult { evidences: Evidence[]; skipped: Skip[]; /** Itens já na Fábrica, pulados sem leitura. */ known?: number; knownUrls?: string[] }
 
 export interface CollectorOptions {
   now?: () => Date; userAgent?: string; resolver?: Resolver; flags?: EditorialFlagOverrides;
@@ -205,6 +205,18 @@ const OWN_SKIP_CODES = ['source_not_allowed', 'too_many_redirects', 'rate_limite
 export const SITEMAP_MAX_PAGES_PER_RUN = 5;
 /** Anexos e mídia que aparecem nos sitemaps (gov.br lista as imagens e PDFs de cada matéria): nunca são matéria. */
 const NON_PAGE_EXT = /\.(png|jpe?g|gif|svg|webp|avif|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|odt|ods|csv|zip|gz|rar|7z|mp3|mp4|m4a|wav|webm|mov|avi|xml|json)$/i;
+/** Tira da lista o que a Fábrica já tem (sem leitura); a contagem vai em `out.known`. URL inválida fica (o coletor recusa adiante). */
+function skipKnown<T>(items: T[], urlOf: (i: T) => string, known: ((url: string) => boolean) | undefined, out: CollectResult): T[] {
+  if (!known) return items;
+  const novos: T[] = [];
+  for (const i of items) {
+    let k: boolean;
+    try { k = known(urlOf(i)); } catch { k = false; }
+    if (k) { out.known = (out.known ?? 0) + 1; (out.knownUrls ??= []).push(urlOf(i)); } else novos.push(i);
+  }
+  return novos;
+}
+
 const skipCodeOf = (e: unknown): SkipCode =>
   e instanceof UrlRejected ? ((OWN_SKIP_CODES as readonly string[]).includes(e.code) ? (e.code as SkipCode) : 'url_rejected') : 'http_error';
 
@@ -473,19 +485,23 @@ export class Collector {
   }
 
   /** Coleta o feed da fonte e cada item (limite configurável). */
-  async collectFeed(source: Source, limit = 20): Promise<CollectResult> {
+  /**
+   * `known`: URLs que a Fábrica já tem (matéria no banco). São puladas ANTES da leitura da página: não gastam o teto de leituras
+   * por host (6 a 8 por hora) nem entram no `limit`, para que a rodada leia o que é NOVO no feed/sitemap.
+   */
+  async collectFeed(source: Source, limit = 20, known?: (url: string) => boolean): Promise<CollectResult> {
     requireFlag(this.flags, 'editorialCollector');
     const out: CollectResult = { evidences: [], skipped: [] };
     const el = eligibility(source);
     if (!el.ok) { out.skipped.push({ url: source.feedUrl ?? source.host, code: 'source_not_eligible', detail: el.reasons.join(',') }); return out; }
     const refused = this.notAllowed(source);
     if (refused) { out.skipped.push({ url: source.feedUrl ?? source.host, code: 'source_not_allowed', detail: refused }); return out; }
-    if (source.acesso === ACESSO_VIA_PROVEDOR) return this.collectDp31(source, limit);
+    if (source.acesso === ACESSO_VIA_PROVEDOR) return this.collectDp31(source, limit, known);
     if (!source.feedUrl) { out.skipped.push({ url: source.host, code: 'empty_content', detail: 'fonte sem feedUrl cadastrado' }); return out; }
     const f = await this.collectRaw(source, source.feedUrl);
     if (f.skip) { out.skipped.push(f.skip); return out; }
     const guard = new StopGuard();
-    for (const it of parseFeed(f.body!).slice(0, limit)) {
+    for (const it of skipKnown(parseFeed(f.body!), (i) => i.link, known, out).slice(0, limit)) {
       const r = await this.collectUrl(source, it.link, { title: it.title, publishedAt: it.publishedAt });
       if (r.evidence) { out.evidences.push(r.evidence); guard.note(undefined); }
       else if (r.skip) { out.skipped.push(r.skip); if (guard.note(r.skip)) break; }
@@ -550,7 +566,7 @@ export class Collector {
   }
 
   /** DP-31: descoberta por busca restrita ao domínio (discover) ou pelo feed lido pelo serviço; depois lê cada página, parando como na coleta normal. */
-  private async collectDp31(source: Source, limit: number): Promise<CollectResult> {
+  private async collectDp31(source: Source, limit: number, known?: (url: string) => boolean): Promise<CollectResult> {
     const out: CollectResult = { evidences: [], skipped: [] };
     const refusal = this.readerRefusal(source.host);
     if (refusal || !this.reader) { out.skipped.push(refusal!); return out; }
@@ -563,7 +579,7 @@ export class Collector {
       items = parseFeed(f.body!).map((i) => ({ url: i.link, title: i.title, publishedAt: i.publishedAt }));
     }
     const guard = new StopGuard();
-    for (const it of items.slice(0, limit)) {
+    for (const it of skipKnown(items, (i) => i.url, known, out).slice(0, limit)) {
       const r = await this.collectUrl(source, it.url, { ...(it.title ? { title: it.title } : {}), publishedAt: it.publishedAt ?? null });
       if (r.evidence) { out.evidences.push(r.evidence); guard.note(undefined); }
       else if (r.skip) { out.skipped.push(r.skip); if (guard.note(r.skip)) break; }
@@ -576,7 +592,7 @@ export class Collector {
    * host/pathPrefix, ritmo e parada em 429. Índice de sitemaps: abre só os 2 filhos de data mais recente. As páginas mais recentes
    * (lastmod) que casam com sitemapPathPrefix são coletadas até o limite.
    */
-  async collectSitemap(source: Source, limit = 20): Promise<CollectResult> {
+  async collectSitemap(source: Source, limit = 20, known?: (url: string) => boolean): Promise<CollectResult> {
     requireFlag(this.flags, 'editorialCollector');
     const out: CollectResult = { evidences: [], skipped: [] };
     const el = eligibility(source);
@@ -660,7 +676,7 @@ export class Collector {
     if (candidates.length === 0) {
       out.skipped.push({ url: sitemapUrl, code: 'sitemap_no_items', detail: `0 páginas sob ${prefix}: ${stats.sitemaps} sitemap(s), ${stats.blocos} entradas, ${stats.descartadas} descartadas, ${stats.foraDoPrefixo} fora do prefixo, ${stats.anexos} anexos, ${stats.duplicadas} duplicadas${stats.excluidas ? `, ${stats.excluidas} excluídas` : ''}` });
     }
-    const chosen = candidates
+    const chosen = skipKnown(candidates, (c) => c.loc, known, out)
       .sort((a, b) => (b.lastmod ?? '').localeCompare(a.lastmod ?? ''))
       .slice(0, Math.min(limit, this.sitemapMaxPagesPerRun));
     const guard = new StopGuard();
