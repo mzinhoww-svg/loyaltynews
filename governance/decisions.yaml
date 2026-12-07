@@ -1590,5 +1590,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "Flag agendaColetor (staging e produção, DP-126). packages/editorial/src/agenda (parser de datas em português, parser da página de evento da Panrotas, semente, rodada); Collector.fetchPage (mesmas travas da coleta); apps/workers/src/agenda-collector.ts (rodada diária, até 15 ids novos e 8 conferências por dia na Panrotas, teto por host compartilhado com a coleta de notícias).",
     "vinculo": ["DP-29", "DP-115", "DP-125"]
+  },
+  {
+    "id": "DP-129",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) mandou, em 07/12/2026, tirar o bloqueio de trecho copiado da fonte ('Tira o bloqueio de trecho copiado'). A cópia literal (copy_literal) deixa de barrar a matéria em qualquer gate (redação, revisão, publicação, rota de serviço e correção); a redação da fábrica ainda pede até duas reescritas guiadas com os trechos copiados, para o texto sair com palavras próprias (DP-128), e esgotadas as reescritas a matéria segue. Os demais gates (números e datas nas evidências, falas literais, âncora primária, atribuição, direitos, tom) continuam. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: runDeterministicChecks só roda checkOriginality com originality: true; o estágio de redação usa o detector só para pedir a reescrita guiada; copyBlocks mantém a regra antiga apenas no ensaio histórico do piloto.",
+    "vinculo": ["DP-29", "DP-124", "DP-128"]
   }
 ]

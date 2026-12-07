@@ -62,6 +62,8 @@ export interface StageDeps {
   pilotSink?: PilotRowSink;
   /** DP-128: piso de palavras do corpo no gate da redação (reescrita guiada se curto). Ausente = sem piso. */
   minBodyWords?: number;
+  /** Regra anterior ao DP-129: cópia da fonte que resiste às reescritas BLOQUEIA. Só o ensaio histórico do piloto liga. */
+  copyBlocks?: boolean;
 }
 
 const PROMPT_VERSION = 'editorial-0.5';
@@ -318,13 +320,16 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
     modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
   };
-  const chk = runDeterministicChecks(d, job.evidences, deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {});
+  // DP-129: a cópia da fonte ainda pede a reescrita guiada (texto com palavras próprias), mas NÃO barra: esgotadas as reescritas, segue.
+  const chk0 = runDeterministicChecks(d, job.evidences, { originality: true, ...(deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {}) });
+  const chk = deps.copyBlocks || canRevise(job, chk0.findings) ? chk0 : runDeterministicChecks(d, job.evidences, deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {});
   // Veredito do gate da redação na linha do piloto (planilha): quem mede bloqueios por gate lê a linha, não só o registro da matéria.
   await patchRow(deps, job, 'draft', r, chk.verdict === 'pass' ? { gate_verdict: 'approved', gate_reasons: [] } : { gate_verdict: 'blocked', gate_reasons: toBlockers(chk.findings) });
   if (chk.verdict !== 'pass') {
     // Barreira DETERMINÍSTICA. Refazer às cegas, com o mesmo modelo e a mesma evidência, só gastava cota (ensaio do piloto: 3 chamadas por
     // matéria barrada). Agora há UMA reescrita guiada, e só quando ela pode resolver: 1ª redação da matéria e todos os achados textuais
-    // (cópia, tom, tamanho do resumo). O modelo recebe os achados com os trechos copiados entre aspas; se a reescrita ainda falhar, bloqueia.
+    // (cópia, tom, tamanho do resumo). O modelo recebe os achados com os trechos copiados entre aspas; se a reescrita ainda falhar, bloqueia
+    // (DP-129: cópia sozinha não bloqueia mais; esgotadas as reescritas ela sai dos achados e a matéria segue).
     // Número fora da fonte, fala inventada, direito, evidência suspeita, âncora etc. bloqueiam já, sem nova chamada.
     if (canRevise(job, chk.findings)) {
       const feedback = revisionFeedback(d, used, chk.findings);

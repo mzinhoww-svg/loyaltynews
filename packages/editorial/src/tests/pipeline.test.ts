@@ -294,20 +294,16 @@ test('reescrita guiada: 1ª redação copia → UMA reescrita com o trecho copia
   assert.ok(d.audit.entries.some((e) => e.event === 'draft_revision_requested' && e.detail === 'copy_literal'));
 });
 
-test('reescrita guiada: a 3ª redação ainda copia → bloqueia com copy_literal, sem 4ª chamada e sem checagem', async () => {
+test('reescrita guiada (DP-129): a 3ª redação ainda copia → sem 4ª chamada e a matéria SEGUE para a checagem (cópia não barra)', async () => {
   const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
   const r = await run(deps(gw), baseJob());
   assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 3, 'no máximo duas reescritas');
-  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft', 'draft']);
-  const b = r.blockedList[0]!;
-  assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
-  assert.ok(b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal'));
-  assert.ok(b.kind === 'blocked' && !b.blocked.blockers.includes('max_attempts'));
-  assert.equal(gw.requests.filter((x) => x.taskClass === 'factcheck').length, 0);
-  assert.equal(r.done.length, 0);
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage).slice(0, 6), ['triage', 'context', 'draft', 'draft', 'draft', 'factcheck']);
+  assert.ok(!r.blockedList.some((b) => b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal')));
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'factcheck').length, 1);
 });
 
-test('reescrita guiada: achado não revisável (número fora da fonte) junto da cópia bloqueia JÁ, sem 2ª chamada', async () => {
+test('reescrita guiada: achado não revisável (número fora da fonte) junto da cópia bloqueia JÁ, sem 2ª chamada, só pelo achado não revisável (DP-129)', async () => {
   const gw = new MockGateway(ev.id, {
     draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: `${COPIED} O programa cresceu 87% em 2026.` })),
   });
@@ -315,7 +311,7 @@ test('reescrita guiada: achado não revisável (número fora da fonte) junto da 
   assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
   const b = r.blockedList[0]!;
   assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
-  assert.ok(b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal') && b.blocked.blockers.includes('unsupported_claim'));
+  assert.ok(b.kind === 'blocked' && !b.blocked.blockers.includes('copy_literal') && b.blocked.blockers.includes('unsupported_claim'));
   assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
 });
 
@@ -323,17 +319,14 @@ test('reescrita guiada: no máximo DUAS por matéria; re-redação pedida (attem
   assert.equal(MAX_DRAFT_REVISIONS, 2);
   const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
   const d = deps(gw);
-  // já reescrita duas vezes (com e sem o feedback carregado): para
-  const o1 = await draftStage(d, baseJob({ revision: 2, feedback: [{ code: 'copy_literal', message: 'x' }] }));
-  assert.ok(o1.kind === 'blocked' && o1.blocked.blockers.includes('copy_literal'));
-  const o2 = await draftStage(d, baseJob({ revision: 2 }));
-  assert.equal(o2.kind, 'blocked');
+  // já reescrita duas vezes (com e sem o feedback carregado): não reescreve mais e, como cópia não barra (DP-129), segue para a checagem
+  const toFactcheck = (o: Awaited<ReturnType<typeof draftStage>>): boolean => o.kind === 'next' && o.next.stage === 'factcheck';
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ revision: 2, feedback: [{ code: 'copy_literal', message: 'x' }] }))));
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ revision: 2 }))));
   // re-redação pedida fora da 1ª tentativa
-  const o3 = await draftStage(d, baseJob({ attempt: 1 }));
-  assert.equal(o3.kind, 'blocked');
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ attempt: 1 }))));
   // com feedback de outra origem
-  const o4 = await draftStage(d, baseJob({ feedback: [{ code: 'unsupported_claim', message: 'editor' }] }));
-  assert.equal(o4.kind, 'blocked');
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ feedback: [{ code: 'unsupported_claim', message: 'editor' }] }))));
   assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 4, 'uma chamada por estágio, nenhuma reescrita extra');
   // a 1ª redação, sim, volta UMA vez
   const o5 = await draftStage(d, baseJob());

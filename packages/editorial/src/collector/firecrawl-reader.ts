@@ -37,7 +37,7 @@ export class FirecrawlReader implements ReaderPort {
       body: JSON.stringify(body), signal: AbortSignal.timeout(this.timeout),
     });
     const text = await res.text();
-    let json: J | null = null;
+    let json: J | null;
     try { const j: unknown = JSON.parse(text); json = isObj(j) ? j : null; } catch { json = null; }
     const ra = Number(res.headers.get('retry-after'));
     return { status: res.status, json, text, retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : null };
