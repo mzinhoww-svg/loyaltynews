@@ -93,6 +93,11 @@ export interface AutopilotHooks {
   illustrate?: (article: ArticleRecord) => Promise<void>;
   /** Depois da publicação confirmada no registro editorial (ex.: redes sociais). Erro é só registrado. */
   onPublished?: (article: ArticleRecord, row: PublishRow) => Promise<void>;
+  /**
+   * DP-126: réplicas da rodada (a mesma história em outra fonte). Devolve as matérias que viraram "das mais replicadas"; as já
+   * publicadas hoje passam de novo pelo onPublished (o LinkedIn é idempotente por matéria).
+   */
+  onDuplicates?: (dups: ReadonlyArray<{ of: string; sourceId?: string; reason: string }>, origemDe: (articleId: string) => Promise<string | undefined>) => Promise<string[]>;
 }
 
 export interface AutopilotLock { tryAcquire(): Promise<null | (() => Promise<void>)> }
@@ -349,6 +354,17 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
+        if (o.hooks?.onDuplicates && fr.duplicates?.length) {
+          try {
+            const subiram = await o.hooks.onDuplicates(fr.duplicates, async (id) => (await store.getArticle(id))?.evidences[0]?.sourceId);
+            for (const id of subiram) {
+              const a = await store.getArticle(id);
+              if (a?.status !== 'publicado' || !a.publication || Date.parse(a.publication.publishedAt) < dayStart || !o.hooks.onPublished) continue;
+              log(`[workers] fábrica autônoma: ${id} virou das mais replicadas; LinkedIn reavalia`);
+              try { await o.hooks.onPublished(a, { articleId: id, slug: a.publication.slug ?? null, outcome: 'published' }); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${id}: ${e instanceof Error ? e.message : String(e)}`); }
+            }
+          } catch (e) { log(`[workers] fábrica autônoma: registro de réplicas falhou: ${e instanceof Error ? e.message : String(e)}`); }
+        }
         if (fr.sources?.length) { log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0)); const pf = collectProblemsLine(fr.sources); if (pf) log(pf); }
         if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
         if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
