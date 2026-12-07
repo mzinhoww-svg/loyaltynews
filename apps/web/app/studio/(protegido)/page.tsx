@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function StudioHome() {
   const { session } = await requireStudio(['admin', 'editor_chefe', 'editor', 'revisor', 'comercial', 'leitor']);
-  const mods = visibleModules(session);
+  const mods = visibleModules(session, flagAtiva);
   const visiveis = new Set(mods.map((m) => m.slug));
   // atalhos para o que mais se faz; cada um só aparece para quem tem acesso à área
   const atalhos = [

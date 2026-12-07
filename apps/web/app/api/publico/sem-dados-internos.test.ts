@@ -53,7 +53,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;

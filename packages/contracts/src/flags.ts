@@ -17,6 +17,12 @@ export const FLAG_DEFAULTS = {
   linkedin: false,
   /** Ingestão de pessoas no Intelligence (J-01: parecer, controlador, processador). */
   intelligencePessoas: false,
+  /**
+   * Diretório do Intelligence visível: Empresas, Pessoas e Moves no portal, na API pública e no Studio (Entity intelligence, Organogramas,
+   * Watchlists). Desligado em produção por decisão do dono (07/12/2026: "deixe apenas o radar por enquanto"). Não apaga dados nem para a coleta
+   * do Intelligence (essa segue `intelligencePessoas`); o radar de campanhas e a fila de pedidos do titular não dependem desta flag.
+   */
+  intelligenceDiretorio: false,
   /** Venda no ad server / formatos disponíveis (CP-12). */
   adServerVendas: false,
   /** Checkout de planos pagos (R5-14: PJ e meio de pagamento). */
@@ -70,7 +76,8 @@ export type FlagRelease = { staging: string | null; production: string | null };
  * governance/decisions.yaml (N6, teste do contrato).
  */
 export const FLAG_RELEASES = {
-  intelligencePessoas: { staging: 'DP-38', production: 'DP-118' }, // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
+  intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
+  intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
   leitorViaProvedor: { staging: 'DP-32', production: null }, // ADR-022 adendo 2: provedores de desbloqueio em páginas públicas, só staging // piloto só no staging, só assinaturas, sem API tarifada nem publicação
   adServerVendas: { staging: 'DP-43', production: 'DP-118' }, // DP-118 (06/12/2026): o Founder liga a venda de anúncios e o comercial em produção
