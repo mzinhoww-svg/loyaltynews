@@ -785,6 +785,11 @@ export const SEED_BASE_SOURCES: Source[] = [
   {
     "id": "accor-newsroom",
     "name": "Accor - Newsroom do grupo",
+    "desativada": {
+      "em": "2026-12-07",
+      "decisao": "DP-125",
+      "motivo": "falha persistente na coleta: newsroom em inglês, sem feed nem sitemap de notícias e páginas que respondem vazio (rodadas de 06 e 07/12/2026)"
+    },
     "kind": "press_room",
     "editorias": [
       "travel"

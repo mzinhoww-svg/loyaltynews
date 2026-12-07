@@ -10,6 +10,7 @@ export type Eligibility = { ok: true } | { ok: false; reasons: string[] };
 /** Fonte só é coletável com habilitação explícita, termos aprovados, URL conferida e sem login/paywall. */
 export function eligibility(s: Source): Eligibility {
   const reasons: string[] = [];
+  if (s.desativada) reasons.push('source_retired');
   if (!s.enabled) reasons.push('source_disabled');
   if (s.termsStatus !== 'approved') reasons.push(`terms_${s.termsStatus}`);
   if (!s.urlVerified) reasons.push('url_unverified');

@@ -183,6 +183,11 @@ export const SEED_BLOG_SOURCES: Source[] = [
   {
     "id": "passagens-promo",
     "name": "Passagens Promo",
+    "desativada": {
+      "em": "2026-12-07",
+      "decisao": "DP-125",
+      "motivo": "falha persistente na coleta: sitemap sem notícias datadas e páginas sem conteúdo extraível (rodadas de 06 e 07/12/2026)"
+    },
     "kind": "blog",
     "editorias": [
       "travel",
