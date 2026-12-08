@@ -102,3 +102,20 @@ describe('mapa de parcerias', () => {
     expect(m.edges.find((e) => e.origin === 'bb')).toMatchObject({ count12m: 0, lastAt: null, firstAt: null, silent: false, newThisMonth: false });
   });
 });
+
+describe('par sem duplicata (defeito da página pública, 08/12/2026)', () => {
+  it('compra de pontos anunciada por bancos diferentes e chave gravada antiga caem no mesmo par; rótulos não se repetem', () => {
+    const all = [
+      sc('2026-11-01T12:00:00Z', 50, { kind: 'points_purchase', origin: 'livelo', destination: 'smiles', pairKey: 'points_purchase|livelo|smiles' }),
+      sc('2026-11-10T12:00:00Z', 60, { kind: 'points_purchase', origin: null, destination: 'smiles', pairKey: 'points_purchase|?|smiles' }),
+      sc('2026-11-20T12:00:00Z', 80, { kind: 'transfer_bonus', origin: null, allPartners: true, destination: 'smiles', pairKey: 'transfer_bonus|*|smiles' }),
+      sc('2026-11-25T12:00:00Z', 70, { kind: 'transfer_bonus', origin: null, allPartners: false, destination: 'smiles', pairKey: 'transfer_bonus|?|smiles' }),
+    ];
+    const ps = pairSummaries(all, NOW);
+    const compra = ps.find((p) => p.kind === 'points_purchase')!;
+    expect(compra).toMatchObject({ pairKey: 'points_purchase|*|smiles', count12m: 2, label: 'Compra de pontos: Smiles' });
+    const labels = ps.map((p) => p.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toContain('Transferência: origem não informada → Smiles');
+  });
+});

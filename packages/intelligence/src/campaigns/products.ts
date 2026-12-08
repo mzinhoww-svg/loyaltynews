@@ -8,6 +8,7 @@
 // Cada saída traz a versão da metodologia; mudar a regra = mudar a versão.
 import { programById } from './programs';
 import type { CampaignKind } from './types';
+import { pairKey } from './score';
 
 export const PRODUCTS_VERSION = 'produtos-v0';
 const DAY = 86_400_000;
@@ -66,7 +67,8 @@ export interface NextBonus { probability: number | null; band: 'baixa' | 'media'
 
 const pairLabel = (c: Pick<StoredCampaign, 'kind' | 'origin' | 'destination' | 'allPartners'>): string => {
   const kind = { transfer_bonus: 'Transferência', points_purchase: 'Compra de pontos', club: 'Clube', award_sale: 'Resgate', accrual: 'Acúmulo', other: 'Campanha' }[c.kind];
-  return c.kind === 'transfer_bonus' ? `${kind}: ${c.allPartners && !c.origin ? 'todos os parceiros' : programName(c.origin)} → ${programName(c.destination)}` : `${kind}: ${programName(c.destination ?? c.origin)}`;
+  const origem = c.origin ? programName(c.origin) : c.allPartners ? 'todos os parceiros' : 'origem não informada';
+  return c.kind === 'transfer_bonus' ? `${kind}: ${origem} → ${programName(c.destination)}` : `${kind}: ${programName(c.destination ?? c.origin)}`;
 };
 
 /**
@@ -89,7 +91,8 @@ export function nextBonus(pair: readonly StoredCampaign[], now: string, horizonD
 export function pairSummaries(all: readonly StoredCampaign[], now: string): PairSummary[] {
   const t = Date.parse(now);
   const byPair = new Map<string, StoredCampaign[]>();
-  for (const c of all) if (c.kind !== 'other') byPair.set(c.pairKey, [...(byPair.get(c.pairKey) ?? []), c]);
+  // Agrupa pela chave recalculada (não pela gravada): uma campanha consolidada antes de a regra da chave mudar não abre par duplicado.
+  for (const c of all) if (c.kind !== 'other') { const k = pairKey(c); byPair.set(k, [...(byPair.get(k) ?? []), c]); }
   const out: PairSummary[] = [];
   for (const [pairKey, cs] of byPair) {
     const sorted = [...cs].sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt));
