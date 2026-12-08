@@ -42,10 +42,8 @@ export function ruleWatchTask(d: RuleWatchDeps): { name: string; everyMs: number
         for (const url of rulePageUrls(s)) {
           const prev = pages.get(url);
           if (prev && brtDay(prev.checkedAt) === today) { jaLidasHoje++; continue; }
-          collector ??= new Collector(createNodeFetcher(), {
-            flags: { editorialCollector: true }, readBudget: new StoreReadBudget(store), dp31MaxStoredChars: 200_000,
-            ...(d.reader ? { reader: d.reader } : {}), ...registeredCollectorGuards(store, 'radar'),
-          });
+          const opts = { flags: { editorialCollector: true }, readBudget: new StoreReadBudget(store), dp31MaxStoredChars: 200_000, ...(d.reader ? { reader: d.reader } : {}) };
+          collector ??= new Collector(createNodeFetcher(), { ...opts, ...registeredCollectorGuards(store, 'radar') });
           const r = await collector.collectUrl(s as Source, url);
           if (!r.evidence) {
             falhas++;

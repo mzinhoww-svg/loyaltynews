@@ -65,6 +65,14 @@ impressão (hash de 12 caracteres) de cada frase de 40+ caracteres em `rule_page
 `rule_changes` com até 5 trechos curtos das frases novas e os assuntos (paridade, validade, bônus, transferência, taxa, clube,
 resgate, categoria). Migração 0046. A confirmação oficial de campanha segue pela leitura das fontes oficiais (`officialConfirmed`).
 
+## Páginas públicas (Fase 2, prontas e desligadas)
+
+`/indicadores/transferencias` e `/indicadores/transferencias/<par>` no portal, sobre a API pública `GET /api/publico/campanhas` e
+`/api/publico/campanhas/<par>`, que só leem as fotos do motor e as campanhas consolidadas (sem identificador interno de fonte;
+próximo bônus só em faixa e com 3+ campanhas). Ligam junto com o Market Data do portal (`flags.marketData` em
+`apps/web/app/(portal)/_lib/flags.ts`), decisão do dono; desligadas respondem 404. O índice só aparece com 4+ semanas observadas
+E 28 dias de `produtos.calcular` no ar (a carga retroativa enche as semanas logo de cara).
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
