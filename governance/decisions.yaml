@@ -1680,5 +1680,15 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "docs/fechamento/PLANO-FECHAMENTO-100.md (plano em fases); nenhum código de produto alterado por esta decisão.",
     "vinculo": ["DP-115", "DP-123", "DP-128", "DP-129", "DP-132"]
+  },
+  {
+    "id": "DP-136",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) aprovou, em 08/12/2026 ('pr181 ok'), a área do assinante do Intelligence: o cliente do piloto B2B lê o próprio briefing semanal e os painéis trimestrais em /assinante/<token>, por link gerado e revogado no Studio (PR 181, migração 0053). Altera o item 5 do DP-132 só nesse ponto: a leitura por link passa a existir; cobrança, meio de pagamento, envio de e-mail e alertas por WhatsApp continuam desligados até ele escolher provedor e canal. Nenhum cliente tem acesso até o proprietário gerar um link. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Implementar o que falta para vender o Intelligence', 08/12/2026",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: intelligenceAssinantes com FLAG_RELEASES staging e production DP-136 e em PRODUCTION_FLAGS_ON. planosPagos e theLoyal seguem desligadas.",
+    "vinculo": ["DP-132"]
   }
 ]
