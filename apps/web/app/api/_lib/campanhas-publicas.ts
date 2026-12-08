@@ -9,7 +9,7 @@
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, isPublicPair, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { HttpError, json, type RouteFn } from './http';
 
@@ -36,7 +36,8 @@ function indisponivel(): never {
 export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
-  const pares = (h.payload as { pairs: PairSummary[] }).pairs.map((p): ParPublico => ({
+  // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
+  const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p): ParPublico => ({
     chave: p.pairKey, rotulo: p.label, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
     ultima: p.last ? { bonus: p.last.bonusPct, vistaEm: p.last.firstSeenAt } : null,
     vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score } : null,
@@ -50,7 +51,8 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
     pares,
     mapa: {
       mes: mapa.month,
-      ligacoes: mapa.edges.map((e) => ({
+      // ligação sem bônus em 12 meses só aparece quando tem paridade conferida
+      ligacoes: mapa.edges.filter((e) => e.count12m > 0 || e.parity).map((e) => ({
         origem: e.originName, destino: e.destinationName, bonus12m: e.count12m, ultimoBonus: e.lastBonus, ultimaVez: e.lastAt,
         paridade: e.parity ? { pontos: e.parity.pointsFrom, milhas: e.parity.milesTo, fonte: e.parity.sourceUrl, conferidaEm: e.parity.verifiedAt } : null,
       })),

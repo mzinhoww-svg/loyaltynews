@@ -27,7 +27,7 @@ export async function lerPar(chave: string): Promise<{ chave: string; rotulo: st
 
 export const FAIXA_PUBLICA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
 export const POSICAO_PUBLICA = { acima: 'acima da média do par', na_media: 'na média do par', abaixo: 'abaixo da média do par' } as const;
-export const bonusTxt = (v: number | null) => (v === null ? 'não informado' : `${v}%`);
+export const bonusTxt = (v: number | null) => (v === null ? 'não informado' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
 export const diaTxt = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 export interface MilheiroPublico {

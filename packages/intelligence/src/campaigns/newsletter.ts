@@ -2,7 +2,7 @@
 // fotos do motor: campanhas da semana pela nota, quem mais ofereceu bônus (só quando o índice já pode ir a público) e pares para
 // ficar de olho (chance alta de novo bônus e nada vigente). Cita só programas, nunca o veículo onde a campanha apareceu, e nada sobre
 // como o texto é feito. A newsletter segue desligada; o bloco fica pronto no Studio a cada semana.
-import { brtWeek, type AggressivenessIndex, type PairSummary, type StoredCampaign } from './products';
+import { brtWeek, isPublicPair, type AggressivenessIndex, type PairSummary, type StoredCampaign } from './products';
 
 const DAY = 86_400_000;
 
@@ -14,7 +14,8 @@ export interface NewsletterBlock {
   html: string;
 }
 
-const pct = (v: number | null) => (v === null ? 'bônus não informado' : `${v}% de bônus`);
+const num = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const pct = (v: number | null) => (v === null ? 'bônus não informado' : `${num(v)}% de bônus`);
 const day = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -27,8 +28,8 @@ export function newsletterBlock(p: { campaigns: readonly StoredCampaign[]; pairs
     .slice(0, 5)
     .map((c) => {
       const s = byPair.get(c.pairKey);
-      const vs = s?.mean12m != null && c.bonusPct !== null && s.count12m >= 3
-        ? c.bonusPct > s.mean12m * 1.05 ? `, acima da média de ${s.mean12m}% do par` : c.bonusPct < s.mean12m * 0.95 ? `, abaixo da média de ${s.mean12m}% do par` : ', na média do par'
+      const vs = s && isPublicPair(s) && s.mean12m != null && c.bonusPct !== null && s.count12m >= 3
+        ? c.bonusPct > s.mean12m * 1.05 ? `, acima da média de ${num(s.mean12m)}% do par` : c.bonusPct < s.mean12m * 0.95 ? `, abaixo da média de ${num(s.mean12m)}% do par` : ', na média do par'
         : '';
       const ate = c.validTo ? ` até ${day(c.validTo)}` : '';
       return `${s?.label ?? c.label}: ${pct(c.bonusPct)}${ate}${vs}${c.flash ? ' (relâmpago)' : ''}`;
@@ -38,7 +39,7 @@ export function newsletterBlock(p: { campaigns: readonly StoredCampaign[]; pairs
   if (p.index && p.index.rows.length) {
     sections.push({ heading: 'Quem mais ofereceu bônus', items: p.index.rows.slice(0, 3).map((r) => `${r.rank}º ${r.name}: índice ${r.index} (${r.campaigns} campanha${r.campaigns > 1 ? 's' : ''})`) });
   }
-  const watch = p.pairs.filter((x) => x.next30d.band === 'alta' && !x.current).slice(0, 3)
+  const watch = p.pairs.filter((x) => isPublicPair(x) && x.next30d.band === 'alta' && !x.current).slice(0, 3)
     .map((x) => `${x.label}: ${x.count12m} campanhas em 12 meses, bônus típico de ${x.next30d.typicalBonus ?? x.mean12m ?? '?'}%`);
   if (watch.length) sections.push({ heading: 'Fique de olho', items: watch });
   const title = 'Radar de campanhas';

@@ -8,7 +8,7 @@ import { FAIXA_PUBLICA, POSICAO_PUBLICA, bonusTxt, diaTxt, lerCampanhas } from '
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Transferências bonificadas: histórico por par',
-  description: 'Histórico de 12 meses das campanhas de transferência e compra de pontos por programa, com o bônus de cada uma e o link da fonte.',
+  description: 'Histórico de 12 meses das transferências bonificadas por par de programas, com o bônus de cada campanha e o link da fonte.',
   alternates: { canonical: '/indicadores/transferencias' },
 };
 

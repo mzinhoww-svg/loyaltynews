@@ -10,7 +10,7 @@ import { programById } from './programs';
 import type { CampaignKind } from './types';
 import { pairKey } from './score';
 
-export const PRODUCTS_VERSION = 'produtos-v0';
+export const PRODUCTS_VERSION = 'produtos-v1';
 const DAY = 86_400_000;
 const YEAR = 365 * DAY;
 const BRT = -3 * 3_600_000;
@@ -68,8 +68,16 @@ export interface NextBonus { probability: number | null; band: 'baixa' | 'media'
 const pairLabel = (c: Pick<StoredCampaign, 'kind' | 'origin' | 'destination' | 'allPartners'>): string => {
   const kind = { transfer_bonus: 'Transferência', points_purchase: 'Compra de pontos', club: 'Clube', award_sale: 'Resgate', accrual: 'Acúmulo', other: 'Campanha' }[c.kind];
   const origem = c.origin ? programName(c.origin) : c.allPartners ? 'todos os parceiros' : 'origem não informada';
-  return c.kind === 'transfer_bonus' ? `${kind}: ${origem} → ${programName(c.destination)}` : `${kind}: ${programName(c.destination ?? c.origin)}`;
+  const destino = c.destination ? programName(c.destination) : 'destino não informado';
+  return c.kind === 'transfer_bonus' ? `${kind}: ${origem} → ${destino}` : `${kind}: ${programName(c.destination ?? c.origin)}`;
 };
+
+/**
+ * Par que pode ir a público (página, newsletter, Pro): transferência com origem e destino conhecidos (ou "todos os parceiros") e ao menos
+ * uma campanha em 12 meses. Par de origem/destino não identificados e os demais tipos (sem percentual comparável) ficam só no Studio.
+ */
+export const isPublicPair = (p: Pick<PairSummary, 'kind' | 'pairKey' | 'count12m'>): boolean =>
+  p.kind === 'transfer_bonus' && p.count12m > 0 && !p.pairKey.split('|').slice(1).includes('?');
 
 /**
  * Próximo bônus provável: taxa = campanhas do par nos últimos 12 meses ÷ dias observados (do primeiro registro do par até hoje, no

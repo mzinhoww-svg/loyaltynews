@@ -95,12 +95,25 @@ function roles(progs: LoyaltyProgram[], kind: CampaignKind): { origin: LoyaltyPr
 const ALL_PARTNERS_RE = /\btodos os (cartoes|bancos|parceiros|programas)\b|\bqualquer (cartao|banco|parceiro)\b|\bdiversos (bancos|parceiros)\b/;
 const FLASH_RE = /\brelampago\b|\b(so|apenas|somente) hoje\b|\bate (hoje|amanha|a meia-noite)\b|\bpor (poucas|\d{1,2}) horas\b|\b24 ?h(oras)?\b|\bultimas horas\b/;
 
+/**
+ * Resumos diários e listas de ofertas ("Radar PPV: resumo das promoções do dia", "confira duas ofertas que acabam hoje") citam várias
+ * campanhas num título só: não são uma campanha e abriam par falso. Preço de pontos + dinheiro e anúncio de parceria também não são bônus.
+ */
+const NOT_A_CAMPAIGN_RE = /\bresumo\b|\bradar ppv\b|\bconfira (as |duas |tres |\d )?(ofertas|promocoes)\b|\bpontos ?\+ ?dinheiro\b|\bpontos mais dinheiro\b|\banunciam parceria\b|\bnova parceria\b/;
+
+/** Vale como leitura de campanha? Usado na extração e de novo ao reagrupar, para limpar leituras gravadas antes desta regra. */
+export function isCampaignSignal(s: Pick<CampaignSignal, 'title' | 'kind' | 'bonusPct'>): boolean {
+  if (NOT_A_CAMPAIGN_RE.test(fold(s.title))) return false;
+  return !(s.kind === 'transfer_bonus' && s.bonusPct === null);
+}
+
 export const signalId = (url: string, title: string): string => createHash('sha256').update(`${url}\n${title}`).digest('hex').slice(0, 16);
 
 export class RuleExtractor implements CampaignExtractor {
   extract(item: CollectedItem): CampaignSignal | null {
     // o título manda; o resumo só completa o que o título não diz (o corpo de blog cita outras campanhas e outros números)
     const tt = fold(item.title), ts = fold(item.summary ?? ''), t = `${tt} ${ts}`;
+    if (NOT_A_CAMPAIGN_RE.test(tt)) return null;
     let kind = kindOf(tt) ?? kindOf(ts);
     if (!kind) return null;
     const fromTitle = programsMentioned(item.title);
@@ -109,6 +122,8 @@ export class RuleExtractor implements CampaignExtractor {
     const bonusPct = bonusOf(tt) ?? bonusOf(ts);
     // "Livelo dá 100% de bônus para Smiles": hub/banco + aérea + bônus percentual, sem outro mecanismo = transferência
     if (kind === 'other' && bonusPct !== null && progs.some((p) => p.role === 'airline') && progs.some((p) => p.role === 'hub' || p.role === 'bank')) kind = 'transfer_bonus';
+    // transferência bonificada sem percentual não é medível (costuma ser matéria sobre a parceria ou o preço do milheiro): fica fora
+    if (kind === 'transfer_bonus' && bonusPct === null) return null;
     const { origin, destination } = roles(progs, kind);
     const allPartners = ALL_PARTNERS_RE.test(t);
     const flash = FLASH_RE.test(t);
