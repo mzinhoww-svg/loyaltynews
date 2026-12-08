@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 102,
+    "tabelas": 103,
     "views": 2,
-    "objetos": 104,
-    "campos": 900,
+    "objetos": 105,
+    "campos": 908,
     "porClasse": {
       "publico": 13,
       "interno": 58,
-      "restrito": 33
+      "restrito": 34
     }
   },
   "tabelas": {
@@ -2005,6 +2005,24 @@
         "id": "restrito",
         "email": "restrito",
         "nome": "restrito",
+        "status": "restrito",
+        "consentimento_em": "restrito",
+        "consentimento_versao": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.market_alerts": {
+      "schema": "public",
+      "tabela": "market_alerts",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Pedido de alerta do Market Data: e-mail, par, limiar e consentimento.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "email": "restrito",
+        "pair_key": "restrito",
+        "min_bonus": "restrito",
         "status": "restrito",
         "consentimento_em": "restrito",
         "consentimento_versao": "restrito",
