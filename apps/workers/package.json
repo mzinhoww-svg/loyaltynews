@@ -15,7 +15,15 @@
     "./seed-staging": "./src/seed-staging.ts",
     "./openbot-pg": "./src/openbot-pg.ts",
     "./queues": "./src/queues.ts",
-    "./batimento": "./src/batimento.ts"
+    "./batimento": "./src/batimento.ts",
+    "./factory-health": "./src/factory-health.ts",
+    "./motor": "./src/motor.ts",
+    "./campaign-sync": "./src/campaign-sync.ts",
+    "./intel-products": "./src/intel-products.ts",
+    "./radar-backfill": "./src/radar-backfill.ts",
+    "./rule-watch": "./src/rule-watch.ts",
+    "./client-reports": "./src/client-reports.ts",
+    "./regulatory-monitor": "./src/regulatory-monitor.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {
@@ -47,6 +55,7 @@
     "build:seed-staging": "esbuild src/seed-staging.ts --bundle --platform=node --format=esm --outfile=dist/seed-staging.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
     "build:seed-editorias-producao": "esbuild src/seed-editorias-producao.ts --bundle --platform=node --format=esm --outfile=dist/seed-editorias-producao.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
     "build:staging-admin": "esbuild src/staging-admin.ts --bundle --platform=node --format=esm --outfile=dist/staging-admin.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
+    "build:sources-enable": "esbuild src/sources-enable.ts --bundle --platform=node --format=esm --outfile=dist/sources-enable.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
     "build:prod-admin": "esbuild src/prod-admin.ts --bundle --platform=node --format=esm --outfile=dist/prod-admin.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
     "build:bench-graph": "esbuild src/bench-graph.main.ts --bundle --platform=node --format=esm --loader:.sql=text --outfile=dist/bench-graph.js --external:pg --external:drizzle-orm --external:zod --banner:js=\"import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);\"",
     "start": "node dist/index.js",

@@ -41,7 +41,7 @@ export function createNodeFetcher(o: NodeFetcherOptions = {}): Fetcher {
         const mod = u.protocol === 'https:' ? https : http;
         const req = mod.request(u, {
           method: 'GET',
-          headers: { 'user-agent': opts.userAgent, accept: 'text/html,application/xhtml+xml,application/xml,application/rss+xml,application/atom+xml,text/plain;q=0.8', 'accept-encoding': 'identity' },
+          headers: { 'user-agent': opts.userAgent, accept: 'text/html,application/xhtml+xml,application/xml,application/rss+xml,application/atom+xml,text/plain;q=0.8', 'accept-encoding': 'gzip' },
           lookup: pinnedLookup(opts.address, opts.family, o.allowPrivateForTests),
           timeout: timeoutMs,
           // Sem pool keep-alive: cada requisição abre socket novo e passa pelo lookup fixado (um socket reaproveitado pularia a validação).
@@ -57,7 +57,8 @@ export function createNodeFetcher(o: NodeFetcherOptions = {}): Fetcher {
             const headers: Record<string, string> = {};
             for (const [k, v] of Object.entries(res.headers)) if (typeof v === 'string') headers[k.toLowerCase()] = v;
             const raw = Buffer.concat(chunks);
-            // Corpo gzip (ex.: filhos .xml.gz de sitemap): entrega os BYTES (o coletor descomprime com teto) e nenhum texto lixo.
+            // Corpo gzip (filhos .xml.gz de sitemap, ou resposta comprimida: pedimos 'accept-encoding: gzip' para o teto de 2 MB valer
+            // sobre os bytes da rede, e feeds grandes como o da InfoMoney caberem): entrega os BYTES (o coletor descomprime com teto) e nenhum texto lixo.
             if (isGzip(raw)) resolve({ status: res.statusCode ?? 0, headers, body: '', bytes: new Uint8Array(raw) });
             else resolve({ status: res.statusCode ?? 0, headers, body: raw.toString('utf8') });
           });

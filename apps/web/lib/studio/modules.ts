@@ -29,6 +29,8 @@ export interface StudioModule {
   implementado: boolean;
   /** Rota(s) /admin do Blueprint §9 que este módulo cobre. */
   rotasBlueprint?: readonly string[];
+  /** Flag que, desligada, TIRA o módulo do Studio (some da navegação e a tela responde 404). Código e dados ficam. */
+  ocultoSem?: FlagName;
 }
 
 const EDITORIAL: readonly Role[] = ['admin', 'editor_chefe', 'editor', 'revisor'];
@@ -41,7 +43,7 @@ const TODOS: readonly Role[] = ['admin', 'editor_chefe', 'editor', 'revisor', 'c
 export const MODULES: readonly StudioModule[] = [
   { slug: 'cms', nome: 'CMS editorial', grupo: 'editorial', descricao: 'Fila editorial, editor com fontes, imagem e base de direito, versões, revisão e fila de checagem.', funcoes: ['Fila por estado, editoria e busca', 'Editor com fontes e claims', 'Imagem e base de direito', 'Versões (edição gera nova versão)', 'Fila de checagem e aprovação ligada à versão'], roles: EDITORIAL_LEITURA, implementado: true },
   { slug: 'fontes', nome: 'Banco de fontes', grupo: 'editorial', descricao: 'Cadastro de fontes públicas, conectores, permissão e cooldown.', funcoes: ['CRUD de fontes', 'Conectores e teste de fetch permitido', 'Status, permissão e licença', 'Cooldown e logs'], roles: EDITORIAL, implementado: true },
-  { slug: 'publicacoes', nome: 'Publicações', grupo: 'editorial', descricao: 'Estados de publicação, despublicação e correções.', funcoes: ['Publicações por estado', 'Correções e despublicação', 'Histórico de versões publicadas'], roles: EDITORIAL, flag: 'publicacaoAutonoma', implementado: false },
+  { slug: 'publicacoes', nome: 'Publicações', grupo: 'editorial', descricao: 'Matérias que foram ao ar (Fábrica e manuais), despublicação com motivo e histórico de recibos, correções e despublicações.', funcoes: ['Publicações por estado e origem', 'Despublicação com motivo (chefia)', 'Histórico de recibos, correções e despublicações'], roles: EDITORIAL, flag: 'publicacaoAutonoma', implementado: true },
   { slug: 'agenda', nome: 'Agenda e eventos', grupo: 'editorial', descricao: 'Calendário editorial e eventos moderados com fonte oficial.', funcoes: ['CRUD de eventos e moderação', 'Datas, links e cobertura', 'Calendário editorial multicanal'], roles: EDITORIAL, implementado: true },
   { slug: 'editorias', nome: 'Editorias', grupo: 'editorial', descricao: 'As dez editorias, tags e redações especializadas.', funcoes: ['Dez editorias', 'Tags', 'Redações (desks): editor, redator, cobertura'], roles: EDITORIAL, implementado: false, rotasBlueprint: ['/admin/editorial/desks'] },
   { slug: 'home-menus', nome: 'Home e menus', grupo: 'editorial', descricao: 'Ordem dos blocos da home, menus, rodapé e espaços publicitários.', funcoes: ['Ordenação e pin', 'Agendamento', 'Preview e rollback', 'Posições com dimensão reservada'], roles: CHEFIA, implementado: true },
@@ -50,9 +52,10 @@ export const MODULES: readonly StudioModule[] = [
   { slug: 'midia', nome: 'Biblioteca de mídia', grupo: 'editorial', descricao: 'Upload com metadados, evidência de licença, expiração e texto alternativo.', funcoes: ['Upload e metadados', 'Evidência de licença e expiração', 'Texto alternativo', 'Deduplicação'], roles: EDITORIAL, implementado: true },
   { slug: 'social', nome: 'Social dashboard', grupo: 'distribuicao', descricao: 'Cópias por canal, aprovação e status. Instagram e The Loyal construídos e desligados.', funcoes: ['Cópias por canal e preview', 'Aprovação', 'Fallback export/manual', 'Status e deduplicação'], roles: EDITORIAL, flag: 'linkedinPublicacao', implementado: true },
   { slug: 'creative', nome: 'Creative studio', grupo: 'distribuicao', descricao: 'Cards sociais por template (matéria e análise autoral), prévia, revisão e download do PNG. Nada publica.', funcoes: ['Templates de peça', 'Composição determinística', 'Aprovação de criativo'], roles: EDITORIAL, flag: 'instagram', implementado: true },
-  { slug: 'entidades', nome: 'Entity intelligence', grupo: 'intelligence', descricao: 'Cadastro de entidades com evidência por campo.', funcoes: ['Identidade e aliases', 'Evidências e conflitos', 'Revisão e histórico'], roles: EDITORIAL, flag: 'intelligencePessoas', implementado: true, rotasBlueprint: ['/admin/intelligence', '/admin/intelligence/entities/{id}', '/admin/intelligence/moves', '/admin/intelligence/graph'] },
-  { slug: 'organogramas', nome: 'Organogramas', grupo: 'intelligence', descricao: 'Organograma temporal com evidência por vínculo.', funcoes: ['Árvore expansível', 'Timeline e versões', 'Evidência por vínculo', 'Snapshot'], roles: EDITORIAL, flag: 'intelligencePessoas', implementado: true, rotasBlueprint: ['/admin/intelligence/orgchart/{id}'] },
-  { slug: 'watchlists', nome: 'Watchlists', grupo: 'intelligence', descricao: 'Acompanhamento de entidades e movimentações.', funcoes: ['Entidades acompanhadas', 'Alertas de movimentação'], roles: TODOS, flag: 'intelligencePessoas', implementado: true },
+  { slug: 'entidades', nome: 'Entity intelligence', grupo: 'intelligence', descricao: 'Cadastro de entidades com evidência por campo.', funcoes: ['Identidade e aliases', 'Evidências e conflitos', 'Revisão e histórico'], roles: EDITORIAL, flag: 'intelligencePessoas', implementado: true, ocultoSem: 'intelligenceDiretorio', rotasBlueprint: ['/admin/intelligence', '/admin/intelligence/entities/{id}', '/admin/intelligence/moves', '/admin/intelligence/graph'] },
+  { slug: 'organogramas', nome: 'Organogramas', grupo: 'intelligence', descricao: 'Organograma temporal com evidência por vínculo.', funcoes: ['Árvore expansível', 'Timeline e versões', 'Evidência por vínculo', 'Snapshot'], roles: EDITORIAL, flag: 'intelligencePessoas', implementado: true, ocultoSem: 'intelligenceDiretorio', rotasBlueprint: ['/admin/intelligence/orgchart/{id}'] },
+  { slug: 'radar', nome: 'Radar de campanhas', grupo: 'intelligence', descricao: 'Campanhas de fidelidade do mês, contra-ataques táticos entre programas, previsões e desempenho do motor.', funcoes: ['Agenda do mês por programa', 'Contra-ataques com rótulo do editor', 'Previsão de respostas e próximos movimentos', 'Cobertura 12 origens × 3 programas', 'Métricas de desempenho'], roles: EDITORIAL_LEITURA, implementado: true },
+  { slug: 'watchlists', nome: 'Watchlists', grupo: 'intelligence', descricao: 'Acompanhamento de entidades e movimentações.', funcoes: ['Entidades acompanhadas', 'Alertas de movimentação'], roles: TODOS, flag: 'intelligencePessoas', implementado: true, ocultoSem: 'intelligenceDiretorio' },
   { slug: 'correcoes-titular', nome: 'Pedidos do titular', grupo: 'intelligence', descricao: 'Fila de pedidos de correção ou remoção de pessoas, cargos e Moves (DP-38), com prazo interno, responsável e decisão auditada.', funcoes: ['Fila por prazo e estado', 'Atribuir responsável', 'Corrigir, remover cargo ou pessoa, negar com motivo', 'Trilha de auditoria'], roles: CHEFIA, implementado: true },
   { slug: 'crm', nome: 'CRM', grupo: 'comercial', descricao: 'Leads, pipeline, propostas e histórico.', funcoes: ['Leads e pipeline', 'Proposta versionada', 'Tarefas e histórico'], roles: COMERCIAL, implementado: true },
   { slug: 'inventario', nome: 'Inventário', grupo: 'comercial', descricao: 'Slots, capacidade e reserva. Nenhum formato sem capacidade fica à venda.', funcoes: ['Calendário por slot', 'Capacidade e reserva', 'Exclusividade e preview'], roles: COMERCIAL, flag: 'adServerVendas', implementado: true },
@@ -86,6 +89,12 @@ export function canAccessModule(session: Session | null, mod: StudioModule): boo
   return checkAccess(session, mod.roles).ok;
 }
 
-export function visibleModules(session: Session | null): StudioModule[] {
-  return MODULES.filter((m) => canAccessModule(session, m));
+/** Módulos visíveis para a sessão. `flagLigada` decide os módulos com `ocultoSem` (sem ela, eles ficam de fora). */
+export function visibleModules(session: Session | null, flagLigada: (nome: FlagName) => boolean = () => false): StudioModule[] {
+  return MODULES.filter((m) => canAccessModule(session, m) && moduloExposto(m, flagLigada));
+}
+
+/** false quando o módulo tem `ocultoSem` e essa flag está desligada. */
+export function moduloExposto(mod: StudioModule, flagLigada: (nome: FlagName) => boolean): boolean {
+  return !mod.ocultoSem || flagLigada(mod.ocultoSem);
 }

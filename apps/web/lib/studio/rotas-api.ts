@@ -5,6 +5,23 @@ import * as materiaRoute from '@/app/api/materias/[id]/route';
 import * as materiaFontesRoute from '@/app/api/materias/[id]/fontes/route';
 import * as materiaReciboRoute from '@/app/api/materias/[id]/recibos/route';
 import * as materiaTransicaoRoute from '@/app/api/materias/[id]/transicao/route';
+import * as publicacoesRoute from '@/app/api/studio/publicacoes/route';
+import * as radarRoute from '@/app/api/studio/radar/route';
+import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
+import * as radarProdutosRoute from '@/app/api/studio/radar/produtos/route';
+import * as radarParidadesRoute from '@/app/api/studio/radar/paridades/route';
+import * as radarCartoesRoute from '@/app/api/studio/radar/cartoes/route';
+import * as radarAlertasRoute from '@/app/api/studio/radar/alertas/route';
+import * as radarAnuarioRoute from '@/app/api/studio/radar/anuario/route';
+import * as radarClientesRoute from '@/app/api/studio/radar/clientes/route';
+import * as radarClienteRoute from '@/app/api/studio/radar/clientes/[id]/route';
+import type { ClienteResumo } from '@/app/api/_lib/radar-clientes';
+import type { ClientBriefing, QuarterPanel, Yearbook } from '@ln/intelligence';
+import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
+import type { RadarDados } from '@/lib/studio/radar-view';
+import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
+import type { PublicacaoHistorico, PublicacaoLinha } from '@/lib/studio/publicacoes-view';
+import type { CorpoRetirada, RespostaRetirada } from '@/lib/studio/retirada-view';
 import type { RascunhoFabrica } from '@/lib/studio/cms/fabrica-correcao';
 import type { PautaVista } from '@/lib/studio/cms/pauta';
 import * as materiaCorrecaoRoute from '@/app/api/materias/[id]/correcao/route';
@@ -400,6 +417,35 @@ export const api = {
     revisarFonte: (sourceId: string, corpo: unknown) => chamar(dispatchEditorial, `${E}/sources/${encodeURIComponent(sourceId)}/review`, { metodo: 'POST', corpo }),
     /** `extra.direto` = habilitação direta do administrador (DP-51, revisão implícita auditada); `confirmarRisco` aceita os avisos de segurança da fonte. */
     habilitarFonte: (sourceId: string, enabled: boolean, extra?: { direto?: boolean; observacao?: string; confirmarRisco?: boolean }) => chamar(dispatchEditorial, `${E}/sources/${encodeURIComponent(sourceId)}/enabled`, { metodo: 'POST', corpo: { enabled, ...(extra ?? {}) } }),
+    /** Retirada de item coletado (L-15): sem `confirmar` só conta; com ele apaga o texto da caixa de pautas (chefia, MFA, auditado). */
+    retirarColetado: (corpo: CorpoRetirada) => chamar<RespostaRetirada>(dispatchEditorial, `${E}/collected/withdraw`, { metodo: 'POST', corpo }),
+  },
+  /** Radar de campanhas (Intelligence): agenda do mês, contra-ataques, previsões, cobertura e métricas; o rótulo do editor ensina o motor. */
+  radar: {
+    obter: (query: { mes?: string; visao?: string } = {}) => chamar<{ data: RadarDados }>(radarRoute.GET as Despachante, '/api/studio/radar', { query }),
+    rotular: (corpo: { triggerId: string; responseId: string; tactical: boolean }) =>
+      chamar<{ data: { triggerId: string; responseId: string; tactical: boolean } }>(radarRotulosRoute.POST as Despachante, '/api/studio/radar/rotulos', { metodo: 'POST', corpo }),
+    /** Produtos da Fase 1 (histórico por par, próximo bônus, índice de agressividade, mapa de parcerias), lidos das fotos do motor. */
+    produtos: (query: { par?: string } = {}) => chamar<{ data: ProdutosDados }>(radarProdutosRoute.GET as Despachante, '/api/studio/radar/produtos', { query }),
+    clientes: () => chamar<{ data: ClienteResumo[] }>(radarClientesRoute.GET as Despachante, '/api/studio/radar/clientes'),
+    salvarCliente: (corpo: { id?: string; nome: string; programas: string[]; concorrentes: string[]; ativo: boolean }) =>
+      chamar<{ data: { id: string } }>(radarClientesRoute.POST as Despachante, '/api/studio/radar/clientes', { metodo: 'POST', corpo }),
+    cliente: (id: string) => chamar<{ data: { cliente: { id: string; nome: string; programas: string[]; concorrentes: string[]; ativo: boolean }; briefing: ClientBriefing | null; briefingEm: string | null; paineis: QuarterPanel[] } }>(
+      comParams(radarClienteRoute.GET as Handler, { id }), `/api/studio/radar/clientes/${encodeURIComponent(id)}`),
+    anuario: (query: { ano?: string } = {}) =>
+      chamar<{ data: { anos: number[]; anuario: Yearbook | null; calculadoEm: string | null } }>(radarAnuarioRoute.GET as Despachante, '/api/studio/radar/anuario', { query }),
+    alertaVisto: (corpo: { campaignId: string }) =>
+      chamar<{ data: { campaignId: string; vista: boolean } }>(radarAlertasRoute.POST as Despachante, '/api/studio/radar/alertas', { metodo: 'POST', corpo }),
+    paridade: (corpo: { origin: string; destination: string; remover?: boolean; pointsFrom?: number; milesTo?: number; sourceUrl?: string; note?: string }) =>
+      chamar<{ data: { origin: string; destination: string; removida: boolean } }>(radarParidadesRoute.POST as Despachante, '/api/studio/radar/paridades', { metodo: 'POST', corpo }),
+    cartao: (corpo: { id: string; remover?: boolean; issuer?: string; name?: string; program?: string; pointsPerUsd?: number; annualFeeBrl?: number | null; minIncomeBrl?: number | null; perks?: string; sourceUrl?: string }) =>
+      chamar<{ data: { id: string; removido: boolean } }>(radarCartoesRoute.POST as Despachante, '/api/studio/radar/cartoes', { metodo: 'POST', corpo }),
+  },
+  /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
+  publicacoes: {
+    listar: (query: { status?: string; origem?: string; limit?: string; offset?: string } = {}) =>
+      chamar<{ data: PublicacaoLinha[]; total: number; limit: number; offset: number }>(publicacoesRoute.GET as Despachante, '/api/studio/publicacoes', { query }),
+    obter: (id: string) => chamar<{ data: PublicacaoHistorico }>(comParams(publicacaoRoute.GET as Handler, { id }), `/api/studio/publicacoes/${encodeURIComponent(id)}`),
   },
   /** Creative Studio (contrato fast-track/contratos/creative-studio-api.md): cards sociais por template; nada publica nem chama o mLabs. */
   creative: {

@@ -5,7 +5,7 @@
 ## Resultado
 
 - **10 matérias** simuladas (2 por fonte): **5 aprovadas** pelos gates e **5 bloqueadas** de propósito; **10/10** fizeram exatamente o que o cenário previa (status, bloqueio e achado do gate).
-- **Chamadas a modelo real: 0.** Chamadas ao "modelo" simulado (saída roteirizada, custo 0): 42 (triage 10, context 10, draft 10, factcheck 7, review 5). Prompt fixado: `editorial-0.3`.
+- **Chamadas a modelo real: 0.** Chamadas ao "modelo" simulado (saída roteirizada, custo 0): 46 (triage 10, context 10, draft 14, factcheck 7, review 5). Prompt fixado: `editorial-0.6`.
 - **Publicadas: 0.** Os 7 rascunhos gravados foram recusados pela publicação com `simulated_content` (o texto leva a marca SIMULADO).
 - Coletor: 5 fontes coletadas, **2 evidências cada**; menor intervalo medido entre requisições ao mesmo host: **3 s** (exigido: 3 s). URLs proibidas requisitadas: 0.
 
@@ -53,15 +53,15 @@ No Senado havia um item do feed em área que o `robots.txt` do ensaio proíbe: o
 | a7 | `livelo-imprensa` | limpa | aprovado | **aprovado** | — | — | ✓ |
 | a8 | `livelo-imprensa` | checagem_reprova | bloqueado (`unsupported_claim`) | **bloqueado** | `unsupported_claim` | checagem_de_fatos (veredito do checador) | ✓ |
 | a9 | `abrarec` | limpa | aprovado | **aprovado** | — | — | ✓ |
-| a10 | `abrarec` | mesmo_provedor | bloqueado (`same_provider`) | **bloqueado** | `cross_provider_check_failed` | checagem_em_provedor_distinto | ✓ |
+| a10 | `abrarec` | mesmo_provedor | bloqueado (`same_model`) | **bloqueado** | `cross_provider_check_failed` | checagem_em_modelo_distinto | ✓ |
 
 Achados que cada gate devolveu nas bloqueadas (texto do gate real):
 
-- **a2** (triage → context → draft): copy_literal: 29 palavras consecutivas idênticas à fonte senado-noticias · copy_literal: 78% dos 5-gramas coincidem com a fonte senado-noticias
+- **a2** (triage → context → draft → draft → draft): copy_literal: 29 palavras consecutivas idênticas à fonte senado-noticias · copy_literal: 78% dos 5-gramas coincidem com a fonte senado-noticias
 - **a4** (triage → context → draft): unsupported_metric: número "35" não consta na evidência · unsupported_metric: número "35" no texto não consta nas evidências
-- **a6** (triage → context → draft): tone_title_exclamation: ponto de exclamação no título
+- **a6** (triage → context → draft → draft → draft): tone_title_exclamation: ponto de exclamação no título
 - **a8** (triage → context → draft → factcheck): unsupported_claim: veredito fail
-- **a10** (triage → context → draft → factcheck): same_provider: checagem veio do mesmo provedor do redator (simulado-redator)
+- **a10** (triage → context → draft → factcheck): same_model: checagem veio do mesmo modelo do redator (simulado-redator-ensaio)
 
 ### Gates nas matérias aprovadas
 
@@ -88,11 +88,11 @@ Checagem em provedor distinto nas aprovadas: sim, todas (`simulado-checador` ≠
 | # | `output_valid` | `gate_verdict` na redação | `gate_verdict` na checagem | `gate_verdict` na revisão | `cross_provider_ok` |
 |---|---|---|---|---|---|
 | a1 | 5/5 válidas | approved | approved | approved | true / true |
-| a2 | 3/3 válidas | blocked (copy_literal) | — | — | — |
+| a2 | 5/5 válidas | blocked (copy_literal) | — | — | — |
 | a3 | 5/5 válidas | approved | approved | approved | true / true |
 | a4 | 3/3 válidas | blocked (unsupported_claim) | — | — | — |
 | a5 | 5/5 válidas | approved | approved | approved | true / true |
-| a6 | 3/3 válidas | blocked (tone_lint) | — | — | — |
+| a6 | 5/5 válidas | blocked (tone_lint) | — | — | — |
 | a7 | 5/5 válidas | approved | approved | approved | true / true |
 | a8 | 4/4 válidas | approved | blocked | — | true |
 | a9 | 5/5 válidas | approved | approved | approved | true / true |

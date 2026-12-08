@@ -29,13 +29,13 @@ export const EXPECTED: Record<ScenarioKind, { status: 'aprovado' | 'bloqueado'; 
   numero_sem_fonte: { status: 'bloqueado', blockers: ['unsupported_claim'], finding: 'unsupported_metric' },
   tom_exclamacao: { status: 'bloqueado', blockers: ['tone_lint'], finding: 'tone_title_exclamation' },
   checagem_reprova: { status: 'bloqueado', blockers: ['unsupported_claim'], finding: 'unsupported_claim' },
-  mesmo_provedor: { status: 'bloqueado', blockers: ['cross_provider_check_failed'], finding: 'same_provider' },
+  mesmo_provedor: { status: 'bloqueado', blockers: ['cross_provider_check_failed'], finding: 'same_model' }, // DP-116: mesmo provedor E mesmo modelo
 };
 
 /** Gate (nome do relatório) que cada código de achado representa; usado quando o rascunho barrado não chega a ser gravado. */
 export const GATE_OF_FINDING: Array<[RegExp, string]> = [
   [/^copy_literal$/, 'copy_literal'], [/^unsupported_metric$/, 'afirmacoes_nas_evidencias'], [/^unsupported_claim$/, 'checagem_de_fatos (veredito do checador)'], [/^tone_/, 'tom_lint'],
-  [/^same_provider$/, 'checagem_em_provedor_distinto'], [/^(needs_primary_anchor|unanchored_claim)$/, 'ancora_primaria'],
+  [/^(same_provider|same_model)$/, 'checagem_em_modelo_distinto'], [/^(needs_primary_anchor|unanchored_claim)$/, 'ancora_primaria'],
 ];
 
 export interface GateResult { gate: string; verdict: 'pass' | 'fail'; codes: string[] }
@@ -83,7 +83,9 @@ export async function runPilotoDryrun(): Promise<DryrunReport> {
   const now = () => new Date(t);
   const sleep = async (ms: number) => { t += ms; };
   const store = new InMemoryEditorialStore();
-  const registry = new SourceRegistry(SEED_SOURCES.filter((s) => (DRYRUN_SOURCE_IDS as readonly string[]).includes(s.id)));
+  const registry = new SourceRegistry(SEED_SOURCES.filter((s) => (DRYRUN_SOURCE_IDS as readonly string[]).includes(s.id))
+    // ensaio de 23/11 com o coletor direto: o acesso via provedor da DP-127 (07/12) não entra no ensaio versionado
+    .map(({ acesso: _acesso, ...s }) => s));
   const chefe: Actor = { userId: 'ensaio-editor-chefe', roles: ['editor_chefe'], mfa: true };
   const admin: Actor = { userId: 'ensaio-admin', roles: ['admin'], mfa: true };
   const hctx = (actor: Actor): HandlerCtx => ({ actor, store, sources: registry, now, newId: () => 'ensaio' });
@@ -102,7 +104,7 @@ export async function runPilotoDryrun(): Promise<DryrunReport> {
   const rows: Array<{ taskId: string; stage: string; patch: PilotRowPatch }> = [];
   const pilotSink: PilotRowSink = { async patch(p) { rows.push({ taskId: p.taskId, stage: p.stage, patch: p.patch }); } };
 
-  const run = await runFactory({ store, registry, collector, gateway, audit: new InMemoryAuditLog(), flags: { editorialCollector: true, editorialPipeline: true }, pilotSink, now }, {});
+  const run = await runFactory({ store, registry, collector, gateway, audit: new InMemoryAuditLog(), flags: { editorialCollector: true, editorialPipeline: true }, pilotSink, now }, { copyBlocks: true }); // ensaio histórico (23/11): regra de cópia da época, anterior ao DP-129
 
   // Provedores vistos pelo gateway do ensaio (a checagem barrada não grava registro de checagem na matéria).
   const checkOf = (slot: string): { provedor: string; independente: boolean } | null => {

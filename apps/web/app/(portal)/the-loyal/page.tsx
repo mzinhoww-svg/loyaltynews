@@ -1,17 +1,23 @@
 import type { Metadata } from 'next';
-import { Button } from '@ln/ui';
-import { Input } from '../_components/ds-client';
 import { EmptyState, PageHead } from '../_components/ui';
-import { flags } from '../_lib/flags';
+import { formulariosAtivos } from '@/lib/portal-formularios';
+import { TheLoyalCancelar, TheLoyalForm } from './TheLoyalForm';
 
-export const metadata: Metadata = {
-  title: 'The Loyal — newsletter',
-  description: 'The Loyal: inteligência de mercado para começar o dia.',
-  alternates: { canonical: '/the-loyal' },
-  robots: flags.theLoyal ? undefined : { index: false, follow: true },
-};
+export const dynamic = 'force-dynamic';
 
+export function generateMetadata(): Metadata {
+  return {
+    title: 'The Loyal — newsletter',
+    description: 'The Loyal: inteligência de mercado para começar o dia.',
+    alternates: { canonical: '/the-loyal' },
+    robots: formulariosAtivos() ? undefined : { index: false, follow: true },
+  };
+}
+
+// Inscrição aberta com os formulários públicos (portalFormularios, DP-57; decisão DP-132), sem nenhum envio: a entrega (flag theLoyal)
+// segue desligada. Quando ligar, cada inscrito recebe antes um e-mail de confirmação.
 export default function TheLoyalPage() {
+  const aberta = formulariosAtivos();
   return (
     <>
       <PageHead
@@ -19,20 +25,15 @@ export default function TheLoyalPage() {
         lead="Inteligência de mercado para começar o dia: curadoria sobre fidelização, pontos, bancos, tecnologia, varejo e viagens."
         crumbs={[{ label: 'The Loyal' }]}
       />
-      {flags.theLoyal ? (
-        <form className="pt-panel" method="post" action="/api/the-loyal/subscribe" style={{ maxWidth: 520, display: 'grid', gap: 12 }}>
-          <Input label="Nome (opcional)" name="nome" autoComplete="name" />
-          <Input label="E-mail" name="email" type="email" required autoComplete="email" />
-          <label>
-            <input type="checkbox" name="consentimento" required style={{ marginRight: 8 }} />
-            Concordo em receber o The Loyal e li a <a href="/privacidade" style={{ textDecoration: 'underline' }}>política de privacidade</a>.
-          </label>
-          <Button type="submit">Assinar gratuitamente</Button>
-          <p className="pt-meta">Consentimento específico · confirmação por e-mail · descadastro em um clique.</p>
-        </form>
+      {aberta ? (
+        <>
+          <TheLoyalForm />
+          <h2 style={{ marginTop: 32 }}>Cancelar inscrição</h2>
+          <TheLoyalCancelar />
+        </>
       ) : (
         <EmptyState title="The Loyal ainda não está aberto para inscrições">
-          A inscrição na The Loyal está fechada. No pedido comercial registramos, se você marcar, o interesse na newsletter. Nada é enviado hoje.
+          A inscrição na The Loyal está fechada. Nada é enviado hoje.
         </EmptyState>
       )}
     </>

@@ -3,7 +3,8 @@
 // processos diferentes não estouram o teto. O estado vem do log (replay), então sobrevive a restart.
 import { usdToMicro, microToUsd } from './money';
 import { monthKey } from './month';
-import { replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
+import { PostgresLedgerStore } from './budget-pg';
+import { checkExternalSpend, replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
 import { AUDIT_RESERVE_TASK_KEYS, type ModelPolicy, type Pool, type TaskClass } from './types';
 
 export interface GateConfig {
@@ -31,6 +32,8 @@ export interface ReserveInput {
   qualificationStageCapUsd?: number;
   amountUsd: number | null; // teto superior estimado; null = custo desconhecido
   at: Date;
+  /** Id da execução. Mesma chave com reserva viva (aberta, pendente ou conciliada) = recusa `duplicate_execution`, sem nova reserva nem cobrança. */
+  idempotencyKey?: string;
 }
 
 export type ReserveRefusal =
@@ -44,7 +47,8 @@ export type ReserveRefusal =
   | 'step_ceiling'
   | 'hard_cap'
   | 'kill_switch'
-  | 'qualification_cap';
+  | 'qualification_cap'
+  | 'duplicate_execution';
 
 export type ReserveResult =
   | { ok: true; reservationId: string; amountMicro: number }
@@ -52,7 +56,15 @@ export type ReserveResult =
 
 export interface Snapshot {
   monthKey: string;
+  /**
+   * Gasto AGREGADO do mês (L-13, teto único de US$ 50): o deste ledger (`ownMicro`) + o de fora que conta no mesmo teto (`externalMicro`,
+   * ex.: OpenBot). É este total que os degraus (35/40/42) e o teto de 50 conferem.
+   */
   totalMicro: number;
+  /** Só o deste ledger (reservas abertas, pendentes e conciliadas do modelops). */
+  ownMicro: number;
+  /** Gasto de fora deste ledger por origem (ex.: `openbot_recorded`, `openbot_in_flight`); vazio quando não há. */
+  externalMicro: Record<string, number>;
   allocationMicro: number;
   reserveMicro: number;
   providerMicro: Record<string, number>;
@@ -122,18 +134,31 @@ export class BudgetGate {
     this.store = store;
   }
 
+  /** O ledger sobrevive a restart (PostgreSQL)? Derivado do armazenamento real, nunca declarado por quem chama. */
+  get persistent(): boolean {
+    return this.store instanceof PostgresLedgerStore;
+  }
+
   private async states(io: LedgerIO): Promise<Map<string, ReservationState>> {
     return replay(await io.readAll());
   }
 
   async snapshot(at: Date): Promise<Snapshot> {
-    return this.store.withLock(async (io) => this.computeSnapshot(await this.states(io), monthKey(at)));
+    return this.store.withLock(async (io) => this.computeSnapshot(await this.states(io), monthKey(at), await this.external(io, monthKey(at))));
   }
 
-  private computeSnapshot(states: Map<string, ReservationState>, month: string): Snapshot {
+  /** Gasto externo lido sob a MESMA trava (L-13). Erro propaga: sem saber o gasto de fora, nada é reservado (falha fechada). */
+  private async external(io: LedgerIO, month: string): Promise<Record<string, number>> {
+    return io.externalSpend ? checkExternalSpend(await io.externalSpend(month)) : {};
+  }
+
+  private computeSnapshot(states: Map<string, ReservationState>, month: string, external: Record<string, number> = {}): Snapshot {
+    const externalTotal = Object.values(external).reduce((a, v) => a + v, 0);
     const snap: Snapshot = {
       monthKey: month,
-      totalMicro: 0,
+      totalMicro: externalTotal,
+      ownMicro: 0,
+      externalMicro: { ...external },
       allocationMicro: 0,
       reserveMicro: 0,
       providerMicro: {},
@@ -160,6 +185,7 @@ export class BudgetGate {
         if (s.escalation) snap.escalationMicro += spent;
       }
       snap.totalMicro += spent;
+      snap.ownMicro += spent;
     }
     return snap;
   }
@@ -175,6 +201,18 @@ export class BudgetGate {
       if (kill.global) return refuse('kill_switch', 'parada global ativa');
       if (input.route && kill.routes.includes(input.route)) return refuse('kill_switch', `rota ${input.route} parada`);
 
+      // 0b. Idempotência por execução: a mesma chave não gera nova reserva nem nova cobrança (vale entre processos: lido sob a trava).
+      //     Reserva liberada (nada cobrado) não bloqueia a repetição; a nova reserva ganha sufixo para respeitar o índice único do banco.
+      let storedKey: string | undefined;
+      if (input.idempotencyKey !== undefined) {
+        if (input.idempotencyKey === '' || input.idempotencyKey.includes('~')) return refuse('duplicate_execution', 'chave de idempotência inválida');
+        const base = input.idempotencyKey;
+        const same = [...(await this.states(io)).values()].filter((s) => s.idempotencyKey === base || s.idempotencyKey?.startsWith(`${base}~`));
+        const live = same.find((s) => s.status !== 'released');
+        if (live) return refuse('duplicate_execution', `execução ${base} já tem a reserva ${live.id} (${live.status})`);
+        storedKey = same.length === 0 ? base : `${base}~${same.length}`;
+      }
+
       // 1. Custo desconhecido bloqueia (block_unknown_cost).
       if (input.amountUsd === null || !Number.isFinite(input.amountUsd) || input.amountUsd < 0) {
         return refuse('unknown_cost', 'custo máximo não estimado');
@@ -186,7 +224,7 @@ export class BudgetGate {
       if (input.qualification) {
         if (this.config.qualificationCapMicro <= 0) return refuse('qualification_cap', 'modo de qualificação sem teto configurado');
         const statesQ = await this.states(io);
-        const snapQ = this.computeSnapshot(statesQ, month);
+        const snapQ = this.computeSnapshot(statesQ, month, await this.external(io, month));
         if (input.qualificationStageCapUsd !== undefined) {
           // teto da etapa conferido ANTES de reservar: gasto da etapa no mês + esta reserva não pode passar dele
           const stageCap = usdToMicro(input.qualificationStageCapUsd);
@@ -199,7 +237,7 @@ export class BudgetGate {
         if (snapQ.qualificationMicro + amountMicro > this.config.qualificationCapMicro) {
           return refuse('qualification_cap', `teto de qualificação de US$ ${microToUsd(this.config.qualificationCapMicro)} atingido`);
         }
-        if (snapQ.totalMicro + amountMicro > this.config.capMicro) return refuse('hard_cap', 'teto mensal de US$ 50 atingido');
+        if (snapQ.totalMicro + amountMicro > this.config.capMicro) return refuse('hard_cap', 'teto mensal de US$ 50 atingido (agregado: modelops + OpenBot)');
         // a qualificação sai da verba do provedor chamado (com production_enabled=false as verbas 20/22 estão ociosas); nunca da reserva de 8
         const qCap = this.config.providerAllocationMicro[input.provider];
         if (qCap === undefined || qCap === 0) return refuse('zero_allocation', `verba zero ou inexistente para ${input.provider}`);
@@ -222,6 +260,7 @@ export class BudgetGate {
           model: input.model,
           escalation: false,
           amountMicro,
+          ...(storedKey ? { idempotencyKey: storedKey } : {}),
         });
         return { ok: true, reservationId: qid, amountMicro };
       }
@@ -241,7 +280,7 @@ export class BudgetGate {
         return refuse('image_allocation_zero', 'verba de imagens é zero até o preço ser verificado');
       }
 
-      const snap = this.computeSnapshot(await this.states(io), month);
+      const snap = this.computeSnapshot(await this.states(io), month, await this.external(io, month));
 
       // 4. Bolsa. Auditoria usa a verba do provedor até 42 e a reserva de 8 acima de 42 (DP-02 v5).
       //    Demais tarefas nunca tocam a reserva.
@@ -272,7 +311,7 @@ export class BudgetGate {
 
       // 5. Teto mensal agregado, sempre.
       if (snap.totalMicro + amountMicro > this.config.capMicro) {
-        return refuse('hard_cap', 'teto mensal de US$ 50 atingido');
+        return refuse('hard_cap', 'teto mensal de US$ 50 atingido (agregado: modelops + OpenBot)');
       }
 
       // Id vem do armazenamento (UUID), não da contagem de eventos: sem colisão entre processos.
@@ -293,6 +332,7 @@ export class BudgetGate {
         model: input.model,
         escalation: input.escalation,
         amountMicro,
+        ...(storedKey ? { idempotencyKey: storedKey } : {}),
       });
       return { ok: true, reservationId: id, amountMicro };
     });

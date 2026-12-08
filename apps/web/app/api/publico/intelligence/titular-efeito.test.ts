@@ -51,7 +51,7 @@ const comFlag = async <T,>(fn: () => Promise<T>): Promise<T> => {
 };
 
 beforeAll(async () => {
-  app = await makeApp();
+  app = await makeApp({ intelligenceDiretorio: true });
   chefe = await app.actor('editor_chefe');
   const db = intelDb(app.db);
   const ev = (nome: string, url: string) => addEvidence(db, { sourceUrl: url, sourceName: nome, retrievedAt: T, isMock: true });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { EmptyState } from '@ln/ui';
+import { Recarregar } from '../../../_components/Recarregar';
 import Link from 'next/link';
 import { EDITORIAS } from '@ln/contracts';
 import { AUTORAL_LABEL, sourceTier, type SourceKind } from '@ln/editorial';
@@ -66,7 +67,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
       </p>
       <h1>Pauta autoral</h1>
       <p>
-        Pauta própria da redação (análise, explicador ou comparativo), ancorada em páginas de fontes <strong>primárias habilitadas</strong>. Você escreve a pauta; a coleta das âncoras, a redação e a checagem em outro provedor rodam pela Fábrica editorial em comando próprio (<code>editorial-factory --autoral</code>), que hoje só roda em simulação. A pauta registrada fica <strong>pendente</strong> até esse comando rodar; só então a matéria cai na <Link href="/studio/cms/checagem">fila de revisão</Link> como aprovada ou bloqueada. Não há botão de publicar aqui.
+        Pauta própria da redação (análise, explicador ou comparativo), ancorada em páginas de fontes <strong>primárias habilitadas</strong>. Você escreve a pauta; a coleta das âncoras, a redação e a checagem por outro modelo de IA rodam pela Fábrica editorial em comando próprio (<code>editorial-factory --autoral</code>), que hoje só roda em simulação. A pauta registrada fica <strong>pendente</strong> até esse comando rodar; só então a matéria cai na <Link href="/studio/cms/checagem">fila de revisão</Link> como aprovada ou bloqueada. Não há botão de publicar aqui.
       </p>
       <div className="st-alert" role="note" data-aviso="autoral">
         <strong>Aviso fixo de conteúdo autoral</strong> (a Fábrica o põe no início do texto e o gate exige): “{AUTORAL_LABEL}”
@@ -75,7 +76,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
 
       <h2>Acompanhamento</h2>
       {ehErro(lista) ? (
-        <EmptyState kind="error" headingLevel={3} title="Não foi possível carregar" description={mensagemErro(lista)} />
+        <EmptyState kind="error" headingLevel={3} title="Não foi possível carregar" description={mensagemErro(lista)} action={<Recarregar />} />
       ) : pautas.length === 0 ? (
         <EmptyState headingLevel={3} title="Nenhuma pauta" description="Nenhuma pauta autoral registrada." />
       ) : (

@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 85,
+    "tabelas": 102,
     "views": 2,
-    "objetos": 87,
-    "campos": 733,
+    "objetos": 104,
+    "campos": 900,
     "porClasse": {
       "publico": 13,
-      "interno": 42,
-      "restrito": 32
+      "interno": 58,
+      "restrito": 33
     }
   },
   "tabelas": {
@@ -1672,6 +1672,343 @@
         "chave_dedupe": "restrito",
         "recebido_em": "restrito",
         "atualizado_em": "restrito"
+      }
+    },
+    "public.campaign_signals": {
+      "schema": "public",
+      "tabela": "campaign_signals",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Histórico do radar de campanhas: fatos curtos de campanhas de programas de fidelidade (programa, bônus, datas) com título e link da fonte pública; sem texto da página e sem dado pessoal.",
+      "fonte": "Radar de campanhas (packages/intelligence/src/campaigns; RADAR_CAMPANHAS.md)",
+      "campos": {
+        "id": "interno",
+        "source_id": "interno",
+        "official": "interno",
+        "url": "interno",
+        "title": "interno",
+        "observed_at": "interno",
+        "precision": "interno",
+        "kind": "interno",
+        "origin": "interno",
+        "destination": "interno",
+        "beneficiary": "interno",
+        "bonus_pct": "interno",
+        "all_partners": "interno",
+        "flash": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "confidence": "interno",
+        "extracted_at": "interno"
+      }
+    },
+    "public.campaign_feedback": {
+      "schema": "public",
+      "tabela": "campaign_feedback",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Rótulo do editor (contra-ataque tático sim/não) que reajusta o motor do radar; guarda só o id do usuário que rotulou.",
+      "fonte": "Radar de campanhas (packages/intelligence/src/campaigns; RADAR_CAMPANHAS.md)",
+      "campos": {
+        "id": "interno",
+        "trigger_id": "interno",
+        "response_id": "interno",
+        "tactical": "interno",
+        "actor_id": "interno",
+        "at": "interno"
+      }
+    },
+    "public.image_bank": {
+      "schema": "public",
+      "tabela": "image_bank",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Banco de imagens da redação: endereço, crédito, link e base de direito de fotos já publicadas nas matérias, com etiquetas de editoria, marca e tema; sem arquivo e sem dado pessoal.",
+      "fonte": "Banco de imagens (packages/editorial/src/images/bank.ts; apps/workers/src/image-bank.ts)",
+      "campos": {
+        "id": "interno",
+        "url": "interno",
+        "credit": "interno",
+        "credit_link": "interno",
+        "basis": "interno",
+        "alt": "interno",
+        "tags": "interno",
+        "editoria": "interno",
+        "source_id": "interno",
+        "origin": "interno",
+        "first_article_id": "interno",
+        "use_count": "interno",
+        "last_used_at": "interno",
+        "active": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.engine_runs": {
+      "schema": "public",
+      "tabela": "engine_runs",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Registro das execuções das tarefas recorrentes do motor do Intelligence (agenda persistente e saúde): nome da tarefa, horários, situação, contagens e mensagem curta de erro; sem dado pessoal. Retenção de 30 dias.",
+      "fonte": "Motor do Intelligence (apps/workers/src/motor.ts)",
+      "campos": {
+        "id": "interno",
+        "task": "interno",
+        "started_at": "interno",
+        "finished_at": "interno",
+        "status": "interno",
+        "counts": "interno",
+        "error": "interno"
+      }
+    },
+    "public.loyalty_campaigns": {
+      "schema": "public",
+      "tabela": "loyalty_campaigns",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Campanhas de fidelidade consolidadas pelo motor do Intelligence (par de programas, bônus, datas, situação, Nota da oferta e link da primeira fonte); só fatos públicos de campanha, sem dado pessoal.",
+      "fonte": "Motor do Intelligence (apps/workers/src/campaign-sync.ts; packages/intelligence/src/campaigns/score.ts)",
+      "campos": {
+        "id": "interno",
+        "pair_key": "interno",
+        "kind": "interno",
+        "origin": "interno",
+        "destination": "interno",
+        "beneficiary": "interno",
+        "bonus_pct": "interno",
+        "all_partners": "interno",
+        "flash": "interno",
+        "first_seen_at": "interno",
+        "first_seen_precision": "interno",
+        "last_seen_at": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "official_confirmed": "interno",
+        "retroactive": "interno",
+        "label": "interno",
+        "signal_count": "interno",
+        "first_source_id": "interno",
+        "first_url": "interno",
+        "status": "interno",
+        "score": "interno",
+        "score_badge": "interno",
+        "score_sample": "interno",
+        "pair_mean": "interno",
+        "pair_max": "interno",
+        "score_version": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "public.mile_price_quotes": {
+      "schema": "public",
+      "tabela": "mile_price_quotes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Preço do milheiro citado em fontes públicas (programa, valor por mil, tipo, fonte, link e data), gravado pelo motor do Intelligence; sem dado pessoal.",
+      "fonte": "Motor do Intelligence (packages/intelligence/src/campaigns/mile-price.ts; apps/workers/src/campaign-sync.ts)",
+      "campos": {
+        "id": "interno",
+        "program": "interno",
+        "price_brl": "interno",
+        "kind": "interno",
+        "source_id": "interno",
+        "url": "interno",
+        "title": "interno",
+        "observed_at": "interno",
+        "extracted_at": "interno"
+      }
+    },
+    "public.intel_snapshots": {
+      "schema": "public",
+      "tabela": "intel_snapshots",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Fotos calculadas dos produtos do Intelligence (histórico por par, índice, mapa de parcerias) por período, com metodologia e portões de qualidade; só agregados de campanhas públicas, sem dado pessoal.",
+      "fonte": "Motor do Intelligence (apps/workers/src/intel-products.ts; packages/intelligence/src/campaigns/products.ts)",
+      "campos": {
+        "product": "interno",
+        "period": "interno",
+        "payload": "interno",
+        "methodology": "interno",
+        "gates_ok": "interno",
+        "gate_notes": "interno",
+        "computed_at": "interno"
+      }
+    },
+    "public.radar_backfill": {
+      "schema": "public",
+      "tabela": "radar_backfill",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Progresso da carga retroativa do radar (fonte, busca, página); sem dado pessoal",
+      "fonte": "packages/db/src/schema/radar-backfill.ts",
+      "campos": {
+        "source_id": "interno",
+        "query": "interno",
+        "next_page": "interno",
+        "status": "interno",
+        "pages": "interno",
+        "signals": "interno",
+        "oldest_seen": "interno",
+        "last_error": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "public.transfer_parities": {
+      "schema": "public",
+      "tabela": "transfer_parities",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Paridade de transferência entre programas, com link da fonte; fato público, sem dado pessoal",
+      "fonte": "packages/db/src/schema/transfer-parities.ts",
+      "campos": {
+        "origin": "interno",
+        "destination": "interno",
+        "points_from": "interno",
+        "miles_to": "interno",
+        "source_url": "interno",
+        "note": "interno",
+        "verified_at": "interno"
+      }
+    },
+    "public.rule_pages": {
+      "schema": "public",
+      "tabela": "rule_pages",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Impressão (hash) das frases das páginas de regulamento dos programas; sem texto e sem dado pessoal",
+      "fonte": "packages/db/src/schema/rule-watch.ts",
+      "campos": {
+        "url": "interno",
+        "source_id": "interno",
+        "content_hash": "interno",
+        "sentence_hashes": "interno",
+        "checked_at": "interno",
+        "changed_at": "interno",
+        "last_error": "interno"
+      }
+    },
+    "public.rule_changes": {
+      "schema": "public",
+      "tabela": "rule_changes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Mudanças detectadas nos regulamentos dos programas, com trechos curtos; sem dado pessoal",
+      "fonte": "packages/db/src/schema/rule-watch.ts",
+      "campos": {
+        "id": "interno",
+        "url": "interno",
+        "source_id": "interno",
+        "detected_at": "interno",
+        "added": "interno",
+        "removed": "interno",
+        "excerpts": "interno",
+        "topics": "interno"
+      }
+    },
+    "public.offer_alerts": {
+      "schema": "public",
+      "tabela": "offer_alerts",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Alerta de campanha de fidelidade com nota alta; fatos públicos, sem dado pessoal",
+      "fonte": "packages/db/src/schema/offer-alerts.ts",
+      "campos": {
+        "campaign_id": "interno",
+        "pair_key": "interno",
+        "label": "interno",
+        "score": "interno",
+        "bonus_pct": "interno",
+        "first_seen_at": "interno",
+        "alerted_at": "interno",
+        "seen_at": "interno"
+      }
+    },
+    "public.intel_clients": {
+      "schema": "public",
+      "tabela": "intel_clients",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Cliente B2B do piloto: empresa e programas acompanhados; sem contato pessoal",
+      "fonte": "packages/db/src/schema/intel-clients.ts",
+      "campos": {
+        "id": "interno",
+        "name": "interno",
+        "own_programs": "interno",
+        "competitors": "interno",
+        "active": "interno",
+        "created_at": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "public.client_reports": {
+      "schema": "public",
+      "tabela": "client_reports",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Relatórios por cliente calculados com dados públicos do radar",
+      "fonte": "packages/db/src/schema/intel-clients.ts",
+      "campos": {
+        "client_id": "interno",
+        "kind": "interno",
+        "period": "interno",
+        "payload": "interno",
+        "computed_at": "interno"
+      }
+    },
+    "public.regulatory_items": {
+      "schema": "public",
+      "tabela": "regulatory_items",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Publicações oficiais sobre fidelidade (título, link, data, classificação); sem dado pessoal",
+      "fonte": "packages/db/src/schema/regulatory-items.ts",
+      "campos": {
+        "id": "interno",
+        "source_id": "interno",
+        "url": "interno",
+        "title": "interno",
+        "published_at": "interno",
+        "kind": "interno",
+        "bill": "interno",
+        "topics": "interno",
+        "detected_at": "interno"
+      }
+    },
+    "public.card_benchmarks": {
+      "schema": "public",
+      "tabela": "card_benchmarks",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Benchmark de cartões curado pela redação (dado público de emissores, com link da fonte)",
+      "fonte": "packages/db/src/schema/card-benchmarks.ts",
+      "campos": {
+        "id": "interno",
+        "issuer": "interno",
+        "name": "interno",
+        "program": "interno",
+        "points_per_usd": "interno",
+        "annual_fee_brl": "interno",
+        "min_income_brl": "interno",
+        "perks": "interno",
+        "source_url": "interno",
+        "verified_at": "interno"
+      }
+    },
+    "public.newsletter_subscribers": {
+      "schema": "public",
+      "tabela": "newsletter_subscribers",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Inscrição na newsletter: e-mail, nome opcional e consentimento.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "email": "restrito",
+        "nome": "restrito",
+        "status": "restrito",
+        "consentimento_em": "restrito",
+        "consentimento_versao": "restrito",
+        "criado_em": "restrito"
       }
     }
   }

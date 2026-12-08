@@ -66,6 +66,11 @@ export interface Source {
   acesso?: AccessMode;
   notes?: string;
   verification?: SourceVerification;
+  /**
+   * Fonte retirada da coleta por decisão registrada (ex.: falha persistente). Vale acima do estado do CMS: a fonte continua no cadastro
+   * (o Studio a mostra com o motivo) e nunca é elegível enquanto o campo existir. Para voltar, remove-se o campo no cadastro.
+   */
+  desativada?: { em: string; decisao: string; motivo: string };
 }
 
 /** Resultado da pesquisa somente-leitura da fonte (não aprova uso; a aprovação é do QA/responsável). */
@@ -107,6 +112,8 @@ export interface Evidence {
   sourceTier?: SourceTier;
   /** Links http(s) do corpo da página (até 25): usados para ANCORAR fatos de blog em fonte primária habilitada. */
   outboundLinks?: string[];
+  /** DP-119: og:image da página coletada (https). Usada como imagem de divulgação só quando a fonte é primária oficial. */
+  imageUrl?: string;
   /** 'via-provedor' quando lida por provedor de leitura (DP-31/DP-32); o texto guardado é só um trecho curto. */
   acesso?: AccessMode;
 }
@@ -140,6 +147,8 @@ export interface Draft {
   signature: string;
   image: ImageDecision;
   modelProvider: string;   // provedor que redigiu
+  /** Modelo exato que redigiu (DP-116: a independência da checagem/revisão é por MODELO distinto). Ausente em rascunho antigo: vale o provedor. */
+  modelId?: string;
   promptVersion: string;
   /** Conteúdo AUTORAL (DP-29): pauta própria da redação, ancorada em fontes primárias. Ausente = matéria de reescrita. */
   autoral?: { formato: AutoralFormat; pautaId: string };

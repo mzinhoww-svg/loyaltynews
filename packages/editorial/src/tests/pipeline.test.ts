@@ -2,9 +2,9 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { Collector } from '../collector/collector';
 import { MOCK_SOURCE, mockResolver, mockWeb, COLLECT_ON } from '../../fixtures/mock-web.mock';
-import { goodDraftOutput, MockGateway, mockOk } from '../../fixtures/mock-gateway.mock';
+import { goodDraftOutput, MockGateway, mockOk, MOCK_EVIDENCE_QUOTE } from '../../fixtures/mock-gateway.mock';
 import { SourceRegistry } from '../sources/registry';
-import { InMemoryAuditLog, socialPack } from '../pipeline/stages';
+import { InMemoryAuditLog, MAX_DRAFT_REVISIONS, draft as draftStage, socialPack } from '../pipeline/stages';
 import type { StageDeps } from '../pipeline/stages';
 import type { PilotRowSink } from '../pipeline/pilot-sink';
 import { InMemoryQueue, createBullmqPipeline, jobOptions, makeProcessor } from '../pipeline/queue';
@@ -88,15 +88,42 @@ test('factcheck pending_timeout: registra pending_timeout, não vira model_disab
   assert.deepEqual(patches[0]!.patch, { gate_verdict: 'blocked', gate_reasons: ['pending_timeout'] });
 });
 
-test('checagem exige provedor distinto do redator (excludeProviders enviado e resposta verificada)', async () => {
+test('checagem exige MODELO distinto do redator (DP-116: excludeModels enviado e resposta verificada)', async () => {
   const gw = new MockGateway(ev.id);
   await run(deps(gw), baseJob());
   const fc = gw.requests.find((r) => r.taskClass === 'factcheck')!;
-  assert.deepEqual(fc.excludeProviders, ['deepseek']);
+  assert.deepEqual(fc.excludeModels, ['deepseek-mock']);
+  assert.deepEqual(fc.excludeProviders, []);
+  assert.deepEqual(gw.requests.find((r) => r.taskClass === 'review')!.excludeModels, ['deepseek-mock']);
 
+  // mesmo modelo do redator: recusado
   const same = new MockGateway(ev.id, { factcheck: () => mockOk('deepseek', { verdicts: [] }) });
   const r = await run(deps(same), baseJob());
   assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('cross_provider_check_failed'));
+  assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.findings.some((f) => f.code === 'same_model'));
+});
+
+test('DP-116: rascunho Sonnet + checagem e revisão Opus (MESMO provedor, modelo distinto) = independente e aprovado', async () => {
+  const passAll = { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) };
+  const anth = (model: string, output: unknown) => ({ ok: true as const, provider: 'anthropic', model, output, usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } });
+  const gw = new MockGateway(ev.id, {
+    draft: () => anth('claude-sonnet-5-5', goodDraftOutput(ev.id)),
+    factcheck: () => anth('claude-opus-5-5', passAll),
+    review: () => anth('claude-opus-5-5', { approve: true, issues: [] }),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.deepEqual(gw.requests.find((x) => x.taskClass === 'factcheck')!.excludeModels, ['claude-sonnet-5-5']);
+
+  // checagem no mesmo modelo (Sonnet) ou revisão no mesmo modelo: recusadas
+  for (const over of [
+    { factcheck: () => anth('claude-sonnet-5-5', passAll) },
+    { review: () => anth('anthropic/claude-sonnet-5.5', { approve: true, issues: [] }) }, // normalização: prefixo e ponto não disfarçam o mesmo modelo
+  ]) {
+    const g2 = new MockGateway(ev.id, { draft: () => anth('claude-sonnet-5-5', goodDraftOutput(ev.id)), factcheck: () => anth('claude-opus-5-5', passAll), ...over });
+    const r2 = await run(deps(g2), baseJob());
+    assert.ok(r2.blockedList[0]?.kind === 'blocked' && r2.blockedList[0].blocked.blockers.includes('cross_provider_check_failed'), JSON.stringify(r2.blockedList));
+  }
 });
 
 test('checagem inconclusiva ou com claim sem veredito bloqueia (fail closed)', async () => {
@@ -226,4 +253,86 @@ test('BullMQ: uma fila por estágio, jobId idempotente, tentativas e backoff (ad
   assert.deepEqual(res, { kind: 'next' });
   assert.equal(added.at(-1)?.queue, 'editorial-context');
   await p.close();
+});
+
+// ---------- reescrita guiada pelo gate determinístico (no máximo 1, só achados textuais) ----------
+
+/** 1º parágrafo da evidência MOCK copiado quase inteiro (cópia literal: bem mais de 8 palavras seguidas). */
+const COPIED = 'O Programa Alfa (empresa fictícia) informou nesta segunda-feira uma parceria com a Varejista Beta para acúmulo de pontos em compras.';
+const copyingDraft = () => goodDraftOutput(ev.id, {
+  body: `${COPIED} A regra passa a valer em 1º de dezembro de 2026 e prevê 2 pontos para cada real gasto. Segundo a diretora fictícia Maria Teste, "${MOCK_EVIDENCE_QUOTE}".`,
+});
+const feedbackOf = (r: { input: unknown }) => ((r.input as { feedback?: Array<{ code: string; message: string }> }).feedback ?? []);
+
+test('reescrita guiada: 1ª redação copia → UMA reescrita com o trecho copiado entre aspas no feedback → 2ª redação limpa segue para a checagem', async () => {
+  let n = 0;
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', ++n === 1 ? copyingDraft() : goodDraftOutput(ev.id)) });
+  const d = deps(gw);
+  const r = await run(d, baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft', 'factcheck', 'review']);
+  assert.deepEqual(r.q.processed.filter((p) => p.spec.stage === 'draft').map((p) => p.spec.jobId), ['a1:draft:0', 'a1:draft:0:r1'], 'a reescrita volta à fila com jobId próprio');
+  const drafts = gw.requests.filter((x) => x.taskClass === 'draft');
+  assert.equal(drafts.length, 2);
+  // chamada normal de redação, com chave de idempotência própria (o gate de orçamento/ledger vê duas reservas distintas)
+  assert.deepEqual(drafts.map((x) => x.idempotencyKey), ['a1:draft:0', 'a1:draft:0:r1']);
+  assert.deepEqual(feedbackOf(drafts[0]!), []);
+  const fb = feedbackOf(drafts[1]!);
+  assert.ok(fb.length > 0 && fb.every((f) => f.code === 'copy_literal'), JSON.stringify(fb));
+  const withPassage = fb.find((f) => /reescreva/.test(f.message) && /"[^"]+"$/.test(f.message));
+  assert.ok(withPassage, 'o feedback nomeia o trecho copiado, entre aspas, com a ordem de reescrever');
+  assert.ok(withPassage.message.includes('"O Programa Alfa (empresa fictícia) informou nesta segunda-feira uma parceria com a Varejista Beta para acúmulo de pontos em compras."'), withPassage.message);
+  assert.ok(withPassage.message.startsWith('corpo:'));
+  // a matéria aprovada é a 2ª redação; checagem e revisão avaliam essa revisão do rascunho
+  const out = r.done[0]!;
+  assert.ok(out.kind === 'done' && out.event === 'article.approved');
+  assert.equal(out.kind === 'done' && out.data.draft!.id, 'a1:d0:r1');
+  assert.equal(out.kind === 'done' && out.data.feedback, undefined);
+  const fc = gw.requests.find((x) => x.taskClass === 'factcheck')!;
+  assert.equal((fc.input as { reviewedDraft: { taskId: string } }).reviewedDraft.taskId, 'a1:draft:0:r1');
+  assert.equal(fc.idempotencyKey, 'a1:factcheck:0', 'checagem segue uma por tentativa: não colide com a nova checagem pedida (a1:factcheck:1)');
+  assert.ok(d.audit.entries.some((e) => e.event === 'draft_revision_requested' && e.detail === 'copy_literal'));
+});
+
+test('reescrita guiada (DP-129): a 3ª redação ainda copia → sem 4ª chamada e a matéria SEGUE para a checagem (cópia não barra)', async () => {
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 3, 'no máximo duas reescritas');
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage).slice(0, 6), ['triage', 'context', 'draft', 'draft', 'draft', 'factcheck']);
+  assert.ok(!r.blockedList.some((b) => b.kind === 'blocked' && b.blocked.blockers.includes('copy_literal')));
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'factcheck').length, 1);
+});
+
+test('reescrita guiada: achado não revisável (número fora da fonte) junto da cópia bloqueia JÁ, sem 2ª chamada, só pelo achado não revisável (DP-129)', async () => {
+  const gw = new MockGateway(ev.id, {
+    draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: `${COPIED} O programa cresceu 87% em 2026.` })),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
+  const b = r.blockedList[0]!;
+  assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
+  assert.ok(b.kind === 'blocked' && !b.blocked.blockers.includes('copy_literal') && b.blocked.blockers.includes('unsupported_claim'));
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
+});
+
+test('reescrita guiada: no máximo DUAS por matéria; re-redação pedida (attempt > 0) ou com feedback anterior de outra origem não ganha reescrita automática', async () => {
+  assert.equal(MAX_DRAFT_REVISIONS, 2);
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', copyingDraft()) });
+  const d = deps(gw);
+  // já reescrita duas vezes (com e sem o feedback carregado): não reescreve mais e, como cópia não barra (DP-129), segue para a checagem
+  const toFactcheck = (o: Awaited<ReturnType<typeof draftStage>>): boolean => o.kind === 'next' && o.next.stage === 'factcheck';
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ revision: 2, feedback: [{ code: 'copy_literal', message: 'x' }] }))));
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ revision: 2 }))));
+  // re-redação pedida fora da 1ª tentativa
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ attempt: 1 }))));
+  // com feedback de outra origem
+  assert.ok(toFactcheck(await draftStage(d, baseJob({ feedback: [{ code: 'unsupported_claim', message: 'editor' }] }))));
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 4, 'uma chamada por estágio, nenhuma reescrita extra');
+  // a 1ª redação, sim, volta UMA vez
+  const o5 = await draftStage(d, baseJob());
+  assert.ok(o5.kind === 'next' && o5.next.stage === 'draft' && o5.next.data.revision === 1 && o5.next.jobId === 'a1:draft:0:r1');
+  assert.equal(o5.kind === 'next' && o5.next.data.draft, undefined, 'o rascunho barrado não segue no job');
+  // e, ainda copiando depois da 1ª reescrita, volta mais UMA vez com o próprio feedback
+  const o6 = await draftStage(d, baseJob({ revision: 1, feedback: [{ code: 'copy_literal', message: 'x' }] }));
+  assert.ok(o6.kind === 'next' && o6.next.data.revision === 2 && o6.next.jobId === 'a1:draft:0:r2');
 });

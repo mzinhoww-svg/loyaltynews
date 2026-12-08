@@ -301,6 +301,19 @@ describe('upload do arquivo', () => {
     expect(pdf.body.data).toMatchObject({ tipo: 'documento', mime: 'application/pdf' });
   });
 
+  it('ilustração conceitual gerada (ADR-018): sobe pelo mesmo upload com base gerada_ia e crédito institucional; publicável sem evidência', async () => {
+    resetBlob();
+    const ilus = { direitos: { origem: 'ilustracao_gerada', credito: 'Loyalty News', baseDeDireito: 'gerada_ia', textoAlternativo: 'Ilustração conceitual: avião estilizado sobre nuvens' } };
+    const ok = await send(upload.POST, png(30), ilus, editor);
+    expect(ok.status).toBe(201);
+    expect(ok.body.data).toMatchObject({ tipo: 'imagem', publicavel: true, direitos: { origem: 'ilustracao_gerada', baseDeDireito: 'gerada_ia', credito: 'Loyalty News' } });
+    // crédito diferente do institucional e base trocada são recusados na validação (400), sem nada no Blob
+    expect((await send(upload.POST, png(31), { direitos: { ...ilus.direitos, credito: 'Outro' } }, editor)).status).toBe(400);
+    expect((await send(upload.POST, png(32), { direitos: { ...ilus.direitos, baseDeDireito: 'propria' } }, editor)).status).toBe(400);
+    expect((await send(upload.POST, png(33), { direitos: { ...ilus.direitos, origem: 'propria' } }, editor)).status).toBe(400);
+    expect(blob.objects.size).toBe(1);
+  });
+
   it('registro só de metadados + upload do mesmo conteúdo: anexa o arquivo ao registro existente', async () => {
     resetBlob();
     const bytes = png(20);

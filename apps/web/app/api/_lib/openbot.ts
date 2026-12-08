@@ -16,7 +16,7 @@ import {
   createOpenBotRoutes, ID_RE, LOCKED, openbotFlagsFrom, PILOT_PERMISSIONS, resultRefFor, resumePilot, verifySignature, toSignedRequest,
   type HandlerResult, type OpenBotDeps, type PilotControl, type PilotGate, type PilotVerdictStreak,
 } from '@ln/openbot';
-import { IoTooLargeError, MAX_RESULT_BYTES, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo, ResultConflict } from '@ln/workers/openbot-pg';
+import { externalSpendForOpenbot, IoTooLargeError, MAX_RESULT_BYTES, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue, PgPilotResolutionStore, PgPilotRowStore, PgPilotStateStore, PgTaskIo, ResultConflict } from '@ln/workers/openbot-pg';
 import { z } from 'zod';
 import { HttpError, json, type RouteCtx, type RouteFn } from './http';
 import { killFlags } from './orcamento';
@@ -70,14 +70,19 @@ export async function openbotDeps(c: RouteCtx, env: Record<string, string | unde
   const pilot: PilotControl | undefined = kit
     ? { enabled: true, rows: new PgPilotRowStore(db, c.deps.now), state: new PgPilotStateStore(db), gate: kit.gate, verdictStreak: kit.verdictStreak, resolved: () => new PgPilotResolutionStore(db, c.deps.now).keys() }
     : undefined;
+  // Lease por execução (uma etapa de LLM não cabe nos 120 s do padrão): env válida em ms > 0; ausente/inválida = DEFAULT_LEASE_MS.
+  const leaseRaw = Number(env['LN_OPENBOT_LEASE_MS']);
+  const leaseMs = Number.isInteger(leaseRaw) && leaseRaw > 0 ? leaseRaw : undefined;
   return {
     queue: new PgLeaseQueue(db),
     ledger: new PgCostLedger(db, c.deps.now),
+    externalSpendMicro: externalSpendForOpenbot(db, c.deps.now), // L-13: o teto de US$ 50 é UM só com o ledger do modelops
     health: new PgHealthStore(db),
     callbacks: new PgCallbackStore(db),
     secrets: () => openbotSecrets(env),
     flags: () => flags,
     now: c.deps.now,
+    ...(leaseMs ? { leaseMs } : {}),
     // o agente não escolhe o resultRef: o callback de `completed` só aceita `res-<taskId>-a<tentativa>` (o mesmo que a rota io/result devolve)
     requireDerivedResultRef: true,
     ...(pilot ? { pilot } : {}),

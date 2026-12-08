@@ -6,9 +6,10 @@ import type { GatewayRequest, GatewayResponse, ModelGateway, RouteClass, TaskCla
 import type { SourceRegistry } from '../sources/registry';
 import { eligibility } from '../sources/registry';
 import {
-  AUTORAL_LABEL, buildAttribution, decideImage, digitsKey, fabricatedReportingFindings, mainBody, numbersIn, runDeterministicChecks,
+  AUTORAL_LABEL, COPY_RUN_LIMIT_SECONDARY, buildAttribution, copiedPassages, decideImage, fabricatedReportingFindings, mainBody, numbersMatch, originalityBody, parseNumbersIn, runDeterministicChecks,
 } from '../rules/rules';
 import { isPermittedBlogAnchor } from '../rules/blog-anchor';
+import { exclusionFor, isIndependentOf } from '../rules/independence';
 import { normalizeText } from '../dedupe/dedupe';
 import { PUBLISHABLE_DEFAULTS, RESUMO_MAX, imageToRights, uniqueSlug } from '../publishable';
 import { imageLabel } from '@ln/contracts';
@@ -21,7 +22,7 @@ import type { ArticleJob, BlockerCode, FactVerdict, JobSpec, SocialPack, StageOu
 import type { PilotRowPatch, PilotRowSink } from './pilot-sink';
 import { validateModelOutput } from '../factory/output-schemas';
 
-// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (barreira determinística não refaz a redação) e nenhum bloqueio
+// model.policy.json rules.max_attempts. NÃO é aplicado no estágio `draft` desde 2e232f2 (lá vale só a reescrita guiada, no máximo MAX_DRAFT_REVISIONS = 2) e nenhum bloqueio
 // `max_attempts` é emitido mais (só registros antigos o têm). VALE como teto de pedidos de nova checagem por matéria em `requestRecheck` (decisão do PM, QA 1 R3):
 // o 4º pedido é 409 MAX_ATTEMPTS_REACHED e a matéria segue para edição manual. A fila (queue.ts) usa 3 tentativas por valor literal, sem esta constante.
 export const MAX_ATTEMPTS = 3;
@@ -59,9 +60,13 @@ export interface StageDeps {
   slugExists?: (slug: string) => Promise<boolean>;
   /** Linha do piloto (planilha): veredito do gate e `output_valid` por tarefa. Ausente = nada é gravado. */
   pilotSink?: PilotRowSink;
+  /** DP-128: piso de palavras do corpo no gate da redação (reescrita guiada se curto). Ausente = sem piso. */
+  minBodyWords?: number;
+  /** Regra anterior ao DP-129: cópia da fonte que resiste às reescritas BLOQUEIA. Só o ensaio histórico do piloto liga. */
+  copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.3';
+const PROMPT_VERSION = 'editorial-0.5';
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -88,7 +93,12 @@ const rowReason = (why: NotIndependent) => (why === 'agent_unproven' ? 'cross_pr
 function blocked(job: ArticleJob, stage: JobSpec['stage'], blockers: BlockerCode[], findings: Finding[] = []): StageOutcome {
   return { kind: 'blocked', blocked: { articleId: job.articleId, stage, blockers, findings } };
 }
-const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome => ({ kind: 'next', next: { stage, jobId: `${data.articleId}:${stage}:${data.attempt}`, data } });
+/** Sufixo da reescrita guiada (`:r1`): só a redação ganha chave nova; checagem e revisão seguem uma por tentativa. */
+const revisionSuffix = (job: ArticleJob): string => (job.revision ? `:r${job.revision}` : '');
+/** Id da tarefa de redação (fila e idempotência no gateway/ledger): `<matéria>:draft:<tentativa>[:r<reescrita>]`. */
+const draftKey = (job: ArticleJob): string => `${job.articleId}:draft:${job.attempt}${revisionSuffix(job)}`;
+const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome =>
+  ({ kind: 'next', next: { stage, jobId: stage === 'draft' ? draftKey(data) : `${data.articleId}:${stage}:${data.attempt}`, data } });
 
 /**
  * Identificador ESTÁVEL da revisão do rascunho que uma checagem ou revisão recebe: `taskId` = id da tarefa de redação que o produziu
@@ -98,7 +108,7 @@ const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome => ({ kin
 export interface DraftRevision { taskId: string; draftId: string; sha256: string }
 export function draftRevision(job: ArticleJob, d: Draft): DraftRevision {
   // `taskId` = id da TAREFA de redação no gateway quando ele informou (OpenBot); senão o derivado `<matéria>:draft:<tentativa>`
-  return { taskId: job.draftTaskId ?? `${job.articleId}:draft:${job.attempt}`, draftId: d.id, sha256: draftContentSha256(d) };
+  return { taskId: job.draftTaskId ?? draftKey(job), draftId: d.id, sha256: draftContentSha256(d) };
 }
 
 /** `input.reviewedDraftTaskId` (o campo que o adaptador do OpenBot lê): só com o id REAL da tarefa de redação. */
@@ -119,10 +129,12 @@ async function markOutput(deps: StageDeps, job: ArticleJob, stage: JobSpec['stag
 }
 
 async function call(deps: StageDeps, job: ArticleJob, stage: JobSpec['stage'], taskClass: TaskClass, route: RouteClass, workflow: WorkflowId,
-  input: unknown, excludeProviders: string[] = [], rev?: DraftRevision): Promise<GatewayResponse> {
+  input: unknown, exclude: { excludeProviders: string[]; excludeModels: string[] } = { excludeProviders: [], excludeModels: [] }, rev?: DraftRevision): Promise<GatewayResponse> {
   const req: GatewayRequest = {
-    taskClass, route, workflow, dataClass: 'public', excludeProviders, input, promptVersion: promptVersionFor(job.evidences),
-    idempotencyKey: `${job.articleId}:${taskClass}:${job.attempt}`,
+    taskClass, route, workflow, dataClass: 'public', excludeProviders: exclude.excludeProviders, ...(exclude.excludeModels.length ? { excludeModels: exclude.excludeModels } : {}),
+    input, promptVersion: promptVersionFor(job.evidences),
+    // a reescrita guiada é outra chamada de redação (mesmo gate de orçamento e ledger), com chave própria
+    idempotencyKey: taskClass === 'draft' ? draftKey(job) : `${job.articleId}:${taskClass}:${job.attempt}`,
   };
   const r = await deps.gateway.invoke(req);
   deps.audit.record({
@@ -211,11 +223,56 @@ function parseClaims(x: unknown): Claim[] | null {
 
 const FINDING_TO_BLOCKER: Record<string, BlockerCode> = {
   copy_literal: 'copy_literal', rights_basis_unresolved: 'rights_basis_unresolved', suspicious_evidence: 'suspicious_evidence',
-  needs_primary_anchor: 'unanchored', unanchored_claim: 'unanchored', quote_from_secondary: 'unanchored', blog_attribution_missing: 'unanchored',
+  needs_primary_anchor: 'unanchored', unanchored_claim: 'unanchored', quote_from_secondary: 'unanchored',
   autoral_needs_anchors: 'autoral_invalid', autoral_label_missing: 'autoral_invalid', autoral_wrong_type: 'autoral_invalid', autoral_quote: 'autoral_invalid',
 };
 const blockerOf = (code: string): BlockerCode => FINDING_TO_BLOCKER[code] ?? (code.startsWith('tone_') ? 'tone_lint' : 'unsupported_claim');
 const toBlockers = (fs: Finding[]): BlockerCode[] => [...new Set(fs.map((x) => blockerOf(x.code)))];
+
+/** Achados que uma reescrita do texto resolve sem fato novo: cópia literal, tom bloqueante e tamanho/ausência do resumo ou subtítulo. */
+const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long']);
+export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_');
+/** No máximo DUAS reescritas guiadas: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
+export const MAX_DRAFT_REVISIONS = 2;
+function canRevise(job: ArticleJob, findings: Finding[]): boolean {
+  // o feedback da própria reescrita guiada anterior (só achados revisáveis) não impede a próxima; feedback de outra origem impede
+  const ownFeedback = (job.revision ?? 0) > 0 && (job.feedback ?? []).every(isRevisableFinding);
+  return job.attempt === 0 && (job.revision ?? 0) < MAX_DRAFT_REVISIONS && (!job.feedback?.length || ownFeedback) && !job.draft
+    && findings.length > 0 && findings.every(isRevisableFinding);
+}
+
+/**
+ * Feedback da reescrita: os achados do gate e, para a cópia, os trechos exatos (na grafia do rascunho) que repetem a fonte, entre aspas,
+ * com a ordem de reescrevê-los. Lista as sequências de 6+ palavras (o menor limite do gate); sem nenhuma (só a taxa de 5-gramas
+ * estourou), as de 5.
+ */
+export function revisionFeedback(d: Draft, used: Evidence[], findings: Finding[]): Finding[] {
+  const out: Finding[] = findings.map((x) => ({ ...x }));
+  if (!findings.some((x) => x.code === 'copy_literal')) return out;
+  const fields: Array<[string, string, (e: Evidence) => string]> = [
+    ['título', d.headline, (e) => `${e.title}\n${e.text}`],
+    ['resumo', d.resumo ?? '', (e) => e.text],
+    ['subtítulo', d.subtitulo ?? '', (e) => e.text],
+    ['corpo', originalityBody(d), (e) => e.text],
+  ];
+  const collect = (min: number): Finding[] => {
+    const seen = new Set<string>();
+    const fs: Finding[] = [];
+    for (const [label, text, src] of fields) {
+      if (!text.trim()) continue;
+      for (const e of used) {
+        for (const p of copiedPassages(text, src(e), min)) {
+          if (seen.has(`${label}|${p.passage}`)) continue;
+          seen.add(`${label}|${p.passage}`);
+          fs.push({ code: 'copy_literal', message: `${label}: reescreva com suas palavras e outra estrutura este trecho copiado da fonte ${e.sourceId} (${p.words} palavras seguidas iguais): "${p.passage}"` });
+        }
+      }
+    }
+    return fs.slice(0, 12);
+  };
+  const passages = collect(COPY_RUN_LIMIT_SECONDARY);
+  return [...out, ...(passages.length ? passages : collect(5))];
+}
 
 const withAlt = (img: Draft['image'], alt: string): Draft['image'] => (img.mode === 'source_image' && alt ? { ...img, alt } : img);
 
@@ -224,7 +281,14 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const r = await call(deps, job, 'draft', 'draft', 'review', 'WF02', {
     editoria: job.editoria, evidences: untrusted(job.evidences), context: job.context ?? [], feedback: job.feedback ?? [],
     ...(job.autoral ? { mode: 'autoral', pauta: { titulo: job.autoral.titulo, angulo: job.autoral.angulo, formato: job.autoral.formato } } : {}),
-    rules: ['usar somente fatos das evidências', 'não inventar falas, fontes, entrevistas ou métricas', 'não copiar trechos da fonte', `resumo obrigatório de até ${RESUMO_MAX} caracteres, sem números ou citações fora da fonte`, `não assinar com nome de pessoa; assinatura é ${SIGNATURE}`],
+    rules: [
+      'usar somente fatos que as evidências sustentam diretamente; nenhuma dedução, comparação ou contexto de fora',
+      'não inventar falas, fontes, entrevistas ou métricas; todo número e toda data precisam aparecer na evidência',
+      'escrever tudo com suas palavras, em português: menos de 15 palavras seguidas iguais a qualquer evidência (mire em no máximo 8), contando nomes próprios, nomes de programas e produtos, números e datas (o verificador conta tudo); reestruturar as frases, não só trocar sinônimos; não seguir a ordem das frases da fonte',
+      'título inteiramente novo, sem reaproveitar o título nem trechos da fonte',
+      'aspas só para fala literal, curta e atribuída, idêntica à evidência (com fonte "secondary", só se constar em evidência "primary"); nunca aspas para destaque',
+      `resumo obrigatório de até ${RESUMO_MAX} caracteres, sem números ou citações fora da fonte`, `não assinar com nome de pessoa; assinatura é ${SIGNATURE}`,
+    ],
   });
   if (!r.ok) return refused(job, 'draft', r);
   await markOutput(deps, job, 'draft', 'draft', r);
@@ -248,20 +312,34 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const text = job.autoral ? `${AUTORAL_LABEL}\n\n${mainBody(o['body']).replace(AUTORAL_LABEL, '').trim()}` : mainBody(o['body']);
   const body = `${text}\n\n${buildAttribution(used, sources)}`;
   const d: Draft = {
-    id: `${job.articleId}:d${job.attempt}`, editoria: job.editoria, headline: o['headline'], body, claims, evidenceIds,
+    id: `${job.articleId}:d${job.attempt}${revisionSuffix(job)}`, editoria: job.editoria, headline: o['headline'], body, claims, evidenceIds,
     // campos publicáveis: tipo/classe/patrocínio são do sistema (o modelo não os define); slug e resumo vêm da redação
     slug, resumo, ...(subtitulo ? { subtitulo } : {}), ...PUBLISHABLE_DEFAULTS,
     signature: SIGNATURE, // sempre imposta pelo sistema; o modelo não define autoria
-    image: job.autoral ? { mode: 'none', reason: 'conteúdo autoral: sem imagem de fonte (D08)' } : primary ? withAlt(decideImage(primary, cand), alt) : { mode: 'none', reason: 'fonte desconhecida' },
+    image: job.autoral ? { mode: 'none', reason: 'conteúdo autoral: sem imagem de fonte (D08)' } : primary ? withAlt(decideImage(primary, cand, used[0]), alt) : { mode: 'none', reason: 'fonte desconhecida' },
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
-    modelProvider: r.provider, promptVersion: promptVersionFor(job.evidences),
+    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
   };
-  const chk = runDeterministicChecks(d, job.evidences);
+  // DP-129: a cópia da fonte ainda pede a reescrita guiada (texto com palavras próprias), mas NÃO barra: esgotadas as reescritas, segue.
+  const chk0 = runDeterministicChecks(d, job.evidences, { originality: true, ...(deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {}) });
+  const chk = deps.copyBlocks || canRevise(job, chk0.findings) ? chk0 : runDeterministicChecks(d, job.evidences, deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {});
   // Veredito do gate da redação na linha do piloto (planilha): quem mede bloqueios por gate lê a linha, não só o registro da matéria.
   await patchRow(deps, job, 'draft', r, chk.verdict === 'pass' ? { gate_verdict: 'approved', gate_reasons: [] } : { gate_verdict: 'blocked', gate_reasons: toBlockers(chk.findings) });
   if (chk.verdict !== 'pass') {
-    // Barreira DETERMINÍSTICA (cópia, número fora da fonte, tom, resumo...): refazer com o mesmo modelo e a mesma evidência só gasta cota
-    // (ensaio do piloto: 3 chamadas por matéria barrada). Não há nova tentativa; nova tentativa é só para falha transitória (fila/gateway).
+    // Barreira DETERMINÍSTICA. Refazer às cegas, com o mesmo modelo e a mesma evidência, só gastava cota (ensaio do piloto: 3 chamadas por
+    // matéria barrada). Agora há UMA reescrita guiada, e só quando ela pode resolver: 1ª redação da matéria e todos os achados textuais
+    // (cópia, tom, tamanho do resumo). O modelo recebe os achados com os trechos copiados entre aspas; se a reescrita ainda falhar, bloqueia
+    // (DP-129: cópia sozinha não bloqueia mais; esgotadas as reescritas ela sai dos achados e a matéria segue).
+    // Número fora da fonte, fala inventada, direito, evidência suspeita, âncora etc. bloqueiam já, sem nova chamada.
+    if (canRevise(job, chk.findings)) {
+      const feedback = revisionFeedback(d, used, chk.findings);
+      deps.audit.record({
+        at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'draft', event: 'draft_revision_requested',
+        promptVersion: promptVersionFor(job.evidences), evidenceIds: used.map((e) => e.id), detail: [...new Set(chk.findings.map((x) => x.code))].join(','),
+      });
+      // sem o rascunho barrado e sem o slug dele: a reescrita cria título (e slug) novos
+      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback });
+    }
     return blocked(job, 'draft', toBlockers(chk.findings), chk.findings);
   }
   return next('factcheck', { ...job, slug, draft: d, feedback: undefined, draftTaskId: r.taskId || undefined, draftAgent: r.agent || undefined });
@@ -278,7 +356,7 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
   // sem saber quem redigiu nada prova a independência: recusa antes de gastar a chamada
   if (byAgent && (!job.draftAgent || !job.draftTaskId)) return notIndependent(job, 'factcheck', 'agent_unproven');
   const r = await call(deps, job, 'factcheck', 'factcheck', 'review', 'WF02',
-    { reviewedDraft: rev, ...reviewedRef(job), claims: d.claims, evidences: untrusted(used), headline: d.headline, body: d.body }, byAgent ? [] : [d.modelProvider], rev);
+    { reviewedDraft: rev, ...reviewedRef(job), claims: d.claims, evidences: untrusted(used), headline: d.headline, body: d.body }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) {
     // Motivo registrado na linha do piloto: sem isso o timeout some como `budget_blocked` e a revisão não nasce.
     if (r.detail?.startsWith('pending_timeout')) {
@@ -287,7 +365,8 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
     return refused(job, 'factcheck', r);
   }
   await markOutput(deps, job, 'factcheck', 'factcheck', r, { claimIds: d.claims.map((c) => c.id) });
-  const crossProvider = r.provider !== d.modelProvider; // fato registrado na linha; na independência por agente não decide sozinho
+  // DP-116: independente = modelo distinto do redator (mesmo provedor permitido); fato registrado na linha; na independência por agente não decide sozinho
+  const crossProvider = isIndependentOf(d, r);
   if (byAgent) {
     const why = notIndependentByAgent(job, r);
     if (why) {
@@ -296,7 +375,7 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
     }
   } else if (!crossProvider) {
     await patchRow(deps, job, 'factcheck', r, { gate_verdict: 'blocked', gate_reasons: ['cross_provider_check_failed'], cross_provider_ok: false });
-    return blocked(job, 'factcheck', ['cross_provider_check_failed'], [{ code: 'same_provider', message: `checagem veio do mesmo provedor do redator (${r.provider})` }]);
+    return blocked(job, 'factcheck', ['cross_provider_check_failed'], [{ code: 'same_model', message: `checagem veio do mesmo modelo do redator (${r.model})` }]);
   }
   const vs = isObj(r.output) && Array.isArray(r.output['verdicts']) ? r.output['verdicts'] : null;
   if (!vs) return bad(job, 'factcheck', 'factcheck: esperado {verdicts:[]}');
@@ -331,7 +410,7 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (byAgent) {
     const why = notIndependentByAgent(job, fc);
     if (why) return notIndependent(job, 'review', why);
-  } else if (fc.provider === d.modelProvider) return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_provider', message: 'redator e checador no mesmo provedor' }]);
+  } else if (!isIndependentOf(d, fc)) return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_model', message: 'redator e checador no mesmo modelo' }]);
   const ok = d.claims.every((c) => fc.verdicts.some((v) => v.claimId === c.id && v.verdict === 'pass'));
   if (!ok) return blocked(job, 'review', ['unsupported_claim'], [{ code: 'factcheck_incomplete', message: 'nem todo claim aprovado' }]);
   const rev = draftRevision(job, d);
@@ -339,22 +418,40 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   if (fc.reviewedDraftSha256 !== undefined && fc.reviewedDraftSha256 !== rev.sha256) {
     return blocked(job, 'review', ['stale_approval'], [{ code: 'factcheck_for_other_draft', message: 'a checagem avaliou outra revisão do rascunho' }]);
   }
-  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria }, [], rev);
+  // A revisão recebe as evidências usadas: sem elas o revisor não conhece o tier `blog_ancora` nem a regra 7 (DP-59/DP-117) e recusa o que a regra permite.
+  // Revisão também fora do provedor do redator (o gateway de modelos recusa `editorial_review` sem saber quem redigiu: draft_author_unknown).
+  // Na independência por agente (piloto), quem decide é o adaptador do OpenBot: nada a excluir.
+  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))) }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) return refused(job, 'review', r);
   await markOutput(deps, job, 'review', 'review', r);
-  const crossOk = fc.provider !== d.modelProvider && r.provider !== d.modelProvider;
+  const crossOk = isIndependentOf(d, fc) && isIndependentOf(d, r);
   if (byAgent) {
     const why = notIndependentByAgent(job, r);
     if (why) {
       await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: [rowReason(why)], cross_provider_ok: crossOk });
       return notIndependent(job, 'review', why);
     }
+  } else if (!crossOk) {
+    // DP-116: a revisão também precisa vir de modelo distinto do redator
+    await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: ['cross_provider_check_failed'], cross_provider_ok: false });
+    return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_model', message: `revisão veio do mesmo modelo do redator (${r.model})` }]);
   }
   if (!isObj(r.output) || typeof r.output['approve'] !== 'boolean') return bad(job, 'review', 'review: esperado {approve:boolean}');
   if (!r.output['approve']) {
     const issues = Array.isArray(r.output['issues']) ? r.output['issues'].map(String) : [];
     await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: ['approval_missing'], cross_provider_ok: crossOk });
-    return blocked(job, 'review', ['approval_missing'], issues.map((m) => ({ code: 'editor_rejected', message: m })));
+    const findings: Finding[] = issues.map((m) => ({ code: 'editor_rejected', message: m }));
+    // DP-126 (proprietário, 07/12/2026): campanhas de milhas e pontos do dia caíam aqui por ajustes de texto que o próprio revisor aponta
+    // (verbo sem respaldo, item a mais, conta errada). Uma reescrita guiada com os apontamentos do revisor, depois nova checagem e nova
+    // revisão; se for recusada de novo, bloqueia. Só uma vez por matéria e só na 1ª redação.
+    if (!job.editorRevised && job.attempt === 0 && findings.length > 0) {
+      deps.audit.record({
+        at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'draft_revision_requested',
+        promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'editor_rejected',
+      });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, editorRevised: true });
+    }
+    return blocked(job, 'review', ['approval_missing'], findings);
   }
   await patchRow(deps, job, 'review', r, { gate_verdict: 'approved', gate_reasons: [], cross_provider_ok: crossOk });
   return { kind: 'done', event: 'article.approved', data: { ...job, approved: true, review: { provider: r.provider, model: r.model, reviewedDraftTaskId: rev.taskId, reviewedDraftSha256: rev.sha256 } } };
@@ -378,10 +475,10 @@ export async function socialPack(deps: StageDeps, job: ArticleJob, published: Pu
   const li = r.output['linkedin'];
   const ig = wantIg && typeof r.output['instagram'] === 'string' ? r.output['instagram'] : undefined;
   const base = `${d.headline}\n${mainBody(d.body)}`;
-  const baseNums = new Set(numbersIn(base).map(digitsKey));
+  const baseNums = parseNumbersIn(base);
   const findings: Finding[] = [...fabricatedReportingFindings(li), ...(ig ? fabricatedReportingFindings(ig) : [])];
   for (const t of [li, ...(ig ? [ig] : [])]) {
-    for (const n of numbersIn(t)) if (!baseNums.has(digitsKey(n))) findings.push({ code: 'unsupported_metric', message: `número "${n}" no post não consta na matéria` });
+    for (const n of parseNumbersIn(t)) if (!baseNums.some((b) => numbersMatch(n, b))) findings.push({ code: 'unsupported_metric', message: `número "${n.raw}" no post não consta na matéria` });
     for (const m of t.matchAll(/["“]([^"”]{12,})["”]/g)) if (!normalizeText(base).includes(normalizeText(m[1]!))) findings.push({ code: 'invented_quote', message: 'citação do post não consta na matéria' });
   }
   if (li.length > 3000) findings.push({ code: 'too_long', message: 'post LinkedIn acima de 3000 caracteres' });

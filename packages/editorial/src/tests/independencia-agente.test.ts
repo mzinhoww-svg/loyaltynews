@@ -105,10 +105,11 @@ test('nova redação não herda o agente da anterior', async () => {
   assert.deepEqual(r.b?.findings.map((f) => f.code), ['agent_unproven']);
 });
 
-test('fora do piloto (modo ausente ou provider) nada muda: mesmo provedor segue recusado mesmo com agentes diferentes', async () => {
+test('fora do piloto (modo ausente ou provider) nada muda: mesmo modelo segue recusado mesmo com agentes diferentes (DP-116)', async () => {
   for (const modo of [undefined, 'provider'] as const) {
     const r = await rodar(gateway(), modo);
-    assert.deepEqual([r.b?.stage, r.b?.blockers, r.b?.findings.map((f) => f.code)], ['factcheck', ['cross_provider_check_failed'], ['same_provider']]);
-    assert.deepEqual(r.pedidos('factcheck')[0]!.excludeProviders, ['deepseek']);
+    assert.deepEqual([r.b?.stage, r.b?.blockers, r.b?.findings.map((f) => f.code)], ['factcheck', ['cross_provider_check_failed'], ['same_model']]);
+    assert.deepEqual(r.pedidos('factcheck')[0]!.excludeProviders, []);
+    assert.deepEqual(r.pedidos('factcheck')[0]!.excludeModels, ['deepseek-mock']);
   }
 });

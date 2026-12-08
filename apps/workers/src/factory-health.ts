@@ -1,0 +1,115 @@
+// Saúde da Fábrica autônoma (L-11): a MESMA regra para o vigia de dentro do processo (linha `ALERTA fábrica` no log do worker) e para a rota
+// pública GET /api/status/fabrica (sonda externa do OpenBot). A fonte é a trilha editorial (`editorial_audit`, somente-acréscimo):
+//   - `factory.autopilot.run`  ao fim de cada rodada que rodou (contagens em formato fixo, ver `runDetail`);
+//   - `factory.autopilot.skip` quando a rodada NÃO rodou por pausa, flag do portal, configuração ausente ou falha (só o código do motivo).
+// Nada de texto de matéria, fonte, URL, erro ou segredo entra nesses registros nem sai daqui; o orçamento sai só como porcentagem do teto.
+
+export const RUN_ACTION = 'factory.autopilot.run';
+export const SKIP_ACTION = 'factory.autopilot.skip';
+
+/** Sem rodada boa há mais que isto = `atrasada` (intervalo padrão de 2 h: duas rodadas perdidas e folga de 1 h). */
+export const FACTORY_STALE_AFTER_MS = 5 * 3_600_000;
+/** Rodadas seguidas em que TODA matéria redigida foi bloqueada (nenhuma aprovada) até alertar. */
+export const BLOCKED_STREAK_ALERT = 3;
+/** Fração do teto único (modelops + OpenBot) a partir da qual alerta; 1 = esgotado. Mesmo 80% do teto suave da política. */
+export const BUDGET_ALERT_FRACTION = 0.8;
+
+export type SkipReason = 'pausada' | 'portal_desligado' | 'nao_configurada' | 'falha';
+
+export interface RunCounts {
+  articles: number;
+  approved: number;
+  published: number;
+  blocked: number;
+  halted: boolean;
+  /** Matérias barradas na triagem, antes da redação (fora das editorias, irrelevantes, fonte secundária sem âncora): filtro, não falha. */
+  filtered?: number;
+  /** Rodada que rodou mas não redigiu nada novo por motivo de operação (`daily_cap`, `no_provider`...). */
+  reason?: string;
+}
+
+/** Detalhe da rodada no registro: prefixo de formato fixo (lido por `parseRun`) e o resumo legível de antes. */
+export function runDetail(c: RunCounts, haltedBy: string | null): string {
+  const reason = c.reason && /^[a-z_]{1,40}$/.test(c.reason) ? ` motivo=${c.reason}` : '';
+  const filtered = c.filtered ? ` filtradas=${c.filtered}` : '';
+  return `rodada artigos=${c.articles} aprovadas=${c.approved} publicadas=${c.published} bloqueadas=${c.blocked} parada=${c.halted ? 'sim' : 'nao'}${reason}${filtered}; `
+    + `${c.articles} matéria(s); publicadas: ${c.published}; parada: ${haltedBy ?? 'não'}`;
+}
+
+const RUN_RE = /^rodada artigos=(\d+) aprovadas=(\d+) publicadas=(\d+) bloqueadas=(\d+) parada=(sim|nao)(?: motivo=([a-z_]+))?(?: filtradas=(\d+))?;/;
+
+/** Contagens de um registro de rodada; registro antigo (sem o prefixo) = null (conta como rodada, mas neutra na sequência de bloqueios). */
+export function parseRun(detail: string | undefined): RunCounts | null {
+  const m = RUN_RE.exec(detail ?? '');
+  if (!m) return null;
+  return { articles: Number(m[1]), approved: Number(m[2]), published: Number(m[3]), blocked: Number(m[4]), halted: m[5] === 'sim', ...(m[6] ? { reason: m[6] } : {}), ...(m[7] ? { filtered: Number(m[7]) } : {}) };
+}
+
+export const skipDetail = (reason: SkipReason): string => `pulo motivo=${reason}`;
+const SKIP_RE = /^pulo motivo=(pausada|portal_desligado|nao_configurada|falha)$/;
+export const parseSkip = (detail: string | undefined): SkipReason | null => (SKIP_RE.exec(detail ?? '')?.[1] as SkipReason | undefined) ?? null;
+
+export interface FactoryEvent { action: string; at: string; detail?: string }
+
+export interface BudgetUse { usedMicro: number; capMicro: number }
+
+export type FactoryState = 'ok' | 'pausada' | 'alerta' | 'atrasada' | 'nunca';
+
+export interface FactoryHealth {
+  estado: FactoryState;
+  /** Códigos fixos (nunca texto livre): atrasada, nunca, pausada, portal_desligado, nao_configurada, falha, tudo_bloqueado, rodada_interrompida, orcamento_alerta, orcamento_esgotado, sem_modelo. */
+  motivos: string[];
+  ultimaRodadaEm: string | null;
+  /** Última rodada concluída sem interrupção do pipeline (é o relógio do `atrasada`). */
+  ultimaRodadaOkEm: string | null;
+  rodadasSeguidasTodasBloqueadas: number;
+  /** Teto ÚNICO (L-13): % usado (modelops + OpenBot) e situação; null se o orçamento não pôde ser lido. */
+  orcamento: { usadoPct: number; situacao: 'ok' | 'alerta' | 'esgotado' } | null;
+}
+
+/** Regra única. `events` em qualquer ordem; só ações da Fábrica contam. */
+export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget: BudgetUse | null): FactoryHealth {
+  const evs = events.filter((e) => e.action === RUN_ACTION || e.action === SKIP_ACTION).map((e) => ({ ...e, t: Date.parse(e.at) })).filter((e) => Number.isFinite(e.t)).sort((a, b) => b.t - a.t);
+  const runs = evs.filter((e) => e.action === RUN_ACTION);
+  const lastRun = runs[0];
+  const lastOk = runs.find((e) => !parseRun(e.detail)?.halted);
+  let streak = 0;
+  for (const r of runs) {
+    const c = parseRun(r.detail);
+    // só contam as matérias que chegaram à redação: as barradas na triagem são o filtro funcionando, não falha
+    const drafted = c ? c.articles - (c.filtered ?? 0) : 0;
+    if (!c || drafted <= 0) continue; // rodada sem matéria redigida (ou registro antigo): neutra
+    if (c.approved === 0 && c.published === 0 && c.blocked - (c.filtered ?? 0) === drafted) streak += 1;
+    else break;
+  }
+  const motivos: string[] = [];
+  let orcamento: FactoryHealth['orcamento'] = null;
+  if (budget && budget.capMicro > 0) {
+    const frac = budget.usedMicro / budget.capMicro;
+    const situacao = frac >= 1 ? 'esgotado' : frac >= BUDGET_ALERT_FRACTION ? 'alerta' : 'ok';
+    orcamento = { usadoPct: Math.round(frac * 1000) / 10, situacao };
+    if (situacao === 'esgotado') motivos.push('orcamento_esgotado');
+    else if (situacao === 'alerta') motivos.push('orcamento_alerta');
+  }
+  if (streak >= BLOCKED_STREAK_ALERT) motivos.push('tudo_bloqueado');
+  const lastCounts = parseRun(lastRun?.detail);
+  if (lastCounts?.halted) motivos.push('rodada_interrompida');
+  if (lastCounts?.reason === 'no_provider' || lastCounts?.reason === 'bad_model_config' || lastCounts?.reason === 'no_independent_provider') motivos.push('sem_modelo');
+  // um pulo mais novo que a última rodada diz por que a Fábrica parou de rodar
+  const skip = evs[0]?.action === SKIP_ACTION ? parseSkip(evs[0].detail) : null;
+  if (skip && skip !== 'pausada') motivos.push(skip);
+
+  const base = {
+    ultimaRodadaEm: lastRun ? new Date(lastRun.t).toISOString() : null,
+    ultimaRodadaOkEm: lastOk ? new Date(lastOk.t).toISOString() : null,
+    rodadasSeguidasTodasBloqueadas: streak,
+    orcamento,
+  };
+  if (skip === 'pausada') return { estado: 'pausada', motivos: ['pausada', ...motivos], ...base };
+  if (!lastRun) return { estado: 'nunca', motivos: ['nunca', ...motivos], ...base };
+  if (!lastOk || now.getTime() - Date.parse(base.ultimaRodadaOkEm!) > FACTORY_STALE_AFTER_MS) return { estado: 'atrasada', motivos: ['atrasada', ...motivos], ...base };
+  return { estado: motivos.length ? 'alerta' : 'ok', motivos, ...base };
+}
+
+/** Código HTTP da rota pública: 200 ok/pausada (pausa é ato do operador), 424 alerta (a borda troca 502-504), 503 atrasada/nunca/indisponível. */
+export const httpStatusOf = (estado: FactoryState | 'indisponivel'): number => (estado === 'ok' || estado === 'pausada' ? 200 : estado === 'alerta' ? 424 : 503);

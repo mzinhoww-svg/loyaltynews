@@ -59,7 +59,7 @@ async function appendEvent(tx: SqlRunner, e: LedgerEvent): Promise<void> {
         INSERT INTO budget_reservations
           (id, task_id, idempotency_key, month_key, route, provider, model, max_estimated_microusd, state, pool, task_class, lane, escalation, reserved_at)
         VALUES
-          (${id}, ${e.taskId}, ${id}, ${e.monthKey}, ${e.route ?? ''}, ${e.provider}, ${e.model}, ${max},
+          (${id}, ${e.taskId}, ${e.idempotencyKey ?? id}, ${e.monthKey}, ${e.route ?? ''}, ${e.provider}, ${e.model}, ${max},
            'reservada', ${e.pool}, ${requireTaskClass(e)}, ${e.lane}, ${e.escalation}, ${at})`);
       // Linha do ledger logo após a reserva; o guarda do banco confere que a reserva nasceu 'reservada'.
       await tx.execute(sql`
@@ -112,7 +112,7 @@ async function readEvents(tx: SqlRunner): Promise<LedgerEvent[]> {
   const reservations = await rowsOf(
     tx,
     sql`SELECT id, task_id, month_key, route, provider, model, max_estimated_microusd, state, actual_microusd,
-               pool, task_class, lane, escalation, reserved_at, generation_id
+               pool, task_class, lane, escalation, reserved_at, generation_id, idempotency_key
         FROM budget_reservations ORDER BY seq`,
   );
   const releases = await rowsOf(tx, sql`SELECT reservation_id, evidence FROM budget_ledger WHERE kind = 'liberacao'`);
@@ -142,6 +142,7 @@ async function readEvents(tx: SqlRunner): Promise<LedgerEvent[]> {
       model: String(r.model),
       escalation: Boolean(r.escalation),
       amountMicro: max,
+      ...(String(r.idempotency_key) !== id ? { idempotencyKey: String(r.idempotency_key) } : {}),
     });
     if (r.state === 'pendente') {
       seq += 1;
@@ -187,8 +188,38 @@ async function killOf(runner: SqlRunner): Promise<KillState> {
   };
 }
 
-function ioFor(tx: SqlRunner): LedgerIO {
+/** Origens do gasto do OpenBot no teto agregado (L-13). */
+export const OPENBOT_RECORDED = 'openbot_recorded';
+export const OPENBOT_IN_FLIGHT = 'openbot_in_flight';
+
+/**
+ * L-13: gasto do OpenBot que conta no MESMO teto de US$ 50, lido na transação do orçamento (sob a trava):
+ *   - `openbot_recorded`: custos relatados no mês (`openbot_cost_entries`, mês de America/Sao_Paulo; faixas gratuitas valem 0);
+ *   - `openbot_in_flight`: teto (`max_cost_micro`) das tarefas ainda pendentes ou com lease, que ainda podem gastar. Conservador de propósito:
+ *     o mesmo valor que o despacho do OpenBot exige livre (uma tarefa que já relatou custo numa tentativa anterior conta duas vezes até concluir).
+ */
+export async function openbotSpend(tx: SqlRunner, month: string): Promise<Record<string, number>> {
+  const rec = await rowsOf(tx, sql`SELECT COALESCE(SUM(cost_micro), 0)::bigint AS s FROM openbot_cost_entries WHERE month_key = ${month}`);
+  const fly = await rowsOf(tx, sql`SELECT COALESCE(SUM(max_cost_micro), 0)::bigint AS s FROM openbot_tasks WHERE status IN ('pending', 'leased')`);
+  return { [OPENBOT_RECORDED]: Number(rec[0]?.s ?? 0), [OPENBOT_IN_FLIGHT]: Number(fly[0]?.s ?? 0) };
+}
+
+/**
+ * Gasto do mês SEM a trava (leitura para sondas e telas: não disputa a trava com quem reserva). Mesma conta do BudgetGate: reservada e pendente
+ * valem o reservado, conciliada vale o real, liberada vale zero; mais o gasto do OpenBot (`openbotSpend`). Pode atrasar uma reserva em curso.
+ */
+export async function readMonthSpend(runner: SqlRunner, month: string, opts: PostgresLedgerOptions = {}): Promise<{ ownMicro: number; externalMicro: Record<string, number>; totalMicro: number }> {
+  const r = await rowsOf(runner, sql`
+    SELECT COALESCE(SUM(CASE WHEN state = 'conciliada' THEN actual_microusd WHEN state IN ('reservada', 'pendente') THEN max_estimated_microusd ELSE 0 END), 0)::bigint AS s
+    FROM budget_reservations WHERE month_key = ${month}`);
+  const ownMicro = Number(r[0]?.s ?? 0);
+  const externalMicro = (opts.includeOpenbot ?? true) ? await openbotSpend(runner, month) : {};
+  return { ownMicro, externalMicro, totalMicro: ownMicro + Object.values(externalMicro).reduce((a, v) => a + v, 0) };
+}
+
+function ioFor(tx: SqlRunner, includeOpenbot: boolean): LedgerIO {
   return {
+    ...(includeOpenbot ? { externalSpend: (month: string) => openbotSpend(tx, month) } : {}),
     append: (e) => appendEvent(tx, e),
     readAll: async () => readEvents(tx),
     readKill: () => killOf(tx),
@@ -202,12 +233,22 @@ function ioFor(tx: SqlRunner): LedgerIO {
   };
 }
 
+export interface PostgresLedgerOptions {
+  /**
+   * L-13: soma o gasto do OpenBot (`openbot_cost_entries` + tarefas em curso) no teto agregado. PADRÃO: sim. Desligar só em teste isolado
+   * do ledger; em produção o teto de US$ 50 é UM só para os dois ledgers.
+   */
+  includeOpenbot?: boolean;
+}
+
 export class PostgresLedgerStore implements LedgerStore {
   private readonly db: SqlDatabase;
+  private readonly includeOpenbot: boolean;
   private chain: Promise<unknown> = Promise.resolve();
 
-  constructor(db: SqlDatabase) {
+  constructor(db: SqlDatabase, opts: PostgresLedgerOptions = {}) {
     this.db = db;
+    this.includeOpenbot = opts.includeOpenbot ?? true;
   }
 
   // Uma transação com a trava de consultoria do orçamento, serializada também dentro do processo.
@@ -224,7 +265,7 @@ export class PostgresLedgerStore implements LedgerStore {
 
   // Trava de consultoria: uma transação por operação, serializada entre processos.
   withLock<T>(fn: (io: LedgerIO) => Promise<T>): Promise<T> {
-    return this.withTx((tx) => fn(ioFor(tx)));
+    return this.withTx((tx) => fn(ioFor(tx, this.includeOpenbot)));
   }
 
   append(event: LedgerEvent): Promise<void> {

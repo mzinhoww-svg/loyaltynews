@@ -1452,5 +1452,193 @@
     "referencia": "r0-preparacao/decisoes-proprietario-2026-11-22.md, secao DP-114 (sha256 do trecho da DP-114 de81597931815141fc6e12f3345e593c36cb1f59cdff546438d912016f04075f)",
     "data": "2026-11-28",
     "fonte": "registro do Program Manager"
+  },
+  {
+    "id": "DP-115",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 05/12/2026, que a geração de notícias, de ilustrações e de posts no Instagram aconteçam de forma AUTÔNOMA em produção, sem revisão humana prévia, e que a operação passe depois ao OpenBot com o time de conteúdo. Textos como recebidos: \"Pode gerar sozinho desde agora usando opemrouter hoje mas quem será responsável no futuro será o openbot com o time de conteúdo\" e \"Preciso ter a plataforma funcional em produção, que a geração de notícias, de imagens, de POST no Instagram acontecem de forma autônoma, e então depois fazer o handover para open bot\". Na mesma ordem de serviço o proprietário suspendeu assinaturas GPG e atos raiz como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagens do proprietário; ordem de serviço 'Operação Entrega Direta'",
+    "data": "2026-12-05",
+    "fonte": "proprietario (chat com o Claude Code, líder técnico)",
+    "efeito": "FLAG_RELEASES = { staging: 'DP-115', production: 'DP-115' } e o nome em PRODUCTION_FLAGS_ON para editorialCollector, editorialPipeline, modelosHabilitados, publicacaoAutonoma, instagram. rotulagemIa NÃO é liberada: em 05/12/2026 o Founder decidiu que não há nenhum rótulo de IA ao leitor (\"Não é pra ter nenhum rótulo de ia\"); o canal social é o LinkedIn. Continuam obrigatórias as regras determinísticas (rules.ts), a checagem de fatos, o bloqueio de conteúdo sensível, o recibo com hash e o bloqueio de conteúdo simulado; tetos diários (LN_FACTORY_MAX_DAILY, LN_SOCIAL_MAX_DAILY), kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto agregado de US$ 50/mês pelo ledger persistente. Fontes só entram habilitadas com registro de revisor. Nota (05/12/2026): o canal social do post autônomo é o LinkedIn (página Loyalty News no mLabs), por decisão do Founder em 05/12/2026; flag linkedin (FLAG_RELEASES DP-115 e PRODUCTION_FLAGS_ON), envio restrito por código a channels ['linkedin'] (o perfil do mLabs também guarda canais de outra empresa, que nunca recebem post); o texto público do post não menciona IA, geração automática, modelo nem provedor.",
+    "vinculo": [
+      "DP-76",
+      "DP-77",
+      "DP-94",
+      "DP-96",
+      "DP-97"
+    ]
+  },
+  {
+    "id": "DP-116",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 05/12/2026, que todo o texto da Fábrica rode na API da Anthropic: claude-sonnet-5-5 redige, claude-opus-5-5 faz a checagem de fatos e a revisão, claude-haiku-5-5 faz a triagem; a checagem/revisão conta como independente quando vem de MODELO diferente do que redigiu, mesmo no mesmo provedor (mesmo modelo não é independente). Decisão transmitida pelo coordenador da sessão. Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 05/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), mensagem do coordenador com a decisão do proprietário; ordem de serviço 'Operação Entrega Direta'",
+    "data": "2026-12-05",
+    "fonte": "proprietario (via coordenador da sessão do Claude Code)",
+    "efeito": "pipeline de texto todo na Anthropic: LN_MODEL_DRAFT (padrão claude-sonnet-5-5), LN_MODEL_CHECK (padrão claude-opus-5-5, checagem e revisão), LN_MODEL_TRIAGE (padrão claude-haiku-5-5); sem ANTHROPIC_API_KEY o worker registra no_provider e não redige; a pré-checagem de saldo do OpenRouter sai. Independência por modelo distinto (rules/independence.ts) nos estágios do pipeline, no gate de publishApproved, na correção e na rechecagem do servidor (servico-fabrica.ts); o recibo interno registra o modelo redator e o checador. Todas as claims continuam precisando de 'pass'; regras determinísticas, bloqueio de conteúdo sensível, hash do recibo e bloqueio de conteúdo simulado inalterados. Orçamento: teto de US$ 50/mês inalterado; verba openai (20) passa para anthropic (22 -> 42); o Opus em fact_check/editorial_review conta na verba anthropic, não no sublimite de escalonamento de US$ 5; parada (kill switch), idempotência e teto mensal mantidos.",
+    "vinculo": [
+      "DP-115"
+    ]
+  },
+  {
+    "id": "DP-117",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, ampliar a lista de fontes secundárias que podem ancorar uma matéria (DP-59): entram os blogs de milhas Pontos pra Voar e Melhores Cartões e, SÓ em fidelidade e em finanças ligadas à fidelidade, os veículos InfoMoney e Seu Dinheiro. E pediu para aprimorar a regra: toda fonte secundária cujo assunto não cabe em nenhuma das 10 editorias do portal é barrada antes de gastar com modelo (o filtro não é exclusivo de fidelidade). Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: '1 sim mas foco em fidelidade e finanças para fidelidade / 2 sim / 3 aprimore'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "BLOG_ANCHOR_ALLOWLIST (packages/editorial/src/rules/blog-anchor.ts) com 6 fontes; InfoMoney e Seu Dinheiro com escopo 'fidelidade' (isLoyaltyTopic, packages/editorial/src/rules/loyalty-topic.ts). Na Fábrica (factory/run.ts), item de fonte secundária fora das 10 editorias (isPortalTopic) é bloqueado como not_relevant/off_topic sem busca de âncora nem modelo. Continuam: atribuição no texto ('segundo o <fonte>'), link, limite de cópia, checagem e revisão por modelo distinto do redator, citação entre aspas só com fonte primária.",
+    "vinculo": [
+      "DP-59",
+      "DP-103"
+    ]
+  },
+  {
+    "id": "DP-118",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, ligar em produção a Intelligence com pessoas (flag intelligencePessoas) e a venda de anúncios do comercial (flag adServerVendas). Como no DP-115, as assinaturas GPG e atos raiz estão suspensos como pré-requisito: este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'pode ligar pessoas, e pode ligar o anúncio e comercial'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "FLAG_RELEASES.intelligencePessoas.production e FLAG_RELEASES.adServerVendas.production = DP-118; as duas entram em PRODUCTION_FLAGS_ON (packages/contracts/src/flags.ts). Pessoas: só nome, cargo e empresa de fonte pública e declarada (nada inferido, sem dado pessoal estendido; supressão e direito do titular continuam). Anúncios: só servem criativos reais aprovados; posição sem criativo fica oculta; venda e ativação continuam pelas regras do comercial.",
+    "vinculo": [
+      "DP-38",
+      "DP-43",
+      "DP-57"
+    ]
+  },
+  {
+    "id": "DP-119",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, que a matéria usa a imagem da própria fonte, sem cadastro de direitos fonte a fonte, registrando os dados da imagem. Como no DP-115, este registro NÃO é assinado.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'não precisa registrar fonte por fonte, apenas use a imagem da fonte e registre os dados'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "O coletor guarda a og:image (https) da página. Fonte PRIMÁRIA oficial (programa de fidelidade, sala de imprensa, RI, associação, regulador, governo) sem base própria: a imagem entra como source_image com crédito 'Divulgação/<fonte>', link para a página e base excecao_validada referenciando DP-119 (decideImage). Fonte secundária (blog, imprensa, blog de empresa) continua sem foto: a autoria é de terceiros (fotógrafo, agência) que o proprietário não pode liberar. URL de imagem sugerida pelo modelo nunca basta sem base registrada.",
+    "vinculo": [
+      "DP-29",
+      "DP-117"
+    ]
+  },
+  {
+    "id": "DP-120",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) autorizou, em 06/12/2026, Melhores Destinos (www.melhoresdestinos.com.br) e Consumidor Moderno (consumidormoderno.com.br) a ancorar matéria, como os blogs do DP-59/DP-117. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Pode liberar'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "As duas entram em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-120). Continuam: filtro das 10 editorias (DP-117), atribuição no texto, link, limite de cópia, checagem e revisão por modelo distinto do redator, citação entre aspas só com fonte primária.",
+    "vinculo": ["DP-59", "DP-117"]
+  },
+  {
+    "id": "DP-121",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, liberar todos os blogs brasileiros de fidelidade a ancorar matéria. Do cadastro, são blogs de fidelidade no Brasil: Passageiro de Primeira, Mestre das Milhas, Pontos pra Voar, Melhores Cartões, Melhores Destinos (já liberados) e Passagens Promo (incluído aqui). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Libere todos os blogs de fidelidade no Brasil'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "passagens-promo (passagenspromo.com.br) entra em BLOG_ANCHOR_ALLOWLIST (extendedBy DP-121). Blogs brasileiros de fidelidade cadastrados no futuro entram na lista por esta decisão. Ficam de fora blogs brasileiros que não são de fidelidade (viagem geral, finanças pessoais, CRM). Travas do DP-59/DP-117 mantidas.",
+    "vinculo": ["DP-59", "DP-117", "DP-120"]
+  },
+  {
+    "id": "DP-122",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, retirar da coleta as fontes em inglês (blogs e imprensa estrangeiros). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), resposta do proprietário: 'Retire os inglês'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "A fábrica não coleta fonte SECUNDÁRIA da editoria global (os 33 blogs e veículos estrangeiros em inglês do cadastro: The Points Guy, Simple Flying, View from the Wing, Travel Codex, Point Hacks e demais), por isRetiredEnglishSecondary em packages/editorial/src/factory/collect.ts. Fontes PRIMÁRIAS oficiais em inglês (IATA, A4A, oneworld, Star Alliance, RI da LATAM, Nubank) continuam: são emissores dos próprios fatos.",
+    "vinculo": ["DP-29", "DP-117"]
+  },
+  {
+    "id": "DP-123",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 06/12/2026, que a partir desta noite tudo roda 100% automático e com volume de produção: matérias publicadas sem limite diário, só o custo como limitador, preenchendo todas as editorias; varreduras semanais de pessoas e empresas novas no Intelligence começando agora; posts no LinkedIn com a matéria e imagem real da publicação no padrão do projeto (T01, degradê). Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 06/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy), pedido do proprietário: 'todas as matérias publicadas sem limites, apenas o custo como limitador. Preenchendo todos os editoriais. Varreduras semanais iniciando agora para novas pessoas e empresas no Inteligence e posts saindo no LinkedIn com matéria e imagem real da publicação'",
+    "data": "2026-12-06",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "Worker de produção: LN_FACTORY_MAX_DAILY=1000 e LN_FACTORY_MAX_DAILY_ATTEMPTS=3000 (na prática sem teto) e LN_FACTORY_INTERVAL_MIN=30; o limitador é o teto único de custo de US$ 50/mês (MONTHLY_CAP_MICRO), que não foi alterado. Nova varredura semanal (apps/workers/src/intelligence-discovery.ts): evidências PRIMÁRIAS oficiais coletadas nos últimos 7 dias passam pelo consumidor do Intelligence (nome, cargo e empresa declarados; Move detectado pede revisão humana); roda na subida e a cada 7 dias. Card T01 do LinkedIn em implementação.",
+    "vinculo": ["DP-115", "DP-118", "DP-119"]
+  },
+  {
+    "id": "DP-124",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 07/12/2026, subir o limite do gate de originalidade para 15 palavras seguidas iguais à fonte (era 6 para fonte secundária e 8 para primária) e ampliar o filtro de tema: veículos de finanças, marketing e tecnologia podem trazer pauta de qualquer uma das 10 editorias (o escopo 'fidelidade' de InfoMoney e Seu Dinheiro deixa de restringir a pauta e a âncora); a triagem por modelo decide a relevância contra o escopo das 10 editorias. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: COPY_RUN_LIMIT e COPY_RUN_LIMIT_SECONDARY = 15; vocabulário das editorias ampliado (bancos, marketing, tecnologia, mercado); isOffTopicSecondary e isPermittedBlogAnchor usam as 10 editorias para fontes com escopo fidelidade; triagem com escopo de cada editoria.",
+    "vinculo": ["DP-29", "DP-117", "DP-123"]
+  },
+  {
+    "id": "DP-125",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 07/12/2026: (1) página que se declara gratuita no schema.org (isAccessibleForFree true, sem nenhuma parte marcada como paga) tem os marcadores de paywall conferidos só no HTML visível (Exame e Panrotas trazem a palavra 'paywall' no script em toda matéria aberta); formulário de senha, HTTP 401/402/403 e paywall visível continuam barrando; (2) o coletor pede respostas comprimidas (gzip), com o teto de 2 MB valendo sobre os bytes da rede e a descompressão com teto; (3) Passagens Promo e Accor saem da coleta por falha persistente; (4) entram fontes oficiais novas pesquisadas nesta data, habilitadas na subida do worker pelo mesmo caminho do Studio, só se nunca tiveram estado no CMS. Posts no LinkedIn sobre matérias de IA continuam bloqueados. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: detectGate com declaresFree; fetcher com accept-encoding gzip; campo desativada no cadastro (motivo source_retired); apps/workers/src/fontes-aprovadas.ts (APROVACOES) aplicado na subida.",
+    "vinculo": ["DP-32", "DP-58", "DP-121", "DP-123"]
+  },
+  {
+    "id": "DP-126",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) pediu, em 07/12/2026, a agenda de eventos do portal preenchida, a partir da agenda da Panrotas e de mais fontes do setor. Fica assim: (1) semente curada de eventos de fidelização, pagamentos e varejo com data conferida na página citada como fonte; (2) Panrotas lida só na página de cada evento (/agenda-eventos/AAAA/M/slug_ID.html, liberada pelo robots.txt), nunca a lista por ajax (vedada pelo robots.txt); (3) só fatos (nome, período, local, site oficial) com a página da fonte como proveniência pública; (4) o evento entra aprovado pelo serviço (servico:agenda) e o Studio pode rejeitar ou editar; o coletor não mexe em rejeitado nem em evento moderado por gente. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw524jfzcdDRuYQ42ck), pedido do proprietário: 'precisamos preencher as agendas, o panrotas tem o inicio da populada dos conteudos, mas busque mais eventos e fontes para esse tipo de conteudo'",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "Flag agendaColetor (staging e produção, DP-126). packages/editorial/src/agenda (parser de datas em português, parser da página de evento da Panrotas, semente, rodada); Collector.fetchPage (mesmas travas da coleta); apps/workers/src/agenda-collector.ts (rodada diária, até 15 ids novos e 8 conferências por dia na Panrotas, teto por host compartilhado com a coleta de notícias).",
+    "vinculo": ["DP-29", "DP-115", "DP-125"]
+  },
+  {
+    "id": "DP-129",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) mandou, em 07/12/2026, tirar o bloqueio de trecho copiado da fonte ('Tira o bloqueio de trecho copiado'). A cópia literal (copy_literal) deixa de barrar a matéria em qualquer gate (redação, revisão, publicação, rota de serviço e correção); a redação da fábrica ainda pede até duas reescritas guiadas com os trechos copiados, para o texto sair com palavras próprias (DP-128), e esgotadas as reescritas a matéria segue. Os demais gates (números e datas nas evidências, falas literais, âncora primária, atribuição, direitos, tom) continuam. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 07/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial: runDeterministicChecks só roda checkOriginality com originality: true; o estágio de redação usa o detector só para pedir a reescrita guiada; copyBlocks mantém a regra antiga apenas no ensaio histórico do piloto.",
+    "vinculo": ["DP-29", "DP-124", "DP-128"]
+  },
+  {
+    "id": "DP-130",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 08/12/2026, que Panrotas, Mobile Time e StartSe (imprensa do setor) podem ser a âncora principal de uma matéria, como os blogs da DP-59 ('Sim, libera panrotas, mobile time, startar, passageiro de primeira, mestre das milhas'); Passageiro de Primeira e Mestre das Milhas já ancoravam desde a DP-59. Continuam: checagem por provedor diferente do redator, revisão independente, crédito no bloco Fontes com link, correção pública; citação entre aspas segue pedindo fonte primária. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 08/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-08",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial/src/rules/blog-anchor.ts: panrotas, mobile-time e startse na BLOG_ANCHOR_ALLOWLIST, sem escopo.",
+    "vinculo": ["DP-59", "DP-117", "DP-120", "DP-128"]
+  },
+  {
+    "id": "DP-132",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) respondeu, em 08/12/2026, às decisões abertas do motor do Intelligence: (1) ligar o Market Data do portal ('Ligue'), com as páginas de transferências bonificadas, termômetro do milheiro e cartões que mais pontuam; (2) abrir a inscrição da newsletter The Loyal sem nenhum envio por enquanto ('Abre a newsletter pra assinar sem envio ainda'); (4) teto de US$ 5/mês de chamadas de modelo para o Intelligence, dentro do teto geral de US$ 50 ('ok'); (5) sem área de assinante nem cobrança: os produtos pagos rodam só no Studio ('ainda sem. Produto vai rodar interno'). O índice de agressividade segue com portão próprio (4 semanas observadas e 28 dias de motor no ar). Registro NÃO assinado, como no DP-115.",
+    "referencia": "thread do motor do Intelligence, 08/12/2026 (https://claude.ai/code/session_01994gw5woY2JSUHPWGTz8Vp)",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: portalMarketData com FLAG_RELEASES staging e production DP-132 e em PRODUCTION_FLAGS_ON; apps/web/lib/campanhas-publicas.ts lê a flag em execução. Inscrição da The Loyal atrás de portalFormularios (DP-57), gravando o consentimento sem disparar e-mail; theLoyal (entrega) continua desligada.",
+    "vinculo": ["DP-57", "DP-115", "DP-118"]
+  },
+  {
+    "id": "DP-133",
+    "status": "registrada",
+    "escolha": "o proprietário autorizou, em 08/12/2026, as propostas de volume da fábrica ('Pode aplicar as propostas de volume'): (1) prazo de atualidade de 7 para 14 dias (LN_FACTORY_MAX_AGE_DAYS=14 no worker); (2) teto por hora das fontes secundárias produtivas de leitura direta (Panrotas, Mobile Time, StartSe, InfoMoney, Exame) de 6 para 12 requisições; Passageiro de Primeira e Mestre das Milhas mantêm 6/h, condição do parecer 64 (DP-103); (3) CADE para o fim da fila (prioridade 4, como governo), porque gerava quase só notícia institucional barrada na triagem. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Loyalty News Operação Entrega Direta, 08/12/2026",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/editorial/src/sources/seed-blogs.ts (maxRequestsPerHour 12 nas 5 fontes); packages/editorial/src/sources/priority.ts (PRIORIDADE_POR_FONTE cade: 4); variável LN_FACTORY_MAX_AGE_DAYS=14 no worker de produção.",
+    "vinculo": ["DP-103", "DP-117", "DP-130"]
+  },
+  {
+    "id": "DP-134",
+    "status": "registrada",
+    "escolha": "o proprietário autorizou, em 08/12/2026 ('Sim, faça os dois'): (1) trocar o feed geral da InfoMoney pelo feed do tema Milhas (https://www.infomoney.com.br/tudo-sobre/milhas/feed/), com reaprovação da fonte; a Exame não tem feed por seção nem sitemap utilizável, segue no feed geral e o ruído dela é barrado pelo filtro de tema sem chamar modelo; (2) investigar os bloqueios por afirmação sem respaldo da Panrotas: a causa encontrada é o extrator, que só decodificava 6 entidades HTML; acentos em entidades nomeadas (Minist&eacute;rio, bilh&otilde;es) e entidades numéricas (&#039;) chegavam crus à evidência e à checagem. Corrigido com decodificação completa em uma passada. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Loyalty News Operação Entrega Direta, 08/12/2026",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/editorial/src/collector/sanitize.ts (decodeEntity); packages/editorial/src/sources/seed-blogs.ts (InfoMoney: feed e listagem do tema Milhas, paywall none, editorias pontos e programas); apps/workers/src/fontes-aprovadas.ts (aprovação DP-134 com reRevisar).",
+    "vinculo": ["DP-117", "DP-127", "DP-130", "DP-133"]
   }
 ]

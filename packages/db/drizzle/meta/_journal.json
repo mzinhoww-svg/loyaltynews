@@ -267,6 +267,104 @@
       "when": 1795635600000,
       "tag": "0037_append_only_no_truncate",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796668407261,
+      "tag": "0038_campaign_radar",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796669851977,
+      "tag": "0039_image_bank",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796700410211,
+      "tag": "0040_engine_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796701105822,
+      "tag": "0041_loyalty_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796701678462,
+      "tag": "0042_mile_price_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796701870742,
+      "tag": "0043_intel_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796702325177,
+      "tag": "0044_radar_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796702647435,
+      "tag": "0045_transfer_parities",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796702993267,
+      "tag": "0046_rule_watch",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796703879123,
+      "tag": "0047_offer_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796704319702,
+      "tag": "0048_intel_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796704639124,
+      "tag": "0049_regulatory_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796705197130,
+      "tag": "0050_card_benchmarks",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796728557556,
+      "tag": "0051_newsletter_subscribers",
+      "breakpoints": true
     }
   ]
 }

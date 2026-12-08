@@ -24,8 +24,15 @@ export interface ArticleJob {
   draftAgent?: string;
   /** Slug gerado na 1ª redação e mantido nas seguintes (muda livremente até a 1ª publicação; depois é imutável). */
   slug?: string;
-  attempt: number;           // redações tentadas: sobe só em re-redação pedida (recheck/feedback do editor); gate determinístico não refaz a redação
-  feedback?: Finding[];      // achados que motivaram nova redação
+  attempt: number;           // redações tentadas: sobe só em re-redação pedida (recheck/feedback do editor); a reescrita guiada do gate usa `revision`
+  /**
+   * Reescrita guiada pelo gate determinístico dentro da MESMA tentativa (no máximo 1, só na 1ª redação e só com achados textuais).
+   * Separada de `attempt` para não colidir com as chaves de idempotência da nova checagem (`<matéria>:factcheck:<n>`).
+   */
+  revision?: number;
+  /** DP-126: a revisão final já devolveu a matéria uma vez para reescrita com os apontamentos (só uma vez por matéria). */
+  editorRevised?: boolean;
+  feedback?: Finding[];      // achados que motivaram nova redação (na reescrita guiada, com os trechos copiados entre aspas)
   factcheck?: { provider: string; model: string; verdicts: FactVerdict[]; reviewedDraftTaskId?: string; reviewedDraftSha256?: string; /** só na independência por agente: quem checou e em qual tarefa */ agent?: string; taskId?: string };
   /** Resultado da revisão final (qual revisão do rascunho avaliou e por qual modelo). */
   review?: { provider: string; model: string; reviewedDraftTaskId: string; reviewedDraftSha256: string };

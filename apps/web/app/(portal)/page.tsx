@@ -1,5 +1,7 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HeroSide } from './_components/HeroSide';
 import { Sidebar } from './_components/Sidebar';
 import { ErrorState } from './_components/states';
 import { AdSlot, Arrow, ArticleCard, ArticleGrid, EmptyState, Section } from './_components/ui';
@@ -12,7 +14,6 @@ import { PUBLISHER_LD } from './_lib/seo';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from './_lib/site';
 import { imagemDoCard } from './_lib/ilustracao';
 import { getSource } from './_lib/source';
-import { flags } from './_lib/flags';
 import type { Article, SiteConfig, SiteEvent } from './_lib/types';
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
@@ -30,6 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Blocos de editoria da home (wireframe v1.0): só quatro; as outras seis ficam no menu e nas páginas próprias. */
 const HOME_EDITORIAS = ['mercado', 'programas', 'bancos', 'tech'] as const;
+
+/** Variante do bloco Destaques: manchete sem imagem → largura total; sem laterais → só a manchete (sem coluna vazia). */
+function heroClass(main: Article | undefined, sideCount: number): string {
+  const cls = ['pt-hero'];
+  if (!(main && imagemDoCard(main)?.src)) cls.push('pt-hero--text');
+  if (sideCount <= 0) cls.push('pt-hero--solo');
+  return cls.join(' ');
+}
 
 function PublishedAgenda({ title, events }: { title?: string; events: SiteEvent[] }) {
   return (
@@ -71,13 +80,9 @@ function PublishedHome({ site }: { site: SiteConfig }) {
       )}
       {home.hero && (
         <Section title={home.hero.title ?? 'Destaques'} id="destaques">
-          <div className={(home.hero.articles[0] ? imagemDoCard(home.hero.articles[0])?.src : undefined) ? 'pt-hero' : 'pt-hero pt-hero--text'}>
+          <div className={heroClass(home.hero.articles[0], home.hero.articles.length - 1)}>
             <div className="pt-hero-main">{home.hero.articles[0] && <ArticleCard article={home.hero.articles[0]} size="lg" headingLevel={3} />}</div>
-            <div className="pt-hero-side">
-              {home.hero.articles.slice(1).map((a) => (
-                <ArticleCard key={a.slug} article={a} size="sm" />
-              ))}
-            </div>
+            <HeroSide articles={home.hero.articles.slice(1)} />
           </div>
         </Section>
       )}
@@ -196,15 +201,11 @@ async function HomeContent() {
 
       {main && (
         <Section title="Destaques" id="destaques">
-          <div className={imagemDoCard(main)?.src ? 'pt-hero' : 'pt-hero pt-hero--text'}>
+          <div className={heroClass(main, secondary.length)}>
             <div className="pt-hero-main">
               <ArticleCard article={main} size="lg" headingLevel={3} />
             </div>
-            <div className="pt-hero-side">
-              {secondary.map((a) => (
-                <ArticleCard key={a.slug} article={a} size="sm" />
-              ))}
-            </div>
+            <HeroSide articles={secondary} />
           </div>
         </Section>
       )}
@@ -263,7 +264,7 @@ async function HomeContent() {
         </div>
       </div>
 
-      {flags.theLoyal && (
+      {theLoyalInscricaoAberta() && (
         <section className="pt-hero-band" aria-labelledby="home-loyal">
           <h2 id="home-loyal">The Loyal</h2>
           <p>O que move a fidelidade, no seu e-mail.</p>

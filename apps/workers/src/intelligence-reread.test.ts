@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import type { Db } from '@ln/intelligence';
 import { startIntelligenceReread } from './intelligence-reread';
@@ -24,6 +24,23 @@ describe('releitura de páginas oficiais (Intelligence) no worker: desligada por
   it('a flag NÃO é lida de variável de ambiente própria: LN_INTELLIGENCE_PESSOAS=on não liga nada (ADR-022)', () => {
     const h = startIntelligenceReread({ db, env: { LN_INTELLIGENCE_REREAD: 'on', LN_INTELLIGENCE_PESSOAS: 'on', LN_FLAGS_ON: 'intelligencePessoas', LN_REREAD_SEED: SEED }, log: () => undefined });
     expect(h).toBeNull();
+  });
+
+  it('o primeiro ciclo espera a carga do conjunto (ready), mesmo se ela falhar', async () => {
+    vi.useFakeTimers();
+    try {
+      const ordem: string[] = [];
+      let soltar!: () => void;
+      const ready = new Promise<void>((r) => { soltar = r; }).then(() => { ordem.push('carga'); throw new Error('falhou'); });
+      const dbSpy = { query: async () => { ordem.push('ciclo'); return { rows: [] }; } } as unknown as Db;
+      const h = startIntelligenceReread({ db: dbSpy, env: { LN_INTELLIGENCE_REREAD: 'on', LN_REREAD_SEED: SEED }, flags: ALL_ON, log: () => undefined, ready });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(ordem).toEqual([]);
+      soltar();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(ordem[0]).toBe('carga');
+      h!.stop();
+    } finally { vi.useRealTimers(); }
   });
 
   it('com a chave do job, a flag pelo resolvedor e o conjunto, liga (17 páginas oficiais) e o stop cancela os timers; nunca loga segredo', () => {

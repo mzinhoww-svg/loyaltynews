@@ -92,7 +92,9 @@ test('veredito "blocked" com o motivo certo: claim não aprovada, mesmo provedor
 
   const rej = setup({ review: () => withTask('anthropic', { approve: false, issues: ['título fraco'] }, 'task-rv-3') });
   const o3 = await run(rej);
-  assert.equal(o3.r!.kind, 'blocked');
+  // DP-126: a 1ª recusa da revisão devolve a matéria para UMA reescrita guiada com os apontamentos (a 2ª recusa bloqueia)
+  assert.equal(o3.r!.kind, 'next');
+  if (o3.r!.kind === 'next') { assert.equal(o3.r!.next.stage, 'draft'); assert.equal(o3.r!.next.data.editorRevised, true); assert.equal(o3.r!.next.data.feedback?.[0]?.code, 'editor_rejected'); }
   assert.deepEqual(rej.sink.calls.at(-1)!.patch, { gate_verdict: 'blocked', gate_reasons: ['approval_missing'], cross_provider_ok: true });
 
   const bad = setup({ factcheck: () => withTask('anthropic', { verdicts: [{ claimId: 'c1', verdict: 'talvez' }] }, 'task-fc-4') });

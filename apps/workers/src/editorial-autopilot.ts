@@ -1,0 +1,500 @@
+// Fábrica AUTÔNOMA em produção (decisão do proprietário, 05/12/2026): coleta → runFactory (triagem, rascunho, checagem de fatos por OUTRO
+// MODELO — DP-116 —, revisão) → publicação pelas rotas de SERVIÇO do web (trigger 'worker'), sem revisão humana quando todas as regras automáticas passam.
+// Nada aqui afrouxa regra: o gate determinístico, a checagem por modelo distinto do redator com todos os claims `pass`, o bloqueio de conteúdo SIMULADO,
+// o bloqueio de conteúdo sensível e a conferência do hash do recibo continuam no pipeline, em publishApproved E no servidor.
+//
+// Liga só com as quatro flags do resolvedor (ADR-022): editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma
+// (publicacaoPortal, já ligada em produção, também é exigida pela publicação: sem ela a rodada nem gasta modelo).
+// Fontes: as HABILITADAS no CMS (estado das fontes no banco, o mesmo que o Studio edita); nada é habilitado nem desabilitado aqui.
+// Controles de operação (ambiente do worker):
+//   LN_FACTORY_PAUSED=1          parada de emergência: a rodada não roda (lido a cada rodada)
+//   LN_FACTORY_MAX_DAILY=4       teto de PUBLICAÇÕES por dia (dia de São Paulo), contado no banco (trilha editorial), nunca em memória
+//   LN_FACTORY_MAX_DAILY_ATTEMPTS teto de matérias que entram no pipeline (gastam modelo) por dia; padrão 3 × LN_FACTORY_MAX_DAILY
+//   LN_FACTORY_MAX_AGE_DAYS=7    item publicado na fonte há mais dias que isto não vira matéria (0 desliga)
+//   LN_FACTORY_INTERVAL_MIN=120  intervalo entre rodadas; LN_FACTORY_FIRST_DELAY_MIN=10 espera depois da subida
+//   LN_MODEL_POLICY              caminho de outra política (padrão: @ln/modelops/policy-producao)
+//   ANTHROPIC_API_KEY            OBRIGATÓRIA: todo o texto na API da Anthropic (DP-116). Ausente = log `no_provider` e nada é redigido.
+//                                OpenRouter não é usado nem consultado (sem pré-checagem de saldo).
+//   LN_MODEL_DRAFT               rascunho (padrão claude-sonnet-5-5)
+//   LN_MODEL_CHECK               checagem de fatos e revisão (padrão claude-opus-5-5); precisa ser MODELO diferente do redator
+//   LN_MODEL_TRIAGE              triagem e contexto (padrão claude-haiku-5-5)
+//                                Orçamento: BudgetGate com ledger PostgreSQL (teto US$ 50/mês, verba anthropic 42; o Opus da checagem/revisão
+//                                conta na verba anthropic, não no sublimite de escalonamento de US$ 5), parada persistida e idempotência.
+//   LN_FABRICA_API_URL           URL base do web (ex.: https://loyaltynews.com.br) para as rotas de serviço
+//   LN_FABRICA_SERVICE_TOKEN     segredo do serviço (o web guarda só o SHA-256 em LN_FABRICA_SERVICE_TOKEN_SHA256)
+//   NEXT_PUBLIC_SITE_URL / LN_SITE_URL  URL pública do Portal (URL da matéria)
+// Duas instâncias do worker: trava consultiva de sessão no PostgreSQL; quem não pega a trava pula a rodada.
+import type { Db } from '@ln/auth';
+import type { FlagName, FlagState } from '@ln/contracts';
+import {
+  createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
+  type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
+} from '@ln/editorial';
+import policyRaw from '@ln/modelops/policy-producao';
+import {
+  ANTHROPIC_PRICES, BudgetGate, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, PostgresLedgerStore, createAnthropicMessages, gateConfigFromPolicy,
+  loadPolicyFile, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
+} from '@ln/modelops';
+import { PgEditorialStore } from './editorial-store';
+import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
+import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
+import { providerChainFromEnv } from './provider-reader';
+
+/**
+ * Qual sub-checagem de cópia barrou (campo e tamanho/taxa), para diagnóstico pelo log. Só mensagens do gate no formato fixo, que
+ * trazem números e o id da fonte; nenhum texto da matéria ou da fonte passa por aqui.
+ */
+const COPY_MSG = /^(resumo copia trecho|subtitulo copia trecho|titulo copia trecho|\d+ palavras consecutivas idênticas|\d+% dos 5-gramas coincidem)/;
+export function copyDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
+  const parts = (findings ?? []).filter((f) => f.code === 'copy_literal' && COPY_MSG.test(f.message))
+    .map((f) => f.message.replace(/ copia trecho da fonte .*$/, ':titulo_resumo').replace(/^(\d+) palavras consecutivas.*$/, 'seq=$1').replace(/^(\d+)% dos 5-gramas.*$/, 'taxa5=$1%'))
+    .map((x) => x.replace(/^(resumo|subtitulo|titulo):titulo_resumo$/, '$1'));
+  return parts.length ? ` cópia=[${[...new Set(parts)].join(';')}]` : '';
+}
+
+/**
+ * Motivo da recusa do revisor (achados `editor_rejected`), para diagnóstico pelo log: até 2 motivos, uma linha cada, cortados em 160 caracteres.
+ * O texto é a justificativa do revisor (não o corpo da matéria); quebras de linha e aspas saem para manter o log em uma linha.
+ */
+/** ` título="..."` (até 100 caracteres, uma linha) e ` motivo=antiga|fora_editorias|triagem` para itens barrados como fora do tema. */
+export function offTopicDetail(title: string | undefined, findings: ReadonlyArray<{ code: string }> | undefined): string {
+  const codes = new Set((findings ?? []).map((f) => f.code));
+  const motivo = codes.has('stale_source') ? 'antiga' : codes.has('off_topic') ? 'fora_editorias' : 'triagem';
+  const t = (title ?? '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+  return ` motivo=${motivo}${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}`;
+}
+
+/** DP-131: origem pública (título + URL da fonte) de itens não publicados, para o proprietário auditar o que foi vetado. Nunca o texto. */
+export function originDetail(ev: { title?: string; url?: string } | undefined): string {
+  if (!ev) return '';
+  const t = (ev.title ?? '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+  const u = (ev.url ?? '').trim();
+  return `${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}${/^https?:\/\/\S+$/.test(u) ? ` origem=${u}` : ''}`;
+}
+
+export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
+  const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
+    .slice(0, 2)
+    .map((f) => { const t = f.message.replace(/["[\]\s]+/g, ' ').trim(); return t.length > 160 ? `${t.slice(0, 159)}…` : t; });
+  return parts.length ? ` revisor=[${parts.join(' | ')}]` : '';
+}
+
+export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
+export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
+/** Item barrado antes de qualquer chamada de modelo (blog sem âncora primária): registrado, mas não conta como tentativa do dia. */
+/** Bloqueio de triagem (antes da redação): `bloqueio:` só com not_relevant e/ou unanchored. */
+export function isTriageBlock(code: string | undefined): boolean {
+  const m = /^bloqueio:([a-z_,]+)/.exec(code ?? '');
+  if (!m) return false;
+  return (m[1] ?? '').split(',').every((b) => b === 'not_relevant' || b === 'unanchored');
+}
+
+export const AUTOPILOT_PREMODEL_ACTION = 'factory.autopilot.premodel';
+export const AUTOPILOT_PUBLISH_SLOT_ACTION = 'factory.autopilot.publish_slot';
+export const AUTOPILOT_TARGET = 'factory-autopilot';
+/** Trava consultiva de sessão (pg_try_advisory_lock): uma rodada por vez entre instâncias. */
+export const AUTOPILOT_LOCK_KEY = 7_010_101;
+export const DEFAULT_MAX_DAILY = 4;
+export const DEFAULT_INTERVAL_MIN = 120;
+export const DEFAULT_FIRST_DELAY_MIN = 10;
+/** Atualidade: item publicado na fonte há mais que isto (dias) não vira matéria; 0 desliga o filtro. */
+export const DEFAULT_MAX_AGE_DAYS = 7;
+/** Brasil sem horário de verão desde 2019: o dia editorial começa às 03:00 UTC. */
+const SAO_PAULO_OFFSET_MS = 3 * 3_600_000;
+
+type Env = Record<string, string | undefined>;
+
+export interface AutopilotHooks {
+  /** Depois da aprovação, antes da publicação (ex.: ilustração). Erro é registrado e a publicação segue sem ela. */
+  illustrate?: (article: ArticleRecord) => Promise<void>;
+  /** Depois da publicação confirmada no registro editorial (ex.: redes sociais). Erro é só registrado. */
+  onPublished?: (article: ArticleRecord, row: PublishRow) => Promise<void>;
+  /**
+   * DP-126: réplicas da rodada (a mesma história em outra fonte). Devolve as matérias que viraram "das mais replicadas"; as já
+   * publicadas hoje passam de novo pelo onPublished (o LinkedIn é idempotente por matéria).
+   */
+  onDuplicates?: (dups: ReadonlyArray<{ of: string; sourceId?: string; reason: string }>, origemDe: (articleId: string) => Promise<string | undefined>) => Promise<string[]>;
+}
+
+export interface AutopilotLock { tryAcquire(): Promise<null | (() => Promise<void>)> }
+
+/** Trava com conexão dedicada do pool (a trava de sessão precisa da MESMA conexão para soltar). */
+export function pgAdvisoryLock(pool: { connect(): Promise<{ query(sql: string, params?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>; release(): void }> }, key = AUTOPILOT_LOCK_KEY): AutopilotLock {
+  return {
+    async tryAcquire() {
+      const client = await pool.connect();
+      try {
+        const r = await client.query('select pg_try_advisory_lock($1) as ok', [key]);
+        if (r.rows[0]?.['ok'] !== true) { client.release(); return null; }
+      } catch (e) { client.release(); throw e; }
+      return async () => {
+        try { await client.query('select pg_advisory_unlock($1)', [key]); } finally { client.release(); }
+      };
+    },
+  };
+}
+
+export interface AutopilotConfig {
+  paused: boolean; maxDaily: number; maxDailyAttempts: number; intervalMs: number; firstDelayMs: number; maxAgeDays: number; minBodyWords: number;
+  apiUrl: string | null; serviceToken: string | null; siteBaseUrl: string | null;
+}
+
+const posInt = (v: string | undefined, dflt: number, name: string): number => {
+  if (v === undefined || v.trim() === '') return dflt;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} inválido: precisa ser inteiro >= 0`);
+  return n;
+};
+
+export function autopilotConfig(env: Env): AutopilotConfig {
+  const maxDaily = posInt(env['LN_FACTORY_MAX_DAILY'], DEFAULT_MAX_DAILY, 'LN_FACTORY_MAX_DAILY');
+  return {
+    paused: env['LN_FACTORY_PAUSED'] === '1' || env['LN_FACTORY_PAUSED']?.toLowerCase() === 'true',
+    maxDaily,
+    maxDailyAttempts: posInt(env['LN_FACTORY_MAX_DAILY_ATTEMPTS'], maxDaily * 3, 'LN_FACTORY_MAX_DAILY_ATTEMPTS'),
+    intervalMs: Math.max(1, posInt(env['LN_FACTORY_INTERVAL_MIN'], DEFAULT_INTERVAL_MIN, 'LN_FACTORY_INTERVAL_MIN')) * 60_000,
+    firstDelayMs: posInt(env['LN_FACTORY_FIRST_DELAY_MIN'], DEFAULT_FIRST_DELAY_MIN, 'LN_FACTORY_FIRST_DELAY_MIN') * 60_000,
+    maxAgeDays: posInt(env['LN_FACTORY_MAX_AGE_DAYS'], DEFAULT_MAX_AGE_DAYS, 'LN_FACTORY_MAX_AGE_DAYS'),
+    // DP-128 (proprietário, 07/12/2026): matéria com corpo de pelo menos 180 palavras (0 desliga)
+    minBodyWords: posInt(env['LN_BODY_MIN_WORDS'], BODY_MIN_WORDS, 'LN_BODY_MIN_WORDS'),
+    apiUrl: env['LN_FABRICA_API_URL']?.trim().replace(/\/+$/, '') || null,
+    serviceToken: env['LN_FABRICA_SERVICE_TOKEN']?.trim() || null,
+    siteBaseUrl: (env['NEXT_PUBLIC_SITE_URL'] ?? env['LN_SITE_URL'])?.trim().replace(/\/+$/, '') || null,
+  };
+}
+
+/** Início do dia de São Paulo (ms UTC) que contém `now`. */
+export function saoPauloDayStart(now: Date): number {
+  const local = new Date(now.getTime() - SAO_PAULO_OFFSET_MS);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + SAO_PAULO_OFFSET_MS;
+}
+
+/** Contagem no banco (trilha editorial) desde `sinceMs`. */
+/**
+ * Fontes com problema na rodada, pelo nome (pedido do proprietário, 07/12/2026): toda fonte que não foi lida ou que teve página pulada,
+ * com o estado e os códigos de pulo (`id:estado:codigo=n|codigo=n`). Só ids e códigos, nunca texto. Sem problema, nenhuma linha.
+ */
+export function collectProblemsLine(sources: Array<{ sourceId: string; status: string; evidences: number; skipped: Array<{ code: string }> }>): string | null {
+  const rows = sources.filter((x) => x.status !== 'collected' || x.skipped.length > 0).map((x) => {
+    const codes = new Map<string, number>();
+    for (const k of x.skipped) codes.set(k.code, (codes.get(k.code) ?? 0) + 1);
+    return `${x.sourceId}:${x.status}${codes.size ? `:${[...codes].map(([c, n]) => `${c}=${n}`).join('|')}` : ''}`;
+  });
+  return rows.length ? `[workers] fábrica autônoma: coleta fontes_com_problema=${rows.length} ${rows.join(',')}` : null;
+}
+
+/** Uma linha por rodada: quantas fontes foram lidas, o que veio novo, o que já era conhecido e os motivos de pulo mais frequentes. */
+export function collectSummaryLine(sources: Array<{ sourceId: string; status: string; evidences: number; skipped: Array<{ code: string }>; known?: number }>, novos: number, duplicadas: number): string {
+  const by = (st: string) => sources.filter((x) => x.status === st).length;
+  const codes = new Map<string, number>();
+  for (const x of sources) for (const k of x.skipped) codes.set(k.code, (codes.get(k.code) ?? 0) + 1);
+  const top = [...codes].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c}=${n}`).join(',') || '-';
+  const comItens = sources.filter((x) => x.evidences > 0).map((x) => `${x.sourceId}:${x.evidences}`).join(',') || '-';
+  const conhecidas = sources.reduce((n, x) => n + (x.known ?? 0), 0);
+  return `[workers] fábrica autônoma: coleta fontes=${sources.length} lidas=${by('collected')} erro=${by('error')} inelegiveis=${by('not_eligible')} paginas_lidas=${sources.reduce((n, x) => n + x.evidences - (x.known ?? 0), 0)} novas=${novos} conhecidas_sem_leitura=${conhecidas} duplicadas=${duplicadas} pulos=${top} com_paginas=${comItens}`;
+}
+
+async function countSince(store: EditorialStore, action: string, sinceMs: number): Promise<{ count: number; targets: Set<string> }> {
+  const targets = new Set<string>();
+  let count = 0;
+  for (const a of await store.listAudit()) {
+    if (a.action !== action) continue;
+    targets.add(a.target);
+    if (Date.parse(a.at) >= sinceMs) count++;
+  }
+  return { count, targets };
+}
+
+/** Transporte HTTP para as rotas de serviço do web (Bearer de servidor; nunca sessão humana). */
+export function serviceHttpTransport(apiUrl: string, token: string, fetchImpl: typeof fetch = fetch): HttpTransport {
+  return async (r) => {
+    const res = await fetchImpl(`${apiUrl}${r.path}`, {
+      method: r.method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
+      ...(r.body !== undefined ? { body: JSON.stringify(r.body) } : {}),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    return { status: res.status, body };
+  };
+}
+
+export function loadProductionPolicy(env: Env): ModelPolicy {
+  const check = env['LN_MODEL_POLICY'] ? loadPolicyFile(env['LN_MODEL_POLICY']) : validatePolicy(policyRaw);
+  if (!check.ok) throw new Error(`política de modelos inválida: ${check.errors.join('; ')}`);
+  return check.policy as ModelPolicy;
+}
+
+export interface AutopilotTickReport {
+  ran: boolean;
+  skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
+  detail?: string;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string }>;
+  haltedBy?: string | null;
+}
+
+export interface EditorialAutopilotOptions {
+  db: Db;
+  flags: (f: FlagName) => boolean;
+  env?: Env;
+  hooks?: AutopilotHooks;
+  /** Trava entre instâncias. Padrão do main: pgAdvisoryLock(pool). Ausente = sem trava (só teste ou instância única). */
+  lock?: AutopilotLock;
+  log?: (line: string) => void;
+  now?: () => Date;
+  fetchImpl?: typeof fetch;
+  // ---- injeções de teste (o main não passa nenhuma) ----
+  store?: EditorialStore;
+  /** Gateway pronto do Editorial (teste). Em produção: Anthropic (SDK oficial) + BudgetGate com ledger PostgreSQL. */
+  modelGateway?: EditorialModelGateway;
+  port?: PublishingPort;
+  /** SDK da Anthropic falso (teste). Produção: `new Anthropic()` (ANTHROPIC_API_KEY). */
+  anthropicMessages?: AnthropicMessagesApi;
+  collector?: Collector;
+  registry?: SourceRegistry;
+  /** Serviço de leitura falso (teste). Produção: TavilyReader com LN_TAVILY_API_KEYS / LN_TAVILY_API_KEY. */
+  reader?: ReaderPort;
+}
+
+/**
+ * DP-127 (proprietário, 07/12/2026): fontes com acesso 'via-provedor' (sites dos programas com robots.txt barrado para IP de nuvem ou sem
+ * feed) são lidas pela cadeia de serviços (Tavily, reserva Firecrawl) quando há chave no ambiente (nunca no repositório).
+ * Uma busca por fonte a cada LN_PROVEDOR_DESCOBERTA_H horas (padrão 12) e até 5 páginas por host por dia: cabe no plano gratuito.
+ */
+export function providerReading(env: NodeJS.ProcessEnv, injected?: ReaderPort): { reader?: ReaderPort; collectorOptions?: { dp31DiscoverEveryMs: number } } {
+  const h = Number(env.LN_PROVEDOR_DESCOBERTA_H ?? '12');
+  const collectorOptions = { dp31DiscoverEveryMs: (Number.isFinite(h) && h >= 0 ? h : 12) * 3_600_000 };
+  if (injected) return { reader: injected, collectorOptions };
+  const reader = providerChainFromEnv(env);
+  return reader ? { reader, collectorOptions } : {};
+}
+
+export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; stop(): void }
+
+type Composition = { anthropic?: AnthropicTransportOptions; problem?: string; skip?: 'no_provider' | 'bad_model_config' | 'no_independent_provider' };
+
+/**
+ * Composição de produção dos modelos de texto (DP-116): tudo na Anthropic. Rascunho em LN_MODEL_DRAFT (Sonnet), checagem e revisão em
+ * LN_MODEL_CHECK (Opus: modelo distinto = independente), triagem em LN_MODEL_TRIAGE (Haiku). Sem ANTHROPIC_API_KEY: `no_provider`, nada é
+ * redigido. Modelo de checagem igual ao de rascunho: `no_independent_provider` (a checagem seria recusada depois do rascunho pago).
+ */
+export function productionComposition(o: Pick<EditorialAutopilotOptions, 'db' | 'anthropicMessages'>, env: Env): Composition {
+  if (!env['ANTHROPIC_API_KEY']?.trim() && !o.anthropicMessages) return { problem: 'ANTHROPIC_API_KEY ausente', skip: 'no_provider' };
+  const draftModel = env['LN_MODEL_DRAFT']?.trim() || DEFAULT_DRAFT_MODEL;
+  const checkModel = env['LN_MODEL_CHECK']?.trim() || DEFAULT_CHECK_MODEL;
+  const triageModel = env['LN_MODEL_TRIAGE']?.trim() || DEFAULT_TRIAGE_MODEL;
+  for (const m of [draftModel, checkModel, triageModel]) if (!ANTHROPIC_PRICES[m]) return { problem: `modelo ${m} sem preço conhecido (LN_MODEL_DRAFT/LN_MODEL_CHECK/LN_MODEL_TRIAGE)`, skip: 'bad_model_config' };
+  if (normalizeModelId(checkModel) === normalizeModelId(draftModel)) {
+    return { problem: `LN_MODEL_CHECK (${checkModel}) igual a LN_MODEL_DRAFT: a checagem precisa de modelo distinto do redator`, skip: 'no_independent_provider' };
+  }
+  const gate = new BudgetGate(gateConfigFromPolicy(loadProductionPolicy(env)), new PostgresLedgerStore(o.db as unknown as SqlDatabase));
+  return { anthropic: { deps: { messages: o.anthropicMessages ?? createAnthropicMessages(), gate }, draftModel, checkModel, triageModel } };
+}
+
+/**
+ * Liga a Fábrica autônoma. Devolve null quando alguma das quatro flags está desligada (nada é agendado).
+ * Cada rodada: parada de emergência → trava → teto diário (banco) → política/gateway → runFactory (produção, sem assertFactoryEnvironment:
+ * este é o caminho de produção do worker; o CLI avulso segue restrito ao staging) → publicação das aprovadas, uma a uma, com vaga no banco.
+ */
+export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule = true): EditorialAutopilot | null {
+  if (!AUTOPILOT_FLAGS.every((f) => o.flags(f))) return null;
+  const env = o.env ?? process.env;
+  const log = o.log ?? ((l: string) => console.log(l));
+  const now = o.now ?? (() => new Date());
+  const store = o.store ?? new PgEditorialStore(o.db);
+  let running = false;
+  let stopped = false;
+  let first: ReturnType<typeof setTimeout> | null = null;
+  let interval: ReturnType<typeof setInterval> | null = null;
+
+  /** Registro do pulo na trilha (só o código do motivo): a sonda pública diz POR QUE a Fábrica não roda. Falha ao gravar só vai ao log. */
+  const recordSkip = async (reason: SkipReason): Promise<void> => {
+    await store.appendAudit({ at: now().toISOString(), userId: null, action: SKIP_ACTION, target: AUTOPILOT_TARGET, detail: skipDetail(reason) })
+      .catch((e: unknown) => log(`[workers] fábrica autônoma: registro do pulo falhou: ${e instanceof Error ? e.message : String(e)}`));
+  };
+
+  /** Vigia de dentro do processo (L-11): a mesma regra da rota /api/status/fabrica, sobre a trilha; alerta vai ao log do worker. */
+  const watch = async (): Promise<void> => {
+    try {
+      const h = factoryHealth((await store.listAudit()).filter((a) => a.action === RUN_ACTION || a.action === SKIP_ACTION), now(), null);
+      const graves = h.motivos.filter((m) => m !== 'pausada');
+      if (graves.length) log(`[workers] ALERTA fábrica: estado=${h.estado} motivos=${graves.join(',')} rodadasSeguidasTodasBloqueadas=${h.rodadasSeguidasTodasBloqueadas} ultimaRodadaOkEm=${h.ultimaRodadaOkEm ?? 'nenhuma'}`);
+    } catch (e) {
+      log(`[workers] fábrica autônoma: vigia falhou: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const tick = async (): Promise<AutopilotTickReport> => {
+    if (running || stopped) return { ran: false, skipped: 'busy', articles: [] };
+    running = true;
+    try {
+      const cfg = autopilotConfig(env);
+      if (cfg.paused) { log('[workers] fábrica autônoma: PAUSADA (LN_FACTORY_PAUSED=1); rodada não executada'); await recordSkip('pausada'); return { ran: false, skipped: 'paused', articles: [] }; }
+      if (!o.flags('publicacaoPortal')) { log('[workers] fábrica autônoma: publicacaoPortal desligada; rodada não executada (nada seria publicado)'); await recordSkip('portal_desligado'); return { ran: false, skipped: 'portal_flag_off', articles: [] }; }
+      const missing = [!cfg.siteBaseUrl && 'NEXT_PUBLIC_SITE_URL/LN_SITE_URL', !o.port && !cfg.apiUrl && 'LN_FABRICA_API_URL', !o.port && !cfg.serviceToken && 'LN_FABRICA_SERVICE_TOKEN'].filter(Boolean);
+      if (missing.length) { log(`[workers] fábrica autônoma: configuração ausente (${missing.join(', ')}); rodada não executada`); await recordSkip('nao_configurada'); return { ran: false, skipped: 'not_configured', detail: missing.join(','), articles: [] }; }
+      const release = o.lock ? await o.lock.tryAcquire() : async () => {};
+      if (!release) { log('[workers] fábrica autônoma: outra instância está na rodada; pulando'); return { ran: false, skipped: 'locked', articles: [] }; }
+      try {
+        const r = await round(cfg);
+        await watch();
+        return r;
+      } finally {
+        await release();
+      }
+    } catch (e) {
+      log(`[workers] fábrica autônoma: rodada falhou: ${e instanceof Error ? e.message : String(e)}`);
+      await recordSkip('falha');
+      await watch();
+      return { ran: false, detail: e instanceof Error ? e.message : String(e), articles: [] };
+    } finally {
+      await purgeRawText(store, now()).catch(() => undefined); // prazo do texto bruto (a coleta contínua não roda junto com esta)
+      running = false;
+    }
+  };
+
+  const round = async (cfg: AutopilotConfig): Promise<AutopilotTickReport> => {
+    const t = now();
+    const dayStart = saoPauloDayStart(t);
+    const published = await countSince(store, AUTOPILOT_PUBLISH_SLOT_ACTION, dayStart);
+    const attempts = await countSince(store, AUTOPILOT_ARTICLE_ACTION, dayStart);
+    const remaining = Math.min(cfg.maxDaily - published.count, cfg.maxDailyAttempts - attempts.count);
+    const report: AutopilotTickReport = { ran: true, articles: [] };
+    // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
+    const pending = (await store.listArticles()).filter((a) => a.status === 'aprovado' && attempts.targets.has(a.articleId)).map((a) => a.articleId);
+    // 2) novas matérias, dentro do teto do dia
+    const fresh: Array<{ articleId: string; sourceId: string; status: string }> = [];
+    if (remaining > 0) {
+      let comp: Composition = {};
+      if (!o.modelGateway) {
+        comp = productionComposition(o, env);
+        if (!comp.anthropic) {
+          log(`[workers] fábrica autônoma: ${comp.skip ?? 'no_provider'}: ${comp.problem}; nada redigido nesta rodada`);
+          report.skipped = comp.skip ?? 'no_provider'; report.detail = comp.problem;
+        }
+      }
+      const { anthropic } = comp;
+      if (anthropic || o.modelGateway) {
+        const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
+        const fr = await runEditorialFactory({
+          db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}) },
+          ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
+          ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
+          ...providerReading(env, o.reader),
+        });
+        report.haltedBy = fr.haltedBy;
+        for (const a of fr.articles) {
+          await store.appendAudit({ at: now().toISOString(), userId: null, action: a.stages.length ? AUTOPILOT_ARTICLE_ACTION : AUTOPILOT_PREMODEL_ACTION, target: a.articleId, detail: `${a.status}; fonte ${a.sourceId}` });
+          fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
+        }
+        if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
+        if (o.hooks?.onDuplicates && fr.duplicates?.length) {
+          try {
+            const subiram = await o.hooks.onDuplicates(fr.duplicates, async (id) => (await store.getArticle(id))?.evidences[0]?.sourceId);
+            for (const id of subiram) {
+              const a = await store.getArticle(id);
+              if (a?.status !== 'publicado' || !a.publication || Date.parse(a.publication.publishedAt) < dayStart || !o.hooks.onPublished) continue;
+              log(`[workers] fábrica autônoma: ${id} virou das mais replicadas; LinkedIn reavalia`);
+              try { await o.hooks.onPublished(a, { articleId: id, slug: a.publication.slug ?? null, outcome: 'published' }); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${id}: ${e instanceof Error ? e.message : String(e)}`); }
+            }
+          } catch (e) { log(`[workers] fábrica autônoma: registro de réplicas falhou: ${e instanceof Error ? e.message : String(e)}`); }
+        }
+        if (fr.sources?.length) { log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0)); const pf = collectProblemsLine(fr.sources); if (pf) log(pf); }
+        if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
+        if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
+        if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);
+      }
+    } else {
+      report.skipped = 'daily_cap';
+      log(`[workers] fábrica autônoma: teto diário atingido (publicadas ${published.count}/${cfg.maxDaily}, tentativas ${attempts.count}/${cfg.maxDailyAttempts}); nada novo redigido`);
+    }
+    const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
+    const candidates = [...pending.map((articleId) => ({ articleId, sourceId: '-', status: 'aprovado' })), ...fresh];
+    for (const c of candidates) {
+      const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
+      report.articles.push(row);
+      const rec = await store.getArticle(c.articleId);
+      // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
+      // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
+      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(undefined, rec.findings);
+      if (rec && rec.status !== 'aprovado' && rec.status !== 'publicado') row.origin = originDetail(rec.evidences[0]);
+      if (rec?.status === 'aprovado') {
+        if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
+        // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
+        const slot = await store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: AUTOPILOT_TARGET, atMs: now().getTime(), max: cfg.maxDaily, windowMs: now().getTime() - dayStart + 1 });
+        if (!slot.allowed) { row.code = 'daily_cap'; log(line(row)); continue; }
+        if (o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
+        const pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
+        const pr = pub.rows[0];
+        if (pr) {
+          row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
+          if (pr.outcome === 'published' && o.hooks?.onPublished) {
+            const after = await store.getArticle(c.articleId);
+            try { await o.hooks.onPublished(after ?? rec, pr); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${c.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+          }
+        }
+        if (pub.haltedBy) { log(line(row)); log(`[workers] fábrica autônoma: publicação interrompida: ${pub.haltedBy}`); report.haltedBy = pub.haltedBy; break; }
+      }
+      log(line(row));
+    }
+    // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
+    const counts = {
+      articles: report.articles.length,
+      approved: report.articles.filter((a) => a.status === 'aprovado').length,
+      published: report.articles.filter((a) => a.publication === 'published').length,
+      blocked: report.articles.filter((a) => a.status === 'bloqueado').length,
+      filtered: report.articles.filter((a) => a.status === 'bloqueado' && isTriageBlock(a.code)).length,
+      halted: !!report.haltedBy,
+      ...(report.skipped ? { reason: report.skipped } : {}),
+    };
+    await store.appendAudit({ at: now().toISOString(), userId: null, action: RUN_ACTION, target: AUTOPILOT_TARGET, detail: runDetail(counts, report.haltedBy ?? null) });
+    return report;
+  };
+
+  if (schedule) {
+    const cfg = autopilotConfig(env); // valida os números já na subida
+    first = setTimeout(() => {
+      void tick();
+      interval = setInterval(() => void tick(), cfg.intervalMs);
+    }, cfg.firstDelayMs);
+  }
+  return {
+    tick,
+    stop() {
+      stopped = true;
+      if (first) clearTimeout(first);
+      if (interval) clearInterval(interval);
+    },
+  };
+}
+
+/**
+ * Imagem NUNCA bloqueia a publicação: se o gancho (hoje o banco de imagens, image-bank.ts) falha ou deixa o rascunho reprovável no gate,
+ * o registro volta ao que era antes. Sem imagem própria, o Portal mostra a imagem padrão da editoria (só exibição; nada gravado na matéria).
+ */
+export async function illustrateSafely(store: EditorialStore, before: ArticleRecord, illustrate: (a: ArticleRecord) => Promise<void>, log: (l: string) => void): Promise<'illustrated' | 'reverted' | 'unchanged'> {
+  const restore = async (why: string) => {
+    await store.putArticle(before);
+    log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (${why}); segue com a imagem padrão da editoria`);
+    return 'reverted' as const;
+  };
+  try {
+    await illustrate(before);
+  } catch (e) {
+    const now = await store.getArticle(before.articleId);
+    if (now && JSON.stringify(now) !== JSON.stringify(before)) return restore(`falhou: ${e instanceof Error ? e.message : String(e)}`);
+    log(`[workers] fábrica autônoma: ilustração falhou para ${before.articleId} (segue com a imagem padrão da editoria): ${e instanceof Error ? e.message : String(e)}`);
+    return 'unchanged';
+  }
+  const after = await store.getArticle(before.articleId);
+  if (!after?.draft || JSON.stringify(after) === JSON.stringify(before)) return 'unchanged';
+  if (after.status !== 'aprovado' || isSimulatedContent(after.draft)) return restore('status ou conteúdo alterado');
+  const chk = runDeterministicChecks(after.draft, after.evidences, { notices: after.notices?.map((n) => n.text) ?? [] });
+  if (chk.verdict !== 'pass') return restore(`gate: ${chk.findings.map((f) => f.code).join(',')}`);
+  return 'illustrated';
+}
+
+/** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
+export const line = (r: AutopilotTickReport['articles'][number]): string =>
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;

@@ -13,7 +13,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const { session } = await currentSession();
   const acesso = checkAccess(session, ['admin', 'editor_chefe', 'editor', 'revisor', 'comercial', 'leitor']);
   if (!acesso.ok) redirect(await urlDeEntrada(acesso.reason));
-  const itens: NavItem[] = visibleModules(session).map((m) => ({
+  const itens: NavItem[] = visibleModules(session, flagAtiva).map((m) => ({
     slug: m.slug,
     nome: m.nome,
     grupo: GRUPOS[m.grupo],

@@ -35,13 +35,16 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
   assert.ok(decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId));
 });
 
-test('lista: exatamente os dois blogs da decisão, secundários no cadastro e com o mesmo host', () => {
+test('lista: as fontes das decisões DP-59, DP-117, DP-120, DP-121 e DP-130, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121', 'DP-130']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo', 'panrotas', 'mobile-time', 'startse']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);
-    assert.equal(s.kind, 'blog');
+    // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117); Consumidor Moderno (CRM & CX) sem escopo (DP-120)
+    if (s.kind === 'blog' || a.decisionId === 'DP-120' || a.decisionId === 'DP-130') assert.equal(a.escopo, undefined);
+    else { assert.equal(s.kind, 'trade_media'); assert.equal(a.escopo, 'fidelidade'); }
   }
 });
 
@@ -81,19 +84,17 @@ test('título: copiado do blog sem aspas é barrado, pelo texto ou pelo título 
   const b = ev('b', { title: 'Programa muda regra de transferência', text: 'Segundo apurado, o programa vai dobrar os pontos de quem transferir até domingo.' });
   const copia = (headline: string) => checkOriginality({ headline, body: 'Texto próprio.', evidenceIds: ['b'] } as unknown as Draft, [b]).findings.map((f) => f.message);
   assert.deepEqual(copia('Programa muda regra de transferência'), ['titulo copia trecho da fonte passageiro-de-primeira'], 'igual ao título da fonte');
-  assert.deepEqual(copia('Programa vai dobrar os pontos de quem transferir'), ['titulo copia trecho da fonte passageiro-de-primeira'], 'seis palavras seguidas do texto');
+  assert.deepEqual(copia('Programa vai dobrar os pontos de quem transferir'), [], 'DP-124: seis palavras seguidas ficam abaixo do limite de 15');
   assert.deepEqual(copia('Transferência bonificada: o que muda para os pontos'), []);
-  const p = { ...oficial('p'), title: 'Associação publica guia de boas práticas para programas de fidelidade', text: 'Texto oficial sobre outro assunto.' };
+  const p = { ...oficial('p'), title: 'Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e de vantagens no país', text: 'Texto oficial sobre outro assunto.' };
   const primaria = (headline: string) => checkOriginality({ headline, body: 'Texto próprio.', evidenceIds: ['p'] } as unknown as Draft, [p]).findings.length;
-  assert.equal(primaria('Associação publica guia de boas práticas para programas hoje'), 1, 'oito palavras seguidas do título oficial');
-  assert.equal(primaria('Associação publica guia de boas práticas para fidelidade'), 0, 'sete ficam abaixo do limite da fonte primária');
+  assert.equal(primaria('Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e de vantagens agora'), 1, 'DP-124: quinze palavras seguidas do título oficial');
+  assert.equal(primaria('Associação nacional publica hoje guia completo de boas práticas para programas de fidelidade e clubes'), 0, 'catorze ficam abaixo do limite');
   assert.equal(primaria('Guia novo reúne orientações para quem tem programa de fidelidade'), 0, 'título próprio passa');
 });
 
-test('nome do blog: quando só ele ancora, o texto precisa dizer o nome dele', () => {
-  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.'), [ev('b')]), ['blog_attribution_missing:']);
-  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.\n\nFontes:\n- Passageiro de Primeira: https://x'), [ev('b')]), ['blog_attribution_missing:'], 'o bloco de fontes não conta');
-  assert.deepEqual(codes(draft([], ['b'], 'De acordo com o Passageiro de Primeira, o bônus vai até domingo.'), [ev('b')]), []);
+test('DP-128: o texto é da redação; o blog que ancora NÃO precisa ser nomeado no corpo (o crédito vai no bloco Fontes)', () => {
+  assert.deepEqual(codes(draft([], ['b'], 'O bônus vai até domingo.'), [ev('b')]), []);
   assert.deepEqual(codes(draft([], ['b', 'p'], 'O bônus vai até domingo.'), [ev('b'), oficial('p')]), []);
 });
 
@@ -125,8 +126,8 @@ class Llm implements ChatTransport {
     };
     if (req.taskClass === 'factcheck') out = { verdicts: (input.claims ?? []).map((c) => ({ claimId: c.id, verdict: 'pass' })) };
     if (req.taskClass === 'review') out = { approve: true, issues: [] };
-    const provider = this.sameProvider ? 'deepseek' : req.excludeProviders.includes('deepseek') ? 'anthropic' : 'deepseek';
-    return { ok: true, provider, model: `${req.route}-mock`, text: JSON.stringify(out), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
+    const provider = this.sameProvider ? 'deepseek' : (req.excludeProviders.includes('deepseek') || !!req.excludeModels?.includes('deepseek-mock')) ? 'anthropic' : 'deepseek';
+    return { ok: true, provider, model: `${provider}-mock`, text: JSON.stringify(out), usage: { inputTokens: 1, outputTokens: 1, costMicrosUsd: 0 } };
   }
 }
 
@@ -141,8 +142,8 @@ async function rodar(llm: Llm) {
   const post = `https://${HOST}/post-mock`;
   const fetcher = new MockFetcher({
     [`https://${HOST}/robots.txt`]: { status: 200, headers: {}, body: 'User-agent: *\nDisallow:' },
-    [`https://${HOST}/feed/`]: { status: 200, headers: {}, body: `<rss><channel><item><title>MOCK bônus</title><link>${post}</link></item></channel></rss>` },
-    [post]: { status: 200, headers: {}, body: `<html><head><title>MOCK bônus</title></head><body><article><h1>MOCK bônus</h1><p>${'Publicação fictícia sobre um bônus de 90 por cento no programa de exemplo, para teste. '.repeat(6)}</p></article></body></html>` },
+    [`https://${HOST}/feed/`]: { status: 200, headers: {}, body: `<rss><channel><item><title>MOCK bônus de milhas</title><link>${post}</link></item></channel></rss>` },
+    [post]: { status: 200, headers: {}, body: `<html><head><title>MOCK bônus de milhas</title></head><body><article><h1>MOCK bônus de milhas</h1><p>${'Publicação fictícia sobre um bônus de 90 por cento no programa de exemplo, para teste. '.repeat(6)}</p></article></body></html>` },
   });
   const audit = new InMemoryAuditLog();
   const rep = await runFactory({
@@ -159,8 +160,10 @@ test('fábrica: post de blog autorizado sem página oficial segue, com link, reg
   assert.equal(a.status, 'aprovado', JSON.stringify(a));
   const rec = (await store.getArticle(a.articleId))!;
   assert.ok(rec.draft!.body.includes(`https://${HOST}/post-mock`), 'link da fonte');
-  assert.equal(rec.draft!.promptVersion, 'editorial-0.3+dp59');
+  assert.equal(rec.draft!.promptVersion, 'editorial-0.5+dp59');
   assert.ok(llm.calls.find((c) => c.taskClass === 'draft')!.messages[0]!.content.includes(BLOG_ANCHOR_RULE));
+  // o revisor também recebe a regra 7: sem ela recusava justamente o que a regra permite (rodada de 06/12)
+  assert.ok(llm.calls.find((c) => c.taskClass === 'review')!.messages[0]!.content.includes(BLOG_ANCHOR_RULE), 'regra 7 na revisão');
   assert.ok(rec.findings.some((f) => f.code === 'blog_unconfirmed'), 'sem página oficial: achado para a revisão');
 });
 
@@ -169,4 +172,17 @@ test('fábrica: checagem no mesmo provedor do redator continua barrando matéria
   const a = rep.articles[0]!;
   assert.equal(a.status, 'bloqueado');
   assert.ok(a.blockers.includes('cross_provider_check_failed'), a.blockers.join(','));
+});
+
+test('DP-128: piso de tamanho do corpo só quando pedido; achado revisável (reescrita guiada) com código de tom', async () => {
+  const { checkBodyLength, BODY_MIN_WORDS } = await import('../rules/rules');
+  const { isRevisableFinding } = await import('../pipeline/stages');
+  const curto = draft([], ['b'], 'Texto curto demais.');
+  assert.equal(BODY_MIN_WORDS, 180);
+  const f = checkBodyLength(curto).findings;
+  assert.equal(f[0]?.code, 'tone_body_too_short');
+  assert.ok(isRevisableFinding(f[0]!));
+  assert.deepEqual(checkBodyLength(curto, 3).findings, [], 'piso configurável');
+  const longo = draft([], ['b'], Array.from({ length: 200 }, (_, i) => `palavra${i}`).join(' '));
+  assert.deepEqual(checkBodyLength(longo).findings, []);
 });

@@ -26,6 +26,7 @@ export interface LedgerEvent {
   generationId?: string; // commit: identificador da geração no provedor (prova da cobrança)
   reason?: string; // pending/release: motivo
   evidence?: string; // release conciliada: evidência de que nada foi cobrado
+  idempotencyKey?: string; // reserve: id da execução (mesma chave = mesma cobrança; ausente = o próprio id da reserva)
 }
 
 // Leitura e escrita de um mesmo instante de travamento.
@@ -36,6 +37,22 @@ export interface LedgerIO {
   nextReservationId(): Promise<string>;
   // Parada vigente lida DENTRO da mesma transação/trava (sem abrir outra conexão: PGlite tem uma só).
   readKill(): Promise<KillState>;
+  // L-13 (teto ÚNICO de US$ 50): gasto de FORA deste ledger que conta no mesmo teto mensal (ex.: OpenBot), em micro-USD por origem,
+  // lido DENTRO da mesma transação/trava. Ausente = nada de fora (memória em teste). Erro aqui = a reserva falha (falha fechada).
+  externalSpend?(month: string): Promise<Record<string, number>>;
+}
+
+/** Gasto externo por origem (micro-USD inteiros, >= 0). */
+export type ExternalSpendReader = (month: string) => Promise<Record<string, number>> | Record<string, number>;
+
+/** Confere o que veio de fora: inteiro seguro >= 0 por origem; qualquer outra coisa é erro (nunca vira zero em silêncio). */
+export function checkExternalSpend(raw: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!Number.isSafeInteger(v) || v < 0) throw new Error(`gasto externo inválido para ${k}: precisa ser inteiro >= 0 em micro-USD`);
+    out[k] = v;
+  }
+  return out;
 }
 
 // Parada: global e por rota. Lida a cada chamada; ligada por quem tem autoridade (proprietário, gate).
@@ -57,6 +74,12 @@ export class MemoryLedgerStore implements LedgerStore {
   private events: LedgerEvent[] = [];
   private kill = new Map<string, { active: boolean; reason: string }>();
   private chain: Promise<unknown> = Promise.resolve();
+  private readonly external: ExternalSpendReader | undefined;
+
+  /** `external`: gasto de fora que conta no mesmo teto (teste do teto agregado, L-13). */
+  constructor(opts: { external?: ExternalSpendReader } = {}) {
+    this.external = opts.external;
+  }
 
   async withLock<T>(fn: (io: LedgerIO) => Promise<T>): Promise<T> {
     const run = this.chain.then(
@@ -75,6 +98,7 @@ export class MemoryLedgerStore implements LedgerStore {
       readAll: async () => this.events.slice(),
       nextReservationId: async () => randomUUID(),
       readKill: () => this.readKill(),
+      ...(this.external ? { externalSpend: async (month: string) => checkExternalSpend(await this.external!(month)) } : {}),
     };
   }
 
@@ -116,6 +140,8 @@ export interface ReservationState {
   status: ReservationStatus;
   actualMicro: number;
   overrun: boolean;
+  /** Chave de idempotência da execução que gerou a reserva (ausente = só o id). */
+  idempotencyKey?: string;
   /** Id da geração no provedor (prova da cobrança), gravado na conciliação; 'sem-id' no banco = ausente. */
   generationId?: string;
 }
@@ -139,6 +165,7 @@ export function replay(events: readonly LedgerEvent[]): Map<string, ReservationS
         status: 'open',
         actualMicro: 0,
         overrun: false,
+        ...(e.idempotencyKey ? { idempotencyKey: e.idempotencyKey } : {}),
       });
     } else if (e.type === 'pending') {
       const s = states.get(e.reservationId);

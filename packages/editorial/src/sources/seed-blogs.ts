@@ -29,7 +29,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -65,7 +65,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -101,7 +101,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -134,7 +134,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe C (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -166,7 +166,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -183,6 +183,11 @@ export const SEED_BLOG_SOURCES: Source[] = [
   {
     "id": "passagens-promo",
     "name": "Passagens Promo",
+    "desativada": {
+      "em": "2026-12-07",
+      "decisao": "DP-125",
+      "motivo": "falha persistente na coleta: sitemap sem notícias datadas e páginas sem conteúdo extraível (rodadas de 06 e 07/12/2026)"
+    },
     "kind": "blog",
     "editorias": [
       "travel",
@@ -212,7 +217,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": "2026-11-23",
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; termos lidos, sem vedação nem permissão sobre reprodução de conteúdo; sem feed identificado"
+      "notes": "classe=D; termos lidos, sem vedação nem permissão sobre reprodução de conteúdo; sem feed identificado. Checagem de coleta 07/12/2026 (Editorial): sem seção de notícias: o sitemap_index.xml só tem page-sitemap.xml (64 páginas institucionais e de destino) e o /feed/ não tem itens. O blog é outra instalação em /blog/ (índice /blog/sitemap.xml, post-sitemap.xml e post-sitemap2.xml), parado: o post mais recente é de 05/2025 e o restante é conteúdo perene de destinos. sitemapPathPrefix continua null (o coletor recusa com empty_content); proposta: desabilitar no Studio até voltar a publicar."
     }
   },
   {
@@ -236,7 +241,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 20,
     "notes": "DP-29: fonte secundária (blog); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -325,24 +330,26 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "name": "InfoMoney",
     "kind": "trade_media",
     "editorias": [
+      "pontos",
+      "programas",
       "bancos",
       "mercado"
     ],
     "host": "www.infomoney.com.br",
     "pathPrefix": null,
-    "listingUrl": "https://www.infomoney.com.br/",
-    "feedUrl": "https://www.infomoney.com.br/feed/",
+    "listingUrl": "https://www.infomoney.com.br/tudo-sobre/milhas/",
+    "feedUrl": "https://www.infomoney.com.br/tudo-sobre/milhas/feed/",
     "sitemapUrl": "https://www.infomoney.com.br/sitemap_index.xml",
     "sitemapPathPrefix": null,
     "termsUrl": "https://www.infomoney.com.br/economia/condicoes-de-credito-ficaram-mais-restritivas-no-3o-trimestre-diz-pesquisa-do-bc/",
     "termsStatus": "pending",
     "urlVerified": false,
     "robotsRespected": true,
-    "paywall": "unknown",
+    "paywall": "none",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
-    "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
+    "maxRequestsPerHour": 12,
+    "notes": "DP-134 (proprietário, 08/12/2026): o feed geral trazia quase só mercado e política, barrados como fora do tema; passa a ler o feed do tema Milhas (https://www.infomoney.com.br/tudo-sobre/milhas/feed/, 200, RSS com 10 itens de milhas, cartões e programas em 08/12/2026). DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
       "level": "parcial",
@@ -377,7 +384,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe C (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -448,7 +455,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -649,8 +656,8 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "pathPrefix": null,
     "listingUrl": "https://www.ecommercebrasil.com.br/",
     "feedUrl": null,
-    "sitemapUrl": "https://www.ecommercebrasil.com.br/sitemap.xml",
-    "sitemapPathPrefix": null,
+    "sitemapUrl": "https://www.ecommercebrasil.com.br/sitemap_news.xml",
+    "sitemapPathPrefix": "/noticias/",
     "termsUrl": null,
     "termsStatus": "pending",
     "urlVerified": false,
@@ -669,7 +676,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": null,
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado"
+      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado. Checagem de coleta 07/12/2026 (Editorial): o sitemap.xml é um índice de índices (sitemap_articles.xml, sitemap_news.xml, ...) com o mesmo lastmod, e o coletor lê só um nível: os filhos escolhidos devolviam outros sitemaps, nunca matérias. Cadastrado o sitemap_news.xml (índice de sitemap_news_N.xml, o _1 com as mais recentes; 1.000 URLs, todas sob /noticias/, mais recente de 04/12/2026). robots.txt só veda /search e /api/."
     }
   },
   {
@@ -757,7 +764,10 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "listingUrl": "https://www.mobiletime.com.br/",
     "feedUrl": null,
     "sitemapUrl": "https://www.mobiletime.com.br/sitemap_index.xml",
-    "sitemapPathPrefix": null,
+    "sitemapPathPrefix": "/noticias/",
+    "sitemapPathExclude": [
+      "^/noticias/?$"
+    ],
     "termsUrl": null,
     "termsStatus": "pending",
     "urlVerified": false,
@@ -765,7 +775,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -776,7 +786,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": null,
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado"
+      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado. Checagem de coleta 07/12/2026 (Editorial): o sitemap_index.xml lista post-sitemap1..N.xml com lastmod; o mais recente (post-sitemap1.xml, 973 URLs) tem 853 sob /noticias/ (padrão /noticias/DD/MM/AAAA/slug/, a mais recente de 04/12/2026). Prefixo /noticias/ cadastrado; a própria listagem /noticias/ está no sitemap com lastmod renovado e fica fora (sitemapPathExclude). robots.txt veda /feed/ e /category/ (não usados); /noticias/ permitido."
     }
   },
   {
@@ -800,7 +810,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe E (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -825,8 +835,8 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "pathPrefix": null,
     "listingUrl": "https://www.rdstation.com/blog/",
     "feedUrl": null,
-    "sitemapUrl": "https://www.rdstation.com/sitemap_index.xml",
-    "sitemapPathPrefix": null,
+    "sitemapUrl": "https://www.rdstation.com/post-sitemap.xml",
+    "sitemapPathPrefix": "/blog/",
     "termsUrl": null,
     "termsStatus": "pending",
     "urlVerified": false,
@@ -845,7 +855,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": null,
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado Checagem de coleta 25/11/2026 (Editorial): o \"sem item em 30 dias\" da checagem veio do filho de sitemap que ela escolheu: o blog-sitemap.xml e o glossary-sitemap.xml têm lastmod de 25/11/2026 (o coletor lê os 2 filhos mais recentes do índice). Não há feed. Fonte ativa."
+      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; sem feed identificado Checagem de coleta 25/11/2026 (Editorial): o \"sem item em 30 dias\" da checagem veio do filho de sitemap que ela escolheu: o blog-sitemap.xml e o glossary-sitemap.xml têm lastmod de 25/11/2026 (o coletor lê os 2 filhos mais recentes do índice). Não há feed. Fonte ativa. Checagem de coleta 07/12/2026 (Editorial): o blog-sitemap.xml é por sua vez um índice (post-sitemap.xml, blog-page-sitemap.xml, ...) e o coletor lê só um nível: o sitemap_index.xml nunca chegava às matérias. Cadastrado direto o post-sitemap.xml (740 URLs, todas sob /blog/, lastmod mais recente 07/12/2026). robots.txt: Allow /."
     }
   },
   {
@@ -1016,7 +1026,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": null,
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; feed com 50 itens (mais recente 2026-11-23)"
+      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; feed com 50 itens (mais recente 2026-11-23). Checagem de coleta 07/12/2026 (Editorial): o smap/sitemap.xml (6.496 URLs com lastmod) mistura todas as seções do Canaltech; a de negócios é /mercado/ (178 URLs), mas o arquivo tem 2,99 MB sem compressão e passa do teto de 2 MB do fetcher (http_error: corpo excede o limite); o smap/sitemap-news.xml (42 URLs, 48 h) não tinha nenhuma /mercado/. Prefixo não cadastrado: depende de o fetcher aceitar gzip ou de outro sitemap menor."
     }
   },
   {

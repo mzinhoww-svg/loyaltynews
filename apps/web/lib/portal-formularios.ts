@@ -7,3 +7,8 @@ import { runtimeFlags } from './runtime-flags';
 export function formulariosAtivos(): boolean {
   return runtimeFlags().portalFormularios === true;
 }
+
+/** Inscrição na The Loyal aberta (DP-132): segue os formulários públicos; a entrega (flag theLoyal) é outra coisa e segue desligada. */
+export function theLoyalInscricaoAberta(): boolean {
+  return formulariosAtivos();
+}

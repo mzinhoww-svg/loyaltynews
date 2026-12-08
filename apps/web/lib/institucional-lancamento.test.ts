@@ -59,7 +59,7 @@ describe('institucional do lançamento', () => {
     const p = texto('privacidade');
     expect(p).toContain('O controlador dos dados pessoais tratados neste portal é a REINERS MEDIA LTDA, CNPJ 66.084.338/0001-87.');
     expect(p).toMatch(/canal para falar sobre privacidade é contato@loyaltynews\.com\.br[^]*nome da pessoa encarregada ainda não foi informado/);
-    for (const campo of ['nome, empresa, e-mail, WhatsApp', 'objetivo, mensagem', 'marcação sobre a newsletter', 'trecho contestado', 'Contatos comerciais registrados']) expect(p, campo).toContain(campo);
+    for (const campo of ['nome, empresa, e-mail, WhatsApp', 'objetivo, mensagem', 'marcação sobre a newsletter', 'trecho contestado', 'Contatos comerciais registrados', 'Newsletter The Loyal: e-mail, nome (opcional), data e versão do consentimento']) expect(p, campo).toContain(campo);
     expect(p).not.toMatch(/formatos de interesse/);
     expect(p).toMatch(/art\. 7º, V\)/); expect(p).toMatch(/consentimento separado \(art\. 7º, I\)/); expect(p).toMatch(/legítimo interesse \(art\. 7º, IX\)/);
     expect(p).toMatch(/Não vendemos esses dados/);
@@ -137,8 +137,10 @@ describe('institucional do lançamento', () => {
     expect(texto('correcoes') + texto('contato')).not.toMatch(/formulário abaixo|notificação de direitos autorais[^.\]]*formulário/i);
     expect(texto('contato')).not.toMatch(/direito de resposta, notificação|e pedidos de titulares de dados: use o formulário|canal do encarregado/);
     for (const slug of ['termos', 'contato']) expect(texto(slug), slug).toContain('Razão social: REINERS MEDIA LTDA. CNPJ: 66.084.338/0001-87.');
-    const loyal = ler('../app/(portal)/the-loyal/page.tsx');
-    expect(loyal).not.toMatch(/Nenhum e-mail é coletado/); expect(loyal).toMatch(/registramos, se você marcar, o interesse na newsletter\. Nada é enviado hoje/);
+    // DP-132: inscrição aberta sem envio; o formulário diz o que é guardado e que a primeira mensagem será a confirmação, como a política
+    const loyal = ler('../app/(portal)/the-loyal/page.tsx') + ler('../app/(portal)/the-loyal/TheLoyalForm.tsx');
+    expect(loyal).not.toMatch(/Nenhum e-mail é coletado/);
+    expect(loyal).toMatch(/Nada é enviado por enquanto; a primeira mensagem será um pedido de confirmação/);
     const banner = ler('../app/(portal)/_consentimento/Consentimento.tsx').replace(/\s+/g, ' ');
     expect(banner).not.toMatch(/sem dados pessoais/); expect(banner).toMatch(/identificadores, que são dados pessoais/);
     expect(POLITICA_COOKIES_VERSAO).toBe('2026-11-27'); // o texto mudou: o consentimento anterior deixa de valer

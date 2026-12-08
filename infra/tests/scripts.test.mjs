@@ -464,7 +464,7 @@ test('pg: parseUserTables lê a saída do psql (vazio = banco novo; uma linha po
   assert.throws(() => pgClientConfig({}), /variáveis ausentes: DATABASE_URL/);
   const cfg = pgClientConfig({ DATABASE_URL: 'postgres://u:p@h:1/d', DB_SSL_CA_PEM: 'a', DB_SSL_CERT_PEM: 'b', DB_SSL_KEY_PEM: 'c' });
   assert.equal(cfg.ssl.rejectUnauthorized, true);
-  assert.deepEqual([cfg.ssl.ca, cfg.ssl.cert, cfg.ssl.key], ['a', 'b', 'c']);
+  assert.deepEqual([cfg.ssl.ca, cfg.ssl.cert, cfg.ssl.key], ['a\n', 'b\n', 'c\n']); // mesma normalização do runtime (normalizePem, packages/db/src/tls.ts)
 });
 
 test('package-web: --app só aceita web ou workers; --vitrine não vale para workers', () => {
@@ -1183,7 +1183,12 @@ test('guards: jobsProblems exige LN_INTELLIGENCE_ALERTS/PESSOAS = release.json.j
   assert.match(jobsProblems({ APP_ENV: 'production', LN_INTELLIGENCE_PESSOAS: 'on' }, {}).join('|'), /LN_INTELLIGENCE_PESSOAS definida/);
   assert.match(jobsProblems({ ...ok, LN_INTELLIGENCE_REREAD: 'on' }, { jobsIntelligence: ['alertas'] }).join('|'), /LN_INTELLIGENCE_REREAD definida/);
   assert.match(jobsProblems({ ...ok, LN_FLAGS_ON: '' }, { jobsIntelligence: ['alertas'] }).join('|'), /exige LN_FLAGS_ON com intelligencePessoas/);
-  assert.match(jobsProblems({ ...ok, APP_ENV: 'production' }, { jobsIntelligence: ['alertas'] }).join('|'), /só o staging/);
+  // DP-118: em produção a flag vem do commit (release.json.flagsPorCommit), não de LN_FLAGS_ON
+  const prod = { APP_ENV: 'production', LN_INTELLIGENCE_ALERTS: 'on', LN_INTELLIGENCE_PESSOAS: 'on' };
+  assert.deepEqual(jobsProblems(prod, { jobsIntelligence: ['alertas'], flagsPorCommit: ['adServerVendas', 'intelligencePessoas'] }), []);
+  assert.match(jobsProblems(prod, { jobsIntelligence: ['alertas'], flagsPorCommit: ['adServerVendas'] }).join('|'), /em produção exige intelligencePessoas nas flags por commit/);
+  assert.match(jobsProblems(prod, { jobsIntelligence: ['alertas'] }).join('|'), /DP-118/);
+  assert.match(jobsProblems({ ...ok, APP_ENV: 'homolog' }, { jobsIntelligence: ['alertas'] }).join('|'), /só staging ou produção/);
 });
 
 test('guards: LN_OPENBOT_PILOT só no staging; LN_FLAGS_ON=openbotDispatch em produção reprova; contrato declara as variáveis do piloto', async () => {
@@ -1211,10 +1216,17 @@ test('guards: jobsProblems da releitura (LN_INTELLIGENCE_REREAD + LN_REREAD_SEED
   assert.match(jobsProblems({ APP_ENV: 'staging', LN_REREAD_SEED: 'x' }, {}).join('|'), /LN_REREAD_SEED definida, mas o pacote não liga/);
   assert.match(jobsProblems({ APP_ENV: 'production', BRIGHTDATA_API_KEY: 'x' }, {}).join('|'), /BRIGHTDATA_API_KEY definida fora do staging/);
   assert.deepEqual(jobsProblems({ APP_ENV: 'staging', BRIGHTDATA_API_KEY: 'x' }, {}), [], 'staging com a chave e sem releitura (leitor por provedor) é permitido');
-  assert.match(jobsProblems({ ...ok, APP_ENV: 'production' }, { jobsIntelligence: ['releitura'] }).join('|'), /só o staging/);
   assert.match(jobsProblems({ ...ok, LN_FLAGS_ON: '' }, { jobsIntelligence: ['releitura'] }).join('|'), /exige LN_FLAGS_ON com intelligencePessoas/);
+  // DP-118: releitura em produção com a flag por commit; a chave do provedor continua proibida fora do staging
+  const prod = { APP_ENV: 'production', LN_INTELLIGENCE_PESSOAS: 'on', LN_INTELLIGENCE_REREAD: 'on', LN_REREAD_SEED: 'packages/intelligence/data/seed.public.v8.json' };
+  const relProd = { jobsIntelligence: ['releitura'], flagsPorCommit: ['intelligencePessoas'] };
+  assert.deepEqual(jobsProblems(prod, relProd), []);
+  assert.match(jobsProblems({ ...prod, BRIGHTDATA_API_KEY: 'x' }, relProd).join('|'), /BRIGHTDATA_API_KEY definida fora do staging/);
+  assert.match(jobsProblems({ ...prod, LN_REREAD_SEED: '' }, relProd).join('|'), /exige LN_REREAD_SEED/);
+  assert.match(jobsProblems(prod, { jobsIntelligence: ['releitura'], flagsPorCommit: [] }).join('|'), /em produção exige intelligencePessoas/);
   const c = JSON.parse(readFileSync(join(S, '..', 'vertra', 'env-contract.json'), 'utf8'));
-  for (const n of ['LN_INTELLIGENCE_ALERTS', 'LN_INTELLIGENCE_PESSOAS', 'LN_INTELLIGENCE_REREAD', 'LN_REREAD_SEED', 'BRIGHTDATA_API_KEY']) assert.ok(c.variaveis.some((v) => v.nome === n && v.so_staging), n);
+  for (const n of ['LN_INTELLIGENCE_ALERTS', 'LN_INTELLIGENCE_PESSOAS', 'LN_INTELLIGENCE_REREAD', 'LN_REREAD_SEED']) assert.ok(c.variaveis.some((v) => v.nome === n && v.so_staging === false && /DP-118/.test(v.nota)), n);
+  assert.ok(c.variaveis.some((v) => v.nome === 'BRIGHTDATA_API_KEY' && v.so_staging), 'BRIGHTDATA_API_KEY continua só do staging');
   assert.equal(c.variaveis.find((v) => v.nome === 'BRIGHTDATA_API_KEY').secreto, true);
 });
 

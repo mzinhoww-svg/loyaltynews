@@ -26,6 +26,10 @@ type Script = Partial<Record<TaskClass, (req: GatewayRequest) => GatewayResponse
 const ok = (provider: string, output: unknown): GatewayResponse =>
   ({ ok: true, provider, model: `${provider}-mock`, output, usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } });
 
+/** Checador/revisor independente do redator: anthropic, salvo se a Anthropic (provedor ou modelo) foi excluída — aí deepseek (DP-116). */
+const independentOf = (r: GatewayRequest): string =>
+  r.excludeProviders.includes('anthropic') || (r.excludeModels ?? []).includes('anthropic-mock') ? 'deepseek' : 'anthropic';
+
 export class MockGateway implements ModelGateway {
   requests: GatewayRequest[] = [];
   script: Script;
@@ -34,10 +38,10 @@ export class MockGateway implements ModelGateway {
       triage: () => ok('deepseek', { relevant: true, editoria: 'pontos' }),
       context: () => ok('deepseek', { notes: [{ text: 'Contexto MOCK sobre programas de acúmulo.', evidenceIds: [evidenceId] }] }),
       draft: () => ok('deepseek', goodDraftOutput(evidenceId)),
-      factcheck: (r) => ok(r.excludeProviders.includes('anthropic') ? 'deepseek' : 'anthropic', {
+      factcheck: (r) => ok(independentOf(r), {
         verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })),
       }),
-      review: () => ok('deepseek', { approve: true, issues: [] }),
+      review: (r) => ok(independentOf(r), { approve: true, issues: [] }),
       social_pack: () => ok('deepseek', { linkedin: 'MOCK: Programa Alfa e Varejista Beta fecham acordo de acúmulo. Veja os detalhes.', instagram: 'MOCK ig' }),
       ...script,
     };

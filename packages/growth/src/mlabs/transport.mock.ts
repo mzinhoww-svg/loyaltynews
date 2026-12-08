@@ -8,7 +8,7 @@ import type { McpTransport } from './live';
 const ALLOWED_KEYS = new Set([
   'advancedConfigs', 'altTextItems', 'alternativeText', 'audioConfigurations', 'channels', 'collabs', 'commentSettings', 'content',
   'contentAiGenerated', 'documentIds', 'documentTitles', 'dontShareFeed', 'firstComment', 'googleMyBusiness', 'igtvPreview', 'image360',
-  'imageIds', 'imageObjects', 'locations', 'madeForKids', 'mediaUrls', 'mentions', 'paidPartnerships', 'pinterestBoards', 'products',
+  'imageIds', 'imageObjects', 'internalTitle', 'labels', 'locations', 'madeForKids', 'mediaUrls', 'mentions', 'paidPartnerships', 'pinterestBoards', 'products',
   'profileId', 'requestId', 'scheduleMediaConfigs', 'scheduleMessages', 'scheduledAt', 'shareFlags', 'status', 'storyStickers',
   'surveys', 'threadsTemporary', 'tiktokOptions', 'trialReels', 'urlData', 'videoIds', 'videoObjects', 'videoTitles', 'youtubeOptions',
 ]);
@@ -56,6 +56,19 @@ export function validateCreatePostArgs(args: Record<string, unknown>, now: Date)
   }
   const hasMedia = ['imageIds', 'videoIds', 'documentIds', 'mediaUrls'].some((k) => Array.isArray(args[k]) && (args[k] as unknown[]).length > 0);
   if (hasLinkedIn && args.urlData !== undefined && hasMedia) p.push('urlData e mídia são exclusivos no LinkedIn');
+  // urlData (esquema relido em 05/12/2026): objeto fechado { url (uri, obrigatório), urlTitle?, urlDescription?, urlImage? (uri) }.
+  if (args.urlData !== undefined) {
+    const u = args.urlData as Record<string, unknown> | null;
+    if (typeof u !== 'object' || u === null || Array.isArray(u)) p.push('urlData deve ser objeto');
+    else {
+      for (const k of Object.keys(u)) if (!['url', 'urlTitle', 'urlDescription', 'urlImage'].includes(k)) p.push(`urlData com campo não documentado: ${k}`);
+      if (typeof u.url !== 'string' || !/^https?:\/\/\S+$/.test(u.url)) p.push('urlData.url obrigatório (URI)');
+      for (const k of ['urlTitle', 'urlDescription']) if (u[k] !== undefined && typeof u[k] !== 'string') p.push(`urlData.${k} deve ser texto`);
+      if (u.urlImage !== undefined && (typeof u.urlImage !== 'string' || !/^https?:\/\/\S+$/.test(u.urlImage))) p.push('urlData.urlImage deve ser URI');
+    }
+  }
+  if (args.labels !== undefined && (!Array.isArray(args.labels) || args.labels.some((l) => typeof l !== 'string' || !l))) p.push('labels deve ser lista de nomes');
+  if (args.internalTitle !== undefined && (typeof args.internalTitle !== 'string' || args.internalTitle.length > 100)) p.push('internalTitle ≤ 100');
   if (hasLinkedIn && typeof args.content === 'string' && args.content.length > 3000) p.push('content do LinkedIn acima de 3000 caracteres');
   return p;
 }

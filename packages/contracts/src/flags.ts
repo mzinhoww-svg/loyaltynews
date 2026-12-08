@@ -13,8 +13,16 @@ export const FLAG_DEFAULTS = {
   publicacaoPortal: false,
   /** Publicação no LinkedIn via mLabs (R5-02). */
   linkedinPublicacao: false,
+  /** Auto-post autônomo da Fábrica na página LinkedIn "Loyalty News" via mLabs (DP-115; canal social escolhido pelo Founder em 05/12/2026). Só o canal `linkedin`. */
+  linkedin: false,
   /** Ingestão de pessoas no Intelligence (J-01: parecer, controlador, processador). */
   intelligencePessoas: false,
+  /**
+   * Diretório do Intelligence visível: Empresas, Pessoas e Moves no portal, na API pública e no Studio (Entity intelligence, Organogramas,
+   * Watchlists). Desligado em produção por decisão do dono (07/12/2026: "deixe apenas o radar por enquanto"). Não apaga dados nem para a coleta
+   * do Intelligence (essa segue `intelligencePessoas`); o radar de campanhas e a fila de pedidos do titular não dependem desta flag.
+   */
+  intelligenceDiretorio: false,
   /** Venda no ad server / formatos disponíveis (CP-12). */
   adServerVendas: false,
   /** Checkout de planos pagos (R5-14: PJ e meio de pagamento). */
@@ -37,6 +45,8 @@ export const FLAG_DEFAULTS = {
   portalFormularios: false,
   /** Fábrica editorial: coletor determinístico de fontes (ADR-007). */
   editorialCollector: false,
+  /** Agenda de eventos: semente curada + Panrotas (página de cada evento), gravada aprovada pelo serviço com fonte (DP-126). */
+  agendaColetor: false,
   /** Fábrica editorial: pipeline de redação e checagem (WF01/WF02). */
   editorialPipeline: false,
   /** Despacho de tarefas ao OpenBot pelo adaptador `@ln/openbot` (ADR-003, R2-10; protocolo em packages/openbot/docs/PROTOCOL.md). */
@@ -66,12 +76,24 @@ export type FlagRelease = { staging: string | null; production: string | null };
  * governance/decisions.yaml (N6, teste do contrato).
  */
 export const FLAG_RELEASES = {
-  intelligencePessoas: { staging: 'DP-38', production: null }, // produção só no go-live (outra mudança registrada)
+  intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
+  intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
   leitorViaProvedor: { staging: 'DP-32', production: null }, // ADR-022 adendo 2: provedores de desbloqueio em páginas públicas, só staging // piloto só no staging, só assinaturas, sem API tarifada nem publicação
-  adServerVendas: { staging: 'DP-43', production: null }, // venda de anúncios só no staging (DP-43); produção só no go-live, com nova decisão do proprietário
+  adServerVendas: { staging: 'DP-43', production: 'DP-118' }, // DP-118 (06/12/2026): o Founder liga a venda de anúncios e o comercial em produção
   portalFormularios: { staging: 'DP-57', production: 'DP-57' }, // formulário de proposta (DP-57): produção por commit (PRODUCTION_FLAGS_ON); staging por LN_FLAGS_ON, para ensaiar antes
-  publicacaoPortal: { staging: 'DP-76', production: 'DP-76' }, // publicação pelo CMS/Studio (DP-76): produção por commit; MFA, materias:publish e recibo continuam obrigatórios; publicacaoAutonoma segue desligada
+  publicacaoPortal: { staging: 'DP-76', production: 'DP-76' }, // publicação pelo CMS/Studio (DP-76): produção por commit; MFA, materias:publish e recibo continuam obrigatórios
+  // DP-115 (05/12/2026): fábrica editorial, ilustrações e Instagram autônomos em produção; regras determinísticas, checagem, recibo, tetos diários,
+  // kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto de US$ 50/mês continuam obrigatórios. rotulagemIa fica desligada: o Founder decidiu em 05/12/2026 que não há rótulo de IA ao leitor.
+  editorialCollector: { staging: 'DP-115', production: 'DP-115' },
+  agendaColetor: { staging: 'DP-126', production: 'DP-126' },
+  portalMarketData: { staging: 'DP-132', production: 'DP-132' }, // DP-132 (08/12/2026): o Founder liga o Market Data (transferências, milheiro, cartões); o índice segue com portão próprio // DP-126 (07/12/2026): o Founder pede a agenda preenchida; só fatos com fonte, sem modelo
+  editorialPipeline: { staging: 'DP-115', production: 'DP-115' },
+  modelosHabilitados: { staging: 'DP-115', production: 'DP-115' },
+  publicacaoAutonoma: { staging: 'DP-115', production: 'DP-115' },
+  instagram: { staging: 'DP-115', production: 'DP-115' },
+  // DP-115 (nota de 05/12/2026): o canal social é o LinkedIn (página Loyalty News), por decisão do Founder; só channels: ['linkedin'].
+  linkedin: { staging: 'DP-115', production: 'DP-115' },
 } as const satisfies Partial<Record<FlagName, FlagRelease>>;
 
 /**
@@ -79,10 +101,26 @@ export const FLAG_RELEASES = {
  * o conjunto é código, entra por PR revisado e vale para o commit implantado (o /api/health mostra o resultado).
  * Regras (falha fechada no resolveFlags): cada nome precisa de FLAG_RELEASES[nome].production com id DP-NN(N) válido; sem ele, a subida
  * em produção é recusada. LN_FLAGS_ON continua proibida em produção (guard-env e resolvedor). Não vale fora de production (local, CI, staging).
- * adServerVendas fica FORA (DP-43 só vale para o staging; DP-57 a mantém desligada em produção).
- * DP-76 acrescenta publicacaoPortal. intelligencePessoas fica FORA até o parecer registrado (V21-14, J-01).
+ * DP-76 acrescenta publicacaoPortal. DP-118 (06/12/2026) acrescenta intelligencePessoas e adServerVendas, por decisão do Founder.
  */
-export const PRODUCTION_FLAGS_ON = ['portalFormularios', 'publicacaoPortal'] as const satisfies readonly FlagName[];
+export const PRODUCTION_FLAGS_ON = [
+  'portalFormularios',
+  'publicacaoPortal',
+  // DP-115: autonomia editorial, ilustrações, Instagram e LinkedIn (canal social do Founder, 05/12/2026)
+  'editorialCollector',
+  'editorialPipeline',
+  'modelosHabilitados',
+  'publicacaoAutonoma',
+  'instagram',
+  'linkedin',
+  // DP-118: Intelligence com pessoas e venda de anúncios (comercial) em produção
+  'intelligencePessoas',
+  'adServerVendas',
+  // DP-126: agenda de eventos coletada (semente curada + Panrotas)
+  'agendaColetor',
+  // DP-132: Market Data do portal (campanhas do Intelligence: transferências, milheiro, cartões)
+  'portalMarketData',
+] as const satisfies readonly FlagName[];
 
 /**
  * Hosts públicos da produção (N7): o staging RECUSA subir com NEXT_PUBLIC_SITE_URL de qualquer um deles (staging não pode ser a produção mal configurada).

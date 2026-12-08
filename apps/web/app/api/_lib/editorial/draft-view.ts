@@ -67,9 +67,10 @@ export async function getArticleDraft(ctx: HandlerCtx & { db: Db }, input: unkno
               }
             : { mode: 'none' as const, reason: d.image.reason },
         modelProvider: d.modelProvider,
+        ...(d.modelId ? { modelId: d.modelId } : {}),
         promptVersion: d.promptVersion,
       },
-      /** última checagem registrada (provedor distinto do redator é exigido pela correção) */
+      /** última checagem registrada (a correção exige checagem de MODELO distinto do redator — DP-116) */
       checagem: fc ? { provider: fc.provider, model: fc.model, verdicts: fc.verdicts.map((v) => ({ claimId: v.claimId, verdict: v.verdict })) } : null,
     },
   };

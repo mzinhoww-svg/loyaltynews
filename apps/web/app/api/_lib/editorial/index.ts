@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm';
 import {
   acknowledgeLegalCase, closeCorrection, getArticleReview, getCorrection, getFactcheck, intakeRightOfReply, listCorrections, listQueue,
   importLeitura2, listLeituras, listPautas, listPiloto, listSources, mapPiloto, markCorrectionEntitiesRebuilt, openCorrection, preserveCorrectionEvidence, publishCorrectionNotice, reconcileCorrectionSocial,
-  registerFolha, requestRecheck, revogarFolha, reviewSource, setSourceEnabled, submitPauta, submitReview, triageCorrection, verifyRequester, SEED_SOURCES, SourceRegistry,
+  registerFolha, requestRecheck, revogarFolha, reviewSource, setSourceEnabled, submitPauta, submitReview, triageCorrection, verifyRequester, withdrawCollectedItems, SEED_SOURCES, SourceRegistry,
   type ApiResponse, type JobQueue,
 } from '@ln/editorial';
 import { PgEditorialStore } from '@ln/workers/editorial-store';
@@ -28,7 +28,9 @@ const PUB = '/api/editorial';
 const READ: readonly [Resource, Action] = ['materias', 'read'];
 const WRITE: readonly [Resource, Action] = ['materias', 'transition'];
 const PUBLISH: readonly [Resource, Action] = ['materias', 'publish'];
-const LOCK = 7_010_002;
+/** Trava consultiva das escritas do CMS editorial (também usada pela rota de serviço da Fábrica autônoma). */
+export const EDITORIAL_WRITE_LOCK = 7_010_002;
+const LOCK = EDITORIAL_WRITE_LOCK;
 
 const stu = (method: 'GET' | 'POST', path: string, perm: readonly [Resource, Action], handler: H): PureRoute<H> => ({ method, path: STU + path, auth: 'studio', perm, handler });
 
@@ -59,6 +61,8 @@ export const EDITORIAL_ROUTES: readonly PureRoute<H>[] = [
   stu('GET', '/sources', READ, listSources),
   stu('POST', '/sources/:sourceId/review', WRITE, reviewSource),
   stu('POST', '/sources/:sourceId/enabled', WRITE, setSourceEnabled),
+  // retirada de item coletado (L-15): mesma função do comando do operador; só chefia (materias:publish na borda, collected.withdraw no domínio)
+  stu('POST', '/collected/withdraw', PUBLISH, withdrawCollectedItems),
   // pauta autoral (DP-29): a rota só registra e lista; o worker (runAutoralQueue) processa
   stu('GET', '/pautas', READ, listPautas),
   stu('POST', '/pautas', WRITE, submitPauta),

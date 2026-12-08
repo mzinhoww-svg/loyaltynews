@@ -103,6 +103,8 @@ function stripNonClaims(text: string, ...metadata: (string | undefined)[]): stri
 export interface ValidateOptions {
   /** Instagram não tem link clicável na legenda: `false` dispensa o link com UTM. Padrão: exige. */
   requireLink?: boolean;
+  /** DP-128: o crédito da foto vai SOBRE a própria imagem do post (card T01), não no texto. Padrão: exige no texto. */
+  imageCreditOnMedia?: boolean;
 }
 
 export function validateCopy(
@@ -172,7 +174,7 @@ export function validateCopy(
       v.push({ rule: 'publieditorial_sem_rotulo', detail: 'conteúdo patrocinado exige o rótulo no texto do post' });
     }
   }
-  if (article.approvedImage?.credit && !text.includes(article.approvedImage.credit)) {
+  if (article.approvedImage?.credit && !opts.imageCreditOnMedia && !text.includes(article.approvedImage.credit)) {
     v.push({ rule: 'sem_credito_imagem', detail: 'crédito da imagem ausente no texto' });
   }
   return v;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createMlabsMetricsSource } from '@ln/growth';
 import type { DashboardSummary } from '@ln/growth/dashboard';
 import { metricasVista } from './social-metricas';
 
@@ -17,6 +18,37 @@ const base = (over: Partial<Data> = {}): DashboardSummary['metrics'] => ({
 });
 
 describe('metricasVista (mLabs, só leitura)', () => {
+  // Com posts lidos, a tela não pode mostrar "—" só porque `interactions` chega como LISTA {name, value}.
+  // SIMULADO: forma do mLabs, valores inventados; percorre leitor e tela.
+  it('SIMULADO: interactions em lista chega à tela como números, não "—"', async () => {
+    const lista = (curtidas: number, comentarios: number, impressoes: number) => [
+      { name: 'uniqueimpressions', value: 7 }, { name: 'share', value: 0 }, { name: 'engagement', value: 0.5 }, { name: 'click', value: 1 },
+      { name: 'like', value: curtidas }, { name: 'impression', value: impressoes }, { name: 'comment', value: comentarios },
+    ];
+    const posts = [[2, 0, 100], [0, 1, 250], [1, 0, 300], [0, 0, 50]].map(([l, c, i], n) => ({
+      id: `SIMULADO-${n}`, type: 'NONE', date: '2030-01-20T10:00:00Z', interactions: lista(l!, c!, i!),
+    }));
+    const respostas: Record<string, unknown> = {
+      list_published_posts: { posts, totalCount: 4, hasMore: false },
+      get_follower_growth: {
+        status: 'ok', summary: { startFollowers: 3, endFollowers: 5, totalGrowth: 2 },
+        timeline: [{ date: '2030-01-22T00:00:00.000Z', followerCount: 3 }, { date: '2030-01-23T00:00:00.000Z', followerCount: 5 }],
+      },
+    };
+    const source = createMlabsMetricsSource({
+      transport: { call: async (ferramenta: string) => respostas[ferramenta] }, profileId: 'SIMULADO-perfil', channelId: 'SIMULADO-canal',
+      now: () => new Date('2030-01-23T12:00:00Z'), ttlMs: 0,
+    });
+    const v = metricasVista({ available: true, data: await source.read() });
+    if (!v.disponivel) throw new Error('deveria estar disponível');
+    const c = Object.fromEntries(v.celulas.map((x) => [x.rotulo, [x.valor, x.nota]]));
+    expect(c['Posts publicados no período']![0]).toBe('4');
+    expect(c['Curtidas (soma dos posts)']).toEqual(['3', null]);
+    expect(c['Comentários (soma dos posts)']).toEqual(['1', null]);
+    expect(c['Visualizações (soma dos posts)']).toEqual(['700', null]);
+    expect(v.posts.map((p) => [p.curtidas, p.comentarios, p.visualizacoes])).toEqual([['2', '0', '100'], ['0', '1', '250'], ['1', '0', '300'], ['0', '0', '50']]);
+  });
+
   it('sem fonte: indisponível com o motivo, sem número', () => {
     const v = metricasVista({ available: false, reason: 'integração de métricas não configurada; sem números fictícios' });
     expect(v).toEqual({ disponivel: false, motivo: 'integração de métricas não configurada; sem números fictícios' });

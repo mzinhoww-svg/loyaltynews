@@ -6,10 +6,12 @@
   "description": "Gateway de modelos do Loyalty News: política, roteamento, orçamento em micro-USD, ledger e portão de saldo (ADR-006, ADR-013, ADR-015). Dono: Frente 11 — LN Backend Engineer + FinOps.",
   "exports": {
     ".": "./src/index.ts",
-    "./policy": "./fixtures/model.policy.proposto-DP02-v5.json"
+    "./policy": "./fixtures/model.policy.proposto-DP02-v5.json",
+    "./policy-producao": "./fixtures/model.policy.producao-fabrica-v1.json"
   },
   "types": "./src/index.ts",
   "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@ln/contracts": "0.0.0",
     "@ln/db": "0.0.0"
   }

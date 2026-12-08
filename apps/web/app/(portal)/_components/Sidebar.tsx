@@ -1,6 +1,6 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { flags } from '../_lib/flags';
 import { getSource } from '../_lib/source';
 import type { AdSlotId } from '../_lib/types';
 import { AD_POSITION_OF } from '../_lib/ads';
@@ -28,7 +28,7 @@ export async function Sidebar({ compact = false, trending: showTrending = true }
         </section>
       )}
       <AdSlot slot="sidebar-2" />
-      {flags.theLoyal && (
+      {theLoyalInscricaoAberta() && (
         <section className="pt-panel" aria-labelledby="side-loyal">
           <h2 id="side-loyal" className="pt-panel-title">
             The Loyal
@@ -58,7 +58,7 @@ export async function WithSidebar({ children, trending: showTrending = true }: {
       ? loadAdPlan().then((plan) => SIDE_ADS.some((s) => plan.has(AD_POSITION_OF[s])))
       : Promise.all(SIDE_ADS.map((s) => src.getAd(s))).then((ads) => ads.some(Boolean)),
   ]);
-  if (trending.length === 0 && !hasSideAd && !flags.theLoyal) return <>{children}</>;
+  if (trending.length === 0 && !hasSideAd && !theLoyalInscricaoAberta()) return <>{children}</>;
   return (
     <div className="pt-layout">
       <div className="pt-col">{children}</div>

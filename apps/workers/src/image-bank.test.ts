@@ -1,0 +1,111 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import type { Db } from '@ln/auth';
+import { schema } from '@ln/db';
+import { createTestDb } from '@ln/db/testing';
+import { DP126_BASIS, InMemoryEditorialStore, checkImage, type ArticleRecord, type ImageDecision } from '@ln/editorial';
+import { PgEditorialStore } from './editorial-store';
+import { backfillImageBank, bankImageId, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
+
+const NOW = new Date('2026-12-07T18:00:00Z');
+const FOTO = 'https://img.fonte.example/livelo-campanha.jpg';
+const fonteImg = (url = FOTO): ImageDecision => ({ mode: 'source_image', sourceId: 'livelo-ri', url, credit: 'Reprodução/Livelo', creditLink: 'https://fonte.example/livelo', basis: { ...DP126_BASIS } });
+
+/** Registro mínimo da matéria (só os campos que o banco lê). */
+const rec = (id: string, status: string, headline: string, image: ImageDecision, editoria = 'pontos'): ArticleRecord => ({
+  articleId: id, editoria, status, evidences: [{ sourceId: 'livelo-ri' }], blockers: [], findings: [], reviews: [], recheckCount: 0, updatedAt: NOW.toISOString(),
+  draft: { headline, resumo: 'Clientes ganham bônus de pontos na transferência.', image, editoria },
+} as unknown as ArticleRecord);
+
+describe('banco de imagens no PostgreSQL', () => {
+  const closers: Array<() => Promise<void>> = [];
+  afterAll(async () => { for (const c of closers) await c(); });
+  const fresh = async () => { const t = await createTestDb(); closers.push(t.close); return { db: t.db as unknown as Db, client: t.client }; };
+
+  it('a mesma foto entra uma vez; busca por etiqueta em comum; uso conta e marca a data', async () => {
+    const { db } = await fresh();
+    const bank = new PgImageBank(db);
+    const e = { id: bankImageId(FOTO), url: FOTO, credit: 'Reprodução/Livelo', creditLink: 'https://fonte.example/livelo', basis: { ...DP126_BASIS }, alt: null, tags: ['editoria:pontos', 'marca:livelo'], editoria: 'pontos', sourceId: 'livelo-ri', origin: 'materia' as const, firstArticleId: 'a1' };
+    expect(await bank.add(e)).toBe(true);
+    expect(await bank.add({ ...e, tags: ['marca:smiles'] })).toBe(false);
+    expect(await bank.candidates(['marca:smiles'])).toEqual([]);
+    const [c] = await bank.candidates(['marca:livelo', 'tema:hotel']);
+    expect(c).toMatchObject({ url: FOTO, useCount: 0, lastUsedAt: null, basis: { kind: 'validated_exception' } });
+    await bank.markUsed(e.id, NOW);
+    expect((await bank.candidates(['editoria:pontos']))[0]).toMatchObject({ useCount: 1, lastUsedAt: NOW.toISOString() });
+  });
+
+  it('o banco recusa endereço sem https (CHECK da tabela)', async () => {
+    const { client } = await fresh();
+    await expect(client.query(`INSERT INTO image_bank (id, url, credit, credit_link, basis, tags, origin) VALUES ('x', 'http://a/b.jpg', 'c', 'https://l', '{}', '{}', 'materia')`)).rejects.toThrow(/image_bank_url_https/);
+  });
+
+  it('povoa com as fotos já publicadas: Fábrica e Portal; rascunho, ilustração e imagem do próprio portal ficam de fora; idempotente', async () => {
+    const { db } = await fresh();
+    const store = new PgEditorialStore(db);
+    await store.putArticle(rec('f1', 'publicado', 'Livelo abre campanha de transferência', fonteImg()));
+    await store.putArticle(rec('f2', 'aprovado', 'Smiles muda regras', fonteImg('https://img.fonte.example/smiles.jpg')));
+    await store.putArticle(rec('f3', 'publicado', 'Azul amplia rotas', { mode: 'none', reason: 'sem imagem candidata' }));
+    await db.insert(schema.editorias).values([{ slug: 'programas', nome: 'Programas de Fidelidade' }, { slug: 'pontos', nome: 'Pontos & Milhas' }] as never).onConflictDoNothing();
+    await db.insert(schema.articles).values([
+      { id: 'p1', slug: 'latam-pass-novidade', titulo: 'LATAM Pass lança novo nível de status', editoria: 'programas', corpo: 'x', resumo: 'r', status: 'publicado', publicadoEm: NOW,
+        imagem: { url: 'https://cdn.latam.example/aviao.jpg', origem: 'fonte_terceiro', credito: 'Divulgação/LATAM', link: 'https://latam.example/n', baseDeDireito: 'excecao_validada' } },
+      { id: 'p2', slug: 'ilustrada', titulo: 'Matéria com ilustração', editoria: 'pontos', corpo: 'x', resumo: 'r', status: 'publicado', publicadoEm: NOW,
+        imagem: { url: 'https://cdn.example/i.png', origem: 'ilustracao_gerada', credito: 'Loyalty News', baseDeDireito: 'gerada_ia' } },
+      { id: 'p3', slug: 'padrao', titulo: 'Matéria com imagem do portal', editoria: 'pontos', corpo: 'x', resumo: 'r', status: 'publicado', publicadoEm: NOW,
+        imagem: { url: 'https://www.loyaltynews.com.br/og/editoria-pontos.png', origem: 'fonte_terceiro', credito: 'X', link: 'https://x.example', baseDeDireito: 'excecao_validada' } },
+    ] as never);
+    const bank = new PgImageBank(db);
+    expect(await backfillImageBank({ db, store, bank })).toEqual({ lidas: 2, novas: 2 });
+    expect(await backfillImageBank({ db, store, bank })).toEqual({ lidas: 2, novas: 0 });
+    const latam = await bank.candidates(['marca:latam']);
+    expect(latam.map((x) => x.url)).toEqual(['https://cdn.latam.example/aviao.jpg']);
+    expect(latam[0]!.tags).toEqual(expect.arrayContaining(['editoria:programas', 'marca:latam']));
+  });
+});
+
+describe('banco de imagens: ganchos da Fábrica', () => {
+  const setup = async () => {
+    const t = await createTestDb();
+    const db = t.db as unknown as Db;
+    const store = new InMemoryEditorialStore();
+    const bank = new PgImageBank(db);
+    const lines: string[] = [];
+    const hooks = createImageBankHooks({ store, bank, log: (l) => lines.push(l), now: () => NOW });
+    return { t, store, bank, lines, hooks };
+  };
+
+  it('matéria publicada com foto entra no banco; a próxima matéria da mesma marca sem imagem recebe essa foto, que passa no gate', async () => {
+    const s = await setup();
+    try {
+      await s.hooks.collect(rec('a1', 'publicado', 'Livelo abre campanha de transferência bonificada', fonteImg()));
+      const sem = rec('a2', 'aprovado', 'Livelo anuncia parceria com varejista', { mode: 'none', reason: 'sem imagem candidata' });
+      await s.store.putArticle(sem);
+      await s.hooks.illustrate(sem);
+      const img = (await s.store.getArticle('a2'))!.draft!.image;
+      expect(img).toMatchObject({ mode: 'source_image', url: FOTO, credit: 'Reprodução/Livelo', creditLink: 'https://fonte.example/livelo' });
+      expect(checkImage(img).verdict).toBe('pass');
+      expect((await s.bank.candidates(['marca:livelo']))[0]).toMatchObject({ useCount: 1 });
+      expect(s.lines.join('\n')).toMatch(/guardada.*recebeu a foto/s);
+    } finally { await s.t.close(); }
+  });
+
+  it('sem foto que case (outra marca) não mexe na matéria; matéria que já tem imagem não é tocada', async () => {
+    const s = await setup();
+    try {
+      await s.hooks.collect(rec('a1', 'publicado', 'Livelo abre campanha de transferência bonificada', fonteImg()));
+      const smiles = rec('a2', 'aprovado', 'Smiles anuncia parceria com varejista', { mode: 'none', reason: 'sem imagem candidata' });
+      await s.store.putArticle(smiles);
+      await s.hooks.illustrate(smiles);
+      expect((await s.store.getArticle('a2'))!.draft!.image.mode).toBe('none');
+      expect(s.lines.join('\n')).toMatch(/nenhuma foto casa com a2/);
+      const com = rec('a3', 'aprovado', 'Livelo de novo', fonteImg('https://img.fonte.example/outra.jpg'));
+      await s.store.putArticle(com);
+      await s.hooks.illustrate(com);
+      expect((await s.store.getArticle('a3'))!.draft!.image).toMatchObject({ url: 'https://img.fonte.example/outra.jpg' });
+    } finally { await s.t.close(); }
+  });
+
+  it('hosts do próprio portal saem das variáveis do site', () => {
+    expect(ownHostsFrom({ NEXT_PUBLIC_SITE_URL: 'https://www.loyaltynews.com.br', LN_SITE_URL: 'https://staging.ln.example' })).toEqual(['loyaltynews.com.br', 'staging.ln.example']);
+  });
+});

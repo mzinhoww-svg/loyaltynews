@@ -51,9 +51,11 @@ for (const t of benchArgsRaw === '' ? [] : benchArgsRaw.split(',').map((x) => x.
   else if (/^schema=ln_bench_\d{8}$/.test(t)) benchTokens.push('--schema', t.slice(7));
   else fail(`--bench-args: argumento não permitido "${t.slice(0, 30)}" (use scale=0.02, with-reference, with-indexes, replace, schema=ln_bench_AAAAMMDD, separados por vírgula)`, 2);
 }
-// --intelligence-alertas (só o worker, só staging, exige --flags intelligencePessoas): liga o job de alertas das watchlists (Backend 2, af07005) com LN_INTELLIGENCE_ALERTS=on e
-//   LN_INTELLIGENCE_PESSOAS=on. Grava jobsIntelligence no release.json; o guard-env exige que as três variáveis LN_INTELLIGENCE_* batam com ele (a releitura REREAD nunca é ligada por pacote).
-// --intelligence-releitura (mesmas regras): LN_INTELLIGENCE_REREAD=on + LN_INTELLIGENCE_PESSOAS=on; LN_REREAD_SEED e BRIGHTDATA_API_KEY (opcional) o PM grava pelo cofre, sem valor no pacote.
+// --intelligence-alertas (só o worker): liga o job de alertas das watchlists (Backend 2, af07005) com LN_INTELLIGENCE_ALERTS=on e LN_INTELLIGENCE_PESSOAS=on.
+//   Staging: exige --flags intelligencePessoas (ADR-022, DP-38). Produção (DP-118, 06/12/2026): exige intelligencePessoas em PRODUCTION_FLAGS_ON do commit (flagsPorCommit).
+//   Grava jobsIntelligence no release.json; o guard-env exige que as três variáveis LN_INTELLIGENCE_* batam com ele.
+// --intelligence-releitura (mesmas regras): LN_INTELLIGENCE_REREAD=on + LN_INTELLIGENCE_PESSOAS=on + LN_REREAD_SEED=<conjunto público que vai no pacote> (não secreto).
+//   BRIGHTDATA_API_KEY (opcional, reserva por provedor) só existe no staging, pelo cofre.
 const jobsIntelligence = [...(args['intelligence-alertas'] ? ['alertas'] : []), ...(args['intelligence-releitura'] ? ['releitura'] : [])];
 if (jobsIntelligence.length && args.app !== 'workers') fail('--intelligence-alertas/--intelligence-releitura só valem para o worker (--app workers)', 2);
 const flagsLigadas = args.flags === undefined ? [] : [...new Set(String(args.flags === true ? '' : args.flags).split(',').map((s) => s.trim()).filter(Boolean))].sort();
@@ -79,8 +81,9 @@ if (!['web', 'workers'].includes(appKey)) fail('--app deve ser web ou workers', 
 if (vitrine && appKey !== 'web') fail('--vitrine só vale para o web', 2);
 const SELF = dirname(fileURLToPath(import.meta.url));
 // Vitrine só no staging (Security R2/R3): recusa ANTES de tocar no repositório.
-if (jobsIntelligence.length && (profile === 'production' || /^prod/i.test(profile))) fail('--intelligence-alertas/--intelligence-releitura recusado: os jobs de Intelligence por variável só existem no staging (ADR-022)', 2);
-if (jobsIntelligence.length && !flagsLigadas.includes('intelligencePessoas')) fail('--intelligence-alertas/--intelligence-releitura exige --flags intelligencePessoas (o job também confere a flag da ADR-022)', 2);
+const perfilProducao = profile === 'production' || /^prod/i.test(profile);
+// Staging: a flag vem de --flags (LN_FLAGS_ON). Produção (DP-118): a flag vem do commit (conferido depois de ler PRODUCTION_FLAGS_ON, abaixo).
+if (jobsIntelligence.length && !perfilProducao && !flagsLigadas.includes('intelligencePessoas')) fail('--intelligence-alertas/--intelligence-releitura exige --flags intelligencePessoas no staging (o job também confere a flag da ADR-022)', 2);
 if (flagsLigadas.length && (profile === 'production' || /^prod/i.test(profile))) fail('--flags recusado: flags de produto por variável só existem no staging (ADR-022); em produção a flag liga por commit revisado em FLAG_RELEASES', 2);
 if (vitrine && (profile === 'production' || /^prod/i.test(profile))) fail('--vitrine recusado: a vitrine de demonstração do portal só existe no staging (perfil production nunca leva PORTAL_VITRINE)', 2);
 
@@ -153,6 +156,9 @@ if (flagsLigadas.length && String(appEnvBuild).toLowerCase() !== 'staging') fail
 // DP-57 (ADR-022): em produção as flags ligam POR COMMIT (PRODUCTION_FLAGS_ON do contrato DO COMMIT empacotado, não da pasta de trabalho).
 // Só registro, para o ensaio e o smoke conferirem o /api/health (o app resolve sozinho em execução); nenhuma variável é criada.
 const flagsPorCommit = await flagsPorCommitDoContrato(sha, appEnvBuild);
+const appEnvProducao = /^(production|producao)$/i.test(String(appEnvBuild ?? '').trim());
+if (jobsIntelligence.length && !appEnvProducao && String(appEnvBuild).toLowerCase() !== 'staging') fail(`--intelligence-alertas/--intelligence-releitura recusado: APP_ENV do perfil é "${appEnvBuild}"; só staging ou produção (DP-118)`, 2);
+if (jobsIntelligence.length && appEnvProducao && !flagsPorCommit.includes('intelligencePessoas')) fail('--intelligence-alertas/--intelligence-releitura em produção exige intelligencePessoas em PRODUCTION_FLAGS_ON do commit (DP-118)', 2);
 if (vitrine && String(appEnvBuild).toLowerCase() !== 'staging') fail(`--vitrine recusado: APP_ENV do perfil é "${appEnvBuild}"; a vitrine só vale com APP_ENV=staging`, 2);
 if (vitrine && !siteUrl) fail('--vitrine exige --subdomain (o build_command com build-web.mjs/release.json é o que liga e confere a vitrine)', 2);
 const buildBase = siteUrl ? 'node infra/scripts/guard-env.mjs && node infra/scripts/build-web.mjs' : web.build_command;
@@ -163,6 +169,10 @@ if (provaPng && !String(startBase).includes('node apps/workers/dist/index.js')) 
 const benchRun = (extra) => `node apps/workers/dist/bench-graph.js --confirm-staging-bench${extra.length ? ' ' + extra.join(' ') : ''}`;
 const benchCorpo = benchFumaca ? `${benchRun(['--scale', '0.02'])} && ${benchRun(benchTokens)}` : benchRun(benchTokens);
 const startCmd = benchGraph ? `node infra/scripts/guard-env.mjs && (${benchCorpo} ; sleep 86400)` : provaPng ? String(startBase).replace('node apps/workers/dist/index.js', '(node infra/scripts/prova-png.mjs --etapa start || true) && node apps/workers/dist/index.js') : startBase;
+
+// Conjunto público do Intelligence (DP-118): o worker o carrega na subida (idempotente) e a releitura o relê. Vai no pacote (packages/ entra inteiro); caminho relativo à raiz do app.
+const SEED_INTELLIGENCE = 'packages/intelligence/data/seed.public.v8.json';
+const SEED_INTELLIGENCE_VERIFICACAO = SEED_INTELLIGENCE.replace(/\.json$/, '.verification.json');
 
 // 3. o que entra no pacote (o mínimo para instalar, compilar e iniciar o apps/web)
 const INCLUDE = ['package.json', 'package-lock.json', 'tsconfig.json', 'tsconfig.base.json', 'apps', 'packages',
@@ -219,6 +229,7 @@ try {
     }
   })(folder);
   if (appKey === 'workers' && !files.includes('infra/vertra/bindings.json')) fail('pacote de worker sem infra/vertra/bindings.json: o build das CLIs (bench-graph etc.) não resolveria o import');
+  if (appKey === 'workers' && (!files.includes(SEED_INTELLIGENCE) || !files.includes(SEED_INTELLIGENCE_VERIFICACAO))) fail(`pacote de worker sem ${SEED_INTELLIGENCE} e o relatório de verificação: a carga do Intelligence na subida e a releitura não teriam o conjunto`);
   if (provaPng && !files.includes('infra/scripts/prova-png.mjs')) fail('--prova-png: infra/scripts/prova-png.mjs não entrou no pacote (o build e o start do worker o chamam)');
   // falha fechada: se os dados do benchmark entrarem por outro caminho, o pacote nao sai
   const dados = files.filter((f) => f === DADOS_FORA_DO_PACOTE || f.startsWith(`${DADOS_FORA_DO_PACOTE}/`));
@@ -257,10 +268,10 @@ try {
     ...(indexavel ? [{ nome: 'PORTAL_INDEXAVEL', valor: '1' }] : []),
     // ADR-022: flags de produto ligadas por variável (só staging); também em EXECUÇÃO o guard-env compara com release.json.flagsLigadas. Sem --flags a variável NÃO deve existir.
     ...(flagsLigadas.length ? [{ nome: 'LN_FLAGS_ON', valor: flagsLigadas.join(',') }] : []),
-    // Worker com o job de alertas das watchlists (só staging; o guard-env confere com release.json.jobsIntelligence). Sem --intelligence-alertas estas variáveis NÃO devem existir.
+    // Worker com os jobs de Intelligence (staging e, desde o DP-118, produção; o guard-env confere com release.json.jobsIntelligence). Sem os jobs estas variáveis NÃO devem existir.
     ...(jobsIntelligence.length ? [{ nome: 'LN_INTELLIGENCE_PESSOAS', valor: 'on' }] : []),
     ...(jobsIntelligence.includes('alertas') ? [{ nome: 'LN_INTELLIGENCE_ALERTS', valor: 'on' }] : []),
-    ...(jobsIntelligence.includes('releitura') ? [{ nome: 'LN_INTELLIGENCE_REREAD', valor: 'on' }] : []),
+    ...(jobsIntelligence.includes('releitura') ? [{ nome: 'LN_INTELLIGENCE_REREAD', valor: 'on' }, { nome: 'LN_REREAD_SEED', valor: SEED_INTELLIGENCE }] : []),
   ];
   const manifest = {
     schema: 1, perfil: profile, app: web.nome, tipo: appKey, siteUrl, dominio, gaId, vitrine, indexavel, flagsLigadas, flagsPorCommit, jobsIntelligence, provaPng, semTypecheckNoBuild: semTypecheck, typecheckRelatorio, buildLeve, commit: sha, commitDate, pasta: folder, zip, zipSha256: zipSha, zipBytes: bytes, arquivos: files.length,
@@ -268,7 +279,7 @@ try {
     depois_do_create: { update_app_config: { health_check_path: web.health_check_path, zero_downtime: web.deploy?.zero_downtime, auto_rollback: web.deploy?.auto_rollback }, set_env: envToSet, restart: true },
     segredos_pelo_cofre_nunca_em_arquivo: [
       { nome: 'BETTER_AUTH_SECRET', quando: 'staging COM banco (ft/backend); aleatório, ao menos 32 caracteres, distinto por ambiente; o proprietário define pelo painel para não passar pelo chat' },
-      ...(jobsIntelligence.includes('releitura') ? [{ nome: 'LN_REREAD_SEED', quando: 'releitura do Intelligence: conjunto de cargos a reler (valor do PM, não secreto, mas definido por ele)' }, { nome: 'BRIGHTDATA_API_KEY', quando: 'opcional, reserva por provedor (leitorViaProvedor); do cofre, só staging' }] : []),
+      ...(jobsIntelligence.includes('releitura') && !appEnvProducao ? [{ nome: 'BRIGHTDATA_API_KEY', quando: 'opcional, reserva por provedor (leitorViaProvedor); do cofre, só staging' }] : []),
       { nome: 'DATABASE_URL', quando: 'quando existir o banco do ambiente (host e nome devem coincidir com infra/vertra/bindings.json)' },
       { nome: 'DB_SSL_CA_PEM / DB_SSL_CERT_PEM / DB_SSL_KEY_PEM', quando: 'com o banco' },
     ],

@@ -26,7 +26,7 @@ const flag = async <R>(on: boolean, fn: () => Promise<R>): Promise<R> => {
 };
 
 beforeAll(async () => {
-  app = await makeApp();
+  app = await makeApp({ intelligenceDiretorio: true });
   const db = intelDb(app.db);
   const ev = async (u: string) => addEvidence(db, { sourceUrl: u, sourceName: 'MOCK RI', retrievedAt: T, isMock: true } as never);
   const org = await upsertOrganization(db, { legalName: 'Alfa Cache S.A.', evidenceId: await ev('https://ri.alfa.example.invalid/'), observedAt: T });

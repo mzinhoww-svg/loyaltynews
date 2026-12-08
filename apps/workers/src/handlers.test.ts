@@ -98,6 +98,26 @@ describe('fila entidades: publicação -> Intelligence', () => {
     expect(depois?.status).not.toBe('done');
   });
 
+  it('DP-118: com a flag intelligencePessoas pelo resolvedor, a menção de cargo afirmada pela matéria vira pessoa e cargo (Move só detectado, nunca confirmado sozinho)', async () => {
+    const comPessoas = createHandlers({ APP_URL: SITE }, (f) => f === 'intelligencePessoas');
+    await artigo('art-pessoa', { corpo: 'Carla Exemplar foi nomeada diretora de Produtos da Empresa Gama Exemplo. A companhia cresceu.' });
+    const pessoasAntes = await count('person');
+    const { payload } = await jobDaFila('art-pessoa', 'article.published:art-pessoa:p1');
+    expect(await processJob(new PgEffectStore(db), 'entidades', payload, comPessoas.entidades!)).toBe('executed');
+    expect(await count('person')).toBe(pessoasAntes + 1);
+    expect(await count('role_assignment')).toBeGreaterThan(0);
+    expect(Number((await raw(`SELECT count(*)::text c FROM intelligence.move WHERE status = 'confirmed'`)).rows[0]!.c)).toBe(0);
+  });
+
+  it('resolvedor que falha ou flag desligada: só organizações (falha fechada)', async () => {
+    const quebrado = createHandlers({ APP_URL: SITE }, () => { throw new Error('flags indisponíveis'); });
+    await artigo('art-sem-flag', { corpo: 'Diego Exemplar foi nomeado diretor de Vendas da Empresa Delta Exemplo. A companhia cresceu.' });
+    const pessoasAntes = await count('person');
+    const { payload } = await jobDaFila('art-sem-flag', 'article.published:art-sem-flag:p1');
+    expect(await processJob(new PgEffectStore(db), 'entidades', payload, quebrado.entidades!)).toBe('executed');
+    expect(await count('person')).toBe(pessoasAntes);
+  });
+
   it('sem URL pública não inventa fonte: falha fechada', async () => {
     await artigo('art-sem-url');
     await expect(db.transaction(async (tx) => ingestPublishedArticle(tx as unknown as Db, 'art-sem-url', ''))).rejects.toThrow(/APP_URL/);

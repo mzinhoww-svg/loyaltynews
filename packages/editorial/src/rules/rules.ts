@@ -1,7 +1,7 @@
 import { attributionNameOf } from '../collector/allowlist';
-import { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './blog-anchor';
+import { isPermittedBlogAnchor } from './blog-anchor';
 import type { CheckResult, Claim, Draft, Evidence, Finding, ImageDecision, RightsBasisKind, Source } from '../types';
-import { SIGNATURE } from '../types';
+import { SIGNATURE, sourceTier } from '../types';
 import { normalizeText } from '../dedupe/dedupe';
 import { parseNotices } from '../notices';
 import { ContentType } from '@ln/contracts';
@@ -71,6 +71,96 @@ export function numbersIn(s: string): string[] {
 }
 export function digitsKey(n: string): string { return n.replace(/[^\d]/g, ''); }
 
+/**
+ * Número com moeda e multiplicador, para comparar VALOR e não dígitos literais.
+ * Corrige o falso positivo do piloto: a evidência traz US$ 4,000 e o rascunho escreve "US$ 4 mil".
+ */
+export interface NumericToken {
+  /** Como apareceu no texto (moeda e multiplicador incluídos), para a mensagem do achado. */
+  raw: string;
+  value: number;
+  currency?: string;
+  /** Veio com multiplicador (mil, milhões, K, M, B...), logo é um valor arredondado. */
+  rounded: boolean;
+  /** Menor casa escrita do lado arredondado, já multiplicada (ex.: "4 mil" = 1.000; "4,4 mil" = 100). */
+  unit?: number;
+}
+
+const CURRENCY: Record<string, string> = {
+  'r$': 'BRL', 'us$': 'USD', usd: 'USD', brl: 'BRL', eur: 'EUR', '€': 'EUR', gbp: 'GBP', '£': 'GBP', $: 'USD', jpy: 'JPY',
+  'dólar': 'USD', 'dólares': 'USD', real: 'BRL', reais: 'BRL', libra: 'GBP', libras: 'GBP', iene: 'JPY', ienes: 'JPY', euro: 'EUR', euros: 'EUR',
+};
+const MULTIPLIER: Record<string, number> = {
+  mil: 1e3, milhao: 1e6, milhoes: 1e6, 'milhão': 1e6, 'milhões': 1e6,
+  bilhao: 1e9, bilhoes: 1e9, 'bilhão': 1e9, 'bilhões': 1e9, k: 1e3, m: 1e6, b: 1e9,
+};
+/** Moeda antes ou depois do número (código, símbolo ou palavra por extenso); multiplicador textual ou K/M/B logo depois. */
+const NUM_TOKEN = /(?:(R\$|US\$|USD|BRL|EUR|GBP|JPY|€|£|\$)(?![A-Za-zÀ-ÿ])\s*)?(\d[\d.,]*)(?:\s*(milhões|milhão|milhoes|milhao|bilhões|bilhão|biloes|bilhao|mil|K|M|B)(?![A-Za-zÀ-ÿ]))?(?:\s*(dólares|dólar|reais|real|libras|libra|ienes|iene|euros|euro|USD|BRL|EUR|GBP|JPY)(?![A-Za-zÀ-ÿ]))?/gi;
+
+/** Separador de milhar (vírgula pt-BR, ponto en-US) e decimal, sem saber o idioma do texto. Devolve também as casas escritas. */
+function parseNumber(num: string): { value: number; decimals: number } | null {
+  let s = num.replace(/[.,]+$/, '');
+  const hasComma = s.includes(',');
+  const hasDot = s.includes('.');
+  let decimals = 0;
+  if (hasComma && hasDot) {
+    const decimal = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+    const thousands = decimal === ',' ? '.' : ',';
+    s = s.split(thousands).join('');
+    decimals = s.length - s.lastIndexOf(decimal) - 1;
+    if (decimal === ',') s = s.replace(',', '.');
+  } else if (hasComma || hasDot) {
+    const sep = hasComma ? ',' : '.';
+    const parts = s.split(sep);
+    // "4,000"/"4.000" e "1.234.567" são milhares; "4,24"/"4.24" são decimais.
+    if (parts.length > 1 && parts.slice(1).every((p) => p.length === 3)) s = parts.join('');
+    else { decimals = parts[1]?.length ?? 0; s = parts.join('.'); }
+  }
+  const v = Number(s);
+  return Number.isFinite(v) ? { value: v, decimals } : null;
+}
+
+export function parseNumbersIn(s: string): NumericToken[] {
+  const out: NumericToken[] = [];
+  for (const m of s.matchAll(NUM_TOKEN)) {
+    const base = parseNumber(m[2]!);
+    if (base === null) continue;
+    const mult = m[3] ? MULTIPLIER[m[3].toLowerCase()] ?? 1 : 1;
+    const currency = CURRENCY[(m[1] ?? m[4] ?? '').toLowerCase()];
+    const rounded = Boolean(m[3]);
+    out.push({
+      raw: m[0].trim(), value: base.value * mult, ...(currency ? { currency } : {}), rounded,
+      ...(rounded ? { unit: mult / 10 ** base.decimals } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * Compara o número do TEXTO (a) com o da EVIDÊNCIA (b). O texto só pode representar a evidência por arredondamento
+ * quando escreveu um multiplicador e no máximo metade da menor casa escrita: "4 mil" aceita 4.240 (240 ≤ 500), mas
+ * "11 mil" não aceita 10.000 (1.000 > 500) e "4,4 mil" não aceita 4.000 (400 > 50). Texto sem multiplicador exige o
+ * valor exato; valor inexato que não seja arredondamento válido falha (fail closed). Moeda diferente bloqueia (código,
+ * símbolo ou palavra por extenso: dólar/es, real/is, libra/s, iene/s, euro/s); moeda ausente de um lado compara só o
+ * valor, por desenho.
+ *
+ * Limites conhecidos, NÃO corrigidos aqui: (1) a comparação usa o texto concatenado das evidências citadas, sem amarrar
+ * cada número ao seu trecho/contexto — "7 mil" passa tanto para "7 mil lojas" quanto para "7 mil pontos" quando os
+ * valores coincidem, então o matcher não substitui a checagem humana de contexto; (2) o parser lê "0.500"/"1.234" (três
+ * casas em en-US) como milhar.
+ */
+export function numbersMatch(a: NumericToken, b: NumericToken): boolean {
+  if (a.currency && b.currency && a.currency !== b.currency) return false; // nunca presume câmbio
+  if (a.value === b.value) return true;
+  if (!a.rounded || a.unit === undefined) return false; // texto exato não ganha tolerância
+  return Math.abs(a.value - b.value) <= a.unit / 2;
+}
+
+function evidenceNumbersMatch(text: string, evidenceTextAll: string): string[] {
+  const ev = parseNumbersIn(evidenceTextAll);
+  return parseNumbersIn(text).filter((n) => !ev.some((e) => numbersMatch(n, e))).map((n) => n.raw);
+}
+
 function evidenceText(evs: Evidence[]): string { return evs.map((e) => `${e.title}\n${e.text}`).join('\n'); }
 
 /** Cada claim cita evidências existentes; citações literais e números precisam constar na evidência citada. */
@@ -90,8 +180,7 @@ export function checkClaims(d: Draft, evidences: Evidence[]): CheckResult {
       if (!text.includes(normalizeText(c.quote.speaker))) out.push(f('invented_quote', 'autor da fala não consta na evidência', c.id));
     }
     if (c.kind === 'number' || c.kind === 'date') {
-      const evNums = new Set(numbersIn(evidenceText(evs as Evidence[])).map(digitsKey));
-      for (const n of numbersIn(c.text)) if (!evNums.has(digitsKey(n))) out.push(f('unsupported_metric', `número "${n}" não consta na evidência`, c.id));
+      for (const n of evidenceNumbersMatch(c.text, evidenceText(evs as Evidence[]))) out.push(f('unsupported_metric', `número "${n}" não consta na evidência`, c.id));
     }
   }
   return result(out);
@@ -102,10 +191,9 @@ export function checkBodyGrounding(d: Draft, evidences: Evidence[]): CheckResult
   const out: Finding[] = [];
   const used = evidences.filter((e) => d.evidenceIds.includes(e.id));
   const evNorm = normalizeText(evidenceText(used));
-  const evNums = new Set(numbersIn(evidenceText(used)).map(digitsKey));
   const visible = [mainBody(d.body), d.resumo ?? '', d.subtitulo ?? ''];
-  for (const n of numbersIn(`${d.headline} ${visible.join(' ')}`)) {
-    if (!evNums.has(digitsKey(n))) out.push(f('unsupported_metric', `número "${n}" no texto não consta nas evidências`));
+  for (const n of evidenceNumbersMatch(`${d.headline} ${visible.join(' ')}`, evidenceText(used))) {
+    out.push(f('unsupported_metric', `número "${n}" no texto não consta nas evidências`));
   }
   for (const part of visible) {
     for (const m of part.matchAll(/["“]([^"”]{12,})["”]/g)) {
@@ -132,17 +220,56 @@ export function longestCommonRun(a: string[], b: string[]): number {
   return best;
 }
 
-export const COPY_RUN_LIMIT = 8;
+/**
+ * Trechos copiados (diagnóstico para a reescrita guiada; NÃO decide nada, quem decide é `checkOriginality`): sequências máximas de
+ * pelo menos `minWords` palavras consecutivas de `text` que também aparecem em `source`, comparadas como no gate (texto
+ * normalizado), mas devolvidas com a grafia de `text` para o redator saber exatamente o que reescrever. Mais longas primeiro.
+ */
+export function copiedPassages(text: string, source: string, minWords: number, max = 10): Array<{ words: number; passage: string }> {
+  // palavra normalizada → token original (separado por espaço) de onde saiu: normalizar token a token dá as mesmas palavras do texto inteiro
+  const tokens = text.split(/\s+/).filter(Boolean);
+  const a: string[] = []; const tokOf: number[] = [];
+  tokens.forEach((t, ti) => { for (const w of words(t)) { a.push(w); tokOf.push(ti); } });
+  const b = words(source);
+  const idx = new Map<string, number[]>();
+  b.forEach((w, i) => { const l = idx.get(w); if (l) l.push(i); else idx.set(w, [i]); });
+  const best = new Map<number, number>(); // início em `a` → maior sequência a partir dele
+  for (let i = 0; i < a.length; i++) {
+    for (const j of idx.get(a[i]!) ?? []) {
+      if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) continue; // não é início de diagonal (já contado a partir de antes)
+      let k = 0;
+      while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
+      if (k >= minWords && k > (best.get(i) ?? 0)) best.set(i, k);
+    }
+  }
+  const runs = [...best.entries()].map(([i, k]) => ({ i, k })).sort((x, y) => y.k - x.k || x.i - y.i);
+  const taken: Array<{ i: number; k: number }> = [];
+  const out: Array<{ words: number; passage: string }> = [];
+  for (const r of runs) {
+    if (taken.some((t) => r.i >= t.i && r.i + r.k <= t.i + t.k)) continue; // contido num trecho maior já listado
+    taken.push(r);
+    const passage = tokens.slice(tokOf[r.i]!, tokOf[r.i + r.k - 1]! + 1).join(' ');
+    if (!out.some((o) => o.passage === passage)) out.push({ words: r.k, passage });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** DP-124 (proprietário, 07/12/2026): 15 palavras seguidas iguais à fonte (era 8). */
+export const COPY_RUN_LIMIT = 15;
 export const COPY_RATIO_LIMIT = 0.3;
 /** DP-29 ("nunca reproduzir"): blogs e imprensa de nicho (fonte secundária) têm limite de cópia mais rígido. */
-export const COPY_RUN_LIMIT_SECONDARY = 6;
+export const COPY_RUN_LIMIT_SECONDARY = 15; // DP-124: era 6
 export const COPY_RATIO_LIMIT_SECONDARY = 0.2;
 const isSecondary = (e: Evidence): boolean => e.sourceTier === 'secondary';
+
+/** Corpo comparado pelo gate de originalidade: sem os blocos do sistema e sem trechos entre aspas (fala literal, conferida por checkBodyGrounding). */
+export function originalityBody(d: Pick<Draft, 'body'>): string { return mainBody(d.body).replace(/["“][^"”]*["”]/g, ' '); }
 
 /** Gate de originalidade: trechos entre aspas (fala literal verificada) são excluídos da comparação. */
 export function checkOriginality(d: Draft, evidences: Evidence[]): CheckResult {
   const out: Finding[] = [];
-  const bodyNoQuotes = mainBody(d.body).replace(/["“][^"”]*["”]/g, ' ');
+  const bodyNoQuotes = originalityBody(d);
   const bw = words(bodyNoQuotes);
   for (const e of evidences.filter((x) => d.evidenceIds.includes(x.id))) {
     const ew = words(e.text);
@@ -211,12 +338,33 @@ export function checkEvidenceTrust(d: Draft, evidences: Evidence[]): CheckResult
 
 // ---------- Imagem (D08): só com base de direito registrada; senão sem foto ----------
 
-export function decideImage(source: Source, candidate: { url: string; credit: string; creditLink: string } | null): ImageDecision {
-  if (!candidate) return { mode: 'none', reason: 'sem imagem candidata' };
+/**
+ * DP-119 (proprietário, 06/12/2026): sem cadastro fonte a fonte, a imagem de divulgação que a PRÓPRIA página oficial declara (og:image) pode
+ * ilustrar a matéria, com crédito "Divulgação/<fonte>" e link para a página, e a base registrada na matéria. Só fonte PRIMÁRIA (programa,
+ * sala de imprensa, RI, associação, regulador, governo): imagem de blog ou imprensa tem autoria de terceiros (fotógrafo, agência) que o
+ * proprietário não pode liberar.
+ */
+export const DP119_BASIS = { kind: 'validated_exception', reference: 'DP-119: imagem de divulgação declarada pela página oficial da fonte (og:image)', registeredAt: '2026-12-06T00:00:00.000Z', validatedBy: 'proprietario' } as const;
+
+/**
+ * DP-126 (proprietário, 07/12/2026): toda matéria vai ao ar com imagem, sem travar a publicação. A og:image que a página de QUALQUER
+ * fonte declara (inclusive imprensa e blog) pode ilustrar a matéria, com crédito "Reprodução/<fonte>" e link para a página. O proprietário
+ * assumiu o risco de direito autoral de fotógrafo/agência ao escolher esta opção.
+ */
+export const DP126_BASIS = { kind: 'validated_exception', reference: 'DP-126: imagem declarada pela página da fonte (og:image), qualquer tipo de fonte, com crédito e link', registeredAt: '2026-12-07T18:12:00.000Z', validatedBy: 'proprietario' } as const;
+
+export function decideImage(source: Source, candidate: { url: string; credit: string; creditLink: string } | null, evidence?: Pick<Evidence, 'url' | 'imageUrl'>): ImageDecision {
+  const page = evidence?.imageUrl && /^https:\/\//i.test(evidence.imageUrl) ? { url: evidence.imageUrl, credit: `Divulgação/${source.name}`, creditLink: evidence.url } : null;
   const b = source.imageRights;
   if (!b || !BASIS_KINDS.includes(b.kind) || !b.reference || !b.validatedBy) {
+    if (page && sourceTier(source.kind) === 'primary') return { mode: 'source_image', sourceId: source.id, ...page, basis: { ...DP119_BASIS } };
+    // DP-126: a og:image da página de fonte secundária também ilustra, com crédito "Reprodução/<fonte>" e link para a página.
+    if (page) return { mode: 'source_image', sourceId: source.id, ...page, credit: `Reprodução/${source.name}`, basis: { ...DP126_BASIS } };
+    if (!candidate && !page) return { mode: 'none', reason: 'sem imagem candidata' };
     return { mode: 'none', reason: 'sem base de direito de uso registrada para imagem da fonte; publicar sem foto' };
   }
+  candidate = page ?? candidate;
+  if (!candidate) return { mode: 'none', reason: 'sem imagem candidata' };
   if (!candidate.credit || !candidate.creditLink) return { mode: 'none', reason: 'crédito/link da imagem ausentes; publicar sem foto' };
   return { mode: 'source_image', sourceId: source.id, url: candidate.url, credit: candidate.credit, creditLink: candidate.creditLink, basis: b };
 }
@@ -300,14 +448,7 @@ export function checkAnchoring(d: Draft, evidences: Evidence[]): CheckResult {
   for (const quoted of quotedParts(d)) {
     if (!primaryText.includes(quoted)) out.push(f('quote_from_secondary', `trecho entre aspas sem fonte primária que o contenha (matéria usa fonte secundária): "${quoted.slice(0, 40)}"`));
   }
-  // só o blog ancora: o nome dele precisa estar no texto
-  if (!used.some((e) => !isSecondary(e))) {
-    const body = ` ${normalizeText(mainBody(d.body ?? ''))} `;
-    for (const e of used.filter((x) => isPermittedBlogAnchor(x))) {
-      const name = BLOG_ANCHOR_ALLOWLIST.sources.find((x) => x.id === e.sourceId)!.name;
-      if (!body.includes(` ${normalizeText(name)} `)) out.push(f('blog_attribution_missing', `matéria ancorada só em blog precisa atribuir no texto: "segundo o ${name}"`));
-    }
-  }
+  // DP-128 (proprietário, 07/12/2026): o texto é 100% da redação; o blog que ancora é creditado só no bloco "Fontes" (link), não no corpo.
   const anchors = (e: Evidence): boolean => !isSecondary(e) || isPermittedBlogAnchor(e);
   if (!used.some(anchors)) out.push(f('needs_primary_anchor', 'matéria só com fonte secundária sem autorização para ancorar (blog/imprensa de nicho): falta evidência de fonte primária que confirme os fatos'));
   for (const c of d.claims) {
@@ -343,16 +484,26 @@ export function checkAutoral(d: Draft, evidences: Evidence[]): CheckResult {
 export interface CheckOptions {
   /** Textos dos avisos já registrados na matéria (em ordem). */ notices?: readonly string[];
   /** Tom lint BLOQUEANTE (guia de tom v0.2). Padrão ligado; a correção de matéria JÁ publicada o desliga (não reprova texto antigo). */ tone?: boolean;
+  /** DP-128: piso de palavras do corpo, só na redação da fábrica (o worker passa BODY_MIN_WORDS). Ausente = sem piso. */ minBodyWords?: number;
+  /** DP-129 (proprietário, 07/12/2026): o bloqueio de trecho copiado da fonte (copy_literal) saiu. Só volta se alguém passar true. */ originality?: boolean;
 }
 
 /** Bloqueios objetivos do guia de tom (emoji, "!" no título, título > 90, "veja/saiba/confira", frase do rodapé em inglês). Avisos: checkTone(d).warnings. */
 export function checkToneBlocking(d: Draft): CheckResult { return result(checkTone(d).blocking); }
 
+/** DP-128: piso de tamanho do corpo (sem os blocos do sistema). Abaixo disso o texto não vale a atenção do leitor: reescrita guiada. */
+export const BODY_MIN_WORDS = 180;
+export function checkBodyLength(d: Draft, min = BODY_MIN_WORDS): CheckResult {
+  const words = mainBody(d.body ?? '').split(/\s+/).filter(Boolean).length;
+  return result(words < min ? [f('tone_body_too_short', `corpo com ${words} palavras; o mínimo é ${min} (meta de 250 a 450): desenvolva o contexto, as regras e o que muda, só com o que as evidências trazem`)] : []);
+}
+
 export function runDeterministicChecks(d: Draft, evidences: Evidence[], opts: CheckOptions = {}): CheckResult {
   const parts = [
     checkSignature(d), checkNoFabricatedReporting(d), checkEvidenceTrust(d, evidences), checkClaims(d, evidences),
-    checkBodyGrounding(d, evidences), checkOriginality(d, evidences), checkAnchoring(d, evidences), checkAutoral(d, evidences), checkAttribution(d, evidences), checkImage(d.image), checkPublishable(d), checkNotices(d, opts.notices ?? []),
+    checkBodyGrounding(d, evidences), ...(opts.originality ? [checkOriginality(d, evidences)] : []), checkAnchoring(d, evidences), checkAutoral(d, evidences), checkAttribution(d, evidences), checkImage(d.image), checkPublishable(d), checkNotices(d, opts.notices ?? []),
     ...(opts.tone === false ? [] : [checkToneBlocking(d)]),
+    ...(opts.minBodyWords ? [checkBodyLength(d, opts.minBodyWords)] : []),
   ];
   const findings = parts.flatMap((p) => p.findings);
   return result(findings);

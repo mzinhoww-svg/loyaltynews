@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { aggressivenessIndex, brtWeek, nextBonus, pairSummaries, partnershipMap, qualityGates, type StoredCampaign } from '../products';
+
+let n = 0;
+const sc = (firstSeenAt: string, bonusPct: number | null, extra: Partial<StoredCampaign> = {}): StoredCampaign => ({
+  id: `c${n++}`, pairKey: 'transfer_bonus|livelo|smiles', kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', bonusPct,
+  allPartners: false, flash: false, firstSeenAt, validTo: null, status: 'encerrada', score: 50, scoreBadge: null, retroactive: false,
+  officialConfirmed: false, label: 'Livelo → Smiles', firstUrl: 'https://x/1', ...extra,
+});
+const NOW = '2026-12-08T15:00:00.000Z';
+
+describe('próximo bônus provável', () => {
+  it('sem número abaixo de 3 campanhas em 12 meses', () => {
+    const r = nextBonus([sc('2026-10-01T12:00:00Z', 80), sc('2026-11-01T12:00:00Z', 100)], NOW);
+    expect(r).toMatchObject({ probability: null, band: null, sample: 2, typicalBonus: 90 });
+  });
+
+  it('taxa pela frequência do par: 6 campanhas em 365 dias dão cerca de 39% em 30 dias (faixa média)', () => {
+    const pair = ['2025-12-20', '2026-02-10', '2026-04-10', '2026-06-10', '2026-08-10', '2026-10-10'].map((d) => sc(`${d}T12:00:00Z`, 80));
+    const r = nextBonus(pair, NOW);
+    expect(r.sample).toBe(6);
+    expect(r.spanDays).toBe(353);
+    expect(r.probability).toBeCloseTo(1 - Math.exp((-6 / 353) * 30), 2);
+    expect(r.band).toBe('media');
+  });
+
+  it('janela mínima de 90 dias evita chance inflada em par recém-visto', () => {
+    const pair = ['2026-11-20', '2026-11-28', '2026-12-05'].map((d) => sc(`${d}T12:00:00Z`, 50));
+    expect(nextBonus(pair, NOW).spanDays).toBe(90);
+  });
+});
+
+describe('histórico por par', () => {
+  it('resume 12 meses, marca a vigente diante da média e ignora "other"', () => {
+    const all = [
+      sc('2026-03-01T12:00:00Z', 60), sc('2026-06-01T12:00:00Z', 80),
+      sc('2026-12-07T12:00:00Z', 100, { status: 'vigente', score: 80 }),
+      sc('2025-06-01T12:00:00Z', 200),
+      sc('2026-12-01T12:00:00Z', null, { kind: 'other', pairKey: 'other|?|?' }),
+    ];
+    const [p, ...resto] = pairSummaries(all, NOW);
+    expect(resto).toHaveLength(0);
+    expect(p).toMatchObject({ pairKey: 'transfer_bonus|livelo|smiles', count12m: 3, mean12m: 80, max12m: 100, label: 'Transferência: Livelo → Smiles' });
+    expect(p!.current).toMatchObject({ bonusPct: 100, vsMean: 'acima', score: 80 });
+    expect(p!.last?.bonusPct).toBe(100);
+  });
+});
+
+describe('índice de agressividade', () => {
+  it('soma as notas da semana por programa sobre a semana mais forte das últimas 12', () => {
+    const all = [
+      sc('2026-11-03T12:00:00Z', 80, { score: 100 }),
+      sc('2026-11-04T12:00:00Z', 80, { score: 100 }),
+      sc('2026-12-07T12:00:00Z', 100, { score: 70, allPartners: true }),
+      sc('2026-12-08T10:00:00Z', 50, { destination: 'latampass', pairKey: 'transfer_bonus|livelo|latampass', score: 40, flash: true }),
+    ];
+    const r = aggressivenessIndex(all, NOW);
+    expect(r.week).toBe('2026-12-07');
+    expect(r.base).toBe(200);
+    expect(r.weeksObserved).toBe(2);
+    expect(r.rows.map((x) => [x.program, x.index, x.rank])).toEqual([['smiles', 35, 1], ['latampass', 20, 2]]);
+    expect(r.rows[0]).toMatchObject({ allPartners: 1, campaigns: 1, meanBonus: 100 });
+    expect(r.rows[1]!.flash).toBe(1);
+  });
+
+  it('semana de São Paulo: domingo 23h em Brasília ainda é a semana anterior', () => {
+    expect(brtWeek('2026-12-07T01:30:00Z')).toBe('2026-11-30');
+    expect(brtWeek('2026-12-07T03:30:00Z')).toBe('2026-12-07');
+  });
+
+  it('portão: índice só vai a público com 4 semanas; pares sem amostra viram nota', () => {
+    const all = [sc('2026-12-07T12:00:00Z', 100)];
+    const g = qualityGates({ index: aggressivenessIndex(all, NOW), pairs: pairSummaries(all, NOW) });
+    expect(g.indexPublic).toBe(false);
+    expect(g.notes).toHaveLength(2);
+    const many = ['2026-11-10', '2026-11-17', '2026-11-24', '2026-12-01', '2026-12-07'].map((d) => sc(`${d}T12:00:00Z`, 80));
+    expect(qualityGates({ index: aggressivenessIndex(many, NOW), pairs: pairSummaries(many, NOW) })).toEqual({ indexPublic: true, notes: [] });
+  });
+});
+
+describe('mapa de parcerias', () => {
+  it('liga origem e destino de transferências, marca par novo no mês e par silencioso; paridade fica vazia', () => {
+    const all = [
+      sc('2026-01-10T12:00:00Z', 70), sc('2026-11-10T12:00:00Z', 90),
+      sc('2026-12-02T12:00:00Z', 30, { origin: 'esfera', pairKey: 'transfer_bonus|esfera|smiles' }),
+      sc('2026-03-02T12:00:00Z', 50, { origin: 'itau', destination: 'latampass', pairKey: 'transfer_bonus|itau|latampass' }),
+      sc('2026-12-01T12:00:00Z', 100, { kind: 'points_purchase', origin: null, pairKey: 'points_purchase|?|smiles' }),
+    ];
+    const m = partnershipMap(all, NOW);
+    expect(m.month).toBe('2026-12');
+    expect(m.edges).toHaveLength(3);
+    const ls = m.edges.find((e) => e.origin === 'livelo')!;
+    expect(ls).toMatchObject({ count12m: 2, lastBonus: 90, newThisMonth: false, silent: false, parity: null });
+    expect(m.edges.find((e) => e.origin === 'esfera')!.newThisMonth).toBe(true);
+    expect(m.edges.find((e) => e.origin === 'itau')!.silent).toBe(true);
+  });
+
+  it('paridade só da tabela curada: liga ao par existente e cria par sem bônus registrado', () => {
+    const p = (origin: string, destination: string) => ({ origin, destination, pointsFrom: 1, milesTo: 1, sourceUrl: 'https://regulamento.example/x', verifiedAt: '2026-12-01T00:00:00Z' });
+    const m = partnershipMap([sc('2026-11-10T12:00:00Z', 90)], NOW, [p('livelo', 'smiles'), p('bb', 'azul')]);
+    expect(m.edges.find((e) => e.origin === 'livelo')!.parity).toMatchObject({ pointsFrom: 1, milesTo: 1 });
+    expect(m.edges.find((e) => e.origin === 'bb')).toMatchObject({ count12m: 0, lastAt: null, firstAt: null, silent: false, newThisMonth: false });
+  });
+});
+
+describe('par sem duplicata (defeito da página pública, 08/12/2026)', () => {
+  it('compra de pontos anunciada por bancos diferentes e chave gravada antiga caem no mesmo par; rótulos não se repetem', () => {
+    const all = [
+      sc('2026-11-01T12:00:00Z', 50, { kind: 'points_purchase', origin: 'livelo', destination: 'smiles', pairKey: 'points_purchase|livelo|smiles' }),
+      sc('2026-11-10T12:00:00Z', 60, { kind: 'points_purchase', origin: null, destination: 'smiles', pairKey: 'points_purchase|?|smiles' }),
+      sc('2026-11-20T12:00:00Z', 80, { kind: 'transfer_bonus', origin: null, allPartners: true, destination: 'smiles', pairKey: 'transfer_bonus|*|smiles' }),
+      sc('2026-11-25T12:00:00Z', 70, { kind: 'transfer_bonus', origin: null, allPartners: false, destination: 'smiles', pairKey: 'transfer_bonus|?|smiles' }),
+    ];
+    const ps = pairSummaries(all, NOW);
+    const compra = ps.find((p) => p.kind === 'points_purchase')!;
+    expect(compra).toMatchObject({ pairKey: 'points_purchase|*|smiles', count12m: 2, label: 'Compra de pontos: Smiles' });
+    const labels = ps.map((p) => p.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toContain('Transferência: origem não informada → Smiles');
+  });
+});

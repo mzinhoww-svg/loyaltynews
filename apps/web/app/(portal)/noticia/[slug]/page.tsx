@@ -1,3 +1,4 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { Breadcrumb } from '@ln/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -9,7 +10,6 @@ import { ErrorState } from '../../_components/states';
 import { comEmails } from '../../_components/Email';
 import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
 import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
-import { flags } from '../../_lib/flags';
 import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
@@ -202,7 +202,7 @@ export default async function ArticlePage({ params }: Props) {
               <p className="pt-meta">Nenhuma correção registrada. Veja a <Link href="/correcoes" style={{ textDecoration: 'underline' }}>política de correções</Link>.</p>
             )}
           </section>
-          {flags.theLoyal && (
+          {theLoyalInscricaoAberta() && (
             <p>
               <Link className="ln-btn ln-btn--primary" href="/the-loyal">Receber notícias no The Loyal</Link>
             </p>

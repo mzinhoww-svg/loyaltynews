@@ -4,7 +4,7 @@
 // falha se surgir rota pública nova sem caso aqui. O ETag de /midia é o hash do ARQUIVO de imagem (não é evidência) e fica fora da regra.
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addEvidence, addOrgRelation, ingestBatch, INGEST_SCHEMA_VERSION, reviewMove, upsertOrganization } from '@ln/intelligence';
 import { schema } from '@ln/db';
 import { call, makeApp, MemoryBlobStore, type Actor } from '../_lib/testkit';
@@ -13,9 +13,20 @@ import * as rascunho from '../site/documentos/[tipo]/rascunho/route';
 import * as publicar from '../site/documentos/[tipo]/publicar/route';
 import * as redirectsStudio from '../site/redirects/route';
 import * as agenda from './agenda/route';
+import * as campanhas from './campanhas/route';
+import * as campanhaPar from './campanhas/[par]/route';
+import * as milheiroPub from './milheiro/route';
+import * as cartoesPub from './cartoes/route';
+import { intelProductsTask } from '@ln/workers/intel-products';
+import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
 import * as agendaUm from './agenda/[id]/route';
 import * as sugestoes from './agenda/sugestoes/route';
 import * as correcoes from './correcoes/route';
+import * as theLoyal from './the-loyal/route';
+import * as theLoyalCancelar from './the-loyal/cancelar/route';
+
+// A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
+vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
 import * as editorias from './editorias/route';
 import * as empresas from './intelligence/empresas/route';
 import * as empresa from './intelligence/empresas/[id]/route';
@@ -53,7 +64,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -105,8 +116,23 @@ beforeAll(async () => {
     dadosEstruturados: { organizacao: { nome: 'Loyalty News', url: 'https://loyaltynews.example', logoUrl: 'https://loyaltynews.example/logo.png', sameAs: [] } },
   });
   expect((await call(redirectsStudio.POST, 'POST', { body: { origem: '/velho', destino: '/novo' }, as: chefe })).status).toBe(201);
+
+  // campanhas do Intelligence (Fase 2): campanha consolidada cuja primeira fonte é o identificador interno marcado
+  __forcarCampanhasPublicas(true);
+  await app.db.insert(schema.loyaltyCampaigns).values({
+    id: 'camp-1', pairKey: 'transfer_bonus|livelo|smiles', kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct: 100,
+    allPartners: false, flash: false, firstSeenAt: new Date('2026-10-20T12:00:00Z'), firstSeenPrecision: 'day', lastSeenAt: new Date('2026-10-20T12:00:00Z'),
+    officialConfirmed: false, retroactive: false, label: 'Livelo → Smiles', signalCount: 1, firstSourceId: FONTE_INTERNA, firstUrl: 'https://fonte.example/c',
+    status: 'encerrada', score: 70, updatedAt: new Date(T),
+  });
+  for (let i = 0; i < 5; i++) {
+    await app.db.insert(schema.milePriceQuotes).values({ id: `mq-${i}`, program: 'smiles', priceBrl: 16 + i, kind: 'citado', sourceId: FONTE_INTERNA, url: `https://fonte.example/m${i}`, title: 'Smiles milheiro', observedAt: new Date('2026-10-25T12:00:00Z'), extractedAt: new Date(T) });
+  }
+  await app.db.insert(schema.cardBenchmarks).values({ id: 'banco-x', issuer: 'Banco X', name: 'Infinite', program: 'livelo', pointsPerUsd: 2.5, annualFeeBrl: 1200, minIncomeBrl: null, perks: null, sourceUrl: 'https://banco.example/cartao', verifiedAt: new Date(T) });
+  await intelProductsTask(app.db, new Date(T));
 }, 180_000);
 afterAll(async () => {
+  __forcarCampanhasPublicas(null);
   await app?.close();
 });
 
@@ -118,6 +144,21 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   'agenda/[id]': { chamar: () => get(agendaUm, 'agenda/evt-1', { params: { id: 'evt-1' } }), prova: (b) => b.data.fontes[0] },
   'agenda/sugestoes': {
     chamar: () => call(sugestoes.POST, 'POST', { path: '/api/publico/agenda/sugestoes', body: { titulo: 'Congresso sugerido', inicio: '2026-12-10', fim: '2026-12-11', local: 'Rio', fonteUrl: 'https://fonte.example/s' } }),
+    prova: (b) => b,
+  },
+  'campanhas': { chamar: () => get(campanhas, 'campanhas'), prova: (b) => b.data.pares[0] },
+  'campanhas/[par]': {
+    chamar: () => get(campanhaPar, 'campanhas/x', { params: { par: 'transfer_bonus|livelo|smiles' } }),
+    prova: (b) => b.data.campanhas[0],
+  },
+  'milheiro': { chamar: () => get(milheiroPub, 'milheiro'), prova: (b) => b.data.programas[0] },
+  'cartoes': { chamar: () => get(cartoesPub, 'cartoes'), prova: (b) => b.data.cartoes[0] },
+  'the-loyal': {
+    chamar: () => call(theLoyal.POST, 'POST', { path: '/api/publico/the-loyal', body: { email: 'leitor@example.org', consentimento: true } }),
+    prova: (b) => b,
+  },
+  'the-loyal/cancelar': {
+    chamar: () => call(theLoyalCancelar.POST, 'POST', { path: '/api/publico/the-loyal/cancelar', body: { email: 'leitor@example.org' } }),
     prova: (b) => b,
   },
   'correcoes': {

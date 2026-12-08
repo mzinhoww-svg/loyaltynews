@@ -1,9 +1,10 @@
 // Proteção de rota do LN Studio: todo /studio exige sessão real (negar por padrão). Layouts não rodam em navegação
 // suave, então CADA página e CADA server action chama o guard por conta própria.
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { Role, Session } from '@ln/auth';
-import { checkAccess, type StudioModule } from '@/lib/studio/modules';
+import { checkAccess, moduloExposto, type StudioModule } from '@/lib/studio/modules';
+import { flagAtiva } from '@/lib/studio/flags';
 import { resolveStudioSession } from '@/lib/studio/session';
 import { destinoSeguro, DESTINO_PADRAO } from '@/lib/studio/login';
 // Alias de build: nulo em produção; no build de e2e sincroniza as flags de teste com as rotas do Backend desta camada.
@@ -28,7 +29,12 @@ export async function requireStudio(allowed: readonly Role[]): Promise<Guarded> 
   return { session: session! };
 }
 
-export const requireModule = (mod: StudioModule) => requireStudio(mod.roles);
+export async function requireModule(mod: StudioModule): Promise<Guarded> {
+  const g = await requireStudio(mod.roles);
+  // Módulo tirado do ar por flag (ex.: diretório do Intelligence): responde 404, sem revelar a tela.
+  if (!moduloExposto(mod, flagAtiva)) notFound();
+  return g;
+}
 
 /** Para o layout: sessão sem exigir papel (o papel é exigido por página). */
 export async function currentSession() {

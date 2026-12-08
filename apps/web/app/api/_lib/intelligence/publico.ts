@@ -142,3 +142,13 @@ export const publicGetEmpresa: RouteFn = async (_req, c) => {
     pessoasLigadas ? NO_STORE : CACHE,
   );
 };
+
+/**
+ * Diretório do Intelligence (empresas, pessoas, moves) na API pública: só responde com a flag `intelligenceDiretorio` ligada.
+ * Desligada (decisão do dono, 07/12/2026: por ora só o radar de campanhas fica no ar), toda leitura pública responde 404.
+ * Os pedidos do titular (LGPD) não passam por aqui e seguem no ar.
+ */
+export const soComDiretorio =
+  (fn: RouteFn): RouteFn =>
+  async (req, c) =>
+    c.deps.flags.intelligenceDiretorio === true ? fn(req, c) : fail(404, 'not_found', 'Recurso não encontrado.');

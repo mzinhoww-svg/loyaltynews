@@ -163,3 +163,29 @@ export * from './schema/growth';
 export * from './schema/titular';
 // Creative Studio (cards sociais), Backend 3.
 export * from './schema/creative';
+export * from './schema/campaign-radar';
+export * from './schema/image-bank';
+// Motor do Intelligence (Fase 0): registro das execuções das tarefas recorrentes do worker.
+export * from './schema/engine-runs';
+// Motor do Intelligence (Fase 0, M0-4): campanhas consolidadas com a Nota da oferta.
+export * from './schema/loyalty-campaigns';
+// Motor do Intelligence (M0-5): preço do milheiro citado nas fontes.
+export * from './schema/mile-prices';
+// Motor do Intelligence (Fase 1): fotos dos produtos por período.
+export * from './schema/intel-snapshots';
+// Motor do Intelligence (Fase 1, M1-1): progresso da carga retroativa do radar.
+export * from './schema/radar-backfill';
+// Motor do Intelligence (Fase 1, M1-4): paridades de transferência curadas.
+export * from './schema/transfer-parities';
+// Motor do Intelligence (Fase 1, M1-6): detector de mudança de regra.
+export * from './schema/rule-watch';
+// Motor do Intelligence (Fase 2, M2-5): alertas de oferta forte.
+export * from './schema/offer-alerts';
+// Motor do Intelligence (Fase 3): clientes do piloto B2B e seus relatórios.
+export * from './schema/intel-clients';
+// Motor do Intelligence (Fase 3, M3-2): monitor regulatório.
+export * from './schema/regulatory-items';
+// Motor do Intelligence (Fase 4): benchmark de cartões curado.
+export * from './schema/card-benchmarks';
+// The Loyal (DP-132): inscrições sem envio.
+export * from './schema/newsletter-subscribers';

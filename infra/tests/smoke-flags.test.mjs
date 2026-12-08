@@ -1,4 +1,4 @@
-// DP-76: o smoke da produção exige EXATAMENTE as flags por commit do commit publicado (PRODUCTION_FLAGS_ON) e pessoas desligadas.
+// DP-76: o smoke da produção exige EXATAMENTE as flags por commit do commit publicado (PRODUCTION_FLAGS_ON); pessoas só ligadas se o commit as listar (DP-118).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -76,16 +76,23 @@ test('smoke-producao: flags do /api/health = exatamente PRODUCTION_FLAGS_ON do c
   } finally { p.fechar(); repo.apagar(); }
 });
 
-test('smoke-producao: pessoas ligadas reprovam, mesmo que o commit liste intelligencePessoas', async () => {
+test('smoke-producao (DP-118): pessoas ligadas passam só se o commit listar intelligencePessoas; rotas de pessoas acompanham o commit', async () => {
   const repo = repoDeFlags([contratoCom(['portalFormularios', 'intelligencePessoas']), contratoCom(['portalFormularios'])]);
   const p = await producaoFalsa();
   const [comPessoas, semPessoas] = repo.commits;
   try {
-    p.estado.sha = comPessoas; p.estado.flags = ['intelligencePessoas', 'portalFormularios'];
-    const r = await p.smoke(['--expect-commit', comPessoas, '--repo', repo.dir]);
+    p.estado.sha = comPessoas; p.estado.flags = ['intelligencePessoas', 'portalFormularios']; p.estado.pessoas = true;
+    const ok = await p.smoke(['--expect-commit', comPessoas, '--repo', repo.dir]);
+    assert.equal(ok.status, 0, JSON.stringify(falhas(ok)));
+    p.estado.pessoas = false;
+    const desligadas = await p.smoke(['--expect-commit', comPessoas, '--repo', repo.dir]);
+    assert.equal(desligadas.status, 1);
+    assert.deepEqual(nomes(desligadas), ['intelligence/pessoas: ligada pelo commit', 'intelligence/moves: ligada pelo commit']);
+    p.estado.sha = semPessoas; p.estado.flags = ['intelligencePessoas', 'portalFormularios']; p.estado.pessoas = false;
+    const r = await p.smoke(['--expect-commit', semPessoas, '--repo', repo.dir]);
     assert.equal(r.status, 1);
-    assert.deepEqual(nomes(r), ['health: intelligencePessoas desligada em produção']);
-    p.estado.sha = semPessoas; p.estado.flags = ['portalFormularios']; p.estado.pessoas = true;
+    assert.ok(nomes(r).includes('health: intelligencePessoas só ligada se o commit a listar'), JSON.stringify(falhas(r)));
+    p.estado.flags = ['portalFormularios']; p.estado.pessoas = true;
     const dados = await p.smoke(['--expect-commit', semPessoas, '--repo', repo.dir]);
     assert.equal(dados.status, 1);
     assert.deepEqual(nomes(dados), ['intelligence/pessoas: desligada em produção', 'intelligence/moves: desligada em produção']);
@@ -124,7 +131,7 @@ test('smoke-producao sem --repo lê o commit do checkout do próprio script (HEA
   assert.ok(certas.length > 0, 'o contrato do HEAD tem flags por commit');
   const p = await producaoFalsa();
   try {
-    p.estado.sha = sha; p.estado.flags = certas;
+    p.estado.sha = sha; p.estado.flags = certas; p.estado.pessoas = certas.includes('intelligencePessoas');
     const ok = await p.smoke(['--expect-commit', sha]);
     assert.equal(ok.status, 0, JSON.stringify(falhas(ok)));
     p.estado.flags = certas.slice(1);

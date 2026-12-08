@@ -1,0 +1,66 @@
+# Monitor de produção (L-11, canal de alerta escolhido em 06/12/2026): a cada 15 min consulta as sondas PÚBLICAS do portal e,
+# se algo falhar, abre (ou atualiza) UMA issue "Alerta de produção" neste repositório. O GitHub avisa o dono por e-mail e pelo app.
+# Quando tudo volta ao normal, comenta e fecha a issue. Sem segredo (as sondas são públicas e só devolvem códigos), sem fornecedor
+# novo e sem custo (repositório público: Actions sem cobrança). Comenta só quando o estado muda, para não gerar ruído.
+# Sondas: /api/health (200 e status ok) e /api/status/fabrica (200 = ok ou pausada; 424 = alerta; 503 = atrasada ou indisponível).
+# Atenção: o GitHub desliga workflows agendados de repositório público depois de 60 dias sem atividade no repositório.
+name: monitor-producao
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: monitor-producao
+  cancel-in-progress: false
+
+jobs:
+  sondas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://www.loyaltynews.com.br
+      TITLE: "Alerta de produção"
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Consultar sondas e abrir/fechar alerta
+        shell: bash
+        run: |
+          set -uo pipefail
+          probe() { # $1 caminho → "código|corpo curto"
+            local body code
+            body=$(curl -s -m 20 -w '\n%{http_code}' "$SITE$1" 2>/dev/null) || body=$'\n000'
+            code=$(printf '%s' "$body" | tail -n1)
+            printf '%s|%s' "$code" "$(printf '%s' "$body" | head -n -1 | tr -d '\n' | head -c 400)"
+          }
+          problems=()
+          h=$(probe /api/health); hc=${h%%|*}; hb=${h#*|}
+          if [ "$hc" != 200 ] || ! printf '%s' "$hb" | grep -q '"status":"ok"'; then problems+=("saude: HTTP $hc"); fi
+          f=$(probe /api/status/fabrica); fc=${f%%|*}; fb=${f#*|}
+          estado=$(printf '%s' "$fb" | sed -n 's/.*"estado":"\([a-z_]*\)".*/\1/p')
+          motivos=$(printf '%s' "$fb" | sed -n 's/.*"motivos":\[\([^]]*\)\].*/\1/p' | tr -d '"')
+          if [ "$fc" != 200 ]; then problems+=("fabrica: HTTP $fc estado=${estado:-?} motivos=${motivos:-nenhum}"); fi
+          state=""; [ ${#problems[@]} -gt 0 ] && state=$(printf '%s; ' "${problems[@]}")
+          echo "estado: ${state:-ok}"
+          num=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
+          if [ ${#problems[@]} -eq 0 ]; then
+            if [ -n "$num" ]; then
+              gh api "repos/$REPO/issues/$num/comments" -f body="Normalizado em $(date -u +%FT%TZ): saúde e Fábrica ok." >/dev/null
+              gh api -X PATCH "repos/$REPO/issues/$num" -f state=closed >/dev/null
+            fi
+            exit 0
+          fi
+          msg="Problema detectado em $(date -u +%FT%TZ):"$'\n'"$(printf -- '- %s\n' "${problems[@]}")"$'\n'"Sondas: $SITE/api/health e $SITE/api/status/fabrica. Runbook: docs/openbot-handover/operacao-e-recuperacao.md §1."
+          marker="<!-- estado: $state -->"
+          if [ -z "$num" ]; then
+            gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$msg"$'\n\n'"$marker" >/dev/null
+          else
+            last=$(gh api "repos/$REPO/issues/$num/comments?per_page=100" --jq '[.[] | .body | select(contains("<!-- estado:"))] | last // ""')
+            [ -z "$last" ] && last=$(gh api "repos/$REPO/issues/$num" --jq .body)
+            if ! printf '%s' "$last" | grep -qF "$marker"; then
+              gh api "repos/$REPO/issues/$num/comments" -f body="$msg"$'\n\n'"$marker" >/dev/null
+            fi
+          fi

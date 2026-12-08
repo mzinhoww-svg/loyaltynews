@@ -13,6 +13,12 @@ import { startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
+import { startAgendaCollector } from './agenda-collector';
+import { migrateOnBoot } from './migrate-boot';
+import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
+import { createAnthropicTransport } from './editorial-factory';
+import { createLlmGateway } from '@ln/editorial';
+import { providerChainFromEnv, providerChainLine } from './provider-reader';
 import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-redis-watch';
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
@@ -22,7 +28,23 @@ import { redisTlsOptions } from './redis-tls';
 import { startIntelligenceAlerts } from './intelligence-alerts';
 import { workerFlagResolver } from './worker-flags';
 import { startIntelligenceReread } from './intelligence-reread';
+import { startIntelligenceDiscovery } from './intelligence-discovery';
+import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
+import { socialOnPublishedFromEnv } from './social-autopost';
+import { PgUploadLedger } from './upload-ledger-pg';
+import { PgEditorialStore } from './editorial-store';
+import { backfillImageBank, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
+import { aplicarAprovacoes } from './fontes-aprovadas';
+import { startOpsLog } from './ops-log';
+import { MOTOR_SCHEDULE, motorHealthTask, pgMotorLock, startMotor, type MotorTask } from './motor';
+import { consolidateCampaignsTask, radarSyncTask } from './campaign-sync';
+import { hotLaneTask } from './radar-hot-lane';
+import { intelProductsTask } from './intel-products';
+import { backfillTask } from './radar-backfill';
+import { ruleWatchTask } from './rule-watch';
+import { clientReportsTask } from './client-reports';
+import { regulatoryTask } from './regulatory-monitor';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -45,7 +67,8 @@ async function main() {
   }
 
   // ADR-002: toda fila declarada tem destino (handler `on` ou desligamento `off` com motivo). Fila órfã derruba a subida.
-  const queueHandlers = createHandlers(process.env);
+  // DP-118: com a flag intelligencePessoas (produção por commit), as pessoas citadas nas matérias publicadas entram no Intelligence pela fila `entidades`
+  const queueHandlers = createHandlers(process.env, flags);
   const queueProblems = queuePolicyProblems(QUEUE_DECISIONS, queueHandlers);
   if (queueProblems.length) {
     console.error(`[workers] subida recusada: política de filas inválida:\n - ${queueProblems.join('\n - ')}`);
@@ -76,7 +99,16 @@ async function main() {
   }
   const pool = new Pool(poolConfig);
   pool.on('error', onClientError('[workers] pg (conexão ociosa)')); // C1: sem ouvinte o Node imprime o erro inteiro, com o objeto do TLS
+  // DP-126: migrações pendentes aplicadas pelo próprio worker quando LN_DB_MIGRATE_ON_BOOT=on (antes de qualquer job usar o banco)
+  await migrateOnBoot({ env: process.env, pool, log: (l) => (l.includes('FALHOU') ? console.error(l) : console.log(l)) });
   const db = drizzle(pool, { schema }) as unknown as Db;
+  // L-11: alertas, falhas e erros também vão para o banco (`ops.log`), porque a Vertra não exporta logs
+  startOpsLog(new PgEditorialStore(db));
+  // Fontes aprovadas pelo proprietário (DP-125): habilita só as que nunca tiveram estado no CMS; falha aqui não derruba o worker.
+  await aplicarAprovacoes(new PgEditorialStore(db)).then(
+    (rows) => { for (const r of rows) console.log(`[fontes] ${r.sourceId}: ${r.outcome}${r.reason ? ` (${r.reason})` : ''}`); },
+    (e: unknown) => console.error(`[fontes] aprovações não aplicadas: ${e instanceof Error ? e.message : String(e)}`),
+  );
   const connection = new IORedis(REDIS_URL, { maxRetriesPerRequest: null, ...redisTls }); // exigido pelo BullMQ nos workers
   connection.on('error', onClientError('[workers] redis'));
 
@@ -127,11 +159,58 @@ async function main() {
   // releitura das páginas oficiais de diretoria (Intelligence): DESLIGADA por padrão; só liga com LN_INTELLIGENCE_REREAD=on, LN_REREAD_SEED e a flag intelligencePessoas (ADR-022)
   const intelDbPort = { query: async (sql: string, params?: unknown[]) => ({ rows: (await pool.query(sql, params)).rows }) } as unknown as IntelDb;
   // flags de produto resolvidas na subida (ADR-022): releitura exige intelligencePessoas; reserva por provedor exige leitorViaProvedor
-  const reread = startIntelligenceReread({ db: intelDbPort, flags });
+  // DP-118: carga idempotente do conjunto PÚBLICO na subida (só com a flag intelligencePessoas; marcador por versão, trava entre instâncias, conexão única para BEGIN/COMMIT)
+  const seedBoot = bootIntelligenceSeed({
+    flags,
+    connect: async () => {
+      const c = await pool.connect();
+      return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
+    },
+  }).catch((e) => { console.error(errLine('[workers] carga do conjunto do Intelligence falhou', e)); });
+  const reread = startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
-  // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022)
-  const collector = startEditorialCollector({
+  // varredura semanal de pessoas e empresas novas nas evidências oficiais da semana (mesmas chaves da releitura)
+  const discovery = startIntelligenceDiscovery({
+    db: intelDbPort, store: new PgEditorialStore(db), flags, ready: seedBoot,
+    // modelo de triagem com o MESMO ledger persistente e teto mensal da Fábrica; sem chave/política válida = só regras
+    gateway: () => { const c = productionComposition({ db }, process.env); return c.anthropic ? createLlmGateway(createAnthropicTransport(c.anthropic)) : undefined; },
+  });
+  // Fábrica AUTÔNOMA (decisão do proprietário 05/12/2026): coleta → pipeline → publicação pelas rotas de serviço, só com as flags
+  // editorialCollector + editorialPipeline + modelosHabilitados + publicacaoAutonoma; parada: LN_FACTORY_PAUSED=1; teto: LN_FACTORY_MAX_DAILY
+  // Redes sociais depois da publicação (DP-115): LinkedIn (página Loyalty News, só channels ['linkedin']) com a flag `linkedin`, MLABS_MCP_TOKEN,
+  // LN_SOCIAL_PAUSED e LN_SOCIAL_MAX_DAILY; Instagram só com MLABS_INSTAGRAM_PROFILE_ID. Falha é só registrada: nunca bloqueia nem desfaz a publicação.
+  const social = socialOnPublishedFromEnv(process.env, { ledger: new PgUploadLedger(db) });
+  // Banco de imagens próprio (pedido do proprietário, 07/12/2026): povoado na subida com as fotos já publicadas; matéria aprovada sem imagem
+  // recebe a foto do banco que casa com as etiquetas antes de publicar; cada matéria publicada com foto entra no banco. Nunca trava a publicação.
+  const imageBankStore = new PgEditorialStore(db);
+  const imageBank = new PgImageBank(db);
+  const ownHosts = ownHostsFrom(process.env);
+  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts });
+  void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
+    .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
+    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));
+  let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
+  try {
+    autopilot = startEditorialAutopilot({
+      db, flags, lock: pgAdvisoryLock(pool),
+      hooks: {
+        illustrate: bankHooks.illustrate,
+        onPublished: async (article) => {
+          try { await bankHooks.collect(article); } catch (e) { console.error(errLine('[workers] banco de imagens: guardar a foto publicada falhou', e)); }
+          await social.onPublished(article);
+        },
+        onDuplicates: social.onDuplicates,
+      },
+    });
+  } catch (e) {
+    console.error(errLine('[workers] fábrica autônoma NÃO ligada (configuração inválida)', e));
+  }
+  if (autopilot) console.log(`[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática); redes depois da publicação: ${social.channels.join(', ')}`);
+  if (autopilot) console.log(`[workers] leitura via provedor (DP-127): ${providerChainLine(process.env)}`);
+  // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
+  // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
+  const collector = autopilot ? null : startEditorialCollector({
     db,
     flags,
     onResult: (r) => console.log('[workers] coleta:', roundLogLine(r)),
@@ -139,6 +218,14 @@ async function main() {
     onAlert: (line) => console.error(`[workers] ALERTA coleta: ${line}`),
   });
   if (collector) console.log('[workers] coleta contínua ligada (caixa de pautas, sem modelo)');
+  // agenda de eventos (DP-126): semente + Panrotas (só a página de cada evento; a lista deles é vedada pelo robots.txt), uma vez por dia
+  const agenda = startAgendaCollector({
+    db,
+    flags,
+    onResult: (_r, linha) => console.log(`[workers] ${linha}`),
+    onError: (e) => console.error(errLine('[workers] agenda falhou', e)),
+  });
+  if (agenda) console.log('[workers] coleta da agenda de eventos ligada (diária)');
   // batimento: saúde verificável do processo e alerta de falha definitiva (lido por GET /api/status/workers); só lê as filas
   const ligadas = QUEUE_NAMES.filter(isQueueEnabled);
   const contadas = new Map(ligadas.map((nome) => {
@@ -157,13 +244,33 @@ async function main() {
     },
     onError: (e) => console.error(errLine('[workers] batimento falhou', e)),
   });
+  // Motor do Intelligence (Fase 0): agenda persistente em engine_runs; radar a cada 15 min sem depender de alguém abrir o Studio.
+  // Sem modelo nem API tarifada. Parada: LN_MOTOR_PAUSED=1.
+  const bootAt = new Date();
+  const motorTasks: MotorTask[] = [
+    { ...MOTOR_SCHEDULE[0], run: (at) => radarSyncTask(db, at) },
+    { ...MOTOR_SCHEDULE[2], run: (at) => consolidateCampaignsTask(db, at) },
+    hotLaneTask({ db }),
+    { ...MOTOR_SCHEDULE[4], run: (at) => intelProductsTask(db, at) },
+    backfillTask({ db }),
+    (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
+    { ...MOTOR_SCHEDULE[7], run: (at) => clientReportsTask(db, at) },
+    { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
+    motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
+  ];
+  const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });
+  console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
   console.log(`[workers] no ar; filas com handler: ${workers.workers.length}`);
 
   const stop = async () => {
     reconciler.stop();
     reread?.stop();
     alerts?.stop();
+    discovery?.stop();
     collector?.stop();
+    agenda?.stop();
+    motor.stop();
+    autopilot?.stop();
     clearInterval(adFlush);
     adWatch.stop();
     batimento.stop();

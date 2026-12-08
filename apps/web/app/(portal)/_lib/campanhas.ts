@@ -1,0 +1,59 @@
+// Leitura das campanhas públicas pelo portal: chama a rota pública no próprio processo (mesmo contrato de /api/publico/campanhas).
+// Falha ou rota desligada = null; a página decide entre 404 e estado vazio.
+import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
+import * as lista from '@/app/api/publico/campanhas/route';
+import * as par from '@/app/api/publico/campanhas/[par]/route';
+import * as milheiro from '@/app/api/publico/milheiro/route';
+import * as cartoes from '@/app/api/publico/cartoes/route';
+
+export interface CampanhaDoPar {
+  vistaEm: string; bonus: number | null; ate: string | null; situacao: 'vigente' | 'vigente_estimada' | 'encerrada'; nota: number | null;
+  todosOsParceiros: boolean; relampago: boolean; confirmadaPeloPrograma: boolean; link: string;
+}
+
+export async function lerCampanhas(): Promise<CampanhasPublicas | null> {
+  try {
+    const r = await lista.GET(new Request('http://127.0.0.1/api/publico/campanhas'));
+    return r.ok ? ((await r.json()) as { data: CampanhasPublicas }).data : null;
+  } catch { return null; }
+}
+
+export async function lerPar(chave: string): Promise<{ chave: string; rotulo: string; campanhas: CampanhaDoPar[] } | null> {
+  try {
+    const r = await par.GET(new Request(`http://127.0.0.1/api/publico/campanhas/${encodeURIComponent(chave)}`), { params: Promise.resolve({ par: chave }) });
+    return r.ok ? ((await r.json()) as { data: { chave: string; rotulo: string; campanhas: CampanhaDoPar[] } }).data : null;
+  } catch { return null; }
+}
+
+export const FAIXA_PUBLICA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
+export const POSICAO_PUBLICA = { acima: 'acima da média do par', na_media: 'na média do par', abaixo: 'abaixo da média do par' } as const;
+export const bonusTxt = (v: number | null) => (v === null ? 'não informado' : `${v}%`);
+export const diaTxt = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+
+export interface MilheiroPublico {
+  semana: string; atualizadoEm: string;
+  programas: Array<{ programa: string; mediana7d: number | null; mediana30d: number | null; minimo30d: number | null; maximo30d: number | null; citacoes30d: number; semanas: Array<number | null>; tendencia: string | null }>;
+}
+
+export async function lerMilheiro(): Promise<MilheiroPublico | null> {
+  try {
+    const r = await milheiro.GET(new Request('http://127.0.0.1/api/publico/milheiro'));
+    return r.ok ? ((await r.json()) as { data: MilheiroPublico }).data : null;
+  } catch { return null; }
+}
+
+export const brlTxt = (v: number | null) => (v === null ? '—' : `R$ ${v.toFixed(2).replace('.', ',')}`);
+
+export interface CartoesPublicos {
+  atualizadoEm: string;
+  cartoes: Array<{ posicao: number; emissor: string; cartao: string; programa: string; pontosPorDolar: number; anuidade: number | null; rendaMinima: number | null; destaques: string | null; conferidoEm: string; link: string }>;
+}
+
+export async function lerCartoes(): Promise<CartoesPublicos | null> {
+  try {
+    const r = await cartoes.GET(new Request('http://127.0.0.1/api/publico/cartoes'));
+    return r.ok ? ((await r.json()) as { data: CartoesPublicos }).data : null;
+  } catch { return null; }
+}
+
+export const reaisTxt = (v: number | null) => (v === null ? '—' : `R$ ${v.toLocaleString('pt-BR')}`);

@@ -6,6 +6,10 @@ import { POLITICA_ROTULO, carregarPolitica, getPortao } from '@/lib/studio/model
 import { requireModule } from '../../_lib/guard';
 import { SemRotaBackend } from '../../_components/SemBanco';
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
+import { Recarregar } from '../../_components/Recarregar';
+import { GraficoCustoDiario } from '../../_components/GraficoCustoDiario';
+import { getDeps } from '@/app/api/_lib/deps';
+import { custoPorDia, diaSP, projetar, publicadasNoMes, type DiaDeCusto } from '@/lib/studio/custo';
 
 export const metadata: Metadata = { title: 'FinOps' };
 export const dynamic = 'force-dynamic';
@@ -21,6 +25,7 @@ export default async function FinOpsPage() {
         <h1>FinOps</h1>
         <div className="st-alert err" role="alert">
           Política de modelos inválida ou ausente: orçamento indisponível. {pol.erros.join(' ')}
+          <Recarregar />
         </div>
       </>
     );
@@ -36,6 +41,16 @@ export default async function FinOpsPage() {
       falha = 'Não foi possível ler o ledger de orçamento no banco agora.'; // sem detalhe técnico na tela
     }
   }
+  // ritmo do mês: gasto por dia, projeção e custo por matéria publicada (mesmo ledger; falha aqui não derruba a tela)
+  const agora = new Date();
+  let dias: DiaDeCusto[] | null = null; let publicadas: number | null = null;
+  const deps = getDeps();
+  if (deps && snap) {
+    try { [dias, publicadas] = await Promise.all([custoPorDia(deps.db, agora), publicadasNoMes(deps.db, agora)]); } catch { dias = null; publicadas = null; }
+  }
+  const proj = snap ? projetar(snap.totalMicro, cfg.capMicro, agora) : null;
+  const pct = snap ? Math.min(100, (snap.totalMicro / cfg.capMicro) * 100) : 0;
+  const { diasNoMes } = diaSP(agora);
   const gasto = (v: number | undefined) => (snap ? usd(v ?? 0) : 'indisponível');
   const provedores = Object.entries(cfg.providerAllocationMicro);
   return (
@@ -49,6 +64,7 @@ export default async function FinOpsPage() {
       {falha && (
         <div className="st-alert err" role="alert">
           Consumo indisponível. {falha}
+          <Recarregar />
         </div>
       )}
       <div className="st-grid" aria-label="Resumo do mês">
@@ -72,6 +88,36 @@ export default async function FinOpsPage() {
           </p>
         </section>
       </div>
+
+      {snap && proj && (
+        <section aria-label="Ritmo do mês" style={{ marginTop: 16 }}>
+          <h2>Ritmo do mês</h2>
+          <div className="st-card">
+            <p className="st-hint">Uso do teto: <strong>{pct.toFixed(1)}%</strong> ({usd(snap.totalMicro)} de {usd(cfg.capMicro)}); {Math.round(proj.fracaoDecorrida * 100)}% do mês decorrido</p>
+            <div role="meter" aria-label="Uso do teto mensal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}
+              style={{ height: 10, borderRadius: 5, background: 'var(--st-line)', overflow: 'hidden' }}>
+              <div style={{ width: `${pct}%`, height: '100%', borderRadius: 5, background: pct >= 90 ? 'var(--st-danger)' : 'var(--st-accent)' }} />
+            </div>
+          </div>
+          <div className="st-grid" aria-label="Projeção e custo por matéria">
+            <section className="st-card" aria-label="Projeção do mês">
+              <p className="st-hint">Projeção até o fim do mês (ritmo atual)</p>
+              <p className="st-stat" data-projecao>{usd(proj.projetadoMicro)}</p>
+              <p className="st-hint">{proj.diaEstouro ? `⚠ Nesse ritmo, o teto é atingido por volta do dia ${proj.diaEstouro}/${diasNoMes}; a fábrica para de redigir ao chegar nele.` : 'Dentro do teto no ritmo atual.'}</p>
+            </section>
+            <section className="st-card" aria-label="Matérias publicadas no mês">
+              <p className="st-hint">Matérias publicadas no mês</p>
+              <p className="st-stat" data-publicadas>{publicadas ?? 'indisponível'}</p>
+            </section>
+            <section className="st-card" aria-label="Custo por matéria publicada">
+              <p className="st-hint">Custo por matéria publicada</p>
+              <p className="st-stat" data-custo-materia>{publicadas ? usd(Math.round(snap.totalMicro / publicadas)) : '—'}</p>
+              <p className="st-hint">Inclui o gasto com pautas barradas e a varredura do Intelligence.</p>
+            </section>
+          </div>
+          {dias ? <GraficoCustoDiario dias={dias} /> : <p className="st-hint">Gasto por dia indisponível agora.</p>}
+        </section>
+      )}
 
       <h2>Verbas por provedor</h2>
       <QuadroRolavel rotulo="Verbas por provedor">
@@ -117,7 +163,7 @@ export default async function FinOpsPage() {
         <li>Essencial até {usd(cfg.ceilingMicro.essential)}</li>
         <li>Reserva de auditoria até {usd(cfg.ceilingMicro.reserve)}</li>
       </ul>
-      <p className="st-hint">Forecast e alertas dependem de consumo real; sem chamadas, não há projeção a mostrar. Kill switch: acionado pelo admin no gateway (não disponível nesta tela).</p>
+      <p className="st-hint">A projeção é linear pelo gasto do mês até agora. Kill switch: acionado pelo admin no gateway (não disponível nesta tela).</p>
     </>
   );
 }

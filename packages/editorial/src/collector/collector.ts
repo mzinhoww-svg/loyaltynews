@@ -12,6 +12,7 @@ import { detectChallenge } from './crawl-guards.mjs';
 import { parseFeed, parseHtml, parseSitemap } from './parse';
 import type { SitemapEntry } from './parse';
 import { sanitize, stripHtml } from './sanitize';
+import { isPlaceholder, placeholderReason, placeholderSignals } from './placeholder';
 import { DEFAULT_MAX_DECOMPRESSED_BYTES, GzipError, gunzipCapped, isGzip } from './gzip';
 import type { EditorialFlagOverrides } from '../flags';
 import { requireFlag } from '../flags';
@@ -100,7 +101,11 @@ export class ChainedReader implements ReaderPort {
   }
 }
 
-export const USER_AGENT = 'LoyaltyNewsBot/0.1 (+coletor determinístico; respeita robots.txt)';
+/**
+ * Só ASCII: o fetcher do Node manda o cabeçalho em latin1, e o "í" de "determinístico" saía como o byte 0xED (UTF-8 inválido).
+ * Servidores PHP respondem 500 a isso (E-commerce Brasil: robots.txt com 500, logo robots_unavailable em toda rodada).
+ */
+export const USER_AGENT = 'LoyaltyNewsBot/0.1 (+coletor deterministico; respeita robots.txt)';
 const MAX_REDIRECTS = 3;
 /** Validade do robots.txt em memória: regras lidas e leitura que falhou (um coletor vive tanto quanto o processo). */
 const ROBOTS_TTL_MS = 24 * 3_600_000;
@@ -109,7 +114,7 @@ const MAX_BODY_CHARS = 2_000_000;
 
 export type SkipCode =
   | 'source_not_eligible' | 'source_not_allowed' | 'url_rejected' | 'robots_disallow' | 'robots_unavailable' | 'gated'
-  | 'http_error' | 'too_many_redirects' | 'empty_content' | 'body_too_large' | 'rate_limited' | 'crawl_delay_excessive' | 'challenge' | 'reader_unavailable'
+  | 'http_error' | 'too_many_redirects' | 'empty_content' | 'placeholder_body' | 'body_too_large' | 'rate_limited' | 'crawl_delay_excessive' | 'challenge' | 'reader_unavailable'
   /** sitemap .xml.gz corrompido, ou que descomprime acima do teto (proteção contra zip bomb) */
   | 'gzip_invalid' | 'decompressed_too_large' | 'sitemap_index_too_large'
   /** aviso (não para a coleta): sitemap com entradas descartadas (malformadas) ou sem nenhuma página sob o prefixo */
@@ -150,7 +155,7 @@ export interface Skip {
   /** O desafio/CAPTCHA veio pela leitura via provedor (registro; para a coleta como no caminho direto). */
   viaProvider?: true;
 }
-export interface CollectResult { evidences: Evidence[]; skipped: Skip[] }
+export interface CollectResult { evidences: Evidence[]; skipped: Skip[]; /** Itens já na Fábrica, pulados sem leitura. */ known?: number; knownUrls?: string[] }
 
 export interface CollectorOptions {
   now?: () => Date; userAgent?: string; resolver?: Resolver; flags?: EditorialFlagOverrides;
@@ -185,6 +190,11 @@ export interface CollectorOptions {
   dp31MaxPagesPerDay?: number;
   /** DP-31: só se guarda um trecho curto do texto (nunca o texto integral). Padrão 1500 caracteres. */
   dp31MaxStoredChars?: number;
+  /**
+   * DP-127 (proprietário, 07/12/2026): intervalo mínimo entre DESCOBERTAS (busca no serviço) da mesma fonte via provedor, em ms.
+   * Cada busca custa crédito do serviço; 0 = toda rodada (padrão, testes). O worker usa 12 h (LN_PROVEDOR_DESCOBERTA_H).
+   */
+  dp31DiscoverEveryMs?: number;
   /** Teto de bytes de um sitemap DESCOMPRIMIDO (.xml.gz). Padrão 10 MB; acima disso a leitura é recusada ('decompressed_too_large'). */
   sitemapMaxDecompressedBytes?: number;
   /** Máximo de filhos que um índice de sitemap SEM lastmod pode ter para ser lido inteiro (cada filho é uma requisição). Padrão 12. */
@@ -204,6 +214,18 @@ const OWN_SKIP_CODES = ['source_not_allowed', 'too_many_redirects', 'rate_limite
 export const SITEMAP_MAX_PAGES_PER_RUN = 5;
 /** Anexos e mídia que aparecem nos sitemaps (gov.br lista as imagens e PDFs de cada matéria): nunca são matéria. */
 const NON_PAGE_EXT = /\.(png|jpe?g|gif|svg|webp|avif|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|odt|ods|csv|zip|gz|rar|7z|mp3|mp4|m4a|wav|webm|mov|avi|xml|json)$/i;
+/** Tira da lista o que a Fábrica já tem (sem leitura); a contagem vai em `out.known`. URL inválida fica (o coletor recusa adiante). */
+function skipKnown<T>(items: T[], urlOf: (i: T) => string, known: ((url: string) => boolean) | undefined, out: CollectResult): T[] {
+  if (!known) return items;
+  const novos: T[] = [];
+  for (const i of items) {
+    let k: boolean;
+    try { k = known(urlOf(i)); } catch { k = false; }
+    if (k) { out.known = (out.known ?? 0) + 1; (out.knownUrls ??= []).push(urlOf(i)); } else novos.push(i);
+  }
+  return novos;
+}
+
 const skipCodeOf = (e: unknown): SkipCode =>
   e instanceof UrlRejected ? ((OWN_SKIP_CODES as readonly string[]).includes(e.code) ? (e.code as SkipCode) : 'url_rejected') : 'http_error';
 
@@ -222,6 +244,9 @@ export class Collector {
   private readonly dp31SpacingMs: number;
   private readonly dp31MaxPagesPerDay: number;
   private readonly dp31MaxStoredChars: number;
+  private readonly dp31DiscoverEveryMs: number;
+  /** robots.txt lido PELO SERVIÇO (DP-127), por host, quando a leitura direta falha. */
+  private readonly robotsViaReaderCache = new Map<string, { rules: ReturnType<typeof parseRobots> | null; at: number }>();
   private readonly sitemapMaxDecompressedBytes: number;
   private readonly sitemapMaxChildren: number;
   private readonly sitemapMaxPagesPerRun: number;
@@ -253,6 +278,7 @@ export class Collector {
     this.dp31SpacingMs = opts.dp31SpacingMs ?? 10_000;
     this.dp31MaxPagesPerDay = opts.dp31MaxPagesPerDay ?? 5;
     this.dp31MaxStoredChars = opts.dp31MaxStoredChars ?? 1500;
+    this.dp31DiscoverEveryMs = opts.dp31DiscoverEveryMs ?? 0;
     this.sitemapMaxDecompressedBytes = opts.sitemapMaxDecompressedBytes ?? DEFAULT_MAX_DECOMPRESSED_BYTES;
     this.sitemapMaxChildren = opts.sitemapMaxChildren ?? 12;
     this.sitemapMaxPagesPerRun = opts.sitemapMaxPagesPerRun ?? SITEMAP_MAX_PAGES_PER_RUN;
@@ -337,9 +363,12 @@ export class Collector {
    */
   private async safeGet(url: string, source: Source): Promise<HttpResponse> {
     let cur = url;
+    // Leitura do robots.txt: os saltos de redirecionamento dela continuam sendo a leitura do robots.txt (BNDES manda /robots.txt para
+    // /export/sites/abn/robots.txt). Antes, o salto pedia o robots.txt de novo para conferir a si mesmo, que redirecionava de novo: laço sem fim.
+    const robotsFetch = new URL(url).pathname === '/robots.txt';
     for (let i = 0; i <= MAX_REDIRECTS; i++) {
-      const isRobots = new URL(cur).pathname === '/robots.txt';
-      const here = assertAllowedUrl(cur, [source.host], source.pathPrefix, { allowRobots: isRobots });
+      const isRobots = robotsFetch || new URL(cur).pathname === '/robots.txt';
+      const here = assertAllowedUrl(cur, [source.host], source.pathPrefix, { allowRobots: new URL(cur).pathname === '/robots.txt' });
       if (i > 0 && !isRobots) {
         // Redirecionamento: o destino também precisa passar pelo robots.txt (mesmo host; outro host já é recusado acima).
         const rules = await this.robotsFor(source);
@@ -421,6 +450,14 @@ export class Collector {
       this.notifyDirect({ url, sourceId: source.id, status: 0, ms: Date.now() - t0 }, source);
       return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
     }
+    // Página servida em gzip mesmo com 'accept-encoding: identity' (ex.: exame.com): o fetcher entrega só os bytes e o corpo vazio
+    // virava 'empty_content'. Descomprime com teto (mesma defesa de zip bomb dos sitemaps) antes de qualquer leitura do corpo.
+    if (!r.body && r.bytes && isGzip(r.bytes)) {
+      try { r = { ...r, body: await gunzipCapped(r.bytes, MAX_BODY_CHARS * 2) }; } catch (e) {
+        if (e instanceof GzipError) return { skip: { url, code: e.code, detail: e.code === 'decompressed_too_large' ? `página descomprimida passa de ${MAX_BODY_CHARS * 2} bytes` : e.message } };
+        throw e;
+      }
+    }
     this.notifyDirect({ url, sourceId: source.id, status: r.status, body: r.body, ms: Date.now() - t0 }, source);
     // Ordem importa: 429 e erros HTTP vêm ANTES de paywall/desafio (uma página de erro com "faça login" não pode esconder o 429 e manter a coleta insistindo).
     if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: `HTTP 429 da fonte${r.headers['retry-after'] ? ` (Retry-After: ${r.headers['retry-after']})` : ''}` } };
@@ -431,6 +468,44 @@ export class Collector {
     if (gate.gated) return { skip: { url, code: 'gated', detail: gate.reasons.join(',') } };
     if (r.body.length > MAX_BODY_CHARS) return { skip: { url, code: 'body_too_large', detail: String(r.body.length) } };
     return this.toEvidence(source, u, r.body, hint);
+  }
+
+  /**
+   * Lê UMA página pelas mesmas travas do coletor (elegibilidade, trava das fontes, robots.txt, SSRF, teto por hora, intervalo, pausa
+   * por recusa, desafio contra robô), mas devolve o HTML em vez de virar evidência. Usado pela agenda de eventos, que extrai fatos
+   * (nome, data, local) da página. Só leitura direta: fonte "via provedor" é recusada.
+   */
+  async fetchPage(source: Source, url: string): Promise<{ body: string; skip?: undefined } | { skip: Skip; body?: undefined }> {
+    requireFlag(this.flags, 'editorialCollector');
+    const el = eligibility(source);
+    if (!el.ok) return { skip: { url, code: 'source_not_eligible', detail: el.reasons.join(',') } };
+    const refused = this.notAllowed(source);
+    if (refused) return { skip: { url, code: 'source_not_allowed', detail: refused } };
+    if (source.acesso === ACESSO_VIA_PROVEDOR) return { skip: { url, code: 'source_not_allowed', detail: 'leitura de página só direta' } };
+    let u: URL;
+    try { u = assertAllowedUrl(url, [source.host], source.pathPrefix); } catch (e) {
+      return { skip: { url, code: 'url_rejected', detail: e instanceof UrlRejected ? e.code : 'invalid' } };
+    }
+    let rules: ReturnType<typeof parseRobots> | null;
+    try { rules = await this.robotsFor(source); } catch (e) { return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } }; }
+    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível; não coletar' } };
+    if (!isAllowedByRobots(rules, u.pathname + u.search)) return { skip: { url, code: 'robots_disallow', detail: u.pathname } };
+    let r: HttpResponse;
+    try { r = await this.safeGet(u.toString(), source); } catch (e) {
+      return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
+    }
+    if (!r.body && r.bytes && isGzip(r.bytes)) {
+      try { r = { ...r, body: await gunzipCapped(r.bytes, MAX_BODY_CHARS * 2) }; } catch (e) {
+        if (e instanceof GzipError) return { skip: { url, code: e.code, detail: e.message } };
+        throw e;
+      }
+    }
+    if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: 'HTTP 429 da fonte' } };
+    if (r.status < 200 || r.status >= 300) return { skip: { url, code: 'http_error', detail: String(r.status) } };
+    const chal = detectChallenge({ status: r.status, headers: r.headers, html: r.body, text: stripHtml(r.body) });
+    if (chal) { await this.pauseHost(source); return { skip: { url, code: 'challenge', detail: chal } }; }
+    if (r.body.length > MAX_BODY_CHARS) return { skip: { url, code: 'body_too_large', detail: String(r.body.length) } };
+    return { body: r.body };
   }
 
   /** Aviso ao observador (shadow). Nunca lança e nunca é aguardado: o coletor não depende dele. */
@@ -447,6 +522,8 @@ export class Collector {
     const meta = parseHtml(r.body, u.toString());
     const san = sanitize(meta.bodyHtml);
     if (!san.text) return { skip: { url, code: 'empty_content', detail: '' } };
+    const ph = placeholderSignals(san.text);
+    if (isPlaceholder(ph)) return { skip: { url, code: 'placeholder_body', detail: `source=${source.id}; ${placeholderReason(ph)}` } };
     // A extração por parágrafos descarta comentários HTML: confere-os na página inteira (onde se esconde instrução para modelos).
     const comments = [...r.body.matchAll(/<!--([\s\S]*?)-->/g)].map((m) => m[1]!).join('\n');
     const csan = comments ? sanitize(comments) : { suspicious: false, reasons: [] as string[] };
@@ -462,6 +539,7 @@ export class Collector {
       suspicious: san.suspicious, suspiciousReasons: san.reasons,
       sourceTier: sourceTier(source.kind),
       ...(meta.links.length ? { outboundLinks: meta.links } : {}),
+      ...(meta.image ? { imageUrl: meta.image } : {}),
       ...(dp31 ? { acesso: ACESSO_VIA_PROVEDOR } : {}),
     };
     if (dp31) evidence.text = capText(evidence.text, this.dp31MaxStoredChars);
@@ -469,19 +547,23 @@ export class Collector {
   }
 
   /** Coleta o feed da fonte e cada item (limite configurável). */
-  async collectFeed(source: Source, limit = 20): Promise<CollectResult> {
+  /**
+   * `known`: URLs que a Fábrica já tem (matéria no banco). São puladas ANTES da leitura da página: não gastam o teto de leituras
+   * por host (6 a 8 por hora) nem entram no `limit`, para que a rodada leia o que é NOVO no feed/sitemap.
+   */
+  async collectFeed(source: Source, limit = 20, known?: (url: string) => boolean): Promise<CollectResult> {
     requireFlag(this.flags, 'editorialCollector');
     const out: CollectResult = { evidences: [], skipped: [] };
     const el = eligibility(source);
     if (!el.ok) { out.skipped.push({ url: source.feedUrl ?? source.host, code: 'source_not_eligible', detail: el.reasons.join(',') }); return out; }
     const refused = this.notAllowed(source);
     if (refused) { out.skipped.push({ url: source.feedUrl ?? source.host, code: 'source_not_allowed', detail: refused }); return out; }
-    if (source.acesso === ACESSO_VIA_PROVEDOR) return this.collectDp31(source, limit);
+    if (source.acesso === ACESSO_VIA_PROVEDOR) return this.collectDp31(source, limit, known);
     if (!source.feedUrl) { out.skipped.push({ url: source.host, code: 'empty_content', detail: 'fonte sem feedUrl cadastrado' }); return out; }
     const f = await this.collectRaw(source, source.feedUrl);
     if (f.skip) { out.skipped.push(f.skip); return out; }
     const guard = new StopGuard();
-    for (const it of parseFeed(f.body!).slice(0, limit)) {
+    for (const it of skipKnown(parseFeed(f.body!), (i) => i.link, known, out).slice(0, limit)) {
       const r = await this.collectUrl(source, it.link, { title: it.title, publishedAt: it.publishedAt });
       if (r.evidence) { out.evidences.push(r.evidence); guard.note(undefined); }
       else if (r.skip) { out.skipped.push(r.skip); if (guard.note(r.skip)) break; }
@@ -505,7 +587,10 @@ export class Collector {
     const host = source.host;
     let rules: ReturnType<typeof parseRobots> | null;
     try { rules = await this.robotsFor(source); } catch (e) { return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } }; }
-    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível; não coletar' } };
+    // DP-127: o site barra a leitura direta do robots.txt (WAF/CDN contra IP de nuvem). Para fonte via provedor, lê o robots.txt pelo próprio
+    // serviço; se nem assim, vale a conferência registrada no cadastro (verification.robots === 'permitido'). Proibição explícita continua valendo.
+    if (!rules) rules = await this.robotsViaReader(source);
+    if (!rules) return { skip: { url, code: 'robots_unavailable', detail: 'robots.txt indisponível (direto e pelo serviço); não coletar' } };
     const target = new URL(url);
     if (!isAllowedByRobots(rules, target.pathname + target.search)) return { skip: { url, code: 'robots_disallow', detail: target.pathname } };
     const delaySec = rules.crawlDelaySec ?? 0;
@@ -521,6 +606,27 @@ export class Collector {
     if (r.status === 429) return { skip: { url, code: 'rate_limited', detail: `HTTP 429 (${this.reader.name})${r.retryAfterSec ? ` (Retry-After: ${r.retryAfterSec})` : ''}` } };
     if (r.status < 200 || r.status >= 300) return { skip: { url, code: 'http_error', detail: String(r.status) } };
     return { r };
+  }
+
+  /**
+   * DP-127: robots.txt pelo serviço de leitura. 200 com texto (não HTML) = regras lidas; 404 = sem restrição; qualquer outra resposta cai na
+   * conferência registrada no cadastro: só 'permitido' libera (regras vazias). Cache de 24 h por host (o serviço cobra por leitura).
+   */
+  private async robotsViaReader(source: Source): Promise<ReturnType<typeof parseRobots> | null> {
+    if (!this.reader) return null;
+    const cached = this.robotsViaReaderCache.get(source.host);
+    if (cached && this.now().getTime() - cached.at < ROBOTS_TTL_MS) return cached.rules;
+    let rules: ReturnType<typeof parseRobots> | null = null;
+    try {
+      const r = await this.reader.read(`https://${source.host}/robots.txt`);
+      const body = r.body ?? '';
+      if (!r.quotaExhausted && !r.failedUrl && r.status === 200 && body.trim() && !/<\s*(html|head|body|!doctype)/i.test(body.slice(0, 1000))
+        && /(user-agent|disallow|allow|sitemap)\s*:/i.test(body)) rules = parseRobots(body, this.uaFor(source));
+      else if (r.status === 404) rules = parseRobots('', this.uaFor(source));
+    } catch { rules = null; }
+    if (!rules && source.verification?.robots === 'permitido') rules = parseRobots('', this.uaFor(source));
+    this.robotsViaReaderCache.set(source.host, { rules, at: this.now().getTime() });
+    return rules;
   }
 
   /** Corpo do serviço → HTML mínimo (o serviço devolve texto/markdown): parágrafos escapados dentro de <article>. */
@@ -546,11 +652,16 @@ export class Collector {
   }
 
   /** DP-31: descoberta por busca restrita ao domínio (discover) ou pelo feed lido pelo serviço; depois lê cada página, parando como na coleta normal. */
-  private async collectDp31(source: Source, limit: number): Promise<CollectResult> {
+  private async collectDp31(source: Source, limit: number, known?: (url: string) => boolean): Promise<CollectResult> {
     const out: CollectResult = { evidences: [], skipped: [] };
     const refusal = this.readerRefusal(source.host);
     if (refusal || !this.reader) { out.skipped.push(refusal!); return out; }
     let items: Array<{ url: string; title?: string; publishedAt?: string | null }> = [];
+    if (this.reader.discover && this.dp31DiscoverEveryMs > 0) {
+      // DP-127: uma descoberta por fonte a cada intervalo (crédito do serviço). Fora da janela a rodada não busca nada, sem erro.
+      const slot = await this.readBudget.reserve(`descoberta:${source.id}`, this.now().getTime(), 1, this.dp31DiscoverEveryMs, 0);
+      if (!slot.allowed) return out;
+    }
     if (this.reader.discover) {
       try { items = await this.reader.discover(source, limit); } catch (e) { out.skipped.push({ url: source.host, code: 'http_error', detail: e instanceof Error ? e.message.slice(0, 160) : 'erro na descoberta' }); return out; }
     } else if (source.feedUrl) {
@@ -559,7 +670,7 @@ export class Collector {
       items = parseFeed(f.body!).map((i) => ({ url: i.link, title: i.title, publishedAt: i.publishedAt }));
     }
     const guard = new StopGuard();
-    for (const it of items.slice(0, limit)) {
+    for (const it of skipKnown(items, (i) => i.url, known, out).slice(0, limit)) {
       const r = await this.collectUrl(source, it.url, { ...(it.title ? { title: it.title } : {}), publishedAt: it.publishedAt ?? null });
       if (r.evidence) { out.evidences.push(r.evidence); guard.note(undefined); }
       else if (r.skip) { out.skipped.push(r.skip); if (guard.note(r.skip)) break; }
@@ -572,7 +683,7 @@ export class Collector {
    * host/pathPrefix, ritmo e parada em 429. Índice de sitemaps: abre só os 2 filhos de data mais recente. As páginas mais recentes
    * (lastmod) que casam com sitemapPathPrefix são coletadas até o limite.
    */
-  async collectSitemap(source: Source, limit = 20): Promise<CollectResult> {
+  async collectSitemap(source: Source, limit = 20, known?: (url: string) => boolean): Promise<CollectResult> {
     requireFlag(this.flags, 'editorialCollector');
     const out: CollectResult = { evidences: [], skipped: [] };
     const el = eligibility(source);
@@ -656,7 +767,7 @@ export class Collector {
     if (candidates.length === 0) {
       out.skipped.push({ url: sitemapUrl, code: 'sitemap_no_items', detail: `0 páginas sob ${prefix}: ${stats.sitemaps} sitemap(s), ${stats.blocos} entradas, ${stats.descartadas} descartadas, ${stats.foraDoPrefixo} fora do prefixo, ${stats.anexos} anexos, ${stats.duplicadas} duplicadas${stats.excluidas ? `, ${stats.excluidas} excluídas` : ''}` });
     }
-    const chosen = candidates
+    const chosen = skipKnown(candidates, (c) => c.loc, known, out)
       .sort((a, b) => (b.lastmod ?? '').localeCompare(a.lastmod ?? ''))
       .slice(0, Math.min(limit, this.sitemapMaxPagesPerRun));
     const guard = new StopGuard();
@@ -698,13 +809,24 @@ export class Collector {
       }
       const chal = detectChallenge({ status: r.status, headers: r.headers, html: r.body, text: stripHtml(r.body) });
       if (chal) { await this.pauseHost(source); return { skip: { url, code: 'challenge', detail: chal } }; }
-      const gate = detectGate(r);
-      if (gate.gated) return { skip: { url, code: 'gated', detail: gate.reasons.join(',') } };
+      // Feed/sitemap em XML é só a lista de links: a palavra "paywall" ou "assinantes" no TEXTO de um item (ex.: matéria do Brazil Journal
+      // sobre o paywall de um jornal) travava o feed inteiro. Cada página listada continua passando pelo detectGate em collectUrl;
+      // corpo em HTML (página de login no lugar do feed) continua conferido aqui.
+      if (!looksLikeXmlListing(r.body)) {
+        const gate = detectGate(r);
+        if (gate.gated) return { skip: { url, code: 'gated', detail: gate.reasons.join(',') } };
+      }
       return { body: r.body };
     } catch (e) {
       return { skip: { url, code: skipCodeOf(e), detail: e instanceof Error ? e.message : 'erro' } };
     }
   }
+}
+
+/** Corpo é um feed (RSS/Atom/RDF) ou sitemap em XML, e não uma página HTML? Olha só o começo do documento (BOM, declaração XML e comentários ignorados). */
+export function looksLikeXmlListing(body: string): boolean {
+  const head = body.slice(0, 2000).replace(/^\uFEFF/, '').replace(/<\?xml[^>]*\?>/gi, '').replace(/<!--[\s\S]*?-->/g, '').trimStart();
+  return /^<(rss|feed|rdf:RDF|urlset|sitemapindex)[\s>]/i.test(head);
 }
 
 /** Trecho curto (DP-31): corta no fim de frase quando dá, sem passar de `max` caracteres. */

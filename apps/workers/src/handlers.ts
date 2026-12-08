@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
-import { consumeArticle, type Db as IntelDb } from '@ln/intelligence';
+import { consumeArticle, DEFAULT_CONFIG, type Db as IntelDb, type IntelligenceConfig } from '@ln/intelligence';
 import type { Handlers } from './runtime';
 
 /** Assinatura do Portal (a mesma do CMS): é o nome da fonte no Intelligence. */
@@ -39,8 +39,11 @@ const baseUrl = (env: Record<string, string | undefined>): string => (env.APP_UR
  * modelo). Rascunho, conteúdo não público e matéria inexistente não geram efeito; correção gera uma nova
  * evidência pelo hash novo. Idempotência: a chave do job (linha do outbox) no effect_ledger e, no consumidor,
  * a mesma URL + hash.
+ * Com a flag `intelligencePessoas` (DP-118 em produção; `cfg.personIngestion`), as menções de cargo que a PRÓPRIA matéria afirma
+ * (nome, cargo e empresa, frase de anúncio) viram observações `role-observation/1`: o Move nasce `detected` e só aparece no portal
+ * depois de revisão humana. Sem a flag, só organizações.
  */
-export async function ingestPublishedArticle(tx: Db, articleId: string, siteBase: string): Promise<void> {
+export async function ingestPublishedArticle(tx: Db, articleId: string, siteBase: string, cfg: IntelligenceConfig = DEFAULT_CONFIG): Promise<void> {
   const [a] = await tx
     .select({
       id: schema.articles.id, slug: schema.articles.slug, titulo: schema.articles.titulo, subtitulo: schema.articles.subtitulo,
@@ -68,14 +71,20 @@ export async function ingestPublishedArticle(tx: Db, articleId: string, siteBase
       text: a.corpo,
       isMock: false,
     },
-  });
+  }, cfg);
 }
 
-/** Handlers reais, na mesma ordem da política de filas. */
-export function createHandlers(env: Record<string, string | undefined> = process.env): Handlers {
+/**
+ * Handlers reais, na mesma ordem da política de filas. `flags` = resolvedor único do worker (ADR-022, workerFlagResolver);
+ * sem ele toda flag está desligada (pessoas não entram pela fila `entidades`).
+ */
+export function createHandlers(env: Record<string, string | undefined> = process.env, flags?: (f: 'intelligencePessoas') => boolean): Handlers {
   const siteBase = baseUrl(env);
+  let pessoas: boolean;
+  try { pessoas = flags?.('intelligencePessoas') === true; } catch { pessoas = false; } // falha fechada
+  const cfg: IntelligenceConfig = { ...DEFAULT_CONFIG, personIngestion: pessoas };
   return {
-    entidades: async (payload, tx) => ingestPublishedArticle(tx, payload.refId, siteBase),
+    entidades: async (payload, tx) => ingestPublishedArticle(tx, payload.refId, siteBase, cfg),
   };
 }
 

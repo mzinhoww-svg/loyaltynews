@@ -247,7 +247,7 @@ export default async function Materia({ params, searchParams }: { params: Promis
               {ehFabrica ? (
                 <div data-origem="fabrica">
                   <p>
-                    Matéria da Fábrica: o texto corrigido é um novo rascunho editorial com checagem de outro provedor, e o recibo e a publicação levam o mesmo <code>correcao</code>.
+                    Matéria da Fábrica: o texto corrigido é um novo rascunho editorial com checagem de outro modelo de IA, e o recibo e a publicação levam o mesmo <code>correcao</code>.
                   </p>
                   <Link className="st-btn" href={`/studio/cms/${encodeURIComponent(m.id)}/corrigir-fabrica`}>
                     Corrigir pela Fábrica

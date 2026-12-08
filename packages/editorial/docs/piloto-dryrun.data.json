@@ -1,13 +1,13 @@
 {
   "versao": "2026-11-23",
   "relogioDoEnsaio": "2026-11-26T12:00:00.000Z",
-  "prompt": "editorial-0.3",
+  "prompt": "editorial-0.6",
   "chamadasModeloReal": 0,
-  "chamadasSimuladas": 42,
+  "chamadasSimuladas": 46,
   "chamadasSimuladasPorClasse": {
     "triage": 10,
     "context": 10,
-    "draft": 10,
+    "draft": 14,
     "factcheck": 7,
     "review": 5
   },
@@ -231,6 +231,8 @@
       "estagios": [
         "triage",
         "context",
+        "draft",
+        "draft",
         "draft"
       ],
       "bloqueios": [
@@ -251,6 +253,28 @@
         {
           "etapa": "context",
           "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "copy_literal"
+          ]
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "copy_literal"
+          ]
         },
         {
           "etapa": "draft",
@@ -607,6 +631,8 @@
       "estagios": [
         "triage",
         "context",
+        "draft",
+        "draft",
         "draft"
       ],
       "bloqueios": [
@@ -626,6 +652,28 @@
         {
           "etapa": "context",
           "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "tone_lint"
+          ]
+        },
+        {
+          "etapa": "draft",
+          "output_valid": true
+        },
+        {
+          "etapa": "draft",
+          "gate_verdict": "blocked",
+          "gate_reasons": [
+            "tone_lint"
+          ]
         },
         {
           "etapa": "draft",
@@ -1052,10 +1100,10 @@
         "bloqueios": [
           "cross_provider_check_failed"
         ],
-        "achado": "same_provider"
+        "achado": "same_model"
       },
       "gatesQueBarraram": [
-        "checagem_em_provedor_distinto"
+        "checagem_em_modelo_distinto"
       ],
       "status": "bloqueado",
       "estagios": [
@@ -1068,7 +1116,7 @@
         "cross_provider_check_failed"
       ],
       "achados": [
-        "same_provider: checagem veio do mesmo provedor do redator (simulado-redator)"
+        "same_model: checagem veio do mesmo modelo do redator (simulado-redator-ensaio)"
       ],
       "gates": [
         {

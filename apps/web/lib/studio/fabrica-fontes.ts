@@ -55,6 +55,7 @@ export function resumoDoLote(n: { habilitadas: number; comAviso: number; recusad
 }
 
 const MOTIVOS: Record<string, string> = {
+  source_retired: 'a fonte foi retirada da coleta por decisão registrada',
   source_disabled: 'a fonte está desabilitada',
   robots_not_respected: 'o cadastro diz que a fonte não respeita o robots.txt: corrija o cadastro antes de habilitar',
   shared_host_needs_path_prefix: 'host compartilhado (ex.: gov.br) sem prefixo de caminho: ajuste o cadastro da fonte',

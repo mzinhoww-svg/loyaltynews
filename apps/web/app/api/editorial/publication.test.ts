@@ -132,13 +132,13 @@ describe('registro da publicação: portões', () => {
   });
 });
 
-describe('DP-76: com as flags de produção (por commit), os portões continuam', () => {
+describe('DP-76 e DP-115: com as flags de produção (por commit), inclusive publicacaoAutonoma, os portões da rota do Studio continuam', () => {
   it('sem sessão 401, só senha MFA_REQUIRED, sem materias:publish 403, sem recibo 409; com MFA, papel e recibo publica', async () => {
     const antes = app.deps.flags;
     app.deps.flags = resolveFlags({ APP_ENV: 'production' }).state;
     try {
       expect(app.deps.flags.publicacaoPortal).toBe(true);
-      expect(app.deps.flags.publicacaoAutonoma).toBe(false);
+      expect(app.deps.flags.publicacaoAutonoma).toBe(true); // DP-115: não destrava a rota humana do Studio
       await seed('p-prod');
       const publicar = (as?: typeof chefe, over: Record<string, unknown> = {}) => call(d, 'POST', { path: P('p-prod'), body: body('p-prod', over), as });
       expect((await publicar()).status).toBe(401);

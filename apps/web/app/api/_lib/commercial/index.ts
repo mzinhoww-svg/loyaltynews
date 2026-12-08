@@ -19,8 +19,8 @@ const isReportRoute = (path: string): boolean => /\/(campaigns|accounts)\/report
 
 /**
  * DP-43 por ambiente, na API (defesa em profundidade: a tela já esconde isto). Onde a venda NÃO foi liberada pelo proprietário
- * (FLAG_RELEASES.adServerVendas null: produção hoje; ambiente desconhecido, local ou CI), aprovar criativo e levar campanha a
- * 'approved' ou 'active' são recusados com 409 SALE_DISABLED_IN_ENV. É a MESMA regra das telas (vendaLiberadaNoAmbiente); staging e
+ * (FLAG_RELEASES.adServerVendas null: ambiente desconhecido, local ou CI; staging tem DP-43 e produção DP-118), aprovar criativo e levar campanha a
+ * 'approved' ou 'active' são recusados com 409 SALE_DISABLED_IN_ENV. É a MESMA regra das telas (vendaLiberadaNoAmbiente); staging, produção e
  * as demais operações (rascunho, reserva, cancelar, pausar...) não mudam.
  */
 export const SALE_DISABLED_IN_ENV = 'SALE_DISABLED_IN_ENV';

@@ -7,12 +7,15 @@
 // Vínculo (QA): o banco da DATABASE_URL tem de ser o registrado para BACKUP_ENV em infra/vertra/bindings.json; senão recusa.
 // O manifesto grava a identidade do banco (host e nome, não secretos) para que migração e alerta confirmem que o backup é DESTE banco.
 // Saída: <dest>/ln-<env>-<UTC>.dump.gpg, .manifest.json e latest-<env>.json. Código != 0 em qualquer falha.
+// Vertra (PostgreSQL 18, TLS verify-full + certificado de cliente): DB_SSL_*_PEM em qualquer forma que o painel entrega (uma linha com \n
+// escapado, achatado com espaços, base64; mesma normalização do runtime). Antes do dump confere pg_dump >= versão major do servidor (via psql)
+// e grava `serverVersionNum` no manifesto (o ensaio de restauração recusa alvo mais velho). Precisa de pg_dump e psql (postgresql-client-18).
 import { mkdirSync, statSync, copyFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs, fail, requireEnv, sha256File, withTempDir, must, run } from './lib/util.mjs';
 import { importPublicKey, encryptFile } from './lib/gpg.mjs';
 import { putFile } from './lib/dest.mjs';
-import { pgEnv, tableStats } from './lib/pg.mjs';
+import { pgEnv, serverVersionNum, tableStats, toolVersionProblem } from './lib/pg.mjs';
 import { assertBound } from './lib/binding.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -38,13 +41,16 @@ try {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
     const base = `ln-${envName}-${stamp}`;
     const dump = join(tmp, `${base}.dump`);
-    let stats; let pgVersion = 'n/d';
+    let stats; let pgVersion = 'n/d'; let serverVersion = 'n/d';
 
     if (testFile) {
       copyFileSync(testFile, dump);
     } else {
       const pe = pgEnv({ urlVar: 'DATABASE_URL', pemPrefix: 'DB_SSL' }, tmp);
       pgVersion = String(run(pgDump, ['--version'], { capture: true }).stdout || '').trim();
+      serverVersion = serverVersionNum(pe);
+      const problem = toolVersionProblem('pg_dump', pgVersion, serverVersion);
+      if (problem) throw new Error(problem);
       if (args.stats) stats = tableStats(pe); // fotografia pouco antes do dump: consistente só sem escrita concorrente (ensaio em staging)
       must(pgDump, ['-Fc', '--no-owner', '--no-privileges', '-f', dump], { env: pe });
     }
@@ -58,7 +64,7 @@ try {
       schema: 2, env: envName, source: { host: source.host, database: source.database },
       createdAt: new Date().toISOString(), file: `${base}.dump.gpg`,
       encryptedSha256: encSha, encryptedBytes: statSync(enc).size,
-      plaintextSha256: plainSha, plaintextBytes: plainBytes, pgDumpVersion: pgVersion, gpgRecipient: recipient,
+      plaintextSha256: plainSha, plaintextBytes: plainBytes, pgDumpVersion: pgVersion, serverVersionNum: serverVersion, gpgRecipient: recipient,
       ...(stats ? { stats } : {}),
     };
     const mPath = join(tmp, `${base}.manifest.json`);

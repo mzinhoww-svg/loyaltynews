@@ -159,3 +159,35 @@
   .studio .st-barra-salvar .st-btn { flex: 1 1 auto; }
   html:has(.st-barra-salvar) { scroll-padding-bottom: 88px; }
 }
+
+/* Radar de campanhas (Intelligence): agenda do mês em barras, faixas por programa só com tokens do Brandkit */
+.ln-radar__filtros { display: flex; flex-wrap: wrap; gap: var(--ln-space-3); align-items: end; margin-bottom: var(--ln-space-4); }
+.ln-radar__nota { color: var(--st-muted); font-size: 13px; }
+.ln-radar__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--ln-space-3); }
+.ln-radar__kpis strong { display: block; font-size: 26px; line-height: 1.1; color: var(--st-accent); }
+.ln-radar__kpis span { display: block; font-size: 12px; color: var(--st-muted); margin-top: var(--ln-space-1); }
+.ln-radar__agenda { border-collapse: collapse; table-layout: fixed; font-size: 11px; min-width: 900px; width: 100%; }
+.ln-radar__agenda th, .ln-radar__agenda td { border-right: 1px solid var(--st-line); border-bottom: 1px solid var(--st-line); padding: 4px 2px; text-align: center; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+.ln-radar__agenda .ln-radar__faixa { width: 120px; text-align: left; padding-left: var(--ln-space-2); font-weight: 700; }
+.ln-radar__agenda .fds { background: var(--ln-color-surface-subtle); }
+.ln-radar__agenda .hoje { background: var(--ln-color-danger-bg); border-left: 2px solid var(--ln-color-danger); border-right: 2px solid var(--ln-color-danger); }
+.ln-radar__barra { text-align: left; font-weight: 700; border-radius: 0 var(--ln-radius-lg) 0 0; }
+.ln-radar__barra--latam { background: var(--ln-color-primary); color: var(--ln-color-white); }
+.ln-radar__barra--smiles { background: var(--ln-color-warning-bg); color: var(--ln-color-warning-fg); }
+.ln-radar__barra--azul { background: var(--ln-color-info-bg); color: var(--ln-color-info-fg); }
+.ln-radar__barra--livelo { background: var(--ln-color-danger-bg); color: var(--ln-color-danger-fg); }
+.ln-radar__barra--esfera { background: var(--ln-color-neutral-bg); color: var(--ln-color-neutral-fg); }
+.ln-radar__barra--outros { background: var(--ln-color-success-bg); color: var(--ln-color-success-fg); }
+.ln-radar__num { display: inline-block; min-width: 14px; padding: 0 3px; border-radius: var(--ln-radius-pill); background: var(--ln-color-white); color: var(--ln-color-black); font-size: 10px; text-align: center; }
+.ln-radar__legenda { font-size: 13px; columns: 2 320px; margin-top: var(--ln-space-3); }
+.ln-radar__pares { list-style: none; padding: 0; display: grid; gap: var(--ln-space-3); }
+.ln-radar__hora { display: inline-block; min-width: 92px; font-weight: 700; color: var(--st-accent); }
+.ln-radar__rotulo { display: flex; gap: var(--ln-space-2); }
+.st-badge.ln-radar__ameaca--propria { background: var(--ln-color-info-bg); color: var(--ln-color-info-fg); }
+.st-badge.ln-radar__ameaca--baixa { background: var(--ln-color-neutral-bg); color: var(--ln-color-neutral-fg); }
+.st-badge.ln-radar__ameaca--media { background: var(--ln-color-warning-bg); color: var(--ln-color-warning-fg); }
+.st-badge.ln-radar__ameaca--alta { background: var(--ln-color-danger-bg); color: var(--ln-color-danger-fg); }
+.st-badge.ln-radar__ameaca--critica { background: var(--ln-color-danger); color: var(--ln-color-white); }
+.st-badge.ln-radar__cob--ativa { background: var(--ln-color-success-bg); color: var(--ln-color-success-fg); }
+.st-badge.ln-radar__cob--nc { background: var(--ln-color-warning-bg); color: var(--ln-color-warning-fg); }
+.st-badge.ln-radar__cob--nao_vista { background: var(--ln-color-neutral-bg); color: var(--ln-color-neutral-fg); }

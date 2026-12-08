@@ -12,7 +12,7 @@ export const RAW_TEXT_ACTION = 'collector.raw_text_removed';
 
 const inboxOnly = (a: ArticleRecord): boolean => a.status === 'rascunho' && !a.draft && a.findings.some((f) => f.code === INBOX_FINDING);
 
-async function strip(store: EditorialStore, now: Date, match: (e: Evidence) => boolean, dropTitle: boolean, why: string, dryRun = false): Promise<number> {
+async function strip(store: EditorialStore, now: Date, match: (e: Evidence) => boolean, dropTitle: boolean, why: string, dryRun = false, who: { userId?: string | null; detail?: string } = {}): Promise<number> {
   let removed = 0;
   for (const a of await store.listArticles()) {
     if (!inboxOnly(a)) continue;
@@ -31,7 +31,7 @@ async function strip(store: EditorialStore, now: Date, match: (e: Evidence) => b
     const findings = [...a.findings.filter((f) => f.code !== 'texto_bruto_apagado'), { code: 'texto_bruto_apagado', message: why }];
     await store.putArticle({ ...a, evidences, findings, updatedAt: now.toISOString() });
   }
-  if (removed && !dryRun) await store.appendAudit({ at: now.toISOString(), userId: null, action: RAW_TEXT_ACTION, target: 'collector', detail: `${why}; evidências: ${removed}` });
+  if (removed && !dryRun) await store.appendAudit({ at: now.toISOString(), userId: who.userId ?? null, action: RAW_TEXT_ACTION, target: 'collector', detail: `${why}; evidências: ${removed}${who.detail ? `; ${who.detail}` : ''}` });
   return removed;
 }
 
@@ -50,8 +50,18 @@ export function purgeRawText(store: EditorialStore, now: Date, days: number = RA
   return strip(store, now, (e) => Date.parse(e.fetchedAt) < limit, false, `prazo de ${days} dias do texto bruto`);
 }
 
-/** Pedido de retirada: apaga já o texto, os links, o título dos itens da caixa de uma fonte ou de um endereço. */
-export async function withdrawCollected(store: EditorialStore, now: Date, what: { sourceId: string } | { url: string }, opts: { dryRun?: boolean } = {}): Promise<number> {
+/**
+ * Pedido de retirada: apaga já o texto, os links, o título dos itens da caixa de uma fonte ou de um endereço. Usado pelo comando do operador
+ * (`editorial-withdraw`, sem ator) e pela rota do Studio (L-15), que informa quem pediu (`actorId`) e o motivo; os dois vão à auditoria.
+ */
+export async function withdrawCollected(
+  store: EditorialStore,
+  now: Date,
+  what: { sourceId: string } | { url: string },
+  opts: { dryRun?: boolean; actorId?: string | null; motivo?: string } = {},
+): Promise<number> {
   const match = 'sourceId' in what ? (e: Evidence) => e.sourceId === what.sourceId : (e: Evidence) => [e.url, e.canonicalUrl].some((u) => samePage(u) === samePage(what.url));
-  return strip(store, now, match, true, 'pedido de retirada', opts.dryRun === true);
+  const alvo = 'sourceId' in what ? `fonte ${what.sourceId}` : `endereço ${what.url}`;
+  const detail = opts.actorId || opts.motivo ? [`alvo: ${alvo}`, ...(opts.motivo ? [`motivo: ${opts.motivo}`] : [])].join('; ') : undefined;
+  return strip(store, now, match, true, 'pedido de retirada', opts.dryRun === true, { userId: opts.actorId ?? null, ...(detail ? { detail } : {}) });
 }

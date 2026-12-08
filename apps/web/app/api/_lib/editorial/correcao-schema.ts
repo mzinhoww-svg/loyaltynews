@@ -23,7 +23,7 @@ const Image = z.discriminatedUnion('mode', [
 export const DraftIn = z.strictObject({
   id: Str(128), editoria: EditoriaSlug, headline: Texto(300), body: Texto(100_000), slug: Str(120), resumo: Texto(300), subtitulo: Texto(300).optional(),
   tipoConteudo: ContentType, classeDeDado: DataClass, patrocinado: z.boolean(), rotuloPublieditorial: Texto(200).optional(),
-  claims: z.array(Claim).min(1).max(100), evidenceIds: z.array(Str(128)).max(50), signature: Str(100), image: Image, modelProvider: Str(64), promptVersion: Str(64),
+  claims: z.array(Claim).min(1).max(100), evidenceIds: z.array(Str(128)).max(50), signature: Str(100), image: Image, modelProvider: Str(64), modelId: Str(128).optional(), promptVersion: Str(64),
 });
 export const CorrecaoIn = z.strictObject({
   casoId: Str(128),

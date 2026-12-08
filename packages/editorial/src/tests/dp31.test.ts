@@ -148,7 +148,10 @@ test('DP-31/32 só vale para a fonte marcada: fonte comum com o MESMO serviço c
 });
 
 test('DP-31 no cadastro: só as 11 fontes bloqueadas e o Santander RI têm o acesso; todas desabilitadas; o resto segue padrão', () => {
-  const marked = SEED_SOURCES.filter((s) => s.acesso === 'via-provedor');
+  // DP-127 (proprietário, 07/12/2026): os sites dos programas (robots.txt barrado para IP de nuvem ou sem feed) também são lidos pelo serviço.
+  const DP127 = ['smiles-conteudo', 'latampass-novidades', 'latampass-regulamentos', 'livelo-programa', 'livelo-imprensa', 'dotz-site', 'km-de-vantagens', 'petrobras-premmia'];
+  assert.deepEqual(SEED_SOURCES.filter((s) => DP127.includes(s.id) && s.acesso !== 'via-provedor').map((s) => s.id), []);
+  const marked = SEED_SOURCES.filter((s) => s.acesso === 'via-provedor' && !DP127.includes(s.id));
   assert.equal(marked.length, 12, marked.map((s) => s.id).join(','));
   assert.ok(marked.some((s) => s.id === 'santander-ri'));
   for (const s of marked) { assert.equal(s.enabled, false, s.id); assert.equal(s.verification?.level, 'inacessivel', s.id); assert.match(s.notes ?? s.verification?.notes ?? '', /DP-31/, s.id); }
@@ -219,4 +222,43 @@ test('TavilyReader: extract/search no formato da documentação, chave só no ca
   const res = await c.collectFeed(DP31);
   assert.equal(res.evidences.length, 2);
   assert.ok(res.evidences.every((e) => e.acesso === 'via-provedor' && e.text.length <= 1500));
+});
+
+// DP-127 (proprietário, 07/12/2026): site barra a leitura direta do robots.txt (WAF contra IP de nuvem) → lê o robots.txt pelo serviço.
+function mkBlocked(pages: Record<string, ReaderResult>, found: string[] = [], over: ConstructorParameters<typeof Collector>[1] = {}) {
+  const clock = new Clock();
+  const reader = new FakeReader(clock, pages, found);
+  const c = new Collector({ get: async () => ({ status: 403, headers: {}, body: 'Access Denied', finalUrl: '' }) } as never, { now: clock.now, sleep: clock.sleep, resolver: resolver(), flags: COLLECT_ON, minSpacingMs: 0, reader, ...over });
+  return { clock, reader, c };
+}
+
+test('DP-127: robots.txt barrado na leitura direta é lido pelo serviço; Disallow lido pelo serviço continua valendo', async () => {
+  const ok = mkBlocked({ [`https://${HOST}/robots.txt`]: { status: 200, body: 'User-agent: *\nDisallow: /privado/', format: 'text' }, [u(1)]: { status: 200, body: LONG(1), format: 'text' } });
+  const r = await ok.c.collectUrl(DP31, u(1));
+  assert.ok(r.evidence, JSON.stringify(r.skip));
+  assert.equal(ok.reader.calls[0]!.url, `https://${HOST}/robots.txt`);
+  const no = await ok.c.collectUrl(DP31, `https://${HOST}/privado/x`);
+  assert.equal(no.skip?.code, 'robots_disallow');
+});
+
+test('DP-127: sem robots.txt nem pelo serviço, só a conferência registrada "permitido" libera', async () => {
+  const pages = { [`https://${HOST}/robots.txt`]: { status: 200, body: '', failedUrl: true }, [u(1)]: { status: 200, body: LONG(1), format: 'text' as const } };
+  const sem = mkBlocked(pages);
+  assert.equal((await sem.c.collectUrl(DP31, u(1))).skip?.code, 'robots_unavailable');
+  const conf = mkBlocked(pages);
+  const verified: Source = { ...DP31, verification: { researchedBy: 't', level: 'parcial', robots: 'permitido', robotsNote: 'ok', termsExcerpt: null, termsFetchedAt: '2026-11-24', consultedAt: '2026-11-24', imageRightsNote: '', notes: '' } };
+  assert.ok((await conf.c.collectUrl(verified, u(1))).evidence);
+});
+
+test('DP-127: descoberta pelo serviço no máximo uma vez por intervalo por fonte', async () => {
+  const { c, clock } = mk({ [u(1)]: { status: 200, body: LONG(1), format: 'text' } }, [u(1)], { dp31DiscoverEveryMs: 12 * 3600_000 });
+  let discovers = 0;
+  const reader = (c as unknown as { reader: { discover: () => Promise<unknown[]> } }).reader;
+  const orig = reader.discover.bind(reader);
+  reader.discover = async () => { discovers++; return orig(); };
+  await c.collectFeed(DP31); await c.collectFeed(DP31);
+  assert.equal(discovers, 1);
+  clock.t += 13 * 3600_000;
+  await c.collectFeed(DP31);
+  assert.equal(discovers, 2);
 });

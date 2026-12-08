@@ -48,7 +48,8 @@ export class SimulatedEditorialModel implements ChatTransport {
       default: return { ok: false, refusal: 'model_disabled', detail: `SIMULADO: sem saída para ${req.taskClass}` };
     }
     return {
-      ok: true, provider: req.excludeProviders.length ? SIM_CHECKER : SIM_DRAFTER, model: `simulado-${req.route}`,
+      // DP-116: checagem/revisão excluem o MODELO do redator: respondem como o modelo checador
+      ok: true, provider: req.excludeModels?.length || req.excludeProviders.length ? SIM_CHECKER : SIM_DRAFTER, model: req.excludeModels?.length || req.excludeProviders.length ? 'simulado-checagem' : `simulado-${req.route}`,
       text: JSON.stringify(out), usage: { inputTokens: req.estimate.promptTokens, outputTokens: 0, costMicrosUsd: 0 },
     };
   }

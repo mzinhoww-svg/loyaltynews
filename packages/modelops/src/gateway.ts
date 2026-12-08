@@ -25,6 +25,8 @@ export interface GatewayCall extends RouteRequest {
   candidate?: string;
   /** Modo qualification, política v7: etapa do protocolo ('1' = US$ 5, '2' = US$ 10). Obrigatória quando a política tem `stage_caps_usd`. */
   stage?: '1' | '2';
+  /** Id da execução (ex.: `<matéria>:<classe>:<tentativa>`): repetição com reserva viva é recusada sem nova cobrança. */
+  idempotencyKey?: string;
 }
 
 export interface GatewayDeps {
@@ -135,6 +137,7 @@ export async function callModel(deps: GatewayDeps, call: GatewayCall): Promise<G
       escalation: isEscalation(id, decision.taskClass),
       amountUsd,
       at: call.now,
+      ...(call.idempotencyKey ? { idempotencyKey: call.idempotencyKey } : {}),
     });
     if (!reserve.ok) {
       if (guard) await guard.settle(amountUsd, 0);

@@ -10,10 +10,10 @@ const sess = (roles: Session['roles'], mfa = true): Session => ({ userId: 'u', e
 
 
 describe('módulos do Studio', () => {
-  it('cobre os 27 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2) pedidos, com slugs únicos', () => {
-    expect(MODULES).toHaveLength(27);
-    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(27);
-    for (const slug of ['cms', 'fontes', 'publicacoes', 'agenda', 'editorias', 'home-menus', 'seo', 'midia', 'social', 'creative', 'entidades', 'organogramas', 'watchlists', 'crm', 'inventario', 'campanhas', 'analytics', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria', 'configuracoes', 'permissoes']) {
+  it('cobre os 28 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2, + Radar de campanhas) pedidos, com slugs únicos', () => {
+    expect(MODULES).toHaveLength(28);
+    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(28);
+    for (const slug of ['cms', 'fontes', 'publicacoes', 'agenda', 'editorias', 'home-menus', 'seo', 'midia', 'social', 'creative', 'entidades', 'organogramas', 'watchlists', 'radar', 'crm', 'inventario', 'campanhas', 'analytics', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria', 'configuracoes', 'permissoes']) {
       expect(findModule(slug), slug).toBeDefined();
     }
   });
@@ -32,7 +32,17 @@ describe('módulos do Studio', () => {
     expect(com).toContain('crm');
     expect(com).not.toContain('cms');
     expect(com).not.toContain('finops');
-    expect(visibleModules(sess(['admin']))).toHaveLength(27);
+    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(28);
+  });
+  it('diretório do Intelligence (entidades, organogramas, watchlists) some sem a flag; radar e pedidos do titular ficam', () => {
+    const sem = visibleModules(sess(['admin'])).map((m) => m.slug);
+    expect(sem).toHaveLength(25);
+    for (const s of ['entidades', 'organogramas', 'watchlists']) expect(sem).not.toContain(s);
+    expect(sem).toContain('radar');
+    expect(sem).toContain('correcoes-titular');
+    const com = visibleModules(sess(['admin']), (f) => f === 'intelligenceDiretorio').map((m) => m.slug);
+    expect(com).toContain('entidades');
+    for (const m of MODULES) if (m.ocultoSem) expect(FLAG_DEFAULTS[m.ocultoSem]).toBe(false);
   });
 });
 
