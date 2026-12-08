@@ -1,12 +1,12 @@
 // Radar de campanhas no worker (Motor do Intelligence, Fase 0, M0-2). Leva os itens da caixa de pautas para o histórico do radar
 // (`campaign_signals`, só fatos curtos + título e link) e calcula a foto do radar com as métricas do motor. Antes isto só rodava quando
 // alguém abria /studio/radar; agora o motor do worker roda a cada 15 minutos e a tela só lê. A rota do Studio reaproveita estas funções.
-import { desc, gte, inArray } from 'drizzle-orm';
+import { and, desc, gte, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  buildRadarFromSignals, extractSignals, itemsFromArticles,
-  type AirlineGroup, type CampaignSignal, type RadarReport, type TacticalFeedback,
+  buildRadarFromSignals, campaignStatus, clusterSignals, extractSignals, isRetroactive, itemsFromArticles, offerScore, pairKey,
+  type AirlineGroup, type Campaign, type CampaignSignal, type RadarReport, type TacticalFeedback,
 } from '@ln/intelligence';
 import { PgEditorialStore } from './editorial-store';
 
@@ -47,14 +47,19 @@ export async function syncCampaignSignals(db: Db, now: Date): Promise<{ novas: n
   return { novas, apagadas };
 }
 
+async function loadSignals(db: Db, since: Date): Promise<CampaignSignal[]> {
+  const rows = await db.select().from(schema.campaignSignals).where(gte(schema.campaignSignals.observedAt, since));
+  return rows.map(fromRow);
+}
+
 /** Radar a partir do histórico gravado (não lê a caixa de pautas). */
 export async function buildRadarFromDb(db: Db, now: Date, opts: { month?: string; perspective?: AirlineGroup | null } = {}): Promise<RadarReport> {
   const since = new Date(now.getTime() - RADAR_HISTORY_DAYS * 86_400_000);
-  const rows = await db.select().from(schema.campaignSignals).where(gte(schema.campaignSignals.observedAt, since));
+  const signals = await loadSignals(db, since);
   const fb = await db.select().from(schema.campaignFeedback).orderBy(desc(schema.campaignFeedback.at)).limit(5000);
   const feedback: TacticalFeedback[] = fb.map((f) => ({ triggerId: f.triggerId, responseId: f.responseId, tactical: f.tactical, by: f.actorId, at: f.at.toISOString() }));
   return buildRadarFromSignals({
-    signals: rows.map(fromRow), feedback, now: now.toISOString(), ...(opts.month ? { month: opts.month } : {}), perspective: opts.perspective ?? null,
+    signals, feedback, now: now.toISOString(), ...(opts.month ? { month: opts.month } : {}), perspective: opts.perspective ?? null,
   });
 }
 
@@ -71,4 +76,48 @@ export async function radarSyncTask(db: Db, now: Date): Promise<Record<string, n
   if (m.contraAtaque.revocacao !== null) out.revocacao = m.contraAtaque.revocacao;
   if (m.previsao.brier !== null) out.brier = m.previsao.brier;
   return out;
+}
+
+/** Histórico consolidado: 25 meses, para caber a carga retroativa de 24 meses e a comparação de 12 meses do par. */
+export const CAMPAIGN_HISTORY_DAYS = 760;
+
+const toCampaignRow = (c: Campaign, all: Campaign[], now: Date): typeof schema.loyaltyCampaigns.$inferInsert => {
+  const sc = offerScore(c, all);
+  const first = [...c.signals].sort((a, b) => a.observedAt.localeCompare(b.observedAt))[0]!;
+  return {
+    id: c.id, pairKey: pairKey(c), kind: c.kind, origin: c.origin, destination: c.destination, beneficiary: c.beneficiary, bonusPct: c.bonusPct,
+    allPartners: c.allPartners, flash: c.flash, firstSeenAt: new Date(c.firstSeenAt), firstSeenPrecision: c.firstSeenPrecision, lastSeenAt: new Date(c.lastSeenAt),
+    validFrom: c.validFrom ? new Date(c.validFrom) : null, validTo: c.validTo ? new Date(c.validTo) : null, officialConfirmed: c.officialConfirmed,
+    retroactive: isRetroactive(c), label: c.label.slice(0, 200), signalCount: c.signals.length, firstSourceId: first.sourceId, firstUrl: first.url,
+    status: campaignStatus(c, now.toISOString()), score: sc?.score ?? null, scoreBadge: sc?.badge ?? null, scoreSample: sc?.sample ?? null,
+    pairMean: sc?.pairMean ?? null, pairMax: sc?.pairMax ?? null, scoreVersion: sc?.version ?? null, updatedAt: now,
+  };
+};
+
+/**
+ * Tarefa do motor (M0-4): reagrupa todo o histórico em campanhas, calcula situação e Nota da oferta e grava em `loyalty_campaigns`
+ * (upsert por id estável). Campanha que deixou de existir no reagrupamento (leitura retirada, por exemplo) sai da tabela.
+ */
+export async function consolidateCampaignsTask(db: Db, now: Date): Promise<Record<string, number>> {
+  const since = new Date(now.getTime() - CAMPAIGN_HISTORY_DAYS * 86_400_000);
+  const signals = (await loadSignals(db, since)).filter((s) => s.kind !== 'other');
+  const all = clusterSignals(signals);
+  const rows = all.map((c) => toCampaignRow(c, all, now));
+  const t = schema.loyaltyCampaigns;
+  for (let i = 0; i < rows.length; i += 300) {
+    const chunk = rows.slice(i, i + 300);
+    await db.insert(t).values(chunk).onConflictDoUpdate({
+      target: t.id,
+      set: Object.fromEntries(Object.keys(chunk[0]!).filter((k) => k !== 'id').map((k) => [k, sql.raw(`excluded."${(t as unknown as Record<string, { name: string }>)[k]!.name}"`)])),
+    });
+  }
+  const ids = rows.map((r) => r.id);
+  const del = await db.delete(t).where(ids.length ? and(gte(t.firstSeenAt, since), notInArray(t.id, ids)) : gte(t.firstSeenAt, since)).returning({ id: t.id });
+  return {
+    campanhas: rows.length,
+    vigentes: rows.filter((r) => r.status !== 'encerrada').length,
+    comNota: rows.filter((r) => r.score !== null).length,
+    retroativas: rows.filter((r) => r.retroactive).length,
+    removidas: del.length,
+  };
 }

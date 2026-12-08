@@ -4,7 +4,7 @@ import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import { sampleArticle } from '@ln/editorial/testing';
 import { PgEditorialStore } from './editorial-store';
-import { radarSyncTask } from './campaign-sync';
+import { consolidateCampaignsTask, radarSyncTask } from './campaign-sync';
 
 const ev = (id: string, sourceId: string, url: string, title: string, publishedAt: string) => ({
   id, sourceId, url, canonicalUrl: url, fetchedAt: '2026-12-07T15:00:00.000Z', contentSha256: 'a'.repeat(64), title, text: '', publishedAt, suspicious: false, suspiciousReasons: [],
@@ -26,5 +26,28 @@ describe('radar no worker (motor, M0-2)', () => {
     expect(r).toMatchObject({ novas: 2, apagadas: 0, leituras: 2, campanhas: 2, fontes: 2 });
     expect(await t.db.select().from(schema.campaignSignals)).toHaveLength(2);
     expect((await radarSyncTask(db, now)).novas).toBe(0);
+  });
+
+  it('consolida o histórico em loyalty_campaigns com situação e nota; reprocessar não duplica; leitura retirada some', async () => {
+    const t = await createTestDb();
+    const db = t.db as unknown as Db;
+    const store = new PgEditorialStore(db);
+    await store.putArticle(sampleArticle('inbox-1', { status: 'rascunho', draft: undefined, evidences: [
+      ev('e1', 'passageiro-de-primeira', 'https://passageirodeprimeira.com/livelo-smiles-100', 'Livelo oferece até 100% de bônus para Smiles até 10/12', '2026-12-07T12:00:00.000Z'),
+      ev('e2', 'pontos-pra-voar', 'https://pontospravoar.com/latam-todos-cartoes', 'LATAM Pass: 90% de bônus na transferência de todos os cartões, só hoje', '2026-12-07T16:00:00.000Z'),
+    ] }));
+    const now = new Date('2026-12-08T12:00:00Z');
+    await radarSyncTask(db, now);
+    const r = await consolidateCampaignsTask(db, now);
+    expect(r).toMatchObject({ campanhas: 2, comNota: 2, retroativas: 0, removidas: 0 });
+    const rows = await t.db.select().from(schema.loyaltyCampaigns);
+    const smiles = rows.find((x) => x.destination === 'smiles')!;
+    expect(smiles).toMatchObject({ pairKey: 'transfer_bonus|livelo|smiles', bonusPct: 100, status: 'vigente', scoreBadge: 'sem_historico', scoreVersion: 'nota-v0', firstSourceId: 'passageiro-de-primeira' });
+    expect(smiles.score).toBeGreaterThan(0);
+    expect((await consolidateCampaignsTask(db, now)).campanhas).toBe(2);
+    expect(await t.db.select().from(schema.loyaltyCampaigns)).toHaveLength(2);
+    // retirada: apaga a leitura e a campanha some na próxima consolidação
+    await t.db.delete(schema.campaignSignals).where((await import('drizzle-orm')).eq(schema.campaignSignals.sourceId, 'pontos-pra-voar'));
+    expect((await consolidateCampaignsTask(db, now)).removidas).toBe(1);
   });
 });

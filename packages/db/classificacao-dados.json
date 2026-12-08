@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 89,
+    "tabelas": 90,
     "views": 2,
-    "objetos": 91,
-    "campos": 779,
+    "objetos": 92,
+    "campos": 807,
     "porClasse": {
       "publico": 13,
-      "interno": 46,
+      "interno": 47,
       "restrito": 32
     }
   },
@@ -1758,6 +1758,44 @@
         "status": "interno",
         "counts": "interno",
         "error": "interno"
+      }
+    },
+    "public.loyalty_campaigns": {
+      "schema": "public",
+      "tabela": "loyalty_campaigns",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Campanhas de fidelidade consolidadas pelo motor do Intelligence (par de programas, bônus, datas, situação, Nota da oferta e link da primeira fonte); só fatos públicos de campanha, sem dado pessoal.",
+      "fonte": "Motor do Intelligence (apps/workers/src/campaign-sync.ts; packages/intelligence/src/campaigns/score.ts)",
+      "campos": {
+        "id": "interno",
+        "pair_key": "interno",
+        "kind": "interno",
+        "origin": "interno",
+        "destination": "interno",
+        "beneficiary": "interno",
+        "bonus_pct": "interno",
+        "all_partners": "interno",
+        "flash": "interno",
+        "first_seen_at": "interno",
+        "first_seen_precision": "interno",
+        "last_seen_at": "interno",
+        "valid_from": "interno",
+        "valid_to": "interno",
+        "official_confirmed": "interno",
+        "retroactive": "interno",
+        "label": "interno",
+        "signal_count": "interno",
+        "first_source_id": "interno",
+        "first_url": "interno",
+        "status": "interno",
+        "score": "interno",
+        "score_badge": "interno",
+        "score_sample": "interno",
+        "pair_mean": "interno",
+        "pair_max": "interno",
+        "score_version": "interno",
+        "updated_at": "interno"
       }
     }
   }
