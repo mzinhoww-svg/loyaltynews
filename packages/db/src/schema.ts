@@ -171,3 +171,5 @@ export * from './schema/engine-runs';
 export * from './schema/loyalty-campaigns';
 // Motor do Intelligence (M0-5): preço do milheiro citado nas fontes.
 export * from './schema/mile-prices';
+// Motor do Intelligence (Fase 1): fotos dos produtos por período.
+export * from './schema/intel-snapshots';

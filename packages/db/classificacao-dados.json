@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 91,
+    "tabelas": 92,
     "views": 2,
-    "objetos": 93,
-    "campos": 816,
+    "objetos": 94,
+    "campos": 823,
     "porClasse": {
       "publico": 13,
-      "interno": 48,
+      "interno": 49,
       "restrito": 32
     }
   },
@@ -1815,6 +1815,23 @@
         "title": "interno",
         "observed_at": "interno",
         "extracted_at": "interno"
+      }
+    },
+    "public.intel_snapshots": {
+      "schema": "public",
+      "tabela": "intel_snapshots",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Fotos calculadas dos produtos do Intelligence (histórico por par, índice, mapa de parcerias) por período, com metodologia e portões de qualidade; só agregados de campanhas públicas, sem dado pessoal.",
+      "fonte": "Motor do Intelligence (apps/workers/src/intel-products.ts; packages/intelligence/src/campaigns/products.ts)",
+      "campos": {
+        "product": "interno",
+        "period": "interno",
+        "payload": "interno",
+        "methodology": "interno",
+        "gates_ok": "interno",
+        "gate_notes": "interno",
+        "computed_at": "interno"
       }
     }
   }

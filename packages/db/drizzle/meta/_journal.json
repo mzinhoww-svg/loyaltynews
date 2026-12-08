@@ -302,6 +302,13 @@
       "when": 1796701678462,
       "tag": "0042_mile_price_quotes",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796701870742,
+      "tag": "0043_intel_snapshots",
+      "breakpoints": true
     }
   ]
 }

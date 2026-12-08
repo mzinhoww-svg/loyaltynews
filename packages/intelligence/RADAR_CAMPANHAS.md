@@ -33,6 +33,20 @@ O coletor já guarda, por item, fonte, título, link, **hora de publicação** (
 - `campaign_feedback` guarda cada rótulo do editor; o motor usa o mais recente de cada par.
 - **Métricas de desempenho** (`metrics.ts`, no topo da tela): campanhas, leituras e fontes; % com hora exata; precisão e revocação do contra-ataque contra o rótulo do editor; **Brier** e acertos da previsão de resposta, testada contra o passado (para cada gatilho encerrado, o modelo é reajustado só com o que existia antes dele).
 
+## Produtos da Fase 1 (motor, `produtos.calcular` a cada hora)
+
+O motor do worker lê `loyalty_campaigns` (760 dias) e grava em `intel_snapshots` (chave produto + período, metodologia `produtos-v0`):
+
+- `historico_pares` (período = dia de Brasília): por par, campanhas e média/máximo em 12 meses, campanha vigente diante da média e
+  próximo bônus provável em 30 dias (Poisson pela frequência do par, janela de 90 a 365 dias; abaixo de 3 campanhas não há número).
+- `indice_agressividade` (período = semana de Brasília, segunda-feira): soma das notas das campanhas da semana por programa (quem
+  recebe a transferência ou faz a campanha), sobre a semana × programa mais forte das últimas 12 (= 100).
+- `mapa_parcerias` (período = mês): pares origem → destino de transferência, contagem em 12 meses, par novo no mês, par silencioso
+  (180+ dias). Paridade fica `null` até existir tabela curada com fonte; nada é inventado.
+
+Portões: o índice só pode ir a público com 4+ semanas observadas (`gates_ok`); pares sem amostra viram nota. Studio em
+`/studio/radar/produtos` (API `GET /api/studio/radar/produtos?par=`), lendo a foto; sem foto, calcula na hora sem gravar.
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
