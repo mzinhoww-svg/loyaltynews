@@ -13,6 +13,7 @@ import {
 } from '@ln/editorial';
 import { OFFICIAL_PROGRAM_SOURCES, extractSignals, type CollectedItem } from '@ln/intelligence';
 import { PgEditorialStore } from './editorial-store';
+import { saveMilePrices } from './campaign-sync';
 
 /** Blogs brasileiros de milhas que anunciam campanhas (transferência bonificada, compra de pontos, clubes). */
 export const HOT_SOURCE_IDS: readonly string[] = ['passageiro-de-primeira', 'melhores-destinos', 'pontos-pra-voar', 'mestre-das-milhas', 'melhores-cartoes'];
@@ -79,7 +80,8 @@ export function hotLaneTask(d: HotLaneDeps): { name: string; everyMs: number; ru
         const ins = await d.db.insert(schema.campaignSignals).values(rows).onConflictDoNothing().returning({ id: schema.campaignSignals.id });
         novas = ins.length;
       }
-      return { feedsLidos: lidas, feedsNaoDevidos: puladas, feedsComFalha: falhas, itens, campanhasLidas: signals.length, novas };
+      const milheiros = await saveMilePrices(d.db, items, now);
+      return { feedsLidos: lidas, milheiros, feedsNaoDevidos: puladas, feedsComFalha: falhas, itens, campanhasLidas: signals.length, novas };
     },
   };
 }

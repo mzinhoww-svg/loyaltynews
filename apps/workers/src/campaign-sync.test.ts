@@ -50,4 +50,17 @@ describe('radar no worker (motor, M0-2)', () => {
     await t.db.delete(schema.campaignSignals).where((await import('drizzle-orm')).eq(schema.campaignSignals.sourceId, 'pontos-pra-voar'));
     expect((await consolidateCampaignsTask(db, now)).removidas).toBe(1);
   });
+
+  it('grava o preço do milheiro citado (M0-5) e não duplica', async () => {
+    const t = await createTestDb();
+    const db = t.db as unknown as Db;
+    await new PgEditorialStore(db).putArticle(sampleArticle('inbox-m', { status: 'rascunho', draft: undefined, evidences: [
+      { ...ev('m1', 'melhores-destinos', 'https://melhoresdestinos.com.br/smiles-compra', 'Smiles: compra de milhas com 50% de bônus deixa o milheiro a R$ 16,80', '2026-12-07T12:00:00.000Z') },
+    ] }));
+    const now = new Date('2026-12-07T21:00:00Z');
+    expect((await radarSyncTask(db, now)).milheiros).toBe(1);
+    expect((await radarSyncTask(db, now)).milheiros).toBe(0);
+    const [q] = await t.db.select().from(schema.milePriceQuotes);
+    expect(q).toMatchObject({ program: 'smiles', priceBrl: 16.8, kind: 'custo_campanha', sourceId: 'melhores-destinos' });
+  });
 });

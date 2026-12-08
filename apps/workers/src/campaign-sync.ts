@@ -5,8 +5,8 @@ import { and, desc, gte, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  buildRadarFromSignals, campaignStatus, clusterSignals, extractSignals, isRetroactive, itemsFromArticles, offerScore, pairKey,
-  type AirlineGroup, type Campaign, type CampaignSignal, type RadarReport, type TacticalFeedback,
+  buildRadarFromSignals, campaignStatus, extractMilePrices, clusterSignals, extractSignals, isRetroactive, itemsFromArticles, offerScore, pairKey,
+  type AirlineGroup, type Campaign, type CampaignSignal, type CollectedItem, type RadarReport, type TacticalFeedback,
 } from '@ln/intelligence';
 import { PgEditorialStore } from './editorial-store';
 
@@ -26,8 +26,22 @@ const fromRow = (r: typeof schema.campaignSignals.$inferSelect): CampaignSignal 
   validFrom: r.validFrom?.toISOString() ?? null, validTo: r.validTo?.toISOString() ?? null, confidence: r.confidence,
 });
 
-/** Leva os itens da caixa de pautas para o histórico do radar. Devolve quantas leituras novas e quantas apagadas por retirada. */
-export async function syncCampaignSignals(db: Db, now: Date): Promise<{ novas: number; apagadas: number }> {
+/** Grava os preços de milheiro citados nos itens (M0-5). Devolve quantos são novos. */
+export async function saveMilePrices(db: Db, items: CollectedItem[], now: Date): Promise<number> {
+  const quotes = items.flatMap((i) => extractMilePrices(i));
+  if (!quotes.length) return 0;
+  let novos = 0;
+  for (let i = 0; i < quotes.length; i += 500) {
+    const ins = await db.insert(schema.milePriceQuotes).values(quotes.slice(i, i + 500).map((q) => ({
+      id: q.id, program: q.program, priceBrl: q.priceBrl, kind: q.kind, sourceId: q.sourceId, url: q.url, title: q.title, observedAt: new Date(q.observedAt), extractedAt: now,
+    }))).onConflictDoNothing().returning({ id: schema.milePriceQuotes.id });
+    novos += ins.length;
+  }
+  return novos;
+}
+
+/** Caixa de pautas → leituras de campanha e preços de milheiro; retirada apaga os dois. */
+async function syncInbox(db: Db, now: Date): Promise<{ novas: number; apagadas: number; milheiros: number }> {
   const records = await new PgEditorialStore(db).listArticles();
   // retirada: o coletor apaga o título do item; a leitura do radar com o mesmo endereço sai também
   const retirados = new Set<string>();
@@ -36,14 +50,23 @@ export async function syncCampaignSignals(db: Db, now: Date): Promise<{ novas: n
   if (retirados.size) {
     const del = await db.delete(schema.campaignSignals).where(inArray(schema.campaignSignals.url, [...retirados])).returning({ id: schema.campaignSignals.id });
     apagadas = del.length;
+    await db.delete(schema.milePriceQuotes).where(inArray(schema.milePriceQuotes.url, [...retirados]));
   }
-  const signals = extractSignals(itemsFromArticles(records));
-  if (!signals.length) return { novas: 0, apagadas };
+  const items = itemsFromArticles(records);
+  const milheiros = await saveMilePrices(db, items, now);
+  const signals = extractSignals(items);
+  if (!signals.length) return { novas: 0, apagadas, milheiros };
   let novas = 0;
   for (let i = 0; i < signals.length; i += 500) {
     const ins = await db.insert(schema.campaignSignals).values(signals.slice(i, i + 500).map((s) => toRow(s, now))).onConflictDoNothing().returning({ id: schema.campaignSignals.id });
     novas += ins.length;
   }
+  return { novas, apagadas, milheiros };
+}
+
+/** Leva os itens da caixa de pautas para o histórico do radar. Devolve quantas leituras novas e quantas apagadas por retirada. */
+export async function syncCampaignSignals(db: Db, now: Date): Promise<{ novas: number; apagadas: number }> {
+  const { novas, apagadas } = await syncInbox(db, now);
   return { novas, apagadas };
 }
 
@@ -65,11 +88,11 @@ export async function buildRadarFromDb(db: Db, now: Date, opts: { month?: string
 
 /** Tarefa do motor: sincroniza e recalcula o radar (visão neutra); as contagens e métricas vão para `engine_runs`. */
 export async function radarSyncTask(db: Db, now: Date): Promise<Record<string, number>> {
-  const sync = await syncCampaignSignals(db, now);
+  const sync = await syncInbox(db, now);
   const r = await buildRadarFromDb(db, now);
   const m = r.metrics;
   const out: Record<string, number> = {
-    novas: sync.novas, apagadas: sync.apagadas, leituras: m.coleta.leituras, campanhas: m.coleta.campanhas, fontes: m.coleta.fontes,
+    novas: sync.novas, apagadas: sync.apagadas, milheiros: sync.milheiros, leituras: m.coleta.leituras, campanhas: m.coleta.campanhas, fontes: m.coleta.fontes,
     horaExata: m.coleta.horaExata, confirmadasOficial: m.coleta.confirmadasOficial, rotulados: m.contraAtaque.rotulados, previsoesAvaliadas: m.previsao.avaliadas,
   };
   if (m.contraAtaque.precisao !== null) out.precisao = m.contraAtaque.precisao;
