@@ -63,4 +63,32 @@ describe('radar no worker (motor, M0-2)', () => {
     const [q] = await t.db.select().from(schema.milePriceQuotes);
     expect(q).toMatchObject({ program: 'smiles', priceBrl: 16.8, kind: 'custo_campanha', sourceId: 'melhores-destinos' });
   });
+
+  it('oferta forte (nota 80+, ao vivo, últimas 48 h) vira alerta uma vez só; histórica não alerta', async () => {
+    const t = await createTestDb();
+    const db = t.db as unknown as Db;
+    const sig = (id: string, at: string, bonus: number, extra: Record<string, unknown> = {}) => ({
+      id, sourceId: 'pontos-pra-voar', official: false, url: `https://pontospravoar.com/${id}`, title: `Livelo e Smiles ${bonus}%`, observedAt: new Date(at), precision: 'day',
+      kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct: bonus, allPartners: false, flash: false,
+      validFrom: null, validTo: null, confidence: 1, extractedAt: new Date(at), ...extra,
+    });
+    await t.db.insert(schema.campaignSignals).values([
+      sig('a', '2026-03-01T12:00:00Z', 60), sig('b', '2026-06-01T12:00:00Z', 70), sig('c', '2026-09-01T12:00:00Z', 80),
+      sig('d', '2026-12-08T10:00:00Z', 100, { validTo: new Date('2026-12-15T23:59:00Z') }),
+      sig('e', '2026-12-08T09:00:00Z', 120, { sourceId: 'retro:pontos-pra-voar', origin: 'esfera', url: 'https://pontospravoar.com/e' }),
+    ] as never);
+    const logs: string[] = [];
+    const orig = console.error;
+    console.error = (l: string) => { logs.push(l); };
+    try {
+      const now = new Date('2026-12-08T12:00:00Z');
+      expect((await consolidateCampaignsTask(db, now)).alertas).toBe(1);
+      expect((await consolidateCampaignsTask(db, now)).alertas).toBe(0);
+    } finally { console.error = orig; }
+    const [a, ...resto] = await t.db.select().from(schema.offerAlerts);
+    expect(resto).toHaveLength(0);
+    expect(a).toMatchObject({ pairKey: 'transfer_bonus|livelo|smiles', bonusPct: 100, seenAt: null });
+    expect(a!.score).toBeGreaterThanOrEqual(80);
+    expect(logs.filter((l) => l.includes('ALERTA oferta forte'))).toHaveLength(1);
+  });
 });

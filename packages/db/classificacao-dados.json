@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 96,
+    "tabelas": 97,
     "views": 2,
-    "objetos": 98,
-    "campos": 854,
+    "objetos": 99,
+    "campos": 862,
     "porClasse": {
       "publico": 13,
-      "interno": 53,
+      "interno": 54,
       "restrito": 32
     }
   },
@@ -1903,6 +1903,24 @@
         "removed": "interno",
         "excerpts": "interno",
         "topics": "interno"
+      }
+    },
+    "public.offer_alerts": {
+      "schema": "public",
+      "tabela": "offer_alerts",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Alerta de campanha de fidelidade com nota alta; fatos públicos, sem dado pessoal",
+      "fonte": "packages/db/src/schema/offer-alerts.ts",
+      "campos": {
+        "campaign_id": "interno",
+        "pair_key": "interno",
+        "label": "interno",
+        "score": "interno",
+        "bonus_pct": "interno",
+        "first_seen_at": "interno",
+        "alerted_at": "interno",
+        "seen_at": "interno"
       }
     }
   }

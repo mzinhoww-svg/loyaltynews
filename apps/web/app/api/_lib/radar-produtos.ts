@@ -3,7 +3,7 @@
 // partir das campanhas consolidadas, sem gravar. GET /api/studio/radar/produtos?par=<chave do par> (entidades:read).
 // POST /api/studio/radar/paridades (entidades:update, auditado): grava ou remove a paridade padrão de um par, sempre com o link da fonte,
 // e recalcula as fotos para o mapa já mostrar a mudança.
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
 import { audit, type Db } from '@ln/auth';
@@ -22,6 +22,8 @@ export interface ProdutosDados {
   calculadoEm: string;
   pelaFoto: boolean;
   par: { chave: string; campanhas: StoredCampaign[] } | null;
+  /** Alertas de oferta forte (M2-5): nota 80+, mais recentes primeiro. */
+  alertas: Array<{ campaignId: string; pairKey: string; label: string; score: number; bonusPct: number | null; firstSeenAt: string; alertedAt: string; vista: boolean }>;
   /** Bloco da newsletter da semana (M2-2), pronto para copiar; null antes da primeira foto. */
   newsletter: NewsletterBlock | null;
   /** Detector de mudança de regra (M1-6): páginas vigiadas e mudanças recentes. */
@@ -33,7 +35,7 @@ export interface ProdutosDados {
 
 export async function loadProdutos(db: Db, now: Date, par?: string): Promise<ProdutosDados> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
-  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter'>;
+  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter' | 'alertas'>;
   if (h && i && m) {
     out = {
       pares: (h.payload as { pairs: PairSummary[] }).pairs,
@@ -56,7 +58,10 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
     mudancas: rw.mudancas.map((m) => ({ id: m.id, url: m.url, sourceId: m.sourceId, detectedAt: m.detectedAt.toISOString(), added: m.added, removed: m.removed, excerpts: m.excerpts, topics: m.topics })),
   };
   const nl = await latestSnapshot(db, 'bloco_newsletter');
-  return { ...out, regras, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
+  const alertas = (await db.select().from(schema.offerAlerts).orderBy(desc(schema.offerAlerts.alertedAt)).limit(20)).map((a) => ({
+    campaignId: a.campaignId, pairKey: a.pairKey, label: a.label, score: a.score, bonusPct: a.bonusPct, firstSeenAt: a.firstSeenAt.toISOString(), alertedAt: a.alertedAt.toISOString(), vista: a.seenAt !== null,
+  }));
+  return { ...out, regras, alertas, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
 }
 
 const Query = z.object({ par: z.string().regex(/^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/).max(80).optional() });
@@ -94,4 +99,18 @@ export const postParidade: RouteFn = async (req, c) => {
   });
   await intelProductsTask(c.deps.db, now);
   return json({ data: { origin: b.origin, destination: b.destination, removida: Boolean(b.remover) } }, b.remover ? 200 : 201);
+};
+
+const AlertaVisto = z.object({ campaignId: z.string().min(1).max(80) });
+
+/** POST /api/studio/radar/alertas (entidades:update, auditado): marca o alerta de oferta forte como visto. */
+export const postAlertaVisto: RouteFn = async (req, c) => {
+  const b = await readBody(req, AlertaVisto);
+  const session = c.session!;
+  const now = c.deps.now();
+  const t = schema.offerAlerts;
+  const up = await c.deps.db.update(t).set({ seenAt: now }).where(and(eq(t.campaignId, b.campaignId), isNull(t.seenAt))).returning({ id: t.campaignId });
+  if (!up.length) throw new HttpError(404, 'NOT_FOUND', 'Alerta não encontrado ou já visto.');
+  await audit(c.deps.db, { actorId: session.userId, actorRole: session.role, action: 'radar.alerta_visto', resource: 'entidades', resourceId: b.campaignId, ip: c.ip, at: now });
+  return json({ data: { campaignId: b.campaignId, vista: true } });
 };

@@ -24,3 +24,12 @@ export async function paridadeAction(fd: FormData): Promise<void> {
   if (ehErro(r)) voltar(false, mensagemErro(r));
   voltar(true, remover ? 'Paridade removida.' : 'Paridade gravada. O mapa já mostra.');
 }
+
+export async function alertaVistoAction(fd: FormData): Promise<void> {
+  await requireStudio(ESCRITA);
+  const campaignId = texto(fd, 'campanha');
+  if (!campaignId || campaignId.length > 80) voltar(false, 'Alerta inválido.');
+  const r = await api.radar.alertaVisto({ campaignId });
+  if (ehErro(r)) voltar(false, mensagemErro(r));
+  voltar(true, 'Alerta marcado como visto.');
+}

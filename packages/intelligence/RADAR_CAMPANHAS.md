@@ -73,6 +73,13 @@ próximo bônus só em faixa e com 3+ campanhas). Ligam junto com o Market Data 
 `apps/web/app/(portal)/_lib/flags.ts`), decisão do dono; desligadas respondem 404. O índice só aparece com 4+ semanas observadas
 E 28 dias de `produtos.calcular` no ar (a carga retroativa enche as semanas logo de cara).
 
+## Bloco da newsletter e alertas (Fase 2)
+
+- `produtos.calcular` grava `bloco_newsletter` por semana: campanhas da semana pela nota, índice só quando público, pares para ficar
+  de olho. Texto pronto para copiar no Studio; a The Loyal segue desligada.
+- `campanhas.consolidar` alerta uma vez por campanha ao vivo com nota 80+ vista nas últimas 48 h (`offer_alerts`, migração 0047;
+  linha "ALERTA oferta forte:" no log do worker). A redação marca como visto no Studio (POST `/api/studio/radar/alertas`, auditado).
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
