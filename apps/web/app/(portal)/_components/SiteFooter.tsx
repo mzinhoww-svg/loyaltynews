@@ -8,6 +8,8 @@ import { LinkPreferenciasCookies } from '../_consentimento/Consentimento';
 import { CONTATO_EMAIL, EMPRESA } from '../_lib/contato';
 import { Email } from './Email';
 import type { SiteMenuItem } from '../_lib/types';
+import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
+import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
 
 /**
  * Footer do design system (logo, frase institucional, editorias) + grupos de links.
@@ -17,15 +19,17 @@ import type { SiteMenuItem } from '../_lib/types';
 const LINKEDIN_URL = 'https://www.linkedin.com/company/loyalty-news';
 
 /** Grupos do rodapé publicados no Studio: item com `filhos` = grupo (título + links); itens soltos viram o grupo "Links". */
-function publishedGroups(items: readonly SiteMenuItem[]) {
-  const groups = items.filter((i) => i.children.length > 0).map((i) => ({ title: i.label, links: i.children.map((c) => ({ label: c.label, href: c.href })) }));
-  const loose = items.filter((i) => i.children.length === 0).map((i) => ({ label: i.label, href: i.href }));
+function publishedGroups(items: readonly SiteMenuItem[], diretorio: boolean) {
+  const ok = (href: string) => diretorio || !ehLinkDoDiretorio(href);
+  const groups = items.filter((i) => i.children.length > 0).map((i) => ({ title: i.label, links: i.children.filter((c) => ok(c.href)).map((c) => ({ label: c.label, href: c.href })) }));
+  const loose = items.filter((i) => i.children.length === 0 && ok(i.href)).map((i) => ({ label: i.label, href: i.href }));
   return loose.length ? [{ title: 'Links', links: loose }, ...groups] : groups;
 }
 
 export async function SiteFooter() {
   const site = await getSource().getSiteConfig();
-  const published = site?.menus.footer ? publishedGroups(site.menus.footer) : null;
+  const diretorio = diretorioIntelligenceAtivo();
+  const published = site?.menus.footer ? publishedGroups(site.menus.footer, diretorio) : null;
   return (
     <Footer
       editorias={EDITORIAS.map((e) => ({ slug: e.slug, nome: e.name }))}
@@ -42,8 +46,7 @@ export async function SiteFooter() {
             { label: 'Análises', href: '/analises' },
             { label: 'Entrevistas', href: '/entrevistas' },
             { label: 'Agenda', href: '/agenda' },
-            { label: 'Moves', href: '/moves' },
-            { label: 'Loyalty Intelligence', href: '/intelligence' },
+            ...(diretorio ? [{ label: 'Moves', href: '/moves' }, { label: 'Loyalty Intelligence', href: '/intelligence' }] : []),
             ...(flags.theLoyal ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),
           ],
         },

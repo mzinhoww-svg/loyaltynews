@@ -15,7 +15,7 @@ const get = (query: Record<string, string> = {}) => call(lista.GET, 'GET', { pat
 const one = (id: string) => call(detalhe.GET, 'GET', { path: `/api/publico/intelligence/empresas/${id}`, params: { id } });
 
 beforeAll(async () => {
-  app = await makeApp();
+  app = await makeApp({ intelligenceDiretorio: true });
   const db = intelDb(app.db);
   const ev = (nome: string, extra: Record<string, unknown> = {}) =>
     addEvidence(db, { sourceUrl: `https://${nome}.example.invalid/imprensa`, sourceName: `MOCK ${nome}`, retrievedAt: T, isMock: true, excerpt: 'trecho que nunca pode sair', contentHash: 'h'.repeat(64), ...extra } as any);
@@ -41,6 +41,18 @@ afterAll(async () => {
 });
 
 describe('GET /api/publico/intelligence/empresas', () => {
+  it('diretório desligado (intelligenceDiretorio off): lista e detalhe respondem 404, sem dado', async () => {
+    app.deps.flags.intelligenceDiretorio = false;
+    try {
+      const l = await get();
+      expect(l.status).toBe(404);
+      expect(l.body.data).toBeUndefined();
+      expect((await one(ids.livelo!)).status).toBe(404);
+    } finally {
+      app.deps.flags.intelligenceDiretorio = true;
+    }
+  });
+
   it('sem login; lista por nome (fantasia ou legal), com total, contagem por tipo e relações declaradas vigentes', async () => {
     const r = await get();
     expect(r.status).toBe(200);

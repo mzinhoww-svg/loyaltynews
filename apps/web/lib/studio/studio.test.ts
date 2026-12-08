@@ -32,7 +32,17 @@ describe('módulos do Studio', () => {
     expect(com).toContain('crm');
     expect(com).not.toContain('cms');
     expect(com).not.toContain('finops');
-    expect(visibleModules(sess(['admin']))).toHaveLength(28);
+    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(28);
+  });
+  it('diretório do Intelligence (entidades, organogramas, watchlists) some sem a flag; radar e pedidos do titular ficam', () => {
+    const sem = visibleModules(sess(['admin'])).map((m) => m.slug);
+    expect(sem).toHaveLength(25);
+    for (const s of ['entidades', 'organogramas', 'watchlists']) expect(sem).not.toContain(s);
+    expect(sem).toContain('radar');
+    expect(sem).toContain('correcoes-titular');
+    const com = visibleModules(sess(['admin']), (f) => f === 'intelligenceDiretorio').map((m) => m.slug);
+    expect(com).toContain('entidades');
+    for (const m of MODULES) if (m.ocultoSem) expect(FLAG_DEFAULTS[m.ocultoSem]).toBe(false);
   });
 });
 

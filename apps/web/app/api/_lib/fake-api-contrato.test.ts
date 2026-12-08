@@ -110,7 +110,7 @@ const freePort = () =>
   });
 
 beforeAll(async () => {
-  app = await makeApp();
+  app = await makeApp({ intelligenceDiretorio: true });
   // dado real mínimo e público, para comparar as chaves do item da lista
   await app.db.insert(schema.articles).values({ id: 'c1', slug: 'contrato-1', titulo: 'Contrato 1', resumo: 'Resumo', corpo: 'x', editoria: 'pontos', tipoConteudo: 'flash', status: 'publicado', publicadoEm: new Date('2026-11-20T10:00:00Z'), classeDeDado: 'public' } as any);
   // comercial: catálogo semeado, venda de anúncio ligada e criativos REAIS na TOP (desktop 1280x150 e mobile 320x100), para o plano ter posição

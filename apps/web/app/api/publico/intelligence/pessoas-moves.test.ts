@@ -32,7 +32,7 @@ const flag = async <T,>(on: boolean, fn: () => Promise<T>): Promise<T> => {
 };
 
 beforeAll(async () => {
-  app = await makeApp();
+  app = await makeApp({ intelligenceDiretorio: true });
   [chefe, editor, revisor] = [await app.actor('editor_chefe'), await app.actor('editor'), await app.actor('revisor')];
   const db = intelDb(app.db);
   const ev = (nome: string, url: string, mock = true) => addEvidence(db, { sourceUrl: url, sourceName: nome, retrievedAt: T, isMock: mock, excerpt: 'trecho que nunca sai', contentHash: 'h'.repeat(64) } as any);

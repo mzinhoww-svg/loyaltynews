@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
 import { HeaderSearch } from './HeaderSearch';
+import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
 
 export interface NavFlags {
   theLoyal: boolean;
   marketData: boolean;
   podcast: boolean;
+  /** Diretório do Intelligence (Moves, Empresas, Pessoas): flag `intelligenceDiretorio`. */
+  intelligence: boolean;
 }
 
 /**
@@ -40,8 +43,8 @@ export function SiteHeader({
 
   // Menu publicado: cada item de topo vira um link da barra (os `filhos` não cabem na barra única; ficam no rodapé se este os publicar).
   const links: HeaderLink[] = mainMenu?.length
-    ? mainMenu.map((i) => L(i.href, i.label))
-    : [L('/agenda', 'Agenda'), L('/entrevistas', 'Entrevistas'), ...optional, L('/moves', 'Moves'), L('/intelligence', 'Intelligence')];
+    ? mainMenu.filter((i) => flags.intelligence || !ehLinkDoDiretorio(i.href)).map((i) => L(i.href, i.label))
+    : [L('/agenda', 'Agenda'), L('/entrevistas', 'Entrevistas'), ...optional, ...(flags.intelligence ? [L('/moves', 'Moves'), L('/intelligence', 'Intelligence')] : [])];
   const menu: HeaderMenu = {
     label: 'Notícias',
     position: 0,
