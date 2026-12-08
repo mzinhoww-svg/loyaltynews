@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 90,
+    "tabelas": 91,
     "views": 2,
-    "objetos": 92,
-    "campos": 807,
+    "objetos": 93,
+    "campos": 816,
     "porClasse": {
       "publico": 13,
-      "interno": 47,
+      "interno": 48,
       "restrito": 32
     }
   },
@@ -1796,6 +1796,25 @@
         "pair_max": "interno",
         "score_version": "interno",
         "updated_at": "interno"
+      }
+    },
+    "public.mile_price_quotes": {
+      "schema": "public",
+      "tabela": "mile_price_quotes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Preço do milheiro citado em fontes públicas (programa, valor por mil, tipo, fonte, link e data), gravado pelo motor do Intelligence; sem dado pessoal.",
+      "fonte": "Motor do Intelligence (packages/intelligence/src/campaigns/mile-price.ts; apps/workers/src/campaign-sync.ts)",
+      "campos": {
+        "id": "interno",
+        "program": "interno",
+        "price_brl": "interno",
+        "kind": "interno",
+        "source_id": "interno",
+        "url": "interno",
+        "title": "interno",
+        "observed_at": "interno",
+        "extracted_at": "interno"
       }
     }
   }

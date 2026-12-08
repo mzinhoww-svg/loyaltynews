@@ -169,3 +169,5 @@ export * from './schema/image-bank';
 export * from './schema/engine-runs';
 // Motor do Intelligence (Fase 0, M0-4): campanhas consolidadas com a Nota da oferta.
 export * from './schema/loyalty-campaigns';
+// Motor do Intelligence (M0-5): preço do milheiro citado nas fontes.
+export * from './schema/mile-prices';
