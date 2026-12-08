@@ -86,7 +86,8 @@ export const FLAG_RELEASES = {
   // DP-115 (05/12/2026): fábrica editorial, ilustrações e Instagram autônomos em produção; regras determinísticas, checagem, recibo, tetos diários,
   // kill switches (LN_FACTORY_PAUSED, LN_SOCIAL_PAUSED) e o teto de US$ 50/mês continuam obrigatórios. rotulagemIa fica desligada: o Founder decidiu em 05/12/2026 que não há rótulo de IA ao leitor.
   editorialCollector: { staging: 'DP-115', production: 'DP-115' },
-  agendaColetor: { staging: 'DP-126', production: 'DP-126' }, // DP-126 (07/12/2026): o Founder pede a agenda preenchida; só fatos com fonte, sem modelo
+  agendaColetor: { staging: 'DP-126', production: 'DP-126' },
+  portalMarketData: { staging: 'DP-132', production: 'DP-132' }, // DP-132 (08/12/2026): o Founder liga o Market Data (transferências, milheiro, cartões); o índice segue com portão próprio // DP-126 (07/12/2026): o Founder pede a agenda preenchida; só fatos com fonte, sem modelo
   editorialPipeline: { staging: 'DP-115', production: 'DP-115' },
   modelosHabilitados: { staging: 'DP-115', production: 'DP-115' },
   publicacaoAutonoma: { staging: 'DP-115', production: 'DP-115' },
@@ -117,6 +118,8 @@ export const PRODUCTION_FLAGS_ON = [
   'adServerVendas',
   // DP-126: agenda de eventos coletada (semente curada + Panrotas)
   'agendaColetor',
+  // DP-132: Market Data do portal (campanhas do Intelligence: transferências, milheiro, cartões)
+  'portalMarketData',
 ] as const satisfies readonly FlagName[];
 
 /**

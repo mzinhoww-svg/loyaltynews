@@ -5,6 +5,7 @@ import { isProductionEnv } from './_lib/indexing';
 import { INFO_SLUGS } from './_lib/institutional';
 import { SITE_URL } from './_lib/site';
 import { getSource } from './_lib/source';
+import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
@@ -28,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(diretorioIntelligenceAtivo() ? ['/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas'] : []),
     ...(flags.theLoyal ? ['/the-loyal'] : []),
     ...(flags.podcast ? ['/podcast'] : []),
-    ...(flags.marketData ? ['/indicadores'] : []),
+    ...(marketDataAtivo() ? ['/indicadores', '/indicadores/transferencias', '/indicadores/milheiro', '/indicadores/cartoes'] : []),
   ];
   const entries: MetadataRoute.Sitemap = [
     ...staticPaths.map((p) => ({ url: abs(p), changeFrequency: 'daily' as const, priority: p === '/' ? 1 : 0.7 })),

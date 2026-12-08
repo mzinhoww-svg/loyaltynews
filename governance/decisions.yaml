@@ -1610,5 +1610,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "packages/editorial/src/rules/blog-anchor.ts: panrotas, mobile-time e startse na BLOG_ANCHOR_ALLOWLIST, sem escopo.",
     "vinculo": ["DP-59", "DP-117", "DP-120", "DP-128"]
+  },
+  {
+    "id": "DP-132",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) respondeu, em 08/12/2026, às decisões abertas do motor do Intelligence: (1) ligar o Market Data do portal ('Ligue'), com as páginas de transferências bonificadas, termômetro do milheiro e cartões que mais pontuam; (2) abrir a inscrição da newsletter The Loyal sem nenhum envio por enquanto ('Abre a newsletter pra assinar sem envio ainda'); (4) teto de US$ 5/mês de chamadas de modelo para o Intelligence, dentro do teto geral de US$ 50 ('ok'); (5) sem área de assinante nem cobrança: os produtos pagos rodam só no Studio ('ainda sem. Produto vai rodar interno'). O índice de agressividade segue com portão próprio (4 semanas observadas e 28 dias de motor no ar). Registro NÃO assinado, como no DP-115.",
+    "referencia": "thread do motor do Intelligence, 08/12/2026 (https://claude.ai/code/session_01994gw5woY2JSUHPWGTz8Vp)",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: portalMarketData com FLAG_RELEASES staging e production DP-132 e em PRODUCTION_FLAGS_ON; apps/web/lib/campanhas-publicas.ts lê a flag em execução. Inscrição da The Loyal atrás de portalFormularios (DP-57), gravando o consentimento sem disparar e-mail; theLoyal (entrega) continua desligada.",
+    "vinculo": ["DP-57", "DP-115", "DP-118"]
   }
 ]
