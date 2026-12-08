@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { EmptyState, PageHead } from '../_components/ui';
 import { formulariosAtivos } from '@/lib/portal-formularios';
+import Link from 'next/link';
+import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { TheLoyalCancelar, TheLoyalForm } from './TheLoyalForm';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +29,7 @@ export default function TheLoyalPage() {
       />
       {aberta ? (
         <>
+          <p className="pt-meta">O que você recebe: a seção de campanhas de transferência com o veredito de cada par, o que está no ar, o que costuma voltar e a fonte de cada número. Você pode sair a qualquer momento.{marketDataAtivo() ? <> <Link href="/the-loyal/exemplo">Veja uma edição de exemplo</Link>.</> : null}</p>
           <TheLoyalForm />
           <h2 style={{ marginTop: 32 }}>Cancelar inscrição</h2>
           <TheLoyalCancelar />
