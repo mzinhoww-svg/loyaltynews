@@ -4,6 +4,7 @@ import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
 import * as lista from '@/app/api/publico/campanhas/route';
 import * as par from '@/app/api/publico/campanhas/[par]/route';
 import * as milheiro from '@/app/api/publico/milheiro/route';
+import * as cartoes from '@/app/api/publico/cartoes/route';
 
 export interface CampanhaDoPar {
   vistaEm: string; bonus: number | null; ate: string | null; situacao: 'vigente' | 'vigente_estimada' | 'encerrada'; nota: number | null;
@@ -42,3 +43,17 @@ export async function lerMilheiro(): Promise<MilheiroPublico | null> {
 }
 
 export const brlTxt = (v: number | null) => (v === null ? '—' : `R$ ${v.toFixed(2).replace('.', ',')}`);
+
+export interface CartoesPublicos {
+  atualizadoEm: string;
+  cartoes: Array<{ posicao: number; emissor: string; cartao: string; programa: string; pontosPorDolar: number; anuidade: number | null; rendaMinima: number | null; destaques: string | null; conferidoEm: string; link: string }>;
+}
+
+export async function lerCartoes(): Promise<CartoesPublicos | null> {
+  try {
+    const r = await cartoes.GET(new Request('http://127.0.0.1/api/publico/cartoes'));
+    return r.ok ? ((await r.json()) as { data: CartoesPublicos }).data : null;
+  } catch { return null; }
+}
+
+export const reaisTxt = (v: number | null) => (v === null ? '—' : `R$ ${v.toLocaleString('pt-BR')}`);

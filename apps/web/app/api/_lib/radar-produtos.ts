@@ -11,7 +11,7 @@ import { intelProductsTask, latestSnapshot, loadParities, loadStoredCampaigns, p
 import { ruleWatchStatus } from '@ln/workers/rule-watch';
 import { recentRegulatory } from '@ln/workers/regulatory-monitor';
 import {
-  AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, type ProEdition, type Thermometer, type Yearbook, pairSummaries, partnershipMap, qualityGates,
+  AIRLINE_PROGRAMS, CARD_PROGRAMS, TRANSFER_ORIGINS, cardBenchmark, type CardBenchmark, aggressivenessIndex, type ProEdition, type Thermometer, type Yearbook, pairSummaries, partnershipMap, qualityGates,
   type AggressivenessIndex, type NewsletterBlock, type PairSummary, type PartnershipEdge, type StoredCampaign,
 } from '@ln/intelligence';
 import { HttpError, json, readBody, type RouteFn } from './http';
@@ -30,6 +30,8 @@ export interface ProdutosDados {
   /** Termômetro do milheiro (Fase 4) e a edição Pro da semana (prévia; envio desligado). */
   termometro: Thermometer | null;
   edicaoPro: ProEdition | null;
+  /** Benchmark de cartões (Fase 4): tabela curada no Studio, com fonte e data da conferência. */
+  cartoes: CardBenchmark;
   /** Bloco da newsletter da semana (M2-2), pronto para copiar; null antes da primeira foto. */
   newsletter: NewsletterBlock | null;
   /** Detector de mudança de regra (M1-6): páginas vigiadas e mudanças recentes. */
@@ -41,7 +43,7 @@ export interface ProdutosDados {
 
 export async function loadProdutos(db: Db, now: Date, par?: string): Promise<ProdutosDados> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
-  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter' | 'alertas' | 'regulatorio' | 'termometro' | 'edicaoPro'>;
+  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter' | 'alertas' | 'regulatorio' | 'termometro' | 'edicaoPro' | 'cartoes'>;
   if (h && i && m) {
     out = {
       pares: (h.payload as { pairs: PairSummary[] }).pairs,
@@ -69,7 +71,8 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
   }));
   const regulatorio = (await recentRegulatory(db)).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url, title: r.title, publishedAt: r.publishedAt?.toISOString() ?? null, kind: r.kind, bill: r.bill, topics: r.topics }));
   const [th, pro] = await Promise.all([latestSnapshot(db, 'termometro_milheiro'), latestSnapshot(db, 'edicao_pro')]);
-  return { ...out, regras, alertas, regulatorio, termometro: th ? (th.payload as Thermometer) : null, edicaoPro: pro ? (pro.payload as ProEdition) : null, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
+  const cartoes = await loadCardBenchmark(db, now);
+  return { ...out, regras, alertas, regulatorio, cartoes, termometro: th ? (th.payload as Thermometer) : null, edicaoPro: pro ? (pro.payload as ProEdition) : null, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
 }
 
 const Query = z.object({ par: z.string().regex(/^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/).max(80).optional() });
@@ -134,4 +137,45 @@ export const getAnuario: RouteFn = async (_req, c) => {
   const anos = rows.map((r) => Number(r.period));
   const r = q.data.ano ? rows.find((x) => x.period === q.data.ano) : rows[0];
   return json({ data: { anos, anuario: r ? (r.payload as Yearbook) : null, calculadoEm: r?.computedAt.toISOString() ?? null } });
+};
+
+/** Benchmark de cartões a partir da tabela curada (card_benchmarks). */
+export async function loadCardBenchmark(db: Db, now: Date): Promise<CardBenchmark> {
+  const rows = await db.select().from(schema.cardBenchmarks);
+  return cardBenchmark(rows.map((r) => ({ ...r, verifiedAt: r.verifiedAt.toISOString() })), now.toISOString());
+}
+
+const Cartao = z.object({
+  id: z.string().regex(/^[a-z0-9-]{3,60}$/, 'identificador: letras minúsculas, números e hífen'),
+  remover: z.boolean().optional(),
+  issuer: z.string().trim().min(2).max(60).optional(),
+  name: z.string().trim().min(2).max(80).optional(),
+  program: z.string().refine((v) => CARD_PROGRAMS.includes(v), 'programa desconhecido').optional(),
+  pointsPerUsd: z.number().positive().max(20).optional(),
+  annualFeeBrl: z.number().int().min(0).max(100_000).nullable().optional(),
+  minIncomeBrl: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  perks: z.string().trim().max(200).optional(),
+  sourceUrl: z.string().url().max(500).refine((v) => v.startsWith('https://'), 'a fonte precisa ser https').optional(),
+}).refine((b) => b.remover || (b.issuer && b.name && b.program && b.pointsPerUsd && b.sourceUrl), 'informe emissor, cartão, programa, pontos por dólar e o link da fonte');
+
+/** POST /api/studio/radar/cartoes (entidades:update, auditado): grava, atualiza ou remove um cartão do benchmark. */
+export const postCartao: RouteFn = async (req, c) => {
+  const b = await readBody(req, Cartao);
+  const session = c.session!;
+  const now = c.deps.now();
+  const t = schema.cardBenchmarks;
+  if (b.remover) {
+    const del = await c.deps.db.delete(t).where(eq(t.id, b.id)).returning({ id: t.id });
+    if (!del.length) throw new HttpError(404, 'NOT_FOUND', 'Cartão não encontrado.');
+  } else {
+    const set = {
+      issuer: b.issuer!, name: b.name!, program: b.program!, pointsPerUsd: b.pointsPerUsd!, annualFeeBrl: b.annualFeeBrl ?? null,
+      minIncomeBrl: b.minIncomeBrl ?? null, perks: b.perks || null, sourceUrl: b.sourceUrl!, verifiedAt: now,
+    };
+    await c.deps.db.insert(t).values({ id: b.id, ...set }).onConflictDoUpdate({ target: t.id, set });
+  }
+  await audit(c.deps.db, {
+    actorId: session.userId, actorRole: session.role, action: b.remover ? 'radar.cartao_removido' : 'radar.cartao_gravado', resource: 'entidades', resourceId: b.id, ip: c.ip, at: now,
+  });
+  return json({ data: { id: b.id, removido: Boolean(b.remover) } }, b.remover ? 200 : 201);
 };

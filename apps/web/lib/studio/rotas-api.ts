@@ -10,6 +10,7 @@ import * as radarRoute from '@/app/api/studio/radar/route';
 import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
 import * as radarProdutosRoute from '@/app/api/studio/radar/produtos/route';
 import * as radarParidadesRoute from '@/app/api/studio/radar/paridades/route';
+import * as radarCartoesRoute from '@/app/api/studio/radar/cartoes/route';
 import * as radarAlertasRoute from '@/app/api/studio/radar/alertas/route';
 import * as radarAnuarioRoute from '@/app/api/studio/radar/anuario/route';
 import * as radarClientesRoute from '@/app/api/studio/radar/clientes/route';
@@ -437,6 +438,8 @@ export const api = {
       chamar<{ data: { campaignId: string; vista: boolean } }>(radarAlertasRoute.POST as Despachante, '/api/studio/radar/alertas', { metodo: 'POST', corpo }),
     paridade: (corpo: { origin: string; destination: string; remover?: boolean; pointsFrom?: number; milesTo?: number; sourceUrl?: string; note?: string }) =>
       chamar<{ data: { origin: string; destination: string; removida: boolean } }>(radarParidadesRoute.POST as Despachante, '/api/studio/radar/paridades', { metodo: 'POST', corpo }),
+    cartao: (corpo: { id: string; remover?: boolean; issuer?: string; name?: string; program?: string; pointsPerUsd?: number; annualFeeBrl?: number | null; minIncomeBrl?: number | null; perks?: string; sourceUrl?: string }) =>
+      chamar<{ data: { id: string; removido: boolean } }>(radarCartoesRoute.POST as Despachante, '/api/studio/radar/cartoes', { metodo: 'POST', corpo }),
   },
   /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
   publicacoes: {

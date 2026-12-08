@@ -115,3 +115,9 @@ O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois e
 - `mileThermometer` (thermometer.ts) resume as cotações gravadas em `mile_price_quotes` por programa: mediana, mínimo, máximo e tendência de 30 dias. Só sai com 5 cotações ou mais (`THERMOMETER_MIN_QUOTES`). Snapshot `termometro_milheiro`.
 - `proEdition` (pro-edition.ts) monta a prévia semanal do The Loyal Pro: ofertas fortes, próximos bônus prováveis, mudanças de regra, itens regulatórios e termômetro. Snapshot `edicao_pro`, sempre com `gatesOk=false` e nota "envio desligado": não há envio pago até decisão do dono.
 - Página pública `/indicadores/milheiro` e `/api/publico/milheiro` ficam atrás do mesmo interruptor das campanhas públicas (`flags.marketData`), hoje desligado; com ele desligado respondem 404.
+
+## Benchmark de cartões (Fase 4)
+
+- Tabela curada `card_benchmarks` (migração 0050): um cartão por linha, com emissor, programa dos pontos, pontos por US$, anuidade, renda mínima, destaques, link https da página do emissor e data da conferência. Gravada no Studio (`/studio/radar/produtos`, POST `/api/studio/radar/cartoes`, auditado). Nada é inferido de matéria.
+- `cardBenchmark` (cards.ts) ordena por pontos por dólar, desempata pela anuidade menor e marca como vencida a conferência com mais de 90 dias.
+- Visão pública `/indicadores/cartoes` e `/api/publico/cartoes` só mostram linhas não vencidas, atrás do mesmo interruptor do Market Data (404 enquanto desligado).

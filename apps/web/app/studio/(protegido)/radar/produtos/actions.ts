@@ -33,3 +33,24 @@ export async function alertaVistoAction(fd: FormData): Promise<void> {
   if (ehErro(r)) voltar(false, mensagemErro(r));
   voltar(true, 'Alerta marcado como visto.');
 }
+
+const inteiroOuNulo = (v: string) => (v === '' ? null : Number(v));
+
+export async function cartaoAction(fd: FormData): Promise<void> {
+  await requireStudio(ESCRITA);
+  const id = texto(fd, 'id');
+  if (texto(fd, 'acao') === 'remover') {
+    const r = await api.radar.cartao({ id, remover: true });
+    if (ehErro(r)) voltar(false, mensagemErro(r));
+    voltar(true, 'Cartão removido.');
+  }
+  const pointsPerUsd = Number(texto(fd, 'pontos').replace(',', '.'));
+  const annualFeeBrl = inteiroOuNulo(texto(fd, 'anuidade')), minIncomeBrl = inteiroOuNulo(texto(fd, 'renda'));
+  const sourceUrl = texto(fd, 'fonte'), perks = texto(fd, 'destaques');
+  if (!(pointsPerUsd > 0) || !sourceUrl.startsWith('https://')) voltar(false, 'Informe pontos por dólar e o link https da fonte.');
+  const r = await api.radar.cartao({
+    id, issuer: texto(fd, 'emissor'), name: texto(fd, 'cartao'), program: texto(fd, 'programa'), pointsPerUsd, annualFeeBrl, minIncomeBrl, sourceUrl, ...(perks ? { perks } : {}),
+  });
+  if (ehErro(r)) voltar(false, mensagemErro(r));
+  voltar(true, 'Cartão gravado.');
+}

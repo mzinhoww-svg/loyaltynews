@@ -5,9 +5,11 @@
 //   GET /api/publico/campanhas          pares (12 meses, próximo bônus em faixa), mapa de parcerias, índice (se liberado)
 //   GET /api/publico/campanhas/:par     campanhas de um par (chave tipo|origem|destino)
 //   GET /api/publico/milheiro           termômetro do milheiro (preço CITADO; só programa com 5+ citações em 30 dias)
+//   GET /api/publico/cartoes            benchmark de cartões curado (só conferência com até 90 dias)
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
-import type { AggressivenessIndex, PairSummary, PartnershipEdge, Thermometer } from '@ln/intelligence';
+import { schema } from '@ln/db';
+import { cardBenchmark, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { HttpError, json, type RouteFn } from './http';
 
@@ -93,6 +95,22 @@ export const publicMilheiro: RouteFn = async (_req, c) => {
       semana: th.week, atualizadoEm: s.computedAt.toISOString(),
       programas: th.rows.filter((r) => r.publicable).map((r) => ({
         programa: r.name, mediana7d: r.median7d, mediana30d: r.median30d, minimo30d: r.min30d, maximo30d: r.max30d, citacoes30d: r.quotes30d, semanas: r.weekly, tendencia: r.trend,
+      })),
+    },
+  });
+};
+
+export const publicCartoes: RouteFn = async (_req, c) => {
+  if (!campanhasPublicasAtivas()) indisponivel();
+  const rows = await c.deps.db.select().from(schema.cardBenchmarks);
+  const b = cardBenchmark(rows.map((r) => ({ ...r, verifiedAt: r.verifiedAt.toISOString() })), c.deps.now().toISOString());
+  const vivos = b.rows.filter((r) => !r.stale);
+  return json({
+    data: {
+      atualizadoEm: b.computedAt,
+      cartoes: vivos.map((r, i) => ({
+        posicao: i + 1, emissor: r.issuer, cartao: r.name, programa: r.programName, pontosPorDolar: r.pointsPerUsd, anuidade: r.annualFeeBrl, rendaMinima: r.minIncomeBrl,
+        destaques: r.perks, conferidoEm: r.verifiedAt, link: r.sourceUrl,
       })),
     },
   });

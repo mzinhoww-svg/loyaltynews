@@ -351,6 +351,13 @@
       "when": 1796704639124,
       "tag": "0049_regulatory_items",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796705197130,
+      "tag": "0050_card_benchmarks",
+      "breakpoints": true
     }
   ]
 }
