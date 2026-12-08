@@ -35,7 +35,7 @@ export class ExaReader implements ReaderPort {
       method: 'POST', headers: { 'x-api-key': this.o.apiKey, 'content-type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(this.timeout),
     });
-    let json: J | null = null;
+    let json: J | null;
     try { const j: unknown = JSON.parse(await res.text()); json = isObj(j) ? j : null; } catch { json = null; }
     const ra = Number(res.headers.get('retry-after'));
     return { status: res.status, json, retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : null };
