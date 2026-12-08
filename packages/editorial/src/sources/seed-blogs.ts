@@ -346,7 +346,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -382,7 +382,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe C (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -453,7 +453,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -773,7 +773,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe D (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",
@@ -808,7 +808,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "paywall": "unknown",
     "enabled": false,
     "imageRights": null,
-    "maxRequestsPerHour": 6,
+    "maxRequestsPerHour": 12,
     "notes": "DP-29: fonte secundária (trade_media); fatos só com âncora em fonte primária. Classe E (classificação MECÂNICA do texto dos termos: o revisor humano lê o termo).",
     "verification": {
       "researchedBy": "ln-editorial-engineer",

@@ -63,3 +63,9 @@ test('fila da Fábrica: com uma vaga, a sala de imprensa entra antes do governo,
   assert.equal(rep.articles[0]!.sourceId, 'sala');
   assert.equal(rep.deferred.length, 1, 'o item do governo fica para depois');
 });
+
+test('DP-133: o CADE (regulador) vai para o fim da fila; os demais reguladores seguem no nível 2', () => {
+  assert.equal(sourcePriority({ id: 'cade', kind: 'regulator' }), 4);
+  assert.equal(sourcePriority({ id: 'anatel', kind: 'regulator' }), 2);
+  assert.equal(sourcePriority({ kind: 'regulator' }), 2);
+});
