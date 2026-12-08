@@ -13,6 +13,10 @@ import * as rascunho from '../site/documentos/[tipo]/rascunho/route';
 import * as publicar from '../site/documentos/[tipo]/publicar/route';
 import * as redirectsStudio from '../site/redirects/route';
 import * as agenda from './agenda/route';
+import * as campanhas from './campanhas/route';
+import * as campanhaPar from './campanhas/[par]/route';
+import { intelProductsTask } from '@ln/workers/intel-products';
+import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
 import * as agendaUm from './agenda/[id]/route';
 import * as sugestoes from './agenda/sugestoes/route';
 import * as correcoes from './correcoes/route';
@@ -105,8 +109,19 @@ beforeAll(async () => {
     dadosEstruturados: { organizacao: { nome: 'Loyalty News', url: 'https://loyaltynews.example', logoUrl: 'https://loyaltynews.example/logo.png', sameAs: [] } },
   });
   expect((await call(redirectsStudio.POST, 'POST', { body: { origem: '/velho', destino: '/novo' }, as: chefe })).status).toBe(201);
+
+  // campanhas do Intelligence (Fase 2): campanha consolidada cuja primeira fonte é o identificador interno marcado
+  __forcarCampanhasPublicas(true);
+  await app.db.insert(schema.loyaltyCampaigns).values({
+    id: 'camp-1', pairKey: 'transfer_bonus|livelo|smiles', kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct: 100,
+    allPartners: false, flash: false, firstSeenAt: new Date('2026-10-20T12:00:00Z'), firstSeenPrecision: 'day', lastSeenAt: new Date('2026-10-20T12:00:00Z'),
+    officialConfirmed: false, retroactive: false, label: 'Livelo → Smiles', signalCount: 1, firstSourceId: FONTE_INTERNA, firstUrl: 'https://fonte.example/c',
+    status: 'encerrada', score: 70, updatedAt: new Date(T),
+  });
+  await intelProductsTask(app.db, new Date(T));
 }, 180_000);
 afterAll(async () => {
+  __forcarCampanhasPublicas(null);
   await app?.close();
 });
 
@@ -119,6 +134,11 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   'agenda/sugestoes': {
     chamar: () => call(sugestoes.POST, 'POST', { path: '/api/publico/agenda/sugestoes', body: { titulo: 'Congresso sugerido', inicio: '2026-12-10', fim: '2026-12-11', local: 'Rio', fonteUrl: 'https://fonte.example/s' } }),
     prova: (b) => b,
+  },
+  'campanhas': { chamar: () => get(campanhas, 'campanhas'), prova: (b) => b.data.pares[0] },
+  'campanhas/[par]': {
+    chamar: () => get(campanhaPar, 'campanhas/x', { params: { par: 'transfer_bonus|livelo|smiles' } }),
+    prova: (b) => b.data.campanhas[0],
   },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
