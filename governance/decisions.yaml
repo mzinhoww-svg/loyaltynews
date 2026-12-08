@@ -1592,6 +1592,26 @@
     "vinculo": ["DP-29", "DP-115", "DP-125"]
   },
   {
+    "id": "DP-127",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) mandou, em 07/12/2026, religar as fontes dos programas (Smiles, LATAM Pass, Livelo, Dotz, KMV, Premmia), que passam a ser lidas por provedor de leitura (acesso 'via-provedor': Tavily, com Firecrawl e Exa como reservas) quando a leitura direta é barrada para IP de nuvem; sem login e sem paywall; chaves só como variável de ambiente do worker. Registro retroativo de 08/12/2026 (frente de fechamento, DP-135): a decisão já estava em vigor e citada no código, mas faltava neste arquivo; o texto literal do proprietário não foi recuperado e o registro foi reconstruído do código, dos commits e da memória do projeto. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Loyalty News Operação Entrega Direta, 07/12/2026; PRs #144, #145, #146 e #150",
+    "data": "2026-12-07",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "apps/workers/src/editorial-autopilot.ts (acesso via-provedor); apps/workers/src/fontes-aprovadas.ts (aprovação DP-127); apps/workers/src/intelligence-reread.ts (releitura pela cadeia de provedores).",
+    "vinculo": ["DP-103", "DP-117"]
+  },
+  {
+    "id": "DP-128",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 07/12/2026, que a matéria é 100% da redação do Loyalty News: nunca citar o veículo de onde veio a informação no título, no resumo ou no corpo, nem 'Fonte:' ou 'Imagem:' no post do LinkedIn; o crédito fica só no bloco Fontes, com link, e sobre a foto do card. Corpo de 250 a 450 palavras, com piso de 180 (LN_BODY_MIN_WORDS). Registro retroativo de 08/12/2026 (frente de fechamento, DP-135): a decisão já estava em vigor e citada no código, mas faltava neste arquivo; o texto literal do proprietário não foi recuperado e o registro foi reconstruído do código, dos commits e da memória do projeto. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', 07/12/2026; PR #148 (eace87cf)",
+    "data": "2026-12-07",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/editorial/src/factory/prompts.ts; packages/editorial/src/rules/rules.ts; packages/editorial/src/pipeline/stages.ts; apps/workers/src/editorial-autopilot.ts (piso de palavras).",
+    "vinculo": ["DP-59", "DP-124"]
+  },
+  {
     "id": "DP-129",
     "status": "registrada",
     "escolha": "o proprietário (Founder) mandou, em 07/12/2026, tirar o bloqueio de trecho copiado da fonte ('Tira o bloqueio de trecho copiado'). A cópia literal (copy_literal) deixa de barrar a matéria em qualquer gate (redação, revisão, publicação, rota de serviço e correção); a redação da fábrica ainda pede até duas reescritas guiadas com os trechos copiados, para o texto sair com palavras próprias (DP-128), e esgotadas as reescritas a matéria segue. Os demais gates (números e datas nas evidências, falas literais, âncora primária, atribuição, direitos, tom) continuam. Registro NÃO assinado, como no DP-115.",
@@ -1610,6 +1630,16 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "packages/editorial/src/rules/blog-anchor.ts: panrotas, mobile-time e startse na BLOG_ANCHOR_ALLOWLIST, sem escopo.",
     "vinculo": ["DP-59", "DP-117", "DP-120", "DP-128"]
+  },
+  {
+    "id": "DP-131",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) pediu, em 08/12/2026, para auditar o que a Fábrica veta: o log do worker passa a trazer a origem pública (título e URL da fonte) dos itens não publicados, nunca o texto. Registro retroativo de 08/12/2026 (frente de fechamento, DP-135): a decisão já estava em vigor e citada no código, mas faltava neste arquivo; o texto literal do proprietário não foi recuperado e o registro foi reconstruído do código, dos commits e da memória do projeto. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Loyalty News Operação Entrega Direta, 08/12/2026; PR #170 (617cfa14)",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "apps/workers/src/editorial-autopilot.ts (originDetail).",
+    "vinculo": ["DP-115"]
   },
   {
     "id": "DP-132",
@@ -1640,5 +1670,15 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "packages/editorial/src/collector/sanitize.ts (decodeEntity); packages/editorial/src/sources/seed-blogs.ts (InfoMoney: feed e listagem do tema Milhas, paywall none, editorias pontos e programas); apps/workers/src/fontes-aprovadas.ts (aprovação DP-134 com reRevisar).",
     "vinculo": ["DP-117", "DP-127", "DP-130", "DP-133"]
+  },
+  {
+    "id": "DP-135",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) definiu, em 08/12/2026, a regra da frente de fechamento do projeto: 'essa frente nao toca no que ja foi feito ate entao, nao pode barrar nada que esta funcionando, apenas fechar o que ja temos e devolver a logica mas sem afetar todas as regras que estao valendo, tudo que esta funcional, tudo que esta funcionando deve permancer com suas regras e essas regras atuais sao as principais'. E autorizou a execução autônoma do plano, do início ao fim: 'aplique de forma 100% autonoma o projeto de melhoria, todas as fases, nao precisa pedir nenhuma autorizacao pra mim, execute do inicio ao fim'. Efeito: as regras em vigor na produção (DP-115 a DP-134) prevalecem sobre regras anteriores que as contrariem; o fechamento não cria bloqueio, limite ou portão novo sobre o que já funciona; todo componente novo entra desligado e só liga por decisão do proprietário; gates de governança são registro e prova, sem gancho em CI, deploy ou publicação. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Fechar o projeto em 100%', 08/12/2026",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "docs/fechamento/PLANO-FECHAMENTO-100.md (plano em fases); nenhum código de produto alterado por esta decisão.",
+    "vinculo": ["DP-115", "DP-123", "DP-128", "DP-129", "DP-132"]
   }
 ]
