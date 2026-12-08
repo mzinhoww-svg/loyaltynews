@@ -94,4 +94,11 @@ describe('mapa de parcerias', () => {
     expect(m.edges.find((e) => e.origin === 'esfera')!.newThisMonth).toBe(true);
     expect(m.edges.find((e) => e.origin === 'itau')!.silent).toBe(true);
   });
+
+  it('paridade só da tabela curada: liga ao par existente e cria par sem bônus registrado', () => {
+    const p = (origin: string, destination: string) => ({ origin, destination, pointsFrom: 1, milesTo: 1, sourceUrl: 'https://regulamento.example/x', verifiedAt: '2026-12-01T00:00:00Z' });
+    const m = partnershipMap([sc('2026-11-10T12:00:00Z', 90)], NOW, [p('livelo', 'smiles'), p('bb', 'azul')]);
+    expect(m.edges.find((e) => e.origin === 'livelo')!.parity).toMatchObject({ pointsFrom: 1, milesTo: 1 });
+    expect(m.edges.find((e) => e.origin === 'bb')).toMatchObject({ count12m: 0, lastAt: null, firstAt: null, silent: false, newThisMonth: false });
+  });
 });

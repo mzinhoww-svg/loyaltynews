@@ -5,9 +5,11 @@ import { schema } from '@ln/db';
 import { intelProductsTask } from '@ln/workers/intel-products';
 import { call, makeApp } from '../../../_lib/testkit';
 import * as produtos from './route';
+import * as paridades from '../paridades/route';
 
 let app: Awaited<ReturnType<typeof makeApp>>;
 let revisor: Awaited<ReturnType<typeof app.actor>>;
+let editor: Awaited<ReturnType<typeof app.actor>>;
 let n = 0;
 const row = (firstSeenAt: string, bonusPct: number, extra: Partial<typeof schema.loyaltyCampaigns.$inferInsert> = {}): typeof schema.loyaltyCampaigns.$inferInsert => ({
   id: `camp-${n++}`, pairKey: 'transfer_bonus|livelo|smiles', kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct,
@@ -20,6 +22,7 @@ beforeAll(async () => {
   app = await makeApp();
   app.clock.now = new Date('2026-12-08T15:00:00Z');
   revisor = await app.actor('revisor');
+  editor = await app.actor('editor');
   await app.db.insert(schema.loyaltyCampaigns).values([row('2026-09-10T12:00:00Z', 80), row('2026-12-07T12:00:00Z', 100, { status: 'vigente', score: 90 })]);
 });
 afterAll(async () => app.close());
@@ -44,5 +47,20 @@ describe('GET /api/studio/radar/produtos', () => {
     expect(b.body.data.pelaFoto).toBe(true);
     expect(b.body.data.mapa.edges).toHaveLength(1);
     expect(b.body.data.par.campanhas.map((c: any) => c.bonusPct)).toEqual([100, 80]);
+  });
+
+  it('paridade: só com link https da fonte; gravada aparece no mapa na hora e fica na auditoria; remover tira', async () => {
+    const P = '/api/studio/radar/paridades';
+    const corpo = { origin: 'livelo', destination: 'smiles', pointsFrom: 1, milesTo: 1, sourceUrl: 'https://www.livelo.com.br/regulamento' };
+    expect((await call(paridades.POST, 'POST', { path: P, as: revisor, body: corpo })).status).toBe(403);
+    expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: { ...corpo, sourceUrl: 'http://x.com' } })).status).toBe(400);
+    expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: { origin: 'livelo', destination: 'smiles', pointsFrom: 1, milesTo: 1 } })).status).toBe(400);
+    expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: corpo })).status).toBe(201);
+    const m = await call(produtos.GET, 'GET', { path: L, as: revisor });
+    expect(m.body.data.mapa.edges[0].parity).toMatchObject({ pointsFrom: 1, milesTo: 1, sourceUrl: corpo.sourceUrl });
+    const aud = await app.db.select().from(schema.auditLog);
+    expect(aud.some((a: any) => a.action === 'radar.paridade_gravada' && a.resourceId === 'livelo>smiles')).toBe(true);
+    expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: { origin: 'livelo', destination: 'smiles', remover: true } })).status).toBe(200);
+    expect(await app.db.select().from(schema.transferParities)).toHaveLength(0);
   });
 });

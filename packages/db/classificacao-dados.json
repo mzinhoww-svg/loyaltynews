@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 93,
+    "tabelas": 94,
     "views": 2,
-    "objetos": 95,
-    "campos": 832,
+    "objetos": 96,
+    "campos": 839,
     "porClasse": {
       "publico": 13,
-      "interno": 50,
+      "interno": 51,
       "restrito": 32
     }
   },
@@ -1851,6 +1851,23 @@
         "oldest_seen": "interno",
         "last_error": "interno",
         "updated_at": "interno"
+      }
+    },
+    "public.transfer_parities": {
+      "schema": "public",
+      "tabela": "transfer_parities",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Paridade de transferência entre programas, com link da fonte; fato público, sem dado pessoal",
+      "fonte": "packages/db/src/schema/transfer-parities.ts",
+      "campos": {
+        "origin": "interno",
+        "destination": "interno",
+        "points_from": "interno",
+        "miles_to": "interno",
+        "source_url": "interno",
+        "note": "interno",
+        "verified_at": "interno"
       }
     }
   }

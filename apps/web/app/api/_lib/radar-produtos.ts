@@ -1,14 +1,18 @@
 // Produtos da Fase 1 do Intelligence no Studio (interno): histórico por par com próximo bônus provável, índice de agressividade e mapa
 // de parcerias, lidos das fotos que o motor do worker grava (intel_snapshots). Sem foto ainda (motor recém-ligado), calcula na hora a
 // partir das campanhas consolidadas, sem gravar. GET /api/studio/radar/produtos?par=<chave do par> (entidades:read).
+// POST /api/studio/radar/paridades (entidades:update, auditado): grava ou remove a paridade padrão de um par, sempre com o link da fonte,
+// e recalcula as fotos para o mapa já mostrar a mudança.
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Db } from '@ln/auth';
-import { latestSnapshot, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
+import { schema } from '@ln/db';
+import { audit, type Db } from '@ln/auth';
+import { intelProductsTask, latestSnapshot, loadParities, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
 import {
-  aggressivenessIndex, pairSummaries, partnershipMap, qualityGates,
+  AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, pairSummaries, partnershipMap, qualityGates,
   type AggressivenessIndex, type PairSummary, type PartnershipEdge, type StoredCampaign,
 } from '@ln/intelligence';
-import { HttpError, json, type RouteFn } from './http';
+import { HttpError, json, readBody, type RouteFn } from './http';
 
 export interface ProdutosDados {
   pares: PairSummary[];
@@ -36,7 +40,7 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
     const pares = pairSummaries(all, iso);
     const indice = aggressivenessIndex(all, iso);
     const g = qualityGates({ index: indice, pairs: pares });
-    out = { pares, indice: { ...indice, publicavel: g.indexPublic, notas: g.notes }, mapa: partnershipMap(all, iso), calculadoEm: iso, pelaFoto: false };
+    out = { pares, indice: { ...indice, publicavel: g.indexPublic, notas: g.notes }, mapa: partnershipMap(all, iso, await loadParities(db)), calculadoEm: iso, pelaFoto: false };
   }
   return { ...out, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
 }
@@ -47,4 +51,33 @@ export const getProdutos: RouteFn = async (_req, c) => {
   const q = Query.safeParse(Object.fromEntries(c.url.searchParams));
   if (!q.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Parâmetro inválido: par (tipo|origem|destino).');
   return json({ data: await loadProdutos(c.deps.db, c.deps.now(), q.data.par) });
+};
+
+const Paridade = z.object({
+  origin: z.string().refine((v) => TRANSFER_ORIGINS.includes(v), 'origem desconhecida'),
+  destination: z.string().refine((v) => AIRLINE_PROGRAMS.includes(v), 'destino desconhecido'),
+  remover: z.boolean().optional(),
+  pointsFrom: z.number().int().min(1).max(100_000).optional(),
+  milesTo: z.number().int().min(1).max(100_000).optional(),
+  sourceUrl: z.string().url().max(500).refine((v) => v.startsWith('https://'), 'a fonte precisa ser https').optional(),
+  note: z.string().trim().max(200).optional(),
+}).refine((b) => b.remover || (b.pointsFrom && b.milesTo && b.sourceUrl), 'informe pontos, milhas e o link da fonte');
+
+export const postParidade: RouteFn = async (req, c) => {
+  const b = await readBody(req, Paridade);
+  const session = c.session!;
+  const now = c.deps.now();
+  const t = schema.transferParities;
+  if (b.remover) {
+    await c.deps.db.delete(t).where(and(eq(t.origin, b.origin), eq(t.destination, b.destination)));
+  } else {
+    const v = { origin: b.origin, destination: b.destination, pointsFrom: b.pointsFrom!, milesTo: b.milesTo!, sourceUrl: b.sourceUrl!, note: b.note || null, verifiedAt: now };
+    await c.deps.db.insert(t).values(v).onConflictDoUpdate({ target: [t.origin, t.destination], set: { pointsFrom: v.pointsFrom, milesTo: v.milesTo, sourceUrl: v.sourceUrl, note: v.note, verifiedAt: now } });
+  }
+  await audit(c.deps.db, {
+    actorId: session.userId, actorRole: session.role, action: b.remover ? 'radar.paridade_removida' : 'radar.paridade_gravada', resource: 'entidades',
+    resourceId: `${b.origin}>${b.destination}`, ip: c.ip, at: now,
+  });
+  await intelProductsTask(c.deps.db, now);
+  return json({ data: { origin: b.origin, destination: b.destination, removida: Boolean(b.remover) } }, b.remover ? 200 : 201);
 };

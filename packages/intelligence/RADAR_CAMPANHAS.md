@@ -42,7 +42,8 @@ O motor do worker lê `loyalty_campaigns` (760 dias) e grava em `intel_snapshots
 - `indice_agressividade` (período = semana de Brasília, segunda-feira): soma das notas das campanhas da semana por programa (quem
   recebe a transferência ou faz a campanha), sobre a semana × programa mais forte das últimas 12 (= 100).
 - `mapa_parcerias` (período = mês): pares origem → destino de transferência, contagem em 12 meses, par novo no mês, par silencioso
-  (180+ dias). Paridade fica `null` até existir tabela curada com fonte; nada é inventado.
+  (180+ dias). Paridade padrão vem só da tabela curada `transfer_parities` (migração 0045), gravada pela redação no Studio
+  com link https da fonte e data da conferência (POST `/api/studio/radar/paridades`, entidades:update, auditado); nada é inferido.
 
 Portões: o índice só pode ir a público com 4+ semanas observadas (`gates_ok`); pares sem amostra viram nota. Studio em
 `/studio/radar/produtos` (API `GET /api/studio/radar/produtos?par=`), lendo a foto; sem foto, calcula na hora sem gravar.

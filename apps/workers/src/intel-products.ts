@@ -5,7 +5,7 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, pairSummaries, partnershipMap, qualityGates, type StoredCampaign,
+  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -23,6 +23,12 @@ export async function loadStoredCampaigns(db: Db, now: Date): Promise<StoredCamp
   return rows.map(toStored);
 }
 
+/** Paridades curadas no Studio (M1-4). */
+export async function loadParities(db: Db): Promise<Parity[]> {
+  const rows = await db.select().from(schema.transferParities);
+  return rows.map((r) => ({ origin: r.origin, destination: r.destination, pointsFrom: r.pointsFrom, milesTo: r.milesTo, sourceUrl: r.sourceUrl, verifiedAt: r.verifiedAt.toISOString() }));
+}
+
 async function putSnapshot(db: Db, s: { product: string; period: string; payload: unknown; gatesOk: boolean; gateNotes: string[]; at: Date }): Promise<void> {
   const t = schema.intelSnapshots;
   await db.insert(t).values({ product: s.product, period: s.period, payload: s.payload, methodology: PRODUCTS_VERSION, gatesOk: s.gatesOk, gateNotes: s.gateNotes, computedAt: s.at })
@@ -35,13 +41,13 @@ export async function intelProductsTask(db: Db, now: Date): Promise<Record<strin
   const all = await loadStoredCampaigns(db, now);
   const pairs = pairSummaries(all, iso);
   const index = aggressivenessIndex(all, iso);
-  const map = partnershipMap(all, iso);
+  const map = partnershipMap(all, iso, await loadParities(db));
   const gates = qualityGates({ index, pairs });
   const day = new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
   await putSnapshot(db, { product: 'historico_pares', period: day, payload: { pairs }, gatesOk: true, gateNotes: gates.notes.filter((n) => n.includes('par(es)')), at: now });
   await putSnapshot(db, { product: 'indice_agressividade', period: brtWeek(iso), payload: index, gatesOk: gates.indexPublic, gateNotes: gates.notes.filter((n) => n.startsWith('índice')), at: now });
   await putSnapshot(db, { product: 'mapa_parcerias', period: map.month, payload: map, gatesOk: true, gateNotes: [], at: now });
-  return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length };
+  return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length, paridades: map.edges.filter((e) => e.parity).length };
 }
 
 /** Última foto de um produto (para o Studio, o portal e a newsletter). */

@@ -176,17 +176,21 @@ export interface PartnershipEdge {
   destinationName: string;
   count12m: number;
   lastBonus: number | null;
-  lastAt: string;
-  firstAt: string;
+  /** null: par só da tabela de paridades, sem bônus no histórico. */
+  lastAt: string | null;
+  firstAt: string | null;
   /** Nenhum bônus deste par antes deste mês: par novo no histórico. */
   newThisMonth: boolean;
   /** Sem campanha há mais de 180 dias. */
   silent: boolean;
-  /** Paridade padrão: virá da tabela curada; null enquanto não houver fonte. */
-  parity: null;
+  /** Paridade padrão da tabela curada (com fonte); null enquanto ninguém conferiu. */
+  parity: Parity | null;
 }
 
-export function partnershipMap(all: readonly StoredCampaign[], now: string): { month: string; version: string; edges: PartnershipEdge[] } {
+/** Paridade padrão conferida pela redação: `pointsFrom` pontos viram `milesTo` milhas. */
+export interface Parity { origin: string; destination: string; pointsFrom: number; milesTo: number; sourceUrl: string; verifiedAt: string }
+
+export function partnershipMap(all: readonly StoredCampaign[], now: string, parities: readonly Parity[] = []): { month: string; version: string; edges: PartnershipEdge[] } {
   const t = Date.parse(now);
   const month = new Date(t + BRT).toISOString().slice(0, 7);
   const edges = new Map<string, PartnershipEdge>();
@@ -202,7 +206,17 @@ export function partnershipMap(all: readonly StoredCampaign[], now: string): { m
     e.lastBonus = c.bonusPct;
     edges.set(k, e);
   }
+  for (const p of parities) {
+    const k = `${p.origin}>${p.destination}`;
+    const e = edges.get(k);
+    if (e) e.parity = p;
+    else edges.set(k, {
+      origin: p.origin, destination: p.destination, originName: programName(p.origin), destinationName: programName(p.destination),
+      count12m: 0, lastBonus: null, lastAt: null, firstAt: null, newThisMonth: false, silent: false, parity: p,
+    });
+  }
   for (const e of edges.values()) {
+    if (!e.firstAt || !e.lastAt) continue;
     e.newThisMonth = new Date(Date.parse(e.firstAt) + BRT).toISOString().slice(0, 7) === month;
     e.silent = t - Date.parse(e.lastAt) > 180 * DAY;
   }

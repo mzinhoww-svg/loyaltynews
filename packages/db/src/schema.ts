@@ -175,3 +175,5 @@ export * from './schema/mile-prices';
 export * from './schema/intel-snapshots';
 // Motor do Intelligence (Fase 1, M1-1): progresso da carga retroativa do radar.
 export * from './schema/radar-backfill';
+// Motor do Intelligence (Fase 1, M1-4): paridades de transferência curadas.
+export * from './schema/transfer-parities';
