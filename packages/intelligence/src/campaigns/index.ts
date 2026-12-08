@@ -12,3 +12,4 @@ export * from './products';
 export * from './rules';
 export * from './newsletter';
 export * from './yearbook';
+export * from './briefing';

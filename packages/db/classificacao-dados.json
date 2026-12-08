@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 97,
+    "tabelas": 99,
     "views": 2,
-    "objetos": 99,
-    "campos": 862,
+    "objetos": 101,
+    "campos": 874,
     "porClasse": {
       "publico": 13,
-      "interno": 54,
+      "interno": 56,
       "restrito": 32
     }
   },
@@ -1921,6 +1921,38 @@
         "first_seen_at": "interno",
         "alerted_at": "interno",
         "seen_at": "interno"
+      }
+    },
+    "public.intel_clients": {
+      "schema": "public",
+      "tabela": "intel_clients",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Cliente B2B do piloto: empresa e programas acompanhados; sem contato pessoal",
+      "fonte": "packages/db/src/schema/intel-clients.ts",
+      "campos": {
+        "id": "interno",
+        "name": "interno",
+        "own_programs": "interno",
+        "competitors": "interno",
+        "active": "interno",
+        "created_at": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "public.client_reports": {
+      "schema": "public",
+      "tabela": "client_reports",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Relatórios por cliente calculados com dados públicos do radar",
+      "fonte": "packages/db/src/schema/intel-clients.ts",
+      "campos": {
+        "client_id": "interno",
+        "kind": "interno",
+        "period": "interno",
+        "payload": "interno",
+        "computed_at": "interno"
       }
     }
   }

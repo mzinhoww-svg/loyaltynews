@@ -21,7 +21,8 @@
     "./campaign-sync": "./src/campaign-sync.ts",
     "./intel-products": "./src/intel-products.ts",
     "./radar-backfill": "./src/radar-backfill.ts",
-    "./rule-watch": "./src/rule-watch.ts"
+    "./rule-watch": "./src/rule-watch.ts",
+    "./client-reports": "./src/client-reports.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {
