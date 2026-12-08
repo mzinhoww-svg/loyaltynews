@@ -19,7 +19,8 @@
     "./factory-health": "./src/factory-health.ts",
     "./motor": "./src/motor.ts",
     "./campaign-sync": "./src/campaign-sync.ts",
-    "./intel-products": "./src/intel-products.ts"
+    "./intel-products": "./src/intel-products.ts",
+    "./radar-backfill": "./src/radar-backfill.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {

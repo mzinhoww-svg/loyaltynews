@@ -47,6 +47,15 @@ O motor do worker lê `loyalty_campaigns` (760 dias) e grava em `intel_snapshots
 Portões: o índice só pode ir a público com 4+ semanas observadas (`gates_ok`); pares sem amostra viram nota. Studio em
 `/studio/radar/produtos` (API `GET /api/studio/radar/produtos?par=`), lendo a foto; sem foto, calcula na hora sem gravar.
 
+## Carga retroativa (motor, `radar.retroativa` a cada 10 min, até concluir)
+
+Lê uma vez o arquivo público dos 5 blogs da faixa quente pela busca do próprio site em feed (WordPress `/?s=<busca>&feed=rss2&paged=N`,
+ou `/search/<busca>/feed/rss2/`), com 3 buscas ("transferência bonificada", "bônus transferência", "compra de pontos"), até 24 meses,
+o fim do arquivo (404) ou 80 páginas. Grava em `campaign_signals` com fonte `retro:<fonte>` (campanha só com leituras retroativas =
+histórica) e o preço do milheiro citado. Posts da última semana ficam para as faixas ao vivo. Ritmo: até 15% do teto por hora do
+site, pelo mesmo coletor (robots.txt, contador por host); robots.txt barrando as duas formas deixa a fonte "bloqueada", sem desvio.
+Progresso em `radar_backfill` (migração 0044).
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
