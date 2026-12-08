@@ -7,7 +7,7 @@ export interface MotorTarefa { task: string; everyMin: number; ultimaOk: string 
 
 export type RadarDados = RadarReport & { sync: { novas: number; apagadas: number; peloMotor?: boolean }; motor?: MotorTarefa[] };
 
-const NOME_TAREFA: Record<string, string> = { 'radar.sync': 'Radar', 'motor.saude': 'Saúde do motor', 'campanhas.consolidar': 'Campanhas e nota da oferta', 'radar.quente': 'Feeds dos blogs de milhas', 'produtos.calcular': 'Histórico, índice e mapa', 'radar.retroativa': 'Carga retroativa (24 meses)' };
+const NOME_TAREFA: Record<string, string> = { 'radar.sync': 'Radar', 'motor.saude': 'Saúde do motor', 'campanhas.consolidar': 'Campanhas e nota da oferta', 'radar.quente': 'Feeds dos blogs de milhas', 'produtos.calcular': 'Histórico, índice e mapa', 'radar.retroativa': 'Carga retroativa (24 meses)', 'regras.detectar': 'Mudança de regra (páginas oficiais)' };
 
 /** Uma linha por tarefa do motor: "Radar: em dia (última 14:05, a cada 15 min)" ou "Radar: atrasado (...)". */
 export function linhasMotor(motor: MotorTarefa[] | undefined): Array<{ texto: string; ok: boolean }> {

@@ -57,6 +57,14 @@ histórica) e o preço do milheiro citado. Posts da última semana ficam para as
 site, pelo mesmo coletor (robots.txt, contador por host); robots.txt barrando as duas formas deixa a fonte "bloqueada", sem desvio.
 Progresso em `radar_backfill` (migração 0044).
 
+## Mudança de regra (motor, `regras.detectar`, uma vez por dia a partir das 4h de Brasília)
+
+Lê as páginas de regulamento das fontes oficiais habilitadas (termos/listagem com "regulamento", "termos" ou "condições" no
+caminho, no host da fonte) pelo coletor de sempre, direto ou pelo serviço de leitura (DP-127, teto diário por host). Guarda só a
+impressão (hash de 12 caracteres) de cada frase de 40+ caracteres em `rule_pages`; quando 2+ frases entram ou saem, registra em
+`rule_changes` com até 5 trechos curtos das frases novas e os assuntos (paridade, validade, bônus, transferência, taxa, clube,
+resgate, categoria). Migração 0046. A confirmação oficial de campanha segue pela leitura das fontes oficiais (`officialConfirmed`).
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 

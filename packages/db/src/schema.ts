@@ -177,3 +177,5 @@ export * from './schema/intel-snapshots';
 export * from './schema/radar-backfill';
 // Motor do Intelligence (Fase 1, M1-4): paridades de transferência curadas.
 export * from './schema/transfer-parities';
+// Motor do Intelligence (Fase 1, M1-6): detector de mudança de regra.
+export * from './schema/rule-watch';
