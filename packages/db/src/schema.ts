@@ -179,3 +179,5 @@ export * from './schema/radar-backfill';
 export * from './schema/transfer-parities';
 // Motor do Intelligence (Fase 1, M1-6): detector de mudança de regra.
 export * from './schema/rule-watch';
+// Motor do Intelligence (Fase 2, M2-5): alertas de oferta forte.
+export * from './schema/offer-alerts';

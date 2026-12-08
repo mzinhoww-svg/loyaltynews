@@ -330,6 +330,13 @@
       "when": 1796702993267,
       "tag": "0046_rule_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796703879123,
+      "tag": "0047_offer_alerts",
+      "breakpoints": true
     }
   ]
 }

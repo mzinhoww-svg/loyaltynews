@@ -9,7 +9,7 @@ import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import { requireModule } from '../../../_lib/guard';
 import { SemBanco } from '../../../_components/SemBanco';
 import { Flash } from '../../../_components/Flash';
-import { paridadeAction } from './actions';
+import { alertaVistoAction, paridadeAction } from './actions';
 import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { Recarregar } from '../../../_components/Recarregar';
 
@@ -56,6 +56,25 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
       <p className="st-muted">
         {d.pelaFoto ? `Foto do motor de ${dataHora(d.calculadoEm)}.` : `Calculado agora (${dataHora(d.calculadoEm)}): o motor ainda não gravou a primeira foto.`}
       </p>
+      <section className="st-card" aria-label="Ofertas fortes">
+        <h2>Ofertas fortes (nota 80 ou mais)</h2>
+        <p>Campanha nova, vista nas últimas 48 horas, com nota da oferta 80+. Cada uma alerta uma vez.</p>
+        {d.alertas.length === 0 ? <p>Nenhum alerta ainda.</p> : (
+          <ul>
+            {d.alertas.map((a) => (
+              <li key={a.campaignId} className={a.vista ? undefined : 'st-alert'}>
+                <Link href={`/studio/radar/produtos?par=${encodeURIComponent(a.pairKey)}`}>{a.label}</Link>: nota {a.score}, {bonus(a.bonusPct)}, vista em {dataHora(a.firstSeenAt)}
+                {!a.vista && podeEditar ? (
+                  <form action={alertaVistoAction} style={{ display: 'inline', marginLeft: 8 }}>
+                    <input type="hidden" name="campanha" value={a.campaignId} />
+                    <button type="submit">Marcar como visto</button>
+                  </form>
+                ) : a.vista ? ' (visto)' : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {d.par ? <HistoricoPar par={d.par} resumo={d.pares.find((p) => p.pairKey === d.par!.chave)} /> : null}
       <section className="st-card" aria-label="Índice de agressividade">
         <h2>Índice de agressividade, semana {d.indice.week}</h2>

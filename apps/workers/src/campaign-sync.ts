@@ -121,6 +121,21 @@ const toCampaignRow = (c: Campaign, all: Campaign[], now: Date): typeof schema.l
  * Tarefa do motor (M0-4): reagrupa todo o histórico em campanhas, calcula situação e Nota da oferta e grava em `loyalty_campaigns`
  * (upsert por id estável). Campanha que deixou de existir no reagrupamento (leitura retirada, por exemplo) sai da tabela.
  */
+/** Nota a partir da qual a campanha vira alerta de oferta forte (M2-5). */
+export const STRONG_OFFER_SCORE = 80;
+const STRONG_OFFER_WINDOW_MS = 48 * 3_600_000;
+
+/** Alerta uma vez por campanha ao vivo (não retroativa) com nota 80+ vista nas últimas 48 h. Devolve quantos alertas novos. */
+async function raiseOfferAlerts(db: Db, rows: Array<typeof schema.loyaltyCampaigns.$inferInsert>, now: Date, log: (l: string) => void = (l) => console.error(`[workers] ${l}`)): Promise<number> {
+  const strong = rows.filter((r) => !r.retroactive && (r.score ?? 0) >= STRONG_OFFER_SCORE && now.getTime() - r.firstSeenAt.getTime() <= STRONG_OFFER_WINDOW_MS);
+  if (!strong.length) return 0;
+  const ins = await db.insert(schema.offerAlerts).values(strong.map((r) => ({
+    campaignId: r.id, pairKey: r.pairKey, label: r.label.slice(0, 200), score: r.score!, bonusPct: r.bonusPct ?? null, firstSeenAt: r.firstSeenAt, alertedAt: now,
+  }))).onConflictDoNothing().returning({ label: schema.offerAlerts.label, score: schema.offerAlerts.score });
+  for (const a of ins) log(`ALERTA oferta forte: ${a.label} (nota ${a.score})`);
+  return ins.length;
+}
+
 export async function consolidateCampaignsTask(db: Db, now: Date): Promise<Record<string, number>> {
   const since = new Date(now.getTime() - CAMPAIGN_HISTORY_DAYS * 86_400_000);
   const signals = (await loadSignals(db, since)).filter((s) => s.kind !== 'other');
@@ -136,7 +151,9 @@ export async function consolidateCampaignsTask(db: Db, now: Date): Promise<Recor
   }
   const ids = rows.map((r) => r.id);
   const del = await db.delete(t).where(ids.length ? and(gte(t.firstSeenAt, since), notInArray(t.id, ids)) : gte(t.firstSeenAt, since)).returning({ id: t.id });
+  const alertas = await raiseOfferAlerts(db, rows, now);
   return {
+    alertas,
     campanhas: rows.length,
     vigentes: rows.filter((r) => r.status !== 'encerrada').length,
     comNota: rows.filter((r) => r.score !== null).length,

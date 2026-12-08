@@ -6,6 +6,7 @@ import { intelProductsTask } from '@ln/workers/intel-products';
 import { call, makeApp } from '../../../_lib/testkit';
 import * as produtos from './route';
 import * as paridades from '../paridades/route';
+import * as alertas from '../alertas/route';
 
 let app: Awaited<ReturnType<typeof makeApp>>;
 let revisor: Awaited<ReturnType<typeof app.actor>>;
@@ -62,5 +63,17 @@ describe('GET /api/studio/radar/produtos', () => {
     expect(aud.some((a: any) => a.action === 'radar.paridade_gravada' && a.resourceId === 'livelo>smiles')).toBe(true);
     expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: { origin: 'livelo', destination: 'smiles', remover: true } })).status).toBe(200);
     expect(await app.db.select().from(schema.transferParities)).toHaveLength(0);
+  });
+
+  it('alerta de oferta forte: lista no painel; editor marca como visto (auditado); revisor não', async () => {
+    await app.db.insert(schema.offerAlerts).values({ campaignId: 'camp-x', pairKey: 'transfer_bonus|livelo|smiles', label: 'Livelo → Smiles', score: 90, bonusPct: 100, firstSeenAt: app.clock.now, alertedAt: app.clock.now });
+    const g = await call(produtos.GET, 'GET', { path: L, as: revisor });
+    expect(g.body.data.alertas[0]).toMatchObject({ campaignId: 'camp-x', vista: false, score: 90 });
+    const A = '/api/studio/radar/alertas';
+    expect((await call(alertas.POST, 'POST', { path: A, as: revisor, body: { campaignId: 'camp-x' } })).status).toBe(403);
+    expect((await call(alertas.POST, 'POST', { path: A, as: editor, body: { campaignId: 'camp-x' } })).status).toBe(200);
+    expect((await call(alertas.POST, 'POST', { path: A, as: editor, body: { campaignId: 'camp-x' } })).status).toBe(404);
+    const aud = await app.db.select().from(schema.auditLog);
+    expect(aud.some((a: any) => a.action === 'radar.alerta_visto' && a.resourceId === 'camp-x')).toBe(true);
   });
 });
