@@ -169,7 +169,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
           'Contatos comerciais registrados pela nossa equipe: nome, e-mail, WhatsApp, cargo, base legal, data e quem registrou.',
           'Pessoas citadas na seção Intelligence: nome, cargo, empresa e período. Publicamos apenas dados profissionais de fonte oficial, relevantes e verificados.',
           'Painel interno: dados das pessoas autorizadas a publicar e um código do e-mail digitado em cada tentativa de acesso (item 7).',
-          'Newsletter: a inscrição na The Loyal está fechada. No pedido comercial registramos, se você marcar, o interesse na newsletter. Nada é enviado hoje.',
+          'Newsletter The Loyal: e-mail, nome (opcional), data e versão do consentimento. A base legal é o seu consentimento (LGPD, art. 7º, I). Nada é enviado hoje; quando a newsletter começar a circular, a primeira mensagem será um pedido de confirmação. Você cancela a inscrição na própria página /the-loyal, o que apaga o registro. No pedido comercial registramos, se você marcar, o interesse na newsletter.',
         ],
       },
       {

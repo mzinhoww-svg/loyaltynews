@@ -358,6 +358,13 @@
       "when": 1796705197130,
       "tag": "0050_card_benchmarks",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796728557556,
+      "tag": "0051_newsletter_subscribers",
+      "breakpoints": true
     }
   ]
 }

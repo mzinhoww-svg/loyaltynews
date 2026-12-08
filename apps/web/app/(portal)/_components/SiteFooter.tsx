@@ -1,7 +1,7 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { Footer } from '@ln/ui';
 import Link from 'next/link';
 import { EDITORIAS } from '../_lib/editorias';
-import { flags } from '../_lib/flags';
 import { getSource } from '../_lib/source';
 import { indexingBlocked } from '../_lib/indexing';
 import { LinkPreferenciasCookies } from '../_consentimento/Consentimento';
@@ -47,7 +47,7 @@ export async function SiteFooter() {
             { label: 'Entrevistas', href: '/entrevistas' },
             { label: 'Agenda', href: '/agenda' },
             ...(diretorio ? [{ label: 'Moves', href: '/moves' }, { label: 'Loyalty Intelligence', href: '/intelligence' }] : []),
-            ...(flags.theLoyal ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),
+            ...(theLoyalInscricaoAberta() ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),
           ],
         },
         {

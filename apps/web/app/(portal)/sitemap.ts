@@ -1,3 +1,4 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { MetadataRoute } from 'next';
 import { EDITORIAS } from './_lib/editorias';
 import { flags } from './_lib/flags';
@@ -27,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/', '/noticias', '/flash', '/analises', '/entrevistas', '/opiniao', '/em-alta', '/agenda',
     '/midia-kit',
     ...(diretorioIntelligenceAtivo() ? ['/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas'] : []),
-    ...(flags.theLoyal ? ['/the-loyal'] : []),
+    ...(theLoyalInscricaoAberta() ? ['/the-loyal'] : []),
     ...(flags.podcast ? ['/podcast'] : []),
     ...(marketDataAtivo() ? ['/indicadores', '/indicadores/transferencias', '/indicadores/milheiro', '/indicadores/cartoes'] : []),
   ];

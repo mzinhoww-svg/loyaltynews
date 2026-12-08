@@ -187,3 +187,5 @@ export * from './schema/intel-clients';
 export * from './schema/regulatory-items';
 // Motor do Intelligence (Fase 4): benchmark de cartões curado.
 export * from './schema/card-benchmarks';
+// The Loyal (DP-132): inscrições sem envio.
+export * from './schema/newsletter-subscribers';

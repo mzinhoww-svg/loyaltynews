@@ -1,3 +1,4 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroSide } from './_components/HeroSide';
@@ -13,7 +14,6 @@ import { PUBLISHER_LD } from './_lib/seo';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from './_lib/site';
 import { imagemDoCard } from './_lib/ilustracao';
 import { getSource } from './_lib/source';
-import { flags } from './_lib/flags';
 import type { Article, SiteConfig, SiteEvent } from './_lib/types';
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
@@ -264,7 +264,7 @@ async function HomeContent() {
         </div>
       </div>
 
-      {flags.theLoyal && (
+      {theLoyalInscricaoAberta() && (
         <section className="pt-hero-band" aria-labelledby="home-loyal">
           <h2 id="home-loyal">The Loyal</h2>
           <p>O que move a fidelidade, no seu e-mail.</p>
