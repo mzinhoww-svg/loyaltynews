@@ -12,6 +12,7 @@ import { SemBanco } from '../../../../_components/SemBanco';
 import { QuadroRolavel } from '../../../../_components/QuadroRolavel';
 import { Recarregar } from '../../../../_components/Recarregar';
 import { FormCliente } from '../_form';
+import { AcessoCliente } from '../_acesso';
 
 export const metadata: Metadata = { title: 'Briefing do cliente' };
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,7 @@ export default async function ClientePage({ params, searchParams }: { params: Pr
   if (!naoConfigurado(r) && ehErro(r) && r.status === 404) notFound();
   if (naoConfigurado(r)) return <SemBanco modulo="O briefing do cliente" />;
   if (ehErro(r)) return <div className="st-alert err" role="alert">{mensagemErro(r)}<Recarregar /></div>;
-  const { cliente: c, briefing: br, briefingEm, paineis } = r.body.data;
+  const { cliente: c, briefing: br, briefingEm, paineis, acesso, assinantesLigado } = r.body.data;
   return (
     <>
       <h1>{c.nome}</h1>
@@ -67,6 +68,7 @@ export default async function ClientePage({ params, searchParams }: { params: Pr
           </QuadroRolavel>
         </section>
       ))}
+      {podeEditar ? <AcessoCliente id={c.id} nome={c.nome} inicial={acesso} ligado={assinantesLigado} ativo={c.ativo} /> : null}
       {podeEditar ? <FormCliente c={c} /> : null}
     </>
   );

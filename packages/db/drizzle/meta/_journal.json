@@ -365,6 +365,13 @@
       "when": 1796728557556,
       "tag": "0051_newsletter_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796749814525,
+      "tag": "0052_client_access_links",
+      "breakpoints": true
     }
   ]
 }
