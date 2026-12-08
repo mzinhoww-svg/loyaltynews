@@ -51,6 +51,6 @@ describe('/api/health com flags inválidas', () => {
     process.env.APP_ENV = 'production';
     delete process.env.LN_FLAGS_ON;
     resetRuntimeFlagsForTest();
-    expect((await (await get()).json()).flags).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor']); // DP-57, DP-76, DP-115, DP-118 e DP-126, por commit
+    expect((await (await get()).json()).flags).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor', 'portalMarketData']); // DP-57, DP-76, DP-115, DP-118 e DP-126, por commit
   });
 });

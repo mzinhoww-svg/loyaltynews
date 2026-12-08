@@ -9,6 +9,7 @@ import { SiteHeader } from './_components/SiteHeader';
 import { EDITORIAS } from './_lib/editorias';
 import { flags } from './_lib/flags';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
+import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { indexingBlocked } from './_lib/indexing';
 import { ROBOTS_INDEXAVEL, ogImagemPadrao } from './_lib/seo';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from './_lib/site';
@@ -56,7 +57,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     <div className="ln-root pt">
       {/* Faixa fina e fixa quando o conteúdo é de demonstração (fonte MOCK). Nunca em produção real. */}
       {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PORTAL_DEMO === '1') && isMockSource() && <DemoBanner />}
-      <SiteHeader flags={{ theLoyal: flags.theLoyal, marketData: flags.marketData, podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
+      <SiteHeader flags={{ theLoyal: flags.theLoyal, marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
       <main id="conteudo" className="pt-main">
         <div className="pt-wrap">{children}</div>
       </main>
