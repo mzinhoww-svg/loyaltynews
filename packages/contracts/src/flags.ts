@@ -99,6 +99,8 @@ export const FLAG_RELEASES = {
   instagram: { staging: 'DP-115', production: 'DP-115' },
   // DP-115 (nota de 05/12/2026): o canal social é o LinkedIn (página Loyalty News), por decisão do Founder; só channels: ['linkedin'].
   linkedin: { staging: 'DP-115', production: 'DP-115' },
+  // DP-136 (08/12/2026): o Founder aprova a área do assinante por link com token (PR 181); cobrança e envio seguem desligados
+  intelligenceAssinantes: { staging: 'DP-136', production: 'DP-136' },
 } as const satisfies Partial<Record<FlagName, FlagRelease>>;
 
 /**
@@ -125,6 +127,8 @@ export const PRODUCTION_FLAGS_ON = [
   'agendaColetor',
   // DP-132: Market Data do portal (campanhas do Intelligence: transferências, milheiro, cartões)
   'portalMarketData',
+  // DP-136: área do assinante do Intelligence (leitura por link com token; sem cobrança nem envio)
+  'intelligenceAssinantes',
 ] as const satisfies readonly FlagName[];
 
 /**
