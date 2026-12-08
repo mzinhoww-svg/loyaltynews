@@ -36,6 +36,14 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
     ids: ['smiles-conteudo', 'latampass-novidades', 'latampass-regulamentos', 'livelo-programa', 'livelo-imprensa', 'dotz-site', 'km-de-vantagens', 'petrobras-premmia'],
     reRevisar: true,
   },
+  {
+    decisao: 'DP-134',
+    revisor: 'proprietario-dp134',
+    nota: 'DP-134: o proprietário mandou, em 08/12/2026, trocar o feed geral da InfoMoney pelo feed do tema Milhas (mesmo host, mesmos termos e robots já conferidos).',
+    em: '2026-12-08T13:00:00Z',
+    ids: ['infomoney'],
+    reRevisar: true,
+  },
 ];
 
 export async function aplicarAprovacoes(store: EditorialStore, aprovacoes: readonly AprovacaoFontes[] = APROVACOES, registry = new SourceRegistry(SEED_SOURCES)): Promise<SourcesEnableRow[]> {

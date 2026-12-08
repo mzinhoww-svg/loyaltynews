@@ -1630,5 +1630,15 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "packages/editorial/src/sources/seed-blogs.ts (maxRequestsPerHour 12 nas 5 fontes); packages/editorial/src/sources/priority.ts (PRIORIDADE_POR_FONTE cade: 4); variável LN_FACTORY_MAX_AGE_DAYS=14 no worker de produção.",
     "vinculo": ["DP-103", "DP-117", "DP-130"]
+  },
+  {
+    "id": "DP-134",
+    "status": "registrada",
+    "escolha": "o proprietário autorizou, em 08/12/2026 ('Sim, faça os dois'): (1) trocar o feed geral da InfoMoney pelo feed do tema Milhas (https://www.infomoney.com.br/tudo-sobre/milhas/feed/), com reaprovação da fonte; a Exame não tem feed por seção nem sitemap utilizável, segue no feed geral e o ruído dela é barrado pelo filtro de tema sem chamar modelo; (2) investigar os bloqueios por afirmação sem respaldo da Panrotas: a causa encontrada é o extrator, que só decodificava 6 entidades HTML; acentos em entidades nomeadas (Minist&eacute;rio, bilh&otilde;es) e entidades numéricas (&#039;) chegavam crus à evidência e à checagem. Corrigido com decodificação completa em uma passada. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Loyalty News Operação Entrega Direta, 08/12/2026",
+    "data": "2026-12-08",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/editorial/src/collector/sanitize.ts (decodeEntity); packages/editorial/src/sources/seed-blogs.ts (InfoMoney: feed e listagem do tema Milhas, paywall none, editorias pontos e programas); apps/workers/src/fontes-aprovadas.ts (aprovação DP-134 com reRevisar).",
+    "vinculo": ["DP-117", "DP-127", "DP-130", "DP-133"]
   }
 ]
