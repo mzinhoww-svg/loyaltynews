@@ -25,11 +25,13 @@ export async function clientReportsTask(db: Db, now: Date): Promise<Record<strin
     .map((r) => ({ sourceId: r.sourceId, url: r.url, detectedAt: r.detectedAt.toISOString(), topics: r.topics, added: r.added, removed: r.removed }));
   const quotes = (await db.select().from(schema.milePriceQuotes).where(gte(schema.milePriceQuotes.observedAt, new Date(now.getTime() - 30 * DAY))))
     .map((q) => ({ program: q.program, priceBrl: q.priceBrl, observedAt: q.observedAt.toISOString() }));
+  const regulatory = (await db.select().from(schema.regulatoryItems).where(gte(schema.regulatoryItems.detectedAt, new Date(now.getTime() - 7 * DAY))))
+    .map((r) => ({ title: r.title, url: r.url, kind: r.kind, bill: r.bill, publishedAt: r.publishedAt?.toISOString() ?? null, detectedAt: r.detectedAt.toISOString() }));
   const prevQuarter = brtQuarter(new Date(now.getTime() - 15 * DAY).toISOString());
   let briefings = 0, paineis = 0;
   for (const c of clients) {
     const spec: ClientSpec = { id: c.id, name: c.name, ownPrograms: c.ownPrograms, competitors: c.competitors };
-    const b = clientBriefing({ client: spec, campaigns, pairs, rules, quotes, now: iso });
+    const b = clientBriefing({ client: spec, campaigns, pairs, rules, quotes, regulatory, now: iso });
     await putReport(db, c.id, 'briefing', b.week, b, now);
     briefings++;
     for (const q of new Set([brtQuarter(iso), prevQuarter])) {

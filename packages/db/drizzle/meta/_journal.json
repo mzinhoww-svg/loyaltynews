@@ -344,6 +344,13 @@
       "when": 1796704319702,
       "tag": "0048_intel_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796704639124,
+      "tag": "0049_regulatory_items",
+      "breakpoints": true
     }
   ]
 }

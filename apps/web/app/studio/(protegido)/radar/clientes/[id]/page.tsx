@@ -46,6 +46,7 @@ export default async function ClientePage({ params, searchParams }: { params: Pr
             {br.own.length ? <ul>{br.own.map((x) => <li key={x.url + x.firstSeenAt}>{x.label}: {b(x.bonusPct)}{x.score !== null ? `, nota ${x.score}` : ''}, {dia(x.firstSeenAt)}</li>)}</ul> : <p>Nenhuma nesta semana.</p>}
             {br.watch.length ? (<><h3>Fique de olho (próximos 30 dias)</h3><ul>{br.watch.map((w) => <li key={w.label}>{w.label}: chance {w.band === 'alta' ? 'alta' : 'média'}, bônus típico {b(w.typicalBonus)}</li>)}</ul></>) : null}
             {br.rules.length ? (<><h3>Mudanças de regra</h3><ul>{br.rules.map((x) => <li key={x.url + x.detectedAt}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.sourceId}</a>: {x.added} frase(s) nova(s), {x.removed} retirada(s){x.topics.length ? ` (${x.topics.join(', ')})` : ''}</li>)}</ul></>) : null}
+            {br.regulatory?.length ? (<><h3>Regulação (todas as contas)</h3><ul>{br.regulatory.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a>{x.bill ? ` (${x.bill})` : ''}</li>)}</ul></>) : null}
             {br.milheiro.length ? (<><h3>Milheiro citado (mediana de 30 dias)</h3><ul>{br.milheiro.map((m) => <li key={m.program}>{m.name}: R$ {m.median30d?.toFixed(2).replace('.', ',')} ({m.quotes} citação(ões))</li>)}</ul></>) : null}
           </>
         )}

@@ -22,7 +22,8 @@
     "./intel-products": "./src/intel-products.ts",
     "./radar-backfill": "./src/radar-backfill.ts",
     "./rule-watch": "./src/rule-watch.ts",
-    "./client-reports": "./src/client-reports.ts"
+    "./client-reports": "./src/client-reports.ts",
+    "./regulatory-monitor": "./src/regulatory-monitor.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {

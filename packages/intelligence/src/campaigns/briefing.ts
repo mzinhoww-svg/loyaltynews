@@ -28,9 +28,11 @@ export interface ClientBriefing {
   watch: Array<{ label: string; band: 'media' | 'alta'; typicalBonus: number | null }>;
   rules: RuleChangeLite[];
   milheiro: Array<{ program: string; name: string; median30d: number | null; quotes: number }>;
+  /** Publicações oficiais sobre fidelidade da semana (valem para todos os clientes). */
+  regulatory: Array<{ title: string; url: string; kind: string; bill: string | null; publishedAt: string | null }>;
 }
 
-export function clientBriefing(p: { client: ClientSpec; campaigns: readonly StoredCampaign[]; pairs: readonly PairSummary[]; rules: readonly RuleChangeLite[]; quotes: readonly MileQuoteLite[]; now: string }): ClientBriefing {
+export function clientBriefing(p: { client: ClientSpec; campaigns: readonly StoredCampaign[]; pairs: readonly PairSummary[]; rules: readonly RuleChangeLite[]; quotes: readonly MileQuoteLite[]; regulatory?: ReadonlyArray<{ title: string; url: string; kind: string; bill: string | null; publishedAt: string | null; detectedAt: string }>; now: string }): ClientBriefing {
   const t = Date.parse(p.now);
   const own = new Set(p.client.ownPrograms);
   const comp = new Set(p.client.competitors.filter((x) => !own.has(x)));
@@ -52,7 +54,8 @@ export function clientBriefing(p: { client: ClientSpec; campaigns: readonly Stor
   const headline = compRows.length === 0
     ? `Semana sem campanha nova dos concorrentes acompanhados${ownRows.length ? `; ${ownRows.length} campanha(s) envolvendo ${p.client.name}` : ''}.`
     : `${compRows.length} campanha(s) nova(s) dos concorrentes, ${strong} com nota 60+; a mais forte: ${compRows[0]!.label} (${pct(compRows[0]!.bonusPct)}${compRows[0]!.score !== null ? `, nota ${compRows[0]!.score}` : ''}).`;
-  return { clientId: p.client.id, week: brtWeek(p.now), version: PRODUCTS_VERSION, headline, own: ownRows, competitors: compRows, watch, rules, milheiro };
+  const regulatory = (p.regulatory ?? []).filter((r) => t - Date.parse(r.detectedAt) <= 7 * DAY).slice(0, 10).map(({ title, url, kind, bill, publishedAt }) => ({ title, url, kind, bill, publishedAt }));
+  return { clientId: p.client.id, week: brtWeek(p.now), version: PRODUCTS_VERSION, headline, own: ownRows, competitors: compRows, watch, rules, milheiro, regulatory };
 }
 
 /** Trimestre de Brasília de um instante: AAAA-Tn. */

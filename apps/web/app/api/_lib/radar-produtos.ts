@@ -9,6 +9,7 @@ import { schema } from '@ln/db';
 import { audit, type Db } from '@ln/auth';
 import { intelProductsTask, latestSnapshot, loadParities, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
 import { ruleWatchStatus } from '@ln/workers/rule-watch';
+import { recentRegulatory } from '@ln/workers/regulatory-monitor';
 import {
   AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, type Yearbook, pairSummaries, partnershipMap, qualityGates,
   type AggressivenessIndex, type NewsletterBlock, type PairSummary, type PartnershipEdge, type StoredCampaign,
@@ -24,6 +25,8 @@ export interface ProdutosDados {
   par: { chave: string; campanhas: StoredCampaign[] } | null;
   /** Alertas de oferta forte (M2-5): nota 80+, mais recentes primeiro. */
   alertas: Array<{ campaignId: string; pairKey: string; label: string; score: number; bonusPct: number | null; firstSeenAt: string; alertedAt: string; vista: boolean }>;
+  /** Monitor regulatório (M3-2): publicações oficiais sobre fidelidade, mais recentes primeiro. */
+  regulatorio: Array<{ id: string; sourceId: string; url: string; title: string; publishedAt: string | null; kind: string; bill: string | null; topics: string[] }>;
   /** Bloco da newsletter da semana (M2-2), pronto para copiar; null antes da primeira foto. */
   newsletter: NewsletterBlock | null;
   /** Detector de mudança de regra (M1-6): páginas vigiadas e mudanças recentes. */
@@ -35,7 +38,7 @@ export interface ProdutosDados {
 
 export async function loadProdutos(db: Db, now: Date, par?: string): Promise<ProdutosDados> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
-  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter' | 'alertas'>;
+  let out: Omit<ProdutosDados, 'par' | 'regras' | 'newsletter' | 'alertas' | 'regulatorio'>;
   if (h && i && m) {
     out = {
       pares: (h.payload as { pairs: PairSummary[] }).pairs,
@@ -61,7 +64,8 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
   const alertas = (await db.select().from(schema.offerAlerts).orderBy(desc(schema.offerAlerts.alertedAt)).limit(20)).map((a) => ({
     campaignId: a.campaignId, pairKey: a.pairKey, label: a.label, score: a.score, bonusPct: a.bonusPct, firstSeenAt: a.firstSeenAt.toISOString(), alertedAt: a.alertedAt.toISOString(), vista: a.seenAt !== null,
   }));
-  return { ...out, regras, alertas, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
+  const regulatorio = (await recentRegulatory(db)).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url, title: r.title, publishedAt: r.publishedAt?.toISOString() ?? null, kind: r.kind, bill: r.bill, topics: r.topics }));
+  return { ...out, regras, alertas, regulatorio, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
 }
 
 const Query = z.object({ par: z.string().regex(/^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/).max(80).optional() });

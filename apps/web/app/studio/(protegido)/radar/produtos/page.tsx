@@ -19,6 +19,7 @@ export const dynamic = 'force-dynamic';
 const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
 const FAIXA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
 const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abaixo da média' } as const;
+const TIPO_REG = { projeto_de_lei: 'projeto de lei', decisao: 'decisão', norma: 'norma', noticia: 'notícia' } as const;
 const bonus = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
@@ -147,6 +148,19 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
         {podeEditar ? <FormParidade /> : null}
       </section>
       <Regras r={d.regras} />
+      <section className="st-card" aria-label="Monitor regulatório">
+        <h2>Monitor regulatório</h2>
+        <p>Publicações de reguladores, Congresso, defesa do consumidor e órgãos de concorrência sobre fidelidade, tiradas do que a coleta já trouxe.</p>
+        {d.regulatorio.length === 0 ? <p>Nada registrado ainda.</p> : (
+          <ul>
+            {d.regulatorio.map((x) => (
+              <li key={x.id}>
+                <a href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a> ({x.sourceId}{x.publishedAt ? `, ${dataHora(x.publishedAt, false)}` : ''}): {TIPO_REG[x.kind as keyof typeof TIPO_REG] ?? x.kind}{x.bill ? `, ${x.bill}` : ''}{x.topics.length ? ` · ${x.topics.join(', ')}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className="st-card" aria-label="Bloco da newsletter">
         <h2>Bloco da newsletter (The Loyal)</h2>
         <p>Pronto para copiar a cada semana. A newsletter segue desligada; o índice só entra no bloco quando já pode ir a público.</p>

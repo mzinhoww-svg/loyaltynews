@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 99,
+    "tabelas": 100,
     "views": 2,
-    "objetos": 101,
-    "campos": 874,
+    "objetos": 102,
+    "campos": 883,
     "porClasse": {
       "publico": 13,
-      "interno": 56,
+      "interno": 57,
       "restrito": 32
     }
   },
@@ -1953,6 +1953,25 @@
         "period": "interno",
         "payload": "interno",
         "computed_at": "interno"
+      }
+    },
+    "public.regulatory_items": {
+      "schema": "public",
+      "tabela": "regulatory_items",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Publicações oficiais sobre fidelidade (título, link, data, classificação); sem dado pessoal",
+      "fonte": "packages/db/src/schema/regulatory-items.ts",
+      "campos": {
+        "id": "interno",
+        "source_id": "interno",
+        "url": "interno",
+        "title": "interno",
+        "published_at": "interno",
+        "kind": "interno",
+        "bill": "interno",
+        "topics": "interno",
+        "detected_at": "interno"
       }
     }
   }

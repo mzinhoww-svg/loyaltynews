@@ -44,6 +44,7 @@ import { intelProductsTask } from './intel-products';
 import { backfillTask } from './radar-backfill';
 import { ruleWatchTask } from './rule-watch';
 import { clientReportsTask } from './client-reports';
+import { regulatoryTask } from './regulatory-monitor';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -254,6 +255,7 @@ async function main() {
     backfillTask({ db }),
     (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
     { ...MOTOR_SCHEDULE[7], run: (at) => clientReportsTask(db, at) },
+    { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
     motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
   ];
   const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });
