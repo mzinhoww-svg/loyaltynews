@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 88,
+    "tabelas": 89,
     "views": 2,
-    "objetos": 90,
-    "campos": 772,
+    "objetos": 91,
+    "campos": 779,
     "porClasse": {
       "publico": 13,
-      "interno": 45,
+      "interno": 46,
       "restrito": 32
     }
   },
@@ -1741,6 +1741,23 @@
         "last_used_at": "interno",
         "active": "interno",
         "created_at": "interno"
+      }
+    },
+    "public.engine_runs": {
+      "schema": "public",
+      "tabela": "engine_runs",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Registro das execuções das tarefas recorrentes do motor do Intelligence (agenda persistente e saúde): nome da tarefa, horários, situação, contagens e mensagem curta de erro; sem dado pessoal. Retenção de 30 dias.",
+      "fonte": "Motor do Intelligence (apps/workers/src/motor.ts)",
+      "campos": {
+        "id": "interno",
+        "task": "interno",
+        "started_at": "interno",
+        "finished_at": "interno",
+        "status": "interno",
+        "counts": "interno",
+        "error": "interno"
       }
     }
   }

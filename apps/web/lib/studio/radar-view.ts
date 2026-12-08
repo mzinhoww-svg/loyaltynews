@@ -2,7 +2,23 @@
 import type { Ameaca, CalendarBar, CampaignKind, CoverageCell, MonthCalendar, RadarReport, Vigencia } from '@ln/intelligence';
 import { GROUP_LABEL, LANE_LABEL, programById, type AirlineGroup } from '@ln/intelligence';
 
-export type RadarDados = RadarReport & { sync: { novas: number; apagadas: number } };
+/** Situação de uma tarefa do motor do worker (espelho de MotorTaskStatus em @ln/workers/motor, só o que a tela usa). */
+export interface MotorTarefa { task: string; everyMin: number; ultimaOk: string | null; ultimoStatus: string | null; falhasSeguidas: number; atrasada: boolean }
+
+export type RadarDados = RadarReport & { sync: { novas: number; apagadas: number; peloMotor?: boolean }; motor?: MotorTarefa[] };
+
+const NOME_TAREFA: Record<string, string> = { 'radar.sync': 'Radar', 'motor.saude': 'Saúde do motor' };
+
+/** Uma linha por tarefa do motor: "Radar: em dia (última 14:05, a cada 15 min)" ou "Radar: atrasado (...)". */
+export function linhasMotor(motor: MotorTarefa[] | undefined): Array<{ texto: string; ok: boolean }> {
+  if (!motor?.length) return [{ texto: 'Motor do worker ainda sem execuções registradas: a tela sincroniza sozinha a cada abertura.', ok: false }];
+  return motor.map((m) => {
+    const nome = NOME_TAREFA[m.task] ?? m.task;
+    const ultima = m.ultimaOk ? `última ${dataHora(m.ultimaOk)}` : 'nunca rodou';
+    const falhas = m.falhasSeguidas ? `, ${m.falhasSeguidas} falha(s) seguida(s)` : '';
+    return { texto: `${nome}: ${m.atrasada || m.falhasSeguidas >= 3 ? 'atrasado' : 'em dia'} (${ultima}, a cada ${m.everyMin} min${falhas})`, ok: !m.atrasada && m.falhasSeguidas < 3 };
+  });
+}
 
 export const VISOES = [
   { valor: 'neutra', rotulo: 'Neutra (portal)' },

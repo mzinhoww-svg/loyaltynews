@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@ln/db';
 import { sampleArticle } from '@ln/editorial/testing';
 import { PgEditorialStore } from '@ln/workers/editorial-store';
+import { PgMotorStore } from '@ln/workers/motor';
 import { call, makeApp } from '../../_lib/testkit';
 import * as radar from './route';
 import * as rotulos from './rotulos/route';
@@ -44,7 +45,8 @@ describe('GET /api/studio/radar', () => {
     const r = await call(radar.GET, 'GET', { path: L, as: revisor, query: { visao: 'latam' } });
     expect(r.status).toBe(200);
     const d = r.body.data;
-    expect(d.sync).toEqual({ novas: 2, apagadas: 0 });
+    expect(d.sync).toEqual({ novas: 2, apagadas: 0, peloMotor: false });
+    expect(d.motor.map((m: any) => m.task)).toEqual(['radar.sync', 'motor.saude']);
     expect(d.campaigns).toHaveLength(2);
     expect(d.counterMoves).toHaveLength(1);
     expect(d.counterMoves[0].lagH).toBe(4);
@@ -55,6 +57,16 @@ describe('GET /api/studio/radar', () => {
     expect(await app.db.select().from(schema.campaignSignals)).toHaveLength(2);
     // segunda leitura não duplica
     expect((await call(radar.GET, 'GET', { path: L, as: revisor })).body.data.sync.novas).toBe(0);
+  });
+
+  it('com o motor do worker em dia, a tela só lê (não sincroniza)', async () => {
+    const motor = new PgMotorStore(app.db);
+    const id = await motor.start('radar.sync', new Date(app.clock.now.getTime() - 5 * 60_000));
+    await motor.finish(id, app.clock.now, 'ok', { novas: 0 }, null);
+    const d = (await call(radar.GET, 'GET', { path: L, as: revisor })).body.data;
+    expect(d.sync).toEqual({ novas: 0, apagadas: 0, peloMotor: true });
+    expect(d.motor.find((m: any) => m.task === 'radar.sync')).toMatchObject({ falhasSeguidas: 0, atrasada: false });
+    await app.db.delete(schema.engineRuns);
   });
 
   it('parâmetros inválidos dão 400', async () => {

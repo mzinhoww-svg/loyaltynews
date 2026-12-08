@@ -25,7 +25,8 @@ O coletor já guarda, por item, fonte, título, link, **hora de publicação** (
 - **Ameaça** (`threatOf`): `própria / baixa / média / alta / crítica`, a partir de um ponto de vista opcional (`perspective: 'latam'`). Sem ponto de vista, mede só a intensidade (visão neutra do portal).
 
 ## Histórico e métricas
-- A cada abertura do radar, os itens novos da caixa de pautas viram leituras em `campaign_signals` (só fatos curtos + título e link). O título do item sobrevive ao prazo de 7 dias do texto bruto, então nada se perde entre aberturas. Pedido de retirada (título apagado) apaga a leitura.
+- **Motor do worker (Fase 0, 08/12):** a tarefa `radar.sync` do motor (`apps/workers/src/motor.ts`, agenda persistente em `engine_runs`) roda a cada 15 min e leva os itens novos da caixa de pautas para `campaign_signals`, gravando as contagens e métricas do motor em cada execução. A tela só lê; se o motor estiver atrasado (sem execução boa há 30 min), a abertura sincroniza ela mesma, como reserva. A situação do motor aparece no topo da tela. Parada: `LN_MOTOR_PAUSED=1`.
+- Os itens novos da caixa de pautas viram leituras em `campaign_signals` (só fatos curtos + título e link). O título do item sobrevive ao prazo de 7 dias do texto bruto, então nada se perde entre aberturas. Pedido de retirada (título apagado) apaga a leitura.
 - `campaign_feedback` guarda cada rótulo do editor; o motor usa o mais recente de cada par.
 - **Métricas de desempenho** (`metrics.ts`, no topo da tela): campanhas, leituras e fontes; % com hora exata; precisão e revocação do contra-ataque contra o rótulo do editor; **Brier** e acertos da previsão de resposta, testada contra o passado (para cada gatilho encerrado, o modelo é reajustado só com o que existia antes dele).
 

@@ -1,68 +1,34 @@
 // Radar de campanhas no Studio (Intelligence; motor em packages/intelligence/src/campaigns, desenho em RADAR_CAMPANHAS.md).
 //   GET  /api/studio/radar?mes=YYYY-MM&visao=neutra|latam|gol|azul  → radar completo (agenda, contra-ataques, previsões, cobertura, métricas)
 //   POST /api/studio/radar/rotulos  { triggerId, responseId, tactical } → rótulo do editor (ensina o motor; auditado)
-// A cada leitura, os itens novos da caixa de pautas viram leituras de campanha guardadas em `campaign_signals` (só fatos curtos + título e
-// link), para o histórico sobreviver ao prazo de 7 dias do texto bruto. Item retirado (título apagado por pedido de retirada) apaga a leitura.
+// O motor do worker (apps/workers/src/motor.ts) leva os itens novos da caixa de pautas para `campaign_signals` a cada 15 min; a tela só lê.
+// Se o motor estiver atrasado, a leitura sincroniza ela mesma, como reserva. Item retirado (título apagado por pedido de retirada) apaga a leitura.
 // Nada é publicado: o radar existe só no Studio. Sem modelo pago.
-import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
 import { audit, type Db } from '@ln/auth';
-import { PgEditorialStore } from '@ln/workers/editorial-store';
-import {
-  buildRadarFromSignals, extractSignals, itemsFromArticles,
-  type AirlineGroup, type CampaignSignal, type RadarReport, type TacticalFeedback,
-} from '@ln/intelligence';
+import { buildRadarFromDb, syncCampaignSignals } from '@ln/workers/campaign-sync';
+import { MOTOR_SCHEDULE, PgMotorStore, motorStatus, type MotorTaskStatus } from '@ln/workers/motor';
+import type { AirlineGroup, RadarReport } from '@ln/intelligence';
 import { HttpError, json, readBody, type RouteFn } from './http';
 
-/** Histórico usado pelo motor: 400 dias (cadência anual e sazonalidade). */
-const HISTORY_DAYS = 400;
 const VISOES = ['neutra', 'latam', 'gol', 'azul'] as const;
+/** Com o motor do worker em dia (radar.sync bom há menos disto), a tela só lê; senão sincroniza ela mesma, como reserva. */
+const MOTOR_FRESH_MS = 30 * 60_000;
 
-const toRow = (s: CampaignSignal, now: Date): typeof schema.campaignSignals.$inferInsert => ({
-  id: s.id, sourceId: s.sourceId, official: s.official, url: s.url, title: s.title.slice(0, 200), observedAt: new Date(s.observedAt), precision: s.precision,
-  kind: s.kind, origin: s.origin, destination: s.destination, beneficiary: s.beneficiary, bonusPct: s.bonusPct, allPartners: s.allPartners, flash: s.flash,
-  validFrom: s.validFrom ? new Date(s.validFrom) : null, validTo: s.validTo ? new Date(s.validTo) : null, confidence: s.confidence, extractedAt: now,
-});
+export { syncCampaignSignals };
 
-const fromRow = (r: typeof schema.campaignSignals.$inferSelect): CampaignSignal => ({
-  id: r.id, sourceId: r.sourceId, official: r.official, url: r.url, title: r.title, observedAt: r.observedAt.toISOString(),
-  precision: r.precision as CampaignSignal['precision'], kind: r.kind as CampaignSignal['kind'], origin: r.origin, destination: r.destination,
-  beneficiary: r.beneficiary as AirlineGroup | null, bonusPct: r.bonusPct, allPartners: r.allPartners, flash: r.flash,
-  validFrom: r.validFrom?.toISOString() ?? null, validTo: r.validTo?.toISOString() ?? null, confidence: r.confidence,
-});
+export type RadarComMotor = RadarReport & { sync: { novas: number; apagadas: number; peloMotor: boolean }; motor: MotorTaskStatus[] };
 
-/** Leva os itens da caixa de pautas para o histórico do radar. Devolve quantas leituras novas e quantas apagadas por retirada. */
-export async function syncCampaignSignals(db: Db, now: Date): Promise<{ novas: number; apagadas: number }> {
-  const records = await new PgEditorialStore(db).listArticles();
-  // retirada: o coletor apaga o título do item; a leitura do radar com o mesmo endereço sai também
-  const retirados = new Set<string>();
-  for (const r of records) for (const e of r.evidences) if (!e.title) for (const u of [e.url, e.canonicalUrl]) if (u) retirados.add(u);
-  let apagadas = 0;
-  if (retirados.size) {
-    const del = await db.delete(schema.campaignSignals).where(inArray(schema.campaignSignals.url, [...retirados])).returning({ id: schema.campaignSignals.id });
-    apagadas = del.length;
-  }
-  const signals = extractSignals(itemsFromArticles(records));
-  if (!signals.length) return { novas: 0, apagadas };
-  let novas = 0;
-  for (let i = 0; i < signals.length; i += 500) {
-    const ins = await db.insert(schema.campaignSignals).values(signals.slice(i, i + 500).map((s) => toRow(s, now))).onConflictDoNothing().returning({ id: schema.campaignSignals.id });
-    novas += ins.length;
-  }
-  return { novas, apagadas };
-}
-
-export async function loadRadar(db: Db, now: Date, opts: { month?: string; perspective?: AirlineGroup | null } = {}): Promise<RadarReport & { sync: { novas: number; apagadas: number } }> {
-  const sync = await syncCampaignSignals(db, now);
-  const since = new Date(now.getTime() - HISTORY_DAYS * 86_400_000);
-  const rows = await db.select().from(schema.campaignSignals).where(gte(schema.campaignSignals.observedAt, since));
-  const fb = await db.select().from(schema.campaignFeedback).orderBy(desc(schema.campaignFeedback.at)).limit(5000);
-  const feedback: TacticalFeedback[] = fb.map((f) => ({ triggerId: f.triggerId, responseId: f.responseId, tactical: f.tactical, by: f.actorId, at: f.at.toISOString() }));
-  const report = buildRadarFromSignals({
-    signals: rows.map(fromRow), feedback, now: now.toISOString(), ...(opts.month ? { month: opts.month } : {}), perspective: opts.perspective ?? null,
-  });
-  return { ...report, sync };
+export async function loadRadar(db: Db, now: Date, opts: { month?: string; perspective?: AirlineGroup | null } = {}): Promise<RadarComMotor> {
+  // a situação do motor nunca impede o radar de abrir (tabela ainda não migrada, por exemplo)
+  const motor = await motorStatus(new PgMotorStore(db), MOTOR_SCHEDULE, now).catch(() => [] as MotorTaskStatus[]);
+  const radar = motor.find((m) => m.task === 'radar.sync');
+  const emDia = !!radar?.ultimaOk && now.getTime() - Date.parse(radar.ultimaOk) < MOTOR_FRESH_MS;
+  const sync = emDia ? { novas: 0, apagadas: 0, peloMotor: true } : { ...(await syncCampaignSignals(db, now)), peloMotor: false };
+  const report = await buildRadarFromDb(db, now, opts);
+  return { ...report, sync, motor };
 }
 
 const Query = z.object({
