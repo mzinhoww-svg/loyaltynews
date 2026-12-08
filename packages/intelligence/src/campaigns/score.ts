@@ -27,9 +27,16 @@ export interface OfferScore {
 
 export type CampaignStatus = 'vigente' | 'vigente_estimada' | 'encerrada';
 
-/** Chave do par usada no histórico: tipo + origem (ou "todos") + destino. */
+/**
+ * Chave do par usada no histórico. Transferência: tipo + origem ("*" = todos os parceiros, "?" = não informada) + destino.
+ * Demais tipos (compra de pontos, clube, resgate, acúmulo): tipo + "*" + o programa (destino, ou a origem quando não há destino). O banco
+ * ou a fonte que anunciou não entra na chave desses tipos, porque o rótulo mostra só o programa: chaves diferentes com o mesmo rótulo
+ * duplicavam o par na página pública.
+ */
 export const pairKey = (c: Pick<Campaign, 'kind' | 'origin' | 'destination' | 'allPartners'>): string =>
-  [c.kind, c.origin ?? (c.allPartners ? '*' : '?'), c.destination ?? '?'].join('|');
+  c.kind === 'transfer_bonus'
+    ? [c.kind, c.origin ?? (c.allPartners ? '*' : '?'), c.destination ?? '?'].join('|')
+    : [c.kind, '*', c.destination ?? c.origin ?? '?'].join('|');
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
