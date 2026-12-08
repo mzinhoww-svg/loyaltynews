@@ -1,0 +1,39 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { EmptyState, PageHead } from '../../_components/ui';
+import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
+import { brlTxt, diaTxt, lerMilheiro } from '../../_lib/campanhas';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  title: 'Termômetro do milheiro',
+  description: 'Preço do milheiro citado em campanhas e publicações do mercado, por programa: mediana, faixa e tendência das últimas semanas.',
+  alternates: { canonical: '/indicadores/milheiro' },
+};
+
+export default async function MilheiroPage() {
+  if (!campanhasPublicasAtivas()) notFound();
+  const d = await lerMilheiro();
+  return (
+    <>
+      <PageHead
+        title="Termômetro do milheiro"
+        lead="Preço do milheiro citado em campanhas e publicações do mercado. Não é cotação nem preço de venda: é o valor por mil milhas que aparece nas ofertas, por programa."
+        crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Milheiro' }]}
+      />
+      {!d || d.programas.length === 0 ? <EmptyState title="Ainda sem citações suficientes">Cada programa aparece quando tiver 5 ou mais citações em 30 dias.</EmptyState> : (
+        <>
+          <p className="pt-meta">Atualizado em {diaTxt(d.atualizadoEm)}. Só programas com 5 ou mais citações em 30 dias.</p>
+          <table className="pt-table">
+            <thead><tr><th>Programa</th><th>Mediana 7 dias</th><th>Mediana 30 dias</th><th>Faixa em 30 dias</th><th>Citações</th><th>Tendência (4 semanas)</th></tr></thead>
+            <tbody>
+              {d.programas.map((p) => (
+                <tr key={p.programa}><td>{p.programa}</td><td>{brlTxt(p.mediana7d)}</td><td>{brlTxt(p.mediana30d)}</td><td>{brlTxt(p.minimo30d)} a {brlTxt(p.maximo30d)}</td><td>{p.citacoes30d}</td><td>{p.tendencia ?? '—'}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </>
+  );
+}

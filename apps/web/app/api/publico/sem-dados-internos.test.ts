@@ -15,6 +15,7 @@ import * as redirectsStudio from '../site/redirects/route';
 import * as agenda from './agenda/route';
 import * as campanhas from './campanhas/route';
 import * as campanhaPar from './campanhas/[par]/route';
+import * as milheiroPub from './milheiro/route';
 import { intelProductsTask } from '@ln/workers/intel-products';
 import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
 import * as agendaUm from './agenda/[id]/route';
@@ -118,6 +119,9 @@ beforeAll(async () => {
     officialConfirmed: false, retroactive: false, label: 'Livelo → Smiles', signalCount: 1, firstSourceId: FONTE_INTERNA, firstUrl: 'https://fonte.example/c',
     status: 'encerrada', score: 70, updatedAt: new Date(T),
   });
+  for (let i = 0; i < 5; i++) {
+    await app.db.insert(schema.milePriceQuotes).values({ id: `mq-${i}`, program: 'smiles', priceBrl: 16 + i, kind: 'citado', sourceId: FONTE_INTERNA, url: `https://fonte.example/m${i}`, title: 'Smiles milheiro', observedAt: new Date('2026-10-25T12:00:00Z'), extractedAt: new Date(T) });
+  }
   await intelProductsTask(app.db, new Date(T));
 }, 180_000);
 afterAll(async () => {
@@ -140,6 +144,7 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
     chamar: () => get(campanhaPar, 'campanhas/x', { params: { par: 'transfer_bonus|livelo|smiles' } }),
     prova: (b) => b.data.campanhas[0],
   },
+  'milheiro': { chamar: () => get(milheiroPub, 'milheiro'), prova: (b) => b.data.programas[0] },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
     prova: (b) => b,

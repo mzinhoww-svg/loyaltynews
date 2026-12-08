@@ -109,3 +109,9 @@ O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois e
 2. **Bloco do radar na newsletter** (The Loyal): agenda da semana, contra-ataques confirmados e previsões, a partir do mesmo `RadarReport`.
 3. **Produto com acesso antecipado**: área de assinante com ponto de vista por cliente, alertas de contra-ataque e histórico; decidir o que é público (sem menção a IA) e o que é pago.
 4. Extrator com modelo barato só para títulos que as regras não entendem, dentro do teto de US$ 50/mês, medindo o ganho nas métricas.
+
+## Termômetro do milheiro e The Loyal Pro (Fase 4)
+
+- `mileThermometer` (thermometer.ts) resume as cotações gravadas em `mile_price_quotes` por programa: mediana, mínimo, máximo e tendência de 30 dias. Só sai com 5 cotações ou mais (`THERMOMETER_MIN_QUOTES`). Snapshot `termometro_milheiro`.
+- `proEdition` (pro-edition.ts) monta a prévia semanal do The Loyal Pro: ofertas fortes, próximos bônus prováveis, mudanças de regra, itens regulatórios e termômetro. Snapshot `edicao_pro`, sempre com `gatesOk=false` e nota "envio desligado": não há envio pago até decisão do dono.
+- Página pública `/indicadores/milheiro` e `/api/publico/milheiro` ficam atrás do mesmo interruptor das campanhas públicas (`flags.marketData`), hoje desligado; com ele desligado respondem 404.

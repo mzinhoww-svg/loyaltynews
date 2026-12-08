@@ -20,7 +20,7 @@ export default function IndicadoresPage() {
         crumbs={[{ label: 'Market Data' }]}
       />
       {campanhasPublicasAtivas() ? (
-        <p><Link href="/indicadores/transferencias">Transferências bonificadas: histórico por par, parcerias e quem mais ofereceu bônus</Link></p>
+        <p><Link href="/indicadores/transferencias">Transferências bonificadas: histórico por par, parcerias e quem mais ofereceu bônus</Link> · <Link href="/indicadores/milheiro">Termômetro do milheiro</Link></p>
       ) : null}
       <EmptyState title="Market Data em breve (fase 2)">
         Nenhum índice ou preço de milheiro é exibido antes de haver cesta, pesos, fontes licenciadas e metodologia validados. Indicadores estimados nunca são apresentados como reais.

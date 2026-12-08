@@ -4,9 +4,10 @@
 // (4 semanas observadas) E 28 dias de motor no ar (a carga retroativa enche as semanas logo de cara; o índice ao vivo precisa de um mês).
 //   GET /api/publico/campanhas          pares (12 meses, próximo bônus em faixa), mapa de parcerias, índice (se liberado)
 //   GET /api/publico/campanhas/:par     campanhas de um par (chave tipo|origem|destino)
+//   GET /api/publico/milheiro           termômetro do milheiro (preço CITADO; só programa com 5+ citações em 30 dias)
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
-import type { AggressivenessIndex, PairSummary, PartnershipEdge } from '@ln/intelligence';
+import type { AggressivenessIndex, PairSummary, PartnershipEdge, Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { HttpError, json, type RouteFn } from './http';
 
@@ -77,6 +78,21 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
       campanhas: cs.map((x) => ({
         vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,
         relampago: x.flash, confirmadaPeloPrograma: x.officialConfirmed, link: x.firstUrl,
+      })),
+    },
+  });
+};
+
+export const publicMilheiro: RouteFn = async (_req, c) => {
+  if (!campanhasPublicasAtivas()) indisponivel();
+  const s = await latestSnapshot(c.deps.db, 'termometro_milheiro');
+  if (!s) indisponivel();
+  const th = s.payload as Thermometer;
+  return json({
+    data: {
+      semana: th.week, atualizadoEm: s.computedAt.toISOString(),
+      programas: th.rows.filter((r) => r.publicable).map((r) => ({
+        programa: r.name, mediana7d: r.median7d, mediana30d: r.median30d, minimo30d: r.min30d, maximo30d: r.max30d, citacoes30d: r.quotes30d, semanas: r.weekly, tendencia: r.trend,
       })),
     },
   });
