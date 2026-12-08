@@ -47,6 +47,15 @@ describe('factoryHealth', () => {
     expect(factoryHealth([blocked(10), blocked(130), run(250), blocked(370)], NOW, null).rodadasSeguidasTodasBloqueadas).toBe(2);
   });
 
+  it('matérias barradas na triagem (fora das editorias, sem âncora) não contam: rodada só de filtro é neutra', () => {
+    const filtro = (min: number) => run(min, { articles: 15, approved: 0, published: 0, blocked: 15, filtered: 15 });
+    expect(factoryHealth([filtro(10), filtro(70), filtro(130), filtro(190)], NOW, null)).toMatchObject({ estado: 'ok', rodadasSeguidasTodasBloqueadas: 0 });
+    // uma redigida e bloqueada entre as filtradas conta
+    const mista = (min: number) => run(min, { articles: 5, approved: 0, published: 0, blocked: 5, filtered: 4 });
+    expect(factoryHealth([mista(10), filtro(70), mista(130), mista(190)], NOW, null)).toMatchObject({ estado: 'alerta', rodadasSeguidasTodasBloqueadas: 3 });
+    expect(parseRun(runDetail({ articles: 5, approved: 0, published: 0, blocked: 5, filtered: 4, halted: false }, null))).toMatchObject({ filtered: 4 });
+  });
+
   it('orçamento do teto único: 80% alerta, 100% esgotado; sem leitura = null (não inventa)', () => {
     expect(factoryHealth([run(5)], NOW, { usedMicro: 40_000_000, capMicro: CAP })).toMatchObject({ estado: 'alerta', motivos: ['orcamento_alerta'], orcamento: { usadoPct: 80, situacao: 'alerta' } });
     expect(factoryHealth([run(5)], NOW, { usedMicro: 50_000_000, capMicro: CAP })).toMatchObject({ estado: 'alerta', motivos: ['orcamento_esgotado'], orcamento: { usadoPct: 100, situacao: 'esgotado' } });
@@ -64,5 +73,16 @@ describe('factoryHealth', () => {
 
   it('só ações da Fábrica contam; datas inválidas são ignoradas', () => {
     expect(factoryHealth([{ action: 'collector.round', at: ago(1), detail: 'rodada boa; x' }, { action: RUN_ACTION, at: 'lixo', detail: runDetail({ articles: 0, approved: 0, published: 0, blocked: 0, halted: false }, null) }], NOW, null).estado).toBe('nunca');
+  });
+});
+
+describe('isTriageBlock', () => {
+  it('só not_relevant/unanchored contam como triagem', async () => {
+    const { isTriageBlock } = await import('./editorial-autopilot');
+    expect(isTriageBlock('bloqueio:not_relevant motivo=triagem título="x"')).toBe(true);
+    expect(isTriageBlock('bloqueio:unanchored')).toBe(true);
+    expect(isTriageBlock('bloqueio:unsupported_claim')).toBe(false);
+    expect(isTriageBlock('bloqueio:unanchored,invalid_model_output')).toBe(false);
+    expect(isTriageBlock(undefined)).toBe(false);
   });
 });

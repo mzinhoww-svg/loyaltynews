@@ -74,6 +74,13 @@ export function editorDetail(findings: ReadonlyArray<{ code: string; message: st
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];
 export const AUTOPILOT_ARTICLE_ACTION = 'factory.autopilot.article';
 /** Item barrado antes de qualquer chamada de modelo (blog sem âncora primária): registrado, mas não conta como tentativa do dia. */
+/** Bloqueio de triagem (antes da redação): `bloqueio:` só com not_relevant e/ou unanchored. */
+export function isTriageBlock(code: string | undefined): boolean {
+  const m = /^bloqueio:([a-z_,]+)/.exec(code ?? '');
+  if (!m) return false;
+  return (m[1] ?? '').split(',').every((b) => b === 'not_relevant' || b === 'unanchored');
+}
+
 export const AUTOPILOT_PREMODEL_ACTION = 'factory.autopilot.premodel';
 export const AUTOPILOT_PUBLISH_SLOT_ACTION = 'factory.autopilot.publish_slot';
 export const AUTOPILOT_TARGET = 'factory-autopilot';
@@ -428,6 +435,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       approved: report.articles.filter((a) => a.status === 'aprovado').length,
       published: report.articles.filter((a) => a.publication === 'published').length,
       blocked: report.articles.filter((a) => a.status === 'bloqueado').length,
+      filtered: report.articles.filter((a) => a.status === 'bloqueado' && isTriageBlock(a.code)).length,
       halted: !!report.haltedBy,
       ...(report.skipped ? { reason: report.skipped } : {}),
     };
