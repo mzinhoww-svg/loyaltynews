@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState, PageHead } from '../_components/ui';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
-import { lerCartoes, lerMilheiro } from '../_lib/campanhas';
+import { lerCampanhas, lerCartoes, lerMilheiro } from '../_lib/campanhas';
+import { CartaoPar, SeloFonte } from '../_components/market';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,9 @@ export function generateMetadata(): Metadata {
 export default async function IndicadoresPage() {
   const ativo = marketDataAtivo();
   // produto sem dado publicável não aparece na lista: o leitor não clica em tela vazia
-  const [mil, car] = ativo ? await Promise.all([lerMilheiro(), lerCartoes()]) : [null, null];
+  const [mil, car, camp] = ativo ? await Promise.all([lerMilheiro(), lerCartoes(), lerCampanhas()]) : [null, null, null];
+  const noAr = (camp?.pares ?? []).filter((p) => p.vigente).sort((a, b) => (b.vigente?.bonus ?? 0) - (a.vigente?.bonus ?? 0)).slice(0, 6);
+  const programas = [...new Map((camp?.pares ?? []).flatMap((p) => [p.origem, p.destino]).filter((x): x is { id: string; nome: string } => !!x).map((x) => [x.id, x.nome])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
   return (
     <>
       <PageHead
@@ -28,6 +31,22 @@ export default async function IndicadoresPage() {
       />
       {ativo ? (
         <>
+          <section className="mk-grupo" aria-label="No ar agora">
+            <h2>No ar agora</h2>
+            {noAr.length ? (
+              <>
+                <ul className="mk-lista">{noAr.map((p) => <CartaoPar key={p.chave} p={p} agora={camp!.atualizadoEm.slice(0, 10)} />)}</ul>
+                <SeloFonte em={camp!.atualizadoEm}>Fonte: campanhas dos programas e do mercado</SeloFonte>
+                <p><Link href="/indicadores/transferencias">Ver todos os pares</Link></p>
+              </>
+            ) : <p className="pt-meta">Nenhuma transferência bonificada registrada no ar neste momento. Veja o histórico por par para saber quando costuma voltar.</p>}
+          </section>
+          {programas.length ? (
+            <nav className="mk-filtros" aria-label="Ver por programa">
+              <span>Por programa:</span>
+              {programas.map(([id, nome]) => <Link key={id} className="mk-pilula" href={`/indicadores/programas/${id}`}>{nome}</Link>)}
+            </nav>
+          ) : null}
           <ul className="pt-list">
             <li><Link href="/indicadores/transferencias">Transferências bonificadas</Link>: histórico de bônus por par, mapa de parcerias e próximo bônus provável.</li>
             {mil && mil.programas.length > 0 ? <li><Link href="/indicadores/milheiro">Termômetro do milheiro</Link>: preço por mil milhas citado nas ofertas, por programa.</li> : null}
