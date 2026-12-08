@@ -19,6 +19,8 @@ export { ExaReader, parseExaKey } from './collector/exa-reader';
 export type { Fetcher, FetchOptions, HttpResponse, CollectResult, Skip, CollectorOptions } from './collector/collector';
 export { assertAllowedUrl, isPrivateHost, UrlRejected } from './collector/ssrf';
 export { parseRobots, isAllowedByRobots } from './collector/robots';
+// faixa quente do radar (Motor do Intelligence): lê só o feed, sem as páginas
+export { parseFeed } from './collector/parse';
 export { sanitize, stripHtml } from './collector/sanitize';
 export { isPublicIp, resolvePublic, systemResolver } from './collector/net';
 export type { Resolver, ResolvedAddress } from './collector/net';
