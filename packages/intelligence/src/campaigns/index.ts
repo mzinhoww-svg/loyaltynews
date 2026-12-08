@@ -17,3 +17,4 @@ export * from './regulatory';
 export * from './thermometer';
 export * from './pro-edition';
 export * from './cards';
+export * from './verdict';

@@ -1,6 +1,6 @@
 // Leitura das campanhas públicas pelo portal: chama a rota pública no próprio processo (mesmo contrato de /api/publico/campanhas).
 // Falha ou rota desligada = null; a página decide entre 404 e estado vazio.
-import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
+import type { CampanhasPublicas, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 import * as lista from '@/app/api/publico/campanhas/route';
 import * as par from '@/app/api/publico/campanhas/[par]/route';
 import * as milheiro from '@/app/api/publico/milheiro/route';
@@ -18,10 +18,15 @@ export async function lerCampanhas(): Promise<CampanhasPublicas | null> {
   } catch { return null; }
 }
 
-export async function lerPar(chave: string): Promise<{ chave: string; rotulo: string; campanhas: CampanhaDoPar[] } | null> {
+export interface ParDetalhe {
+  chave: string; slug: string | null; rotulo: string; campanhas: CampanhaDoPar[];
+  resumo: { campanhas12m: number; media12m: number | null; maximo12m: number | null; minimo12m: number | null; intervaloDias: number | null; diasDesdeUltima: number | null; proximoBonus30d: 'baixa' | 'media' | 'alta' | null; veredito: VereditoPublico; vigenteAte: string | null } | null;
+}
+
+export async function lerPar(chave: string): Promise<ParDetalhe | null> {
   try {
     const r = await par.GET(new Request(`http://127.0.0.1/api/publico/campanhas/${encodeURIComponent(chave)}`), { params: Promise.resolve({ par: chave }) });
-    return r.ok ? ((await r.json()) as { data: { chave: string; rotulo: string; campanhas: CampanhaDoPar[] } }).data : null;
+    return r.ok ? ((await r.json()) as { data: ParDetalhe }).data : null;
   } catch { return null; }
 }
 

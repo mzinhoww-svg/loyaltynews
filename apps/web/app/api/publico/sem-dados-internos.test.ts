@@ -24,6 +24,8 @@ import * as sugestoes from './agenda/sugestoes/route';
 import * as correcoes from './correcoes/route';
 import * as theLoyal from './the-loyal/route';
 import * as theLoyalCancelar from './the-loyal/cancelar/route';
+import * as alertas from './alertas/route';
+import * as alertasCancelar from './alertas/cancelar/route';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
@@ -159,6 +161,14 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   },
   'the-loyal/cancelar': {
     chamar: () => call(theLoyalCancelar.POST, 'POST', { path: '/api/publico/the-loyal/cancelar', body: { email: 'leitor@example.org' } }),
+    prova: (b) => b,
+  },
+  'alertas': {
+    chamar: () => call(alertas.POST, 'POST', { path: '/api/publico/alertas', body: { email: 'leitor@example.org', par: 'livelo-smiles', consentimento: true } }),
+    prova: (b) => b,
+  },
+  'alertas/cancelar': {
+    chamar: () => call(alertasCancelar.POST, 'POST', { path: '/api/publico/alertas/cancelar', body: { email: 'leitor@example.org' } }),
     prova: (b) => b,
   },
   'correcoes': {

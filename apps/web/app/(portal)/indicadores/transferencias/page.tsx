@@ -1,77 +1,107 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { EmptyState, PageHead } from '../../_components/ui';
+import { PageHead } from '../../_components/ui';
+import { CartaoPar, EstadoEspera, SeloFonte, diaMes } from '../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
-import { FAIXA_PUBLICA, POSICAO_PUBLICA, bonusTxt, diaTxt, lerCampanhas } from '../../_lib/campanhas';
+import { bonusTxt, diaTxt, lerCampanhas } from '../../_lib/campanhas';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Transferências bonificadas: histórico por par',
-  description: 'Histórico de 12 meses das transferências bonificadas por par de programas, com o bônus de cada campanha e o link da fonte.',
+  title: 'Transferências bonificadas: vale transferir agora?',
+  description: 'Para cada par de programas, o bônus de agora comparado com os últimos 12 meses, quando costuma voltar e o link da fonte.',
   alternates: { canonical: '/indicadores/transferencias' },
 };
 
-export default async function TransferenciasPage() {
+type Props = { searchParams: Promise<{ origem?: string }> };
+
+export default async function TransferenciasPage({ searchParams }: Props) {
   if (!campanhasPublicasAtivas()) notFound();
+  const filtro = ((await searchParams).origem ?? '').slice(0, 30);
   const d = await lerCampanhas();
+  if (!d) {
+    return (
+      <>
+        <PageHead title="Transferências bonificadas" lead="Para cada par de programas, o bônus de agora comparado com os últimos 12 meses." crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências' }]} />
+        <EstadoEspera titulo="Histórico indisponível no momento">Tente de novo em alguns minutos.</EstadoEspera>
+      </>
+    );
+  }
+  const origens = [...new Map(d.pares.filter((p) => p.origem).map((p) => [p.origem!.id, p.origem!.nome])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  const pares = filtro ? d.pares.filter((p) => p.origem?.id === filtro) : d.pares;
+  const noAr = pares.filter((p) => p.vigente).sort((a, b) => (b.vigente?.bonus ?? 0) - (a.vigente?.bonus ?? 0));
+  const voltam = pares.filter((p) => !p.vigente && p.veredito.estado !== 'aprendendo').sort((a, b) => b.campanhas12m - a.campanhas12m);
+  const aprendendo = pares.filter((p) => !p.vigente && p.veredito.estado === 'aprendendo');
+  const agora = diaTxt(d.atualizadoEm);
   return (
     <>
       <PageHead
         title="Transferências bonificadas"
-        lead="Histórico de 12 meses por par de programas: quantas campanhas, bônus médio e maior bônus, a campanha vigente e a chance de um novo bônus nos próximos 30 dias."
+        lead="Para cada par, o bônus de agora comparado com os últimos 12 meses: vale a pena ou é melhor esperar."
         crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências' }]}
       />
-      {!d ? (
-        <EmptyState title="Histórico indisponível no momento">Tente de novo em alguns minutos.</EmptyState>
-      ) : (
-        <>
-          <p className="pt-meta">Atualizado em {diaTxt(d.atualizadoEm)}. A chance de novo bônus vem da frequência do próprio par e só aparece com 3 ou mais campanhas em 12 meses.</p>
-          {d.indice ? (
-            <section aria-label="Índice de agressividade">
-              <h2>Quem mais ofereceu bônus na semana de {diaTxt(d.indice.semana)}</h2>
-              <table className="pt-table">
-                <thead><tr><th>#</th><th>Programa</th><th>Índice (100 = semana mais forte das últimas 12)</th><th>Campanhas</th></tr></thead>
-                <tbody>{d.indice.linhas.map((l) => <tr key={l.programa}><td>{l.posicao}</td><td>{l.programa}</td><td>{l.indice}</td><td>{l.campanhas}</td></tr>)}</tbody>
-              </table>
-            </section>
-          ) : null}
-          <section aria-label="Histórico por par">
-            <h2>Por par de programas</h2>
-            {d.pares.length === 0 ? <EmptyState title="Nenhuma campanha registrada ainda" /> : (
-              <table className="pt-table">
-                <thead><tr><th>Par</th><th>Campanhas em 12 meses</th><th>Bônus médio</th><th>Maior bônus</th><th>Agora</th><th>Novo bônus em 30 dias</th></tr></thead>
-                <tbody>
-                  {d.pares.map((p) => (
-                    <tr key={p.chave}>
-                      <td><Link href={`/indicadores/transferencias/${encodeURIComponent(p.chave)}`}>{p.rotulo}</Link></td>
-                      <td>{p.campanhas12m}</td><td>{bonusTxt(p.mediaBonus12m)}</td><td>{bonusTxt(p.maiorBonus12m)}</td>
-                      <td>{p.vigente ? `${bonusTxt(p.vigente.bonus)}${p.vigente.posicao ? `, ${POSICAO_PUBLICA[p.vigente.posicao]}` : ''}` : 'sem campanha vigente'}</td>
-                      <td>{p.proximoBonus30d ? `chance ${FAIXA_PUBLICA[p.proximoBonus30d]}` : 'histórico curto'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-          <section aria-label="Mapa de parcerias">
-            <h2>Parcerias de transferência</h2>
-            {d.mapa.ligacoes.length === 0 ? <EmptyState title="Nenhuma parceria registrada ainda" /> : (
-              <table className="pt-table">
-                <thead><tr><th>De</th><th>Para</th><th>Bônus em 12 meses</th><th>Último bônus</th><th>Última vez</th><th>Paridade padrão</th></tr></thead>
-                <tbody>
-                  {d.mapa.ligacoes.map((e) => (
-                    <tr key={`${e.origem}>${e.destino}`}>
-                      <td>{e.origem}</td><td>{e.destino}</td><td>{e.bonus12m}</td><td>{bonusTxt(e.ultimoBonus)}</td><td>{e.ultimaVez ? diaTxt(e.ultimaVez) : '—'}</td>
-                      <td>{e.paridade ? <a href={e.paridade.fonte} target="_blank" rel="noopener noreferrer">{e.paridade.pontos} ponto(s) = {e.paridade.milhas} milha(s)</a> : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-        </>
-      )}
+      <SeloFonte em={d.atualizadoEm}>Fonte: campanhas dos programas e do mercado, com link em cada par</SeloFonte>
+      <p className="pt-meta"><Link href="/indicadores/metodologia">Como lemos cada campanha</Link>. A chance de novo bônus vem da frequência do próprio par e só aparece com 3 ou mais campanhas em 12 meses.</p>
+
+      {origens.length > 1 ? (
+        <nav className="mk-filtros" aria-label="Filtrar por origem">
+          <span>Origem:</span>
+          <Link className="mk-pilula" href="/indicadores/transferencias" aria-current={!filtro ? 'true' : undefined}>Todas</Link>
+          {origens.map(([id, nome]) => <Link key={id} className="mk-pilula" href={`/indicadores/transferencias?origem=${encodeURIComponent(id)}`} aria-current={filtro === id ? 'true' : undefined}>{nome}</Link>)}
+        </nav>
+      ) : null}
+
+      {pares.length === 0 ? (
+        <EstadoEspera titulo="Nenhuma campanha para este filtro">Escolha outra origem ou volte a ver todas. Os pares aparecem aqui assim que a primeira campanha for registrada.</EstadoEspera>
+      ) : null}
+
+      {noAr.length ? (
+        <section className="mk-grupo" aria-label="No ar agora">
+          <h2>No ar agora</h2>
+          <ul className="mk-lista">{noAr.map((p) => <CartaoPar key={p.chave} p={p} agora={agora} />)}</ul>
+        </section>
+      ) : null}
+      {voltam.length ? (
+        <section className="mk-grupo" aria-label="Sem campanha agora">
+          <h2>Sem campanha agora</h2>
+          <p className="pt-meta">Pares que já tiveram bônus. Abra um para ver quando costuma voltar.</p>
+          <ul className="mk-lista">{voltam.map((p) => <CartaoPar key={p.chave} p={p} agora={agora} />)}</ul>
+        </section>
+      ) : null}
+      {aprendendo.length ? (
+        <section className="mk-grupo" aria-label="Histórico ainda curto">
+          <h2>Histórico ainda curto</h2>
+          <p className="pt-meta">Poucas campanhas registradas: ainda não dá para comparar. Mostramos o que existe, sem estimativa.</p>
+          <ul className="mk-lista">{aprendendo.map((p) => <CartaoPar key={p.chave} p={p} agora={agora} />)}</ul>
+        </section>
+      ) : null}
+
+      {d.indice ? (
+        <section className="mk-grupo mk-tabela-pares" aria-label="Índice de agressividade">
+          <h2>Quem mais ofereceu bônus na semana de {diaTxt(d.indice.semana)}</h2>
+          <table className="pt-table">
+            <thead><tr><th>#</th><th>Programa</th><th>Índice (100 = semana mais forte das últimas 12)</th><th>Campanhas</th></tr></thead>
+            <tbody>{d.indice.linhas.map((l) => <tr key={l.programa}><td>{l.posicao}</td><td>{l.programa}</td><td>{l.indice}</td><td>{l.campanhas}</td></tr>)}</tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {d.mapa.ligacoes.length ? (
+        <section className="mk-grupo mk-tabela-pares" aria-label="Mapa de parcerias">
+          <h2>Parcerias de transferência</h2>
+          <table className="pt-table">
+            <thead><tr><th>De</th><th>Para</th><th>Bônus em 12 meses</th><th>Último bônus</th><th>Última vez</th><th>Paridade padrão</th></tr></thead>
+            <tbody>
+              {d.mapa.ligacoes.map((e) => (
+                <tr key={`${e.origem}>${e.destino}`}>
+                  <td>{e.origem}</td><td>{e.destino}</td><td>{e.bonus12m}</td><td>{bonusTxt(e.ultimoBonus)}</td><td>{e.ultimaVez ? `${diaMes(e.ultimaVez)}/${e.ultimaVez.slice(0, 4)}` : '—'}</td>
+                  <td>{e.paridade ? <a href={e.paridade.fonte} target="_blank" rel="noopener noreferrer">{e.paridade.pontos} ponto(s) = {e.paridade.milhas} milha(s)</a> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
     </>
   );
 }

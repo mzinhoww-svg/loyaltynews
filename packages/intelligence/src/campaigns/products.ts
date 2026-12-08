@@ -56,9 +56,15 @@ export interface PairSummary {
   count12m: number;
   mean12m: number | null;
   max12m: number | null;
+  /** Menor bônus em 12 meses (ausente em fotos gravadas antes de 08/12/2026). */
+  min12m?: number | null;
+  /** Mediana dos dias entre o início de campanhas seguidas do par em 12 meses (null com menos de 3 campanhas). */
+  typicalGapDays?: number | null;
+  /** Dias desde o início da última campanha. */
+  daysSinceLast?: number | null;
   last: { bonusPct: number | null; firstSeenAt: string; status: StoredCampaign['status'] } | null;
   /** Campanha vigente agora (se houver), com a posição diante da média. */
-  current: { id: string; bonusPct: number | null; vsMean: 'acima' | 'na_media' | 'abaixo' | null; score: number | null } | null;
+  current: { id: string; bonusPct: number | null; vsMean: 'acima' | 'na_media' | 'abaixo' | null; score: number | null; until?: string | null } | null;
   next30d: NextBonus;
   retroactiveShare: number;
 }
@@ -96,6 +102,14 @@ export function nextBonus(pair: readonly StoredCampaign[], now: string, horizonD
   return { probability, band: probability < 0.34 ? 'baixa' : probability < 0.67 ? 'media' : 'alta', typicalBonus, sample, spanDays };
 }
 
+/** Mediana (em dias) entre inícios de campanhas seguidas; precisa de 3+ campanhas (2+ intervalos). */
+export function typicalGap(year: readonly StoredCampaign[]): number | null {
+  if (year.length < 3) return null;
+  const ts = year.map((c) => Date.parse(c.firstSeenAt)).sort((a, b) => a - b);
+  const gaps = ts.slice(1).map((x, i) => (x - ts[i]!) / DAY);
+  return Math.max(1, Math.round(median(gaps)!));
+}
+
 export function pairSummaries(all: readonly StoredCampaign[], now: string): PairSummary[] {
   const t = Date.parse(now);
   const byPair = new Map<string, StoredCampaign[]>();
@@ -111,10 +125,11 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string): Pair
     const head = sorted[0]!;
     out.push({
       pairKey, kind: head.kind, origin: head.origin, destination: head.destination, label: pairLabel(head),
-      count12m: year.length, mean12m: mean, max12m: bonuses.length ? Math.max(...bonuses) : null,
+      count12m: year.length, mean12m: mean, max12m: bonuses.length ? Math.max(...bonuses) : null, min12m: bonuses.length ? Math.min(...bonuses) : null,
+      typicalGapDays: typicalGap(year), daysSinceLast: Math.max(0, Math.floor((t - Date.parse(head.firstSeenAt)) / DAY)),
       last: { bonusPct: head.bonusPct, firstSeenAt: head.firstSeenAt, status: head.status },
       current: cur ? {
-        id: cur.id, bonusPct: cur.bonusPct, score: cur.score,
+        id: cur.id, bonusPct: cur.bonusPct, score: cur.score, until: cur.validTo,
         vsMean: cur.bonusPct === null || mean === null ? null : cur.bonusPct > mean * 1.05 ? 'acima' : cur.bonusPct < mean * 0.95 ? 'abaixo' : 'na_media',
       } : null,
       next30d: nextBonus(cs, now),

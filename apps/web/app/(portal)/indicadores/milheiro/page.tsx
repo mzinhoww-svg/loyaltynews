@@ -5,11 +5,17 @@ import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { brlTxt, diaTxt, lerMilheiro } from '../../_lib/campanhas';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
+const baseMeta: Metadata = {
   title: 'Termômetro do milheiro',
   description: 'Preço do milheiro citado em campanhas e publicações do mercado, por programa: mediana, faixa e tendência das últimas semanas.',
   alternates: { canonical: '/indicadores/milheiro' },
 };
+
+// enquanto não há dado publicável, a página fica fora dos buscadores (continua acessível, com o estado de espera)
+export async function generateMetadata(): Promise<Metadata> {
+  const d = campanhasPublicasAtivas() ? await lerMilheiro() : null;
+  return d && d.programas.length > 0 ? baseMeta : { ...baseMeta, robots: { index: false, follow: true } };
+}
 
 export default async function MilheiroPage() {
   if (!campanhasPublicasAtivas()) notFound();
