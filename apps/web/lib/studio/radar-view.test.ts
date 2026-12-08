@@ -29,3 +29,16 @@ describe('radar-view', () => {
     expect(leituraBrier(0.3)).toMatch(/não melhor/);
   });
 });
+
+describe('linhasMotor', () => {
+  it('sem execuções avisa que a tela sincroniza sozinha; com execuções mostra em dia ou atrasado', async () => {
+    const { linhasMotor } = await import('./radar-view');
+    expect(linhasMotor(undefined)[0]!.ok).toBe(false);
+    const l = linhasMotor([
+      { task: 'radar.sync', everyMin: 15, ultimaOk: '2026-12-08T15:05:00.000Z', ultimoStatus: 'ok', falhasSeguidas: 0, atrasada: false },
+      { task: 'motor.saude', everyMin: 5, ultimaOk: null, ultimoStatus: 'erro', falhasSeguidas: 3, atrasada: true },
+    ]);
+    expect(l[0]).toEqual({ texto: 'Radar: em dia (última 08/12 12:05, a cada 15 min)', ok: true });
+    expect(l[1]).toEqual({ texto: 'Saúde do motor: atrasado (nunca rodou, a cada 5 min, 3 falha(s) seguida(s))', ok: false });
+  });
+});

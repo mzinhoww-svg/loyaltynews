@@ -37,6 +37,8 @@ import { PgEditorialStore } from './editorial-store';
 import { backfillImageBank, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
 import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
+import { MOTOR_SCHEDULE, motorHealthTask, pgMotorLock, startMotor, type MotorTask } from './motor';
+import { radarSyncTask } from './campaign-sync';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -236,6 +238,15 @@ async function main() {
     },
     onError: (e) => console.error(errLine('[workers] batimento falhou', e)),
   });
+  // Motor do Intelligence (Fase 0): agenda persistente em engine_runs; radar a cada 15 min sem depender de alguém abrir o Studio.
+  // Sem modelo nem API tarifada. Parada: LN_MOTOR_PAUSED=1.
+  const bootAt = new Date();
+  const motorTasks: MotorTask[] = [
+    { ...MOTOR_SCHEDULE[0], run: (at) => radarSyncTask(db, at) },
+    motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
+  ];
+  const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });
+  console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
   console.log(`[workers] no ar; filas com handler: ${workers.workers.length}`);
 
   const stop = async () => {
@@ -245,6 +256,7 @@ async function main() {
     discovery?.stop();
     collector?.stop();
     agenda?.stop();
+    motor.stop();
     autopilot?.stop();
     clearInterval(adFlush);
     adWatch.stop();

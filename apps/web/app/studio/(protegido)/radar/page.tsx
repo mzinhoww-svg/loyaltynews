@@ -6,7 +6,7 @@ import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { checkAccess, findModule } from '@/lib/studio/modules';
 import {
   ROTULO_AMEACA, ROTULO_COBERTURA, ROTULO_SINAL, ROTULO_TIPO, ROTULO_VIGENCIA, VISOES,
-  dataHora, diaDaSemana, fimDeSemana, horas, leituraBrier, linhasDaFaixa, mesVizinho, nomeDoMes, nomeFaixa, nomeGrupo, nomePrograma, numeracao, pct,
+  dataHora, diaDaSemana, linhasMotor, fimDeSemana, horas, leituraBrier, linhasDaFaixa, mesVizinho, nomeDoMes, nomeFaixa, nomeGrupo, nomePrograma, numeracao, pct,
   type RadarDados,
 } from '@/lib/studio/radar-view';
 import { AIRLINE_PROGRAMS, TRANSFER_ORIGINS } from '@ln/intelligence';
@@ -51,6 +51,20 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
   );
 }
 
+function MotorSituacao({ d }: { d: RadarDados }) {
+  const linhas = linhasMotor(d.motor);
+  return (
+    <section className="st-card" aria-label="Motor do Intelligence">
+      <h2>Motor do Intelligence</h2>
+      <ul>
+        {linhas.map((l) => (
+          <li key={l.texto} className={l.ok ? undefined : 'st-alert err'}>{l.texto}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Radar({ d, visao, podeRotular }: { d: RadarDados; visao: string; podeRotular: boolean }) {
   const hoje = d.generatedAt;
   return (
@@ -71,8 +85,10 @@ function Radar({ d, visao, podeRotular }: { d: RadarDados; visao: string; podeRo
         <span className="ln-radar__nota">
           Atualizado {dataHora(hoje)} (Brasília) · {d.sync.novas} {d.sync.novas === 1 ? 'leitura nova' : 'leituras novas'}
           {d.sync.apagadas ? ` · ${d.sync.apagadas} retirada(s)` : ''}
+          {d.sync.peloMotor ? ' · histórico mantido pelo motor do worker' : ''}
         </span>
       </form>
+      <MotorSituacao d={d} />
 
       <Metricas d={d} />
       <Hoje d={d} />
