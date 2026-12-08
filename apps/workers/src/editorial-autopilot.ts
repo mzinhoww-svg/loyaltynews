@@ -64,6 +64,14 @@ export function offTopicDetail(title: string | undefined, findings: ReadonlyArra
   return ` motivo=${motivo}${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}`;
 }
 
+/** DP-131: origem pública (título + URL da fonte) de itens não publicados, para o proprietário auditar o que foi vetado. Nunca o texto. */
+export function originDetail(ev: { title?: string; url?: string } | undefined): string {
+  if (!ev) return '';
+  const t = (ev.title ?? '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+  const u = (ev.url ?? '').trim();
+  return `${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}${/^https?:\/\/\S+$/.test(u) ? ` origem=${u}` : ''}`;
+}
+
 export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
   const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
     .slice(0, 2)
@@ -221,7 +229,7 @@ export interface AutopilotTickReport {
   ran: boolean;
   skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
   detail?: string;
-  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string }>;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string }>;
   haltedBy?: string | null;
 }
 
@@ -409,7 +417,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
       if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
       // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
-      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(rec.evidences[0]?.title, rec.findings);
+      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(undefined, rec.findings);
+      if (rec && rec.status !== 'aprovado' && rec.status !== 'publicado') row.origin = originDetail(rec.evidences[0]);
       if (rec?.status === 'aprovado') {
         if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
         // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
@@ -488,4 +497,4 @@ export async function illustrateSafely(store: EditorialStore, before: ArticleRec
 
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
 export const line = (r: AutopilotTickReport['articles'][number]): string =>
-  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}`;
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;

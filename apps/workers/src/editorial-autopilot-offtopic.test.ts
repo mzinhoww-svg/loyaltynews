@@ -12,3 +12,16 @@ describe('offTopicDetail', () => {
     expect(longo.endsWith('…"')).toBe(true);
   });
 });
+
+import { originDetail, line } from './editorial-autopilot';
+describe('originDetail (DP-131)', () => {
+  it('título e URL de origem; sem URL inválida', () => {
+    expect(originDetail({ title: 'MOCK "Título"', url: 'https://www.exemplo.com.br/a' })).toBe(` título="MOCK 'Título'" origem=https://www.exemplo.com.br/a`);
+    expect(originDetail({ title: '', url: 'javascript:alert(1)' })).toBe('');
+    expect(originDetail(undefined)).toBe('');
+  });
+  it('entra no fim da linha do item', () => {
+    expect(line({ articleId: 'art_1', sourceId: 'mock', status: 'bloqueado', publication: 'not_attempted', code: 'bloqueio:unanchored', origin: ' origem=https://x.test/a' }))
+      .toBe('[workers] fábrica autônoma: art_1 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored origem=https://x.test/a');
+  });
+});
