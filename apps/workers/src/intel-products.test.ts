@@ -31,7 +31,7 @@ describe('produtos do Intelligence no motor (Fase 1)', () => {
     expect((await latestSnapshot(db, 'bloco_newsletter'))!.payload).toMatchObject({ title: 'Radar de campanhas', week: '2026-12-07' });
 
     const idx = await latestSnapshot(db, 'indice_agressividade');
-    expect(idx).toMatchObject({ period: '2026-12-07', methodology: 'produtos-v0', gatesOk: false });
+    expect(idx).toMatchObject({ period: '2026-12-07', methodology: 'produtos-v1', gatesOk: false });
     expect((idx!.payload as { rows: { program: string; sumScores: number }[] }).rows).toEqual([expect.objectContaining({ program: 'smiles', sumScores: 120 })]);
     expect(idx!.gateNotes[0]).toMatch(/^índice/);
     const hist = await latestSnapshot(db, 'historico_pares');

@@ -1,14 +1,34 @@
 // Consolidação: várias leituras (blog às 9h, outro blog às 9h20, página oficial às 10h) do mesmo movimento viram UMA campanha,
 // cujo relógio é a PRIMEIRA publicação. O id é estável entre reconstruções (o rótulo do editor aponta para ele).
 import { createHash } from 'node:crypto';
-import { brtDay } from './extract';
-import { GROUP_LABEL, programById } from './programs';
+import { brtDay, isCampaignSignal } from './extract';
+import { GROUP_LABEL, fold, programById } from './programs';
+import { pairKey } from './score';
 import type { Campaign, CampaignSignal } from './types';
 
-/** Leituras do mesmo movimento caem dentro desta janela a partir da primeira (blogs repercutem em horas, às vezes no dia seguinte). */
+/** Leituras do mesmo movimento caem dentro desta janela a partir da última leitura (blogs repercutem em horas, às vezes no dia seguinte). */
 export const SAME_CAMPAIGN_WINDOW_MS = 48 * 3_600_000;
+/**
+ * Lembretes ("acaba hoje", "últimas horas", "segue valendo") saem 3 a 5 dias depois do anúncio com o MESMO bônus. Até este prazo a partir
+ * da primeira leitura, mesmo bônus declarado (ou lembrete explícito) = mesma campanha. Antes contavam como campanha nova e inflavam o histórico
+ * (ex.: Itaú → LATAM Pass 25% em 11/11 e "acaba hoje" em 15/11/2026 viravam duas).
+ */
+export const REMINDER_WINDOW_MS = 6 * 86_400_000;
 
-const keyOf = (s: CampaignSignal): string => [s.kind, s.origin ?? (s.allPartners ? '*' : '?'), s.destination ?? '?'].join('|');
+/** A leitura `s` repete a campanha aberta `cur`? Janela curta desde a última leitura, vigência declarada, ou lembrete com o mesmo bônus. */
+const REMINDER_RE = /\b(acaba|termina|encerra) (hoje|amanha)\b|\bultimas horas\b|\bultimo dia\b|\bsegue valendo\b|\bainda (da|vale)\b|\bprorroga/;
+
+export function sameMovement(cur: Pick<Campaign, 'firstSeenAt' | 'lastSeenAt' | 'validTo' | 'bonusPct'>, s: Pick<CampaignSignal, 'observedAt' | 'bonusPct' | 'title'>): boolean {
+  const t = Date.parse(s.observedAt);
+  if (t - Date.parse(cur.lastSeenAt) <= SAME_CAMPAIGN_WINDOW_MS) return true;
+  if (cur.validTo && t <= Date.parse(cur.validTo) && t - Date.parse(cur.firstSeenAt) <= 31 * 86_400_000) return true;
+  const sameBonus = s.bonusPct !== null && s.bonusPct === cur.bonusPct;
+  const reminder = REMINDER_RE.test(fold(s.title)) && (s.bonusPct === null || cur.bonusPct === null || s.bonusPct === cur.bonusPct);
+  return (sameBonus || reminder) && t - Date.parse(cur.firstSeenAt) <= REMINDER_WINDOW_MS;
+}
+
+// mesma chave do histórico por par (score.ts): compra de pontos, clube, resgate e acúmulo agrupam pelo programa, não pelo banco que anunciou
+const keyOf = (s: CampaignSignal): string => pairKey(s);
 
 const KIND_LABEL: Record<Campaign['kind'], string> = {
   transfer_bonus: 'Transferência bonificada', points_purchase: 'Compra de pontos', club: 'Clube', award_sale: 'Promoção de resgate', accrual: 'Acúmulo turbinado', other: 'Campanha',
@@ -18,8 +38,9 @@ export function campaignLabel(c: Pick<Campaign, 'kind' | 'origin' | 'destination
   const name = (id: string | null): string => (id ? programById(id)?.name ?? id : '?');
   const pct = c.bonusPct !== null ? ` ${c.bonusPct}%` : '';
   if (c.kind === 'transfer_bonus') {
-    const from = c.allPartners ? 'todos os parceiros' : name(c.origin);
-    return `${KIND_LABEL[c.kind]}${pct}: ${from} → ${name(c.destination)}`;
+    const from = c.allPartners ? 'todos os parceiros' : c.origin ? name(c.origin) : 'origem não informada';
+    const to = c.destination ? name(c.destination) : 'destino não informado';
+    return `${KIND_LABEL[c.kind]}${pct}: ${from} → ${to}`;
   }
   const who = c.destination ? name(c.destination) : c.beneficiary ? GROUP_LABEL[c.beneficiary] : name(c.origin);
   return `${KIND_LABEL[c.kind]}${pct}: ${who}${c.allPartners ? ' (todos os cartões)' : ''}`;
@@ -28,14 +49,13 @@ export function campaignLabel(c: Pick<Campaign, 'kind' | 'origin' | 'destination
 const PRECISION_RANK = { exact: 0, day: 1, fetched: 2 } as const;
 
 export function clusterSignals(signals: CampaignSignal[]): Campaign[] {
-  const sorted = [...signals].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+  const sorted = signals.filter(isCampaignSignal).sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const open = new Map<string, Campaign>();
   const all: Campaign[] = [];
   for (const s of sorted) {
     const key = keyOf(s);
     const cur = open.get(key);
-    const t = Date.parse(s.observedAt);
-    if (cur && t - Date.parse(cur.firstSeenAt) <= SAME_CAMPAIGN_WINDOW_MS) {
+    if (cur && sameMovement(cur, s)) {
       cur.signals.push(s);
       cur.lastSeenAt = s.observedAt;
       if (s.bonusPct !== null && (cur.bonusPct === null || s.bonusPct > cur.bonusPct)) cur.bonusPct = s.bonusPct;

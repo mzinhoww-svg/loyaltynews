@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggressivenessIndex, brtWeek, nextBonus, pairSummaries, partnershipMap, qualityGates, type StoredCampaign } from '../products';
+import { aggressivenessIndex, isPublicPair, brtWeek, nextBonus, pairSummaries, partnershipMap, qualityGates, type StoredCampaign } from '../products';
 
 let n = 0;
 const sc = (firstSeenAt: string, bonusPct: number | null, extra: Partial<StoredCampaign> = {}): StoredCampaign => ({
@@ -117,5 +117,20 @@ describe('par sem duplicata (defeito da página pública, 08/12/2026)', () => {
     const labels = ps.map((p) => p.label);
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels).toContain('Transferência: origem não informada → Smiles');
+  });
+});
+
+describe('par público (auditoria de 08/12/2026)', () => {
+  it('só transferência com origem e destino conhecidos e campanha em 12 meses', () => {
+    expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|livelo|azul', count12m: 3 })).toBe(true);
+    expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|*|smiles', count12m: 3 })).toBe(true);
+    expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|?|smiles', count12m: 9 })).toBe(false);
+    expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|esfera|?', count12m: 9 })).toBe(false);
+    expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|brb|livelo', count12m: 0 })).toBe(false);
+    expect(isPublicPair({ kind: 'accrual', pairKey: 'accrual|*|esfera', count12m: 8 })).toBe(false);
+  });
+  it('destino não identificado não vira "todos os parceiros" no rótulo', () => {
+    const ps = pairSummaries([sc('2026-11-20T12:00:00Z', 50, { kind: 'transfer_bonus', origin: 'esfera', destination: null, pairKey: 'transfer_bonus|esfera|?' })], NOW);
+    expect(ps[0]!.label).toBe('Transferência: Esfera → destino não informado');
   });
 });

@@ -185,3 +185,32 @@ describe('métricas de desempenho', () => {
     expect(r.metrics.contraAtaque).toMatchObject({ rotulados: 1, confirmados: 1, precisao: 1, revocacao: 1 });
   });
 });
+
+describe('auditoria de 08/12/2026: lembretes, resumos e transferência sem bônus', () => {
+  it('"acaba hoje" com o mesmo bônus 4 dias depois é a mesma campanha (Itaú → LATAM Pass 25%, 11/11 e 15/11)', () => {
+    const cs = clusterSignals(extractSignals([
+      item('LATAM Pass: 25% de bônus na transferência de pontos do Itaú e Credicard', brt('2026-11-11', '10:03')),
+      item('Acaba hoje: LATAM Pass 25% de bônus na transferência de pontos Itaú', brt('2026-11-15', '10:00'), 'pontos-pra-voar'),
+    ]));
+    expect(cs).toHaveLength(1);
+    expect(cs[0]!.signals).toHaveLength(2);
+  });
+  it('bônus diferente dias depois é campanha nova; mesmo bônus uma semana depois também', () => {
+    const cs = clusterSignals(extractSignals([
+      item('Azul Fidelidade oferece até 120% de bônus nas transferências da Livelo', brt('2026-11-16')),
+      item('Azul Fidelidade oferece até 130% de bônus nas transferências da Livelo', brt('2026-11-19')),
+      item('Azul Fidelidade oferece até 130% de bônus nas transferências da Livelo', brt('2026-11-27')),
+    ]));
+    expect(cs).toHaveLength(3);
+  });
+  it('resumo do dia, pontos + dinheiro e anúncio de parceria não viram campanha', () => {
+    const x = new RuleExtractor();
+    expect(x.extract(item('Radar PPV: resumo das promoções de acúmulo e transferência de pontos do dia 11 de novembro', brt('2026-11-11')))).toBeNull();
+    expect(x.extract(item('Pontos + dinheiro: transferência Livelo para Azul Fidelidade com milheiro a partir de R$ 11,83', brt('2026-09-08')))).toBeNull();
+    expect(x.extract(item('Livelo e Nubank anunciam parceria para ampliar acesso a pontos e transferência', brt('2026-10-13')))).toBeNull();
+  });
+  it('transferência sem percentual fica fora, inclusive leitura gravada antes da regra', () => {
+    const cs = clusterSignals([{ id: 'a', sourceId: 's', official: false, url: 'https://x.test/a', title: 'Livelo e Nubank: transferência de pontos', observedAt: brt('2026-10-13'), precision: 'exact', kind: 'transfer_bonus', origin: 'livelo', destination: 'nubank', beneficiary: null, bonusPct: null, allPartners: false, flash: false, validFrom: null, validTo: null, confidence: 0.5 }]);
+    expect(cs).toHaveLength(0);
+  });
+});

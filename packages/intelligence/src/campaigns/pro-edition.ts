@@ -3,7 +3,7 @@
 // e o termômetro do milheiro. Fica pronta no Studio a cada semana; preço, assinatura e envio dependem de decisão do dono (desligados).
 // Texto para o leitor: cita programas, nunca o veículo de origem nem como é feito.
 import type { NewsletterBlock } from './newsletter';
-import type { AggressivenessIndex, PairSummary } from './products';
+import { isPublicPair, type AggressivenessIndex, type PairSummary } from './products';
 import type { Thermometer } from './thermometer';
 
 export interface ProEdition {
@@ -22,7 +22,7 @@ export function proEdition(p: {
   programOfSource: Readonly<Record<string, readonly string[]>>; programName: (id: string) => string;
 }): ProEdition {
   const sections: ProEdition['sections'] = [...p.block.sections];
-  const likely = p.pairs.filter((x) => x.next30d.band === 'alta' || x.next30d.band === 'media').sort((a, b) => (b.next30d.probability ?? 0) - (a.next30d.probability ?? 0)).slice(0, 8)
+  const likely = p.pairs.filter((x) => isPublicPair(x) && (x.next30d.band === 'alta' || x.next30d.band === 'media')).sort((a, b) => (b.next30d.probability ?? 0) - (a.next30d.probability ?? 0)).slice(0, 8)
     .map((x) => `${x.label}: chance ${x.next30d.band === 'alta' ? 'alta' : 'média'} em 30 dias, bônus típico ${x.next30d.typicalBonus ?? '?'}%, ${x.count12m} campanhas em 12 meses${x.current ? ' (há campanha vigente)' : ''}`);
   if (likely.length) sections.push({ heading: 'Próximos bônus prováveis', items: likely });
   if (p.rules.length) {
