@@ -1,0 +1,4 @@
+-- Reverte a carga inicial de 08/12/2026: apaga só as linhas da carga (cartões regravados no Studio depois disso também saem; confira antes).
+DELETE FROM card_benchmarks WHERE id IN ('brb-dux-visa-infinite','caixa-icone-visa-infinite','bradesco-aeternum-visa-infinite','bb-altus-visa-infinite','itau-personnalite-the-one','santander-unlimited','caixa-elo-diners-club','bradesco-amex-centurion','c6-graphene-world-legend','c6-carbon-mastercard-black','itau-latam-pass-visa-infinite','itau-azul-visa-infinite','itau-azul-visa-platinum','bb-smiles-visa-infinite','bb-smiles-platinum','santander-unique-black','bradesco-amex-platinum');
+DELETE FROM mile_price_quotes WHERE id IN ('7f1526483620bb22','c11c52102001c50a','2a5665d2bb9bac33','053d45027912297c','ef47dad1abbbf284','50fdaacd66af4989','bd81de5d1c45144c','01dc94c3cba8c76f');
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1796754600000;
