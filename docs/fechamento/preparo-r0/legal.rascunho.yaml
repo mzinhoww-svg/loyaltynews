@@ -1,0 +1,60 @@
+# RASCUNHO do registro da R0-10 (governance/legal.yaml). Não é evidência enviada.
+# A R0-10 só começa depois do aceite da R0-02 pelo verificador; este arquivo deixa o conteúdo pronto.
+# Sem conteúdo sigiloso: só referência, situação e onde a regra vive.
+# Situações permitidas pelo critério de aceite: coberto_por_parecer | decidido_sem_parecer | em_aberto
+versao: rascunho-2026-12-08
+referencia_parecer_existente:
+  decisao: DP-78
+  texto_do_proprietario: "Ja esta pacificado. Use common law e resguarde o basico."
+  observacao: o documento do parecer não está no repositório; a referência registrada é a decisão DP-78. Autonomia jurídica delegada pela DP-69.
+pontos:
+  - id: J-01
+    tema: Reprodução de trecho literal da fonte
+    situacao: decidido_sem_parecer
+    decisao: DP-129 (prevalece sobre DP-29 e DP-124 pela DP-135)
+    regra_em_vigor: trecho copiado não barra a matéria; a redação pede até duas reescritas guiadas
+    onde: packages/editorial (runDeterministicChecks, checkOriginality)
+    risco_registrado: direito autoral em volume, com publicação sem teto diário (DP-123)
+  - id: J-02
+    tema: Ausência de rótulo ou menção a IA ao leitor
+    situacao: decidido_sem_parecer
+    decisao: DP-115 (decisão de 05/12/2026)
+    regra_em_vigor: flag rotulagemIa desligada em produção
+    onde: packages/contracts/src/flags.ts
+  - id: J-03
+    tema: Leitura, via provedor, de sites que barram agentes ou IP de nuvem
+    situacao: decidido_sem_parecer
+    decisao: DP-127 (com DP-103 e DP-99)
+    regra_em_vigor: páginas públicas, sem login e sem paywall, lidas por Tavily, Firecrawl ou Exa
+    onde: apps/workers/src/editorial-autopilot.ts; apps/workers/src/intelligence-reread.ts
+  - id: J-04
+    tema: Texto sem citar o veículo-fonte no corpo; crédito só no bloco Fontes
+    situacao: decidido_sem_parecer
+    decisao: DP-128
+    onde: packages/editorial/src/factory/prompts.ts
+  - id: J-05
+    tema: Uso de imagem de terceiros (og:image da fonte) com crédito e link
+    situacao: decidido_sem_parecer
+    decisao: decisão do proprietário de 07/12/2026; V21-08 pedia fundamento antes do uso de imagem
+    regra_em_vigor: imagem real em toda matéria; a etapa de imagem nunca trava a publicação
+  - id: J-06
+    tema: Inscrição da newsletter The Loyal (dados pessoais, consentimento, cancelamento)
+    situacao: em_aberto
+    decisao: DP-132 (inscrição aberta, envio desligado)
+    falta: texto de privacidade e termos (R1-02) e base legal do envio antes de ligar a entrega
+  - id: J-07
+    tema: Pessoa jurídica e responsável legal do portal
+    situacao: em_aberto
+    falta: dados que só o proprietário tem (R1-01)
+  - id: J-08
+    tema: Intelligence com dados de pessoas (flag intelligencePessoas ligada em produção)
+    situacao: decidido_sem_parecer
+    decisao: DP-118 (liberação em produção por decisão do proprietário; a lacuna L-16 pedia parecer registrado)
+  - id: J-09
+    tema: Venda de anúncios e comercial em produção
+    situacao: decidido_sem_parecer
+    decisao: DP-118
+  - id: J-10
+    tema: Marca de programas e empresas citados no Market Data público
+    situacao: em_aberto
+    falta: nenhum registro encontrado no repositório
