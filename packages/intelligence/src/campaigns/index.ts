@@ -6,3 +6,4 @@ export * from './model';
 export * from './radar';
 export * from './editorial-adapter';
 export * from './metrics';
+export * from './score';

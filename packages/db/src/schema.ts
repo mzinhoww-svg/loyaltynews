@@ -167,3 +167,5 @@ export * from './schema/campaign-radar';
 export * from './schema/image-bank';
 // Motor do Intelligence (Fase 0): registro das execuções das tarefas recorrentes do worker.
 export * from './schema/engine-runs';
+// Motor do Intelligence (Fase 0, M0-4): campanhas consolidadas com a Nota da oferta.
+export * from './schema/loyalty-campaigns';

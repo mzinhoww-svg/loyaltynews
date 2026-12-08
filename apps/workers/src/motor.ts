@@ -265,4 +265,5 @@ export function motorHealthTask(o: { db: Db; watched: () => ReadonlyArray<Pick<M
 export const MOTOR_SCHEDULE = [
   { name: 'radar.sync', everyMs: 15 * MIN },
   { name: 'motor.saude', everyMs: 5 * MIN },
+  { name: 'campanhas.consolidar', everyMs: 15 * MIN },
 ] as const satisfies ReadonlyArray<Pick<MotorTask, 'name' | 'everyMs'>>;
