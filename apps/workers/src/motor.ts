@@ -269,4 +269,5 @@ export const MOTOR_SCHEDULE = [
   { name: 'radar.quente', everyMs: 5 * MIN },
   { name: 'produtos.calcular', everyMs: 60 * MIN },
   { name: 'radar.retroativa', everyMs: 10 * MIN },
+  { name: 'regras.detectar', everyMs: 60 * MIN },
 ] as const satisfies ReadonlyArray<Pick<MotorTask, 'name' | 'everyMs'>>;

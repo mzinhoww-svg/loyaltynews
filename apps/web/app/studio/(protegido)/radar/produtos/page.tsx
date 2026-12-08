@@ -127,7 +127,44 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
         )}
         {podeEditar ? <FormParidade /> : null}
       </section>
+      <Regras r={d.regras} />
     </>
+  );
+}
+
+function Regras({ r }: { r: ProdutosDados['regras'] }) {
+  return (
+    <section className="st-card" aria-label="Mudanças de regra">
+      <h2>Mudanças de regra nas páginas oficiais</h2>
+      <p>Páginas de regulamento dos programas lidas uma vez por dia (a partir das 4h). A mudança mostra até 5 frases novas: confira sempre na fonte antes de publicar.</p>
+      {r.mudancas.length === 0 ? <p>Nenhuma mudança detectada ainda.</p> : (
+        <ul>
+          {r.mudancas.map((m) => (
+            <li key={m.id}>
+              <strong>{dataHora(m.detectedAt)}</strong>, <a href={m.url} target="_blank" rel="noopener noreferrer">{m.sourceId}</a>: {m.added} frase(s) nova(s), {m.removed} retirada(s)
+              {m.topics.length ? ` (assuntos: ${m.topics.join(', ')})` : ''}
+              {m.excerpts.length ? <ul>{m.excerpts.map((x) => <li key={x}>{x}</li>)}</ul> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.paginas.length ? (
+        <QuadroRolavel rotulo="Páginas vigiadas">
+          <table className="st-table">
+            <thead><tr><th>Fonte</th><th>Página</th><th>Última leitura</th><th>Última mudança</th><th>Situação</th></tr></thead>
+            <tbody>
+              {r.paginas.map((p) => (
+                <tr key={p.url}>
+                  <td>{p.sourceId}</td><td><a href={p.url} target="_blank" rel="noopener noreferrer">{new URL(p.url).pathname}</a></td>
+                  <td>{dataHora(p.checkedAt)}</td><td>{p.changedAt ? dataHora(p.changedAt) : '—'}</td>
+                  <td>{p.lastError ? `falhou: ${p.lastError}` : p.baseline ? 'ok' : 'sem leitura ainda'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </QuadroRolavel>
+      ) : <p>Nenhuma página lida ainda (as fontes oficiais precisam estar habilitadas no Studio).</p>}
+    </section>
   );
 }
 

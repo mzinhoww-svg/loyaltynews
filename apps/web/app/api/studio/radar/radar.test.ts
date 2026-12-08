@@ -46,7 +46,7 @@ describe('GET /api/studio/radar', () => {
     expect(r.status).toBe(200);
     const d = r.body.data;
     expect(d.sync).toEqual({ novas: 2, apagadas: 0, peloMotor: false });
-    expect(d.motor.map((m: any) => m.task)).toEqual(['radar.sync', 'motor.saude', 'campanhas.consolidar', 'radar.quente', 'produtos.calcular', 'radar.retroativa']);
+    expect(d.motor.map((m: any) => m.task)).toEqual(['radar.sync', 'motor.saude', 'campanhas.consolidar', 'radar.quente', 'produtos.calcular', 'radar.retroativa', 'regras.detectar']);
     expect(d.campaigns).toHaveLength(2);
     expect(d.counterMoves).toHaveLength(1);
     expect(d.counterMoves[0].lagH).toBe(4);

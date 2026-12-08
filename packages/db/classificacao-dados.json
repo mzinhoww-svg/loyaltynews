@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 94,
+    "tabelas": 96,
     "views": 2,
-    "objetos": 96,
-    "campos": 839,
+    "objetos": 98,
+    "campos": 854,
     "porClasse": {
       "publico": 13,
-      "interno": 51,
+      "interno": 53,
       "restrito": 32
     }
   },
@@ -1868,6 +1868,41 @@
         "source_url": "interno",
         "note": "interno",
         "verified_at": "interno"
+      }
+    },
+    "public.rule_pages": {
+      "schema": "public",
+      "tabela": "rule_pages",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Impressão (hash) das frases das páginas de regulamento dos programas; sem texto e sem dado pessoal",
+      "fonte": "packages/db/src/schema/rule-watch.ts",
+      "campos": {
+        "url": "interno",
+        "source_id": "interno",
+        "content_hash": "interno",
+        "sentence_hashes": "interno",
+        "checked_at": "interno",
+        "changed_at": "interno",
+        "last_error": "interno"
+      }
+    },
+    "public.rule_changes": {
+      "schema": "public",
+      "tabela": "rule_changes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Mudanças detectadas nos regulamentos dos programas, com trechos curtos; sem dado pessoal",
+      "fonte": "packages/db/src/schema/rule-watch.ts",
+      "campos": {
+        "id": "interno",
+        "url": "interno",
+        "source_id": "interno",
+        "detected_at": "interno",
+        "added": "interno",
+        "removed": "interno",
+        "excerpts": "interno",
+        "topics": "interno"
       }
     }
   }

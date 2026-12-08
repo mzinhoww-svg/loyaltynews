@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { schema } from '@ln/db';
 import { audit, type Db } from '@ln/auth';
 import { intelProductsTask, latestSnapshot, loadParities, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
+import { ruleWatchStatus } from '@ln/workers/rule-watch';
 import {
   AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, pairSummaries, partnershipMap, qualityGates,
   type AggressivenessIndex, type PairSummary, type PartnershipEdge, type StoredCampaign,
@@ -21,11 +22,16 @@ export interface ProdutosDados {
   calculadoEm: string;
   pelaFoto: boolean;
   par: { chave: string; campanhas: StoredCampaign[] } | null;
+  /** Detector de mudança de regra (M1-6): páginas vigiadas e mudanças recentes. */
+  regras: {
+    paginas: Array<{ url: string; sourceId: string; checkedAt: string; changedAt: string | null; lastError: string | null; baseline: boolean }>;
+    mudancas: Array<{ id: string; url: string; sourceId: string; detectedAt: string; added: number; removed: number; excerpts: string[]; topics: string[] }>;
+  };
 }
 
 export async function loadProdutos(db: Db, now: Date, par?: string): Promise<ProdutosDados> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
-  let out: Omit<ProdutosDados, 'par'>;
+  let out: Omit<ProdutosDados, 'par' | 'regras'>;
   if (h && i && m) {
     out = {
       pares: (h.payload as { pairs: PairSummary[] }).pairs,
@@ -42,7 +48,12 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
     const g = qualityGates({ index: indice, pairs: pares });
     out = { pares, indice: { ...indice, publicavel: g.indexPublic, notas: g.notes }, mapa: partnershipMap(all, iso, await loadParities(db)), calculadoEm: iso, pelaFoto: false };
   }
-  return { ...out, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
+  const rw = await ruleWatchStatus(db);
+  const regras: ProdutosDados['regras'] = {
+    paginas: rw.paginas.map((p) => ({ url: p.url, sourceId: p.sourceId, checkedAt: p.checkedAt.toISOString(), changedAt: p.changedAt?.toISOString() ?? null, lastError: p.lastError, baseline: p.contentHash !== null })),
+    mudancas: rw.mudancas.map((m) => ({ id: m.id, url: m.url, sourceId: m.sourceId, detectedAt: m.detectedAt.toISOString(), added: m.added, removed: m.removed, excerpts: m.excerpts, topics: m.topics })),
+  };
+  return { ...out, regras, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
 }
 
 const Query = z.object({ par: z.string().regex(/^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/).max(80).optional() });

@@ -18,7 +18,7 @@ import { migrateOnBoot } from './migrate-boot';
 import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
 import { createAnthropicTransport } from './editorial-factory';
 import { createLlmGateway } from '@ln/editorial';
-import { providerChainLine } from './provider-reader';
+import { providerChainFromEnv, providerChainLine } from './provider-reader';
 import { describeHeartbeat, startAdRedisWatch, type HeartbeatRedis } from './ad-redis-watch';
 import type { Db as IntelDb } from '@ln/intelligence';
 import { createHandlers } from './handlers';
@@ -42,6 +42,7 @@ import { consolidateCampaignsTask, radarSyncTask } from './campaign-sync';
 import { hotLaneTask } from './radar-hot-lane';
 import { intelProductsTask } from './intel-products';
 import { backfillTask } from './radar-backfill';
+import { ruleWatchTask } from './rule-watch';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -250,6 +251,7 @@ async function main() {
     hotLaneTask({ db }),
     { ...MOTOR_SCHEDULE[4], run: (at) => intelProductsTask(db, at) },
     backfillTask({ db }),
+    (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
     motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
   ];
   const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });

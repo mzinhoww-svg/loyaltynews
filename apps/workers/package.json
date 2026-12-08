@@ -20,7 +20,8 @@
     "./motor": "./src/motor.ts",
     "./campaign-sync": "./src/campaign-sync.ts",
     "./intel-products": "./src/intel-products.ts",
-    "./radar-backfill": "./src/radar-backfill.ts"
+    "./radar-backfill": "./src/radar-backfill.ts",
+    "./rule-watch": "./src/rule-watch.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {
