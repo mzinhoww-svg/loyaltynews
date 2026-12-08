@@ -11,3 +11,4 @@ export * from './mile-price';
 export * from './products';
 export * from './rules';
 export * from './newsletter';
+export * from './yearbook';

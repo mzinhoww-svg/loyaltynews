@@ -7,6 +7,7 @@ import { call, makeApp } from '../../../_lib/testkit';
 import * as produtos from './route';
 import * as paridades from '../paridades/route';
 import * as alertas from '../alertas/route';
+import * as anuario from '../anuario/route';
 
 let app: Awaited<ReturnType<typeof makeApp>>;
 let revisor: Awaited<ReturnType<typeof app.actor>>;
@@ -75,5 +76,13 @@ describe('GET /api/studio/radar/produtos', () => {
     expect((await call(alertas.POST, 'POST', { path: A, as: editor, body: { campaignId: 'camp-x' } })).status).toBe(404);
     const aud = await app.db.select().from(schema.auditLog);
     expect(aud.some((a: any) => a.action === 'radar.alerta_visto' && a.resourceId === 'camp-x')).toBe(true);
+  });
+
+  it('anuário: lê a foto do ano (o motor já calculou acima) e lista os anos; ano inválido = 400', async () => {
+    const r = await call(anuario.GET, 'GET', { path: '/api/studio/radar/anuario', as: revisor });
+    expect(r.status).toBe(200);
+    expect(r.body.data.anos).toEqual([2026]);
+    expect(r.body.data.anuario).toMatchObject({ year: 2026, stage: 'parcial' });
+    expect((await call(anuario.GET, 'GET', { path: '/api/studio/radar/anuario', as: revisor, query: { ano: 'x' } })).status).toBe(400);
   });
 });

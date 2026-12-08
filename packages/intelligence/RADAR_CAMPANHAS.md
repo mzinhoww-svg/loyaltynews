@@ -80,6 +80,12 @@ E 28 dias de `produtos.calcular` no ar (a carga retroativa enche as semanas logo
 - `campanhas.consolidar` alerta uma vez por campanha ao vivo com nota 80+ vista nas últimas 48 h (`offer_alerts`, migração 0047;
   linha "ALERTA oferta forte:" no log do worker). A redação marca como visto no Studio (POST `/api/studio/radar/alertas`, auditado).
 
+## Anuário das campanhas (Fase 2)
+
+`produtos.calcular` grava `anuario` por ano: o corrente (parcial) e, em janeiro e fevereiro, o anterior (rascunho até 15/01, depois
+final para a redação). Totais por tipo, mês e programa, recordes de 12 meses, 10 melhores pela nota, parcerias mais ativas. Studio
+em `/studio/radar/anuario`. Publicação em fevereiro por decisão do dono; patrocínio desligado.
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
