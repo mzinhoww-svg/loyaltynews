@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 101,
+    "tabelas": 102,
     "views": 2,
-    "objetos": 103,
-    "campos": 893,
+    "objetos": 104,
+    "campos": 900,
     "porClasse": {
       "publico": 13,
       "interno": 58,
-      "restrito": 32
+      "restrito": 33
     }
   },
   "tabelas": {
@@ -1992,6 +1992,23 @@
         "perks": "interno",
         "source_url": "interno",
         "verified_at": "interno"
+      }
+    },
+    "public.newsletter_subscribers": {
+      "schema": "public",
+      "tabela": "newsletter_subscribers",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Inscrição na newsletter: e-mail, nome opcional e consentimento.",
+      "fonte": "Política de segurança do app (auth/CRM/auditoria): credencial e dado de contato nunca saem em rota pública",
+      "campos": {
+        "id": "restrito",
+        "email": "restrito",
+        "nome": "restrito",
+        "status": "restrito",
+        "consentimento_em": "restrito",
+        "consentimento_versao": "restrito",
+        "criado_em": "restrito"
       }
     }
   }

@@ -1,3 +1,4 @@
+import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@ln/ui/styles.css';
@@ -57,7 +58,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     <div className="ln-root pt">
       {/* Faixa fina e fixa quando o conteúdo é de demonstração (fonte MOCK). Nunca em produção real. */}
       {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PORTAL_DEMO === '1') && isMockSource() && <DemoBanner />}
-      <SiteHeader flags={{ theLoyal: flags.theLoyal, marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
+      <SiteHeader flags={{ theLoyal: theLoyalInscricaoAberta(), marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
       <main id="conteudo" className="pt-main">
         <div className="pt-wrap">{children}</div>
       </main>

@@ -4,7 +4,7 @@
 // falha se surgir rota pública nova sem caso aqui. O ETag de /midia é o hash do ARQUIVO de imagem (não é evidência) e fica fora da regra.
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addEvidence, addOrgRelation, ingestBatch, INGEST_SCHEMA_VERSION, reviewMove, upsertOrganization } from '@ln/intelligence';
 import { schema } from '@ln/db';
 import { call, makeApp, MemoryBlobStore, type Actor } from '../_lib/testkit';
@@ -22,6 +22,11 @@ import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
 import * as agendaUm from './agenda/[id]/route';
 import * as sugestoes from './agenda/sugestoes/route';
 import * as correcoes from './correcoes/route';
+import * as theLoyal from './the-loyal/route';
+import * as theLoyalCancelar from './the-loyal/cancelar/route';
+
+// A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
+vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
 import * as editorias from './editorias/route';
 import * as empresas from './intelligence/empresas/route';
 import * as empresa from './intelligence/empresas/[id]/route';
@@ -148,6 +153,14 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   },
   'milheiro': { chamar: () => get(milheiroPub, 'milheiro'), prova: (b) => b.data.programas[0] },
   'cartoes': { chamar: () => get(cartoesPub, 'cartoes'), prova: (b) => b.data.cartoes[0] },
+  'the-loyal': {
+    chamar: () => call(theLoyal.POST, 'POST', { path: '/api/publico/the-loyal', body: { email: 'leitor@example.org', consentimento: true } }),
+    prova: (b) => b,
+  },
+  'the-loyal/cancelar': {
+    chamar: () => call(theLoyalCancelar.POST, 'POST', { path: '/api/publico/the-loyal/cancelar', body: { email: 'leitor@example.org' } }),
+    prova: (b) => b,
+  },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
     prova: (b) => b,
