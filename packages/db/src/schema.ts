@@ -185,3 +185,5 @@ export * from './schema/offer-alerts';
 export * from './schema/intel-clients';
 // Motor do Intelligence (Fase 3, M3-2): monitor regulatório.
 export * from './schema/regulatory-items';
+// Motor do Intelligence (Fase 4): benchmark de cartões curado.
+export * from './schema/card-benchmarks';

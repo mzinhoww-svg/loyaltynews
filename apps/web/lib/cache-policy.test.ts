@@ -39,6 +39,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/indicadores/transferencias': 'padrao-next', // force-dynamic: o Next já entrega sem cache; sem dado de pessoa
   '/indicadores/transferencias/:par': 'padrao-next',
   '/indicadores/milheiro': 'padrao-next',
+  '/indicadores/cartoes': 'padrao-next',
   '/midia-kit': 'padrao-next',
   '/podcast': 'padrao-next',
   '/robots.txt': 'padrao-next',

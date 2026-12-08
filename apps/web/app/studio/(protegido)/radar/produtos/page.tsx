@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { checkAccess, findModule } from '@/lib/studio/modules';
-import { AIRLINE_PROGRAMS, TRANSFER_ORIGINS, programName } from '@ln/intelligence';
+import { AIRLINE_PROGRAMS, CARD_PROGRAMS, CARD_STALE_DAYS, TRANSFER_ORIGINS, programName } from '@ln/intelligence';
 import { dataHora, pct } from '@/lib/studio/radar-view';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import { requireModule } from '../../../_lib/guard';
 import { SemBanco } from '../../../_components/SemBanco';
 import { Flash } from '../../../_components/Flash';
-import { alertaVistoAction, paridadeAction } from './actions';
+import { alertaVistoAction, cartaoAction, paridadeAction } from './actions';
 import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { Recarregar } from '../../../_components/Recarregar';
 
@@ -186,6 +186,27 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
         <p>Edição semanal para profissionais. Preço, assinatura e envio desligados até decisão do dono.</p>
         {d.edicaoPro ? <pre style={{ whiteSpace: 'pre-wrap' }}>{d.edicaoPro.text}</pre> : <p>A prévia sai na próxima foto do motor.</p>}
       </section>
+      <section className="st-card" aria-label="Benchmark de cartões">
+        <h2>Benchmark de cartões</h2>
+        <p>Cartões conferidos pela redação na página do emissor, ordenados por pontos por dólar (desempate pela anuidade menor). Conferência com mais de {CARD_STALE_DAYS} dias fica vencida e sai da visão pública, que segue desligada.</p>
+        {d.cartoes.rows.length === 0 ? <p>Nenhum cartão cadastrado ainda.</p> : (
+          <QuadroRolavel rotulo="Benchmark de cartões">
+            <table className="st-table">
+              <thead><tr><th>#</th><th>Cartão</th><th>Programa</th><th>Pontos por US$</th><th>Anuidade</th><th>Renda mínima</th><th>Destaques</th><th>Conferido</th><th>Id</th></tr></thead>
+              <tbody>
+                {d.cartoes.rows.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.rank}</td><td>{c.issuer} {c.name}</td><td>{c.programName}</td><td>{c.pointsPerUsd.toLocaleString('pt-BR')}</td>
+                    <td>{c.annualFeeBrl === null ? '—' : `R$ ${c.annualFeeBrl.toLocaleString('pt-BR')}`}</td><td>{c.minIncomeBrl === null ? '—' : `R$ ${c.minIncomeBrl.toLocaleString('pt-BR')}`}</td>
+                    <td>{c.perks ?? '—'}</td><td><a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">{dia(c.verifiedAt)}</a>{c.stale ? ' (vencida)' : ''}</td><td>{c.id}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </QuadroRolavel>
+        )}
+        {podeEditar ? <FormCartao /> : null}
+      </section>
       <section className="st-card" aria-label="Bloco da newsletter">
         <h2>Bloco da newsletter (The Loyal)</h2>
         <p>Pronto para copiar a cada semana. A newsletter segue desligada; o índice só entra no bloco quando já pode ir a público.</p>
@@ -228,6 +249,25 @@ function Regras({ r }: { r: ProdutosDados['regras'] }) {
         </QuadroRolavel>
       ) : <p>Nenhuma página lida ainda (as fontes oficiais precisam estar habilitadas no Studio).</p>}
     </section>
+  );
+}
+
+function FormCartao() {
+  return (
+    <form action={cartaoAction} className="ln-radar__filtros" aria-label="Cartão do benchmark">
+      <h3>Gravar cartão conferido</h3>
+      <label>Id (ex.: itau-azul-infinite) <input type="text" name="id" required pattern="[a-z0-9-]{3,60}" maxLength={60} /></label>
+      <label>Emissor <input type="text" name="emissor" maxLength={60} /></label>
+      <label>Cartão <input type="text" name="cartao" maxLength={80} /></label>
+      <label>Programa dos pontos <select name="programa">{CARD_PROGRAMS.map((o) => <option key={o} value={o}>{programName(o)}</option>)}</select></label>
+      <label>Pontos por US$ <input type="number" name="pontos" min={0.1} max={20} step={0.1} /></label>
+      <label>Anuidade (R$) <input type="number" name="anuidade" min={0} max={100000} /></label>
+      <label>Renda mínima (R$) <input type="number" name="renda" min={0} max={1000000} /></label>
+      <label>Destaques <input type="text" name="destaques" maxLength={200} /></label>
+      <label>Link da fonte (página do emissor) <input type="url" name="fonte" pattern="https://.*" maxLength={500} /></label>
+      <button type="submit" name="acao" value="gravar">Gravar</button>
+      <button type="submit" name="acao" value="remover">Remover cartão</button>
+    </form>
   );
 }
 

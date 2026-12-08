@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 100,
+    "tabelas": 101,
     "views": 2,
-    "objetos": 102,
-    "campos": 883,
+    "objetos": 103,
+    "campos": 893,
     "porClasse": {
       "publico": 13,
-      "interno": 57,
+      "interno": 58,
       "restrito": 32
     }
   },
@@ -1972,6 +1972,26 @@
         "bill": "interno",
         "topics": "interno",
         "detected_at": "interno"
+      }
+    },
+    "public.card_benchmarks": {
+      "schema": "public",
+      "tabela": "card_benchmarks",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Benchmark de cartões curado pela redação (dado público de emissores, com link da fonte)",
+      "fonte": "packages/db/src/schema/card-benchmarks.ts",
+      "campos": {
+        "id": "interno",
+        "issuer": "interno",
+        "name": "interno",
+        "program": "interno",
+        "points_per_usd": "interno",
+        "annual_fee_brl": "interno",
+        "min_income_brl": "interno",
+        "perks": "interno",
+        "source_url": "interno",
+        "verified_at": "interno"
       }
     }
   }

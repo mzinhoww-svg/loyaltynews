@@ -8,6 +8,7 @@ import * as produtos from './route';
 import * as paridades from '../paridades/route';
 import * as alertas from '../alertas/route';
 import * as anuario from '../anuario/route';
+import * as cartoes from '../cartoes/route';
 
 let app: Awaited<ReturnType<typeof makeApp>>;
 let revisor: Awaited<ReturnType<typeof app.actor>>;
@@ -64,6 +65,23 @@ describe('GET /api/studio/radar/produtos', () => {
     expect(aud.some((a: any) => a.action === 'radar.paridade_gravada' && a.resourceId === 'livelo>smiles')).toBe(true);
     expect((await call(paridades.POST, 'POST', { path: P, as: editor, body: { origin: 'livelo', destination: 'smiles', remover: true } })).status).toBe(200);
     expect(await app.db.select().from(schema.transferParities)).toHaveLength(0);
+  });
+
+  it('cartão: só com link https; gravado aparece no benchmark (auditado); atualizar mantém uma linha; remover tira', async () => {
+    const C = '/api/studio/radar/cartoes';
+    const corpo = { id: 'banco-x-infinite', issuer: 'Banco X', name: 'Infinite', program: 'livelo', pointsPerUsd: 2.5, annualFeeBrl: 1200, sourceUrl: 'https://banco.example/cartao' };
+    expect((await call(cartoes.POST, 'POST', { path: C, as: revisor, body: corpo })).status).toBe(403);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { ...corpo, sourceUrl: 'http://x.com' } })).status).toBe(400);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { ...corpo, program: 'desconhecido' } })).status).toBe(400);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: corpo })).status).toBe(201);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { ...corpo, pointsPerUsd: 3 } })).status).toBe(201);
+    const g = await call(produtos.GET, 'GET', { path: L, as: revisor });
+    expect(g.body.data.cartoes.rows).toHaveLength(1);
+    expect(g.body.data.cartoes.rows[0]).toMatchObject({ id: 'banco-x-infinite', rank: 1, pointsPerUsd: 3, stale: false, programName: 'Livelo' });
+    const aud = await app.db.select().from(schema.auditLog);
+    expect(aud.some((a: any) => a.action === 'radar.cartao_gravado' && a.resourceId === 'banco-x-infinite')).toBe(true);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { id: 'banco-x-infinite', remover: true } })).status).toBe(200);
+    expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { id: 'banco-x-infinite', remover: true } })).status).toBe(404);
   });
 
   it('alerta de oferta forte: lista no painel; editor marca como visto (auditado); revisor não', async () => {
