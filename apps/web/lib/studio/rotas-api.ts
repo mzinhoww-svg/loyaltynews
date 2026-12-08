@@ -11,6 +11,8 @@ import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
 import * as radarProdutosRoute from '@/app/api/studio/radar/produtos/route';
 import * as radarParidadesRoute from '@/app/api/studio/radar/paridades/route';
 import * as radarAlertasRoute from '@/app/api/studio/radar/alertas/route';
+import * as radarAnuarioRoute from '@/app/api/studio/radar/anuario/route';
+import type { Yearbook } from '@ln/intelligence';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import type { RadarDados } from '@/lib/studio/radar-view';
 import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
@@ -421,6 +423,8 @@ export const api = {
       chamar<{ data: { triggerId: string; responseId: string; tactical: boolean } }>(radarRotulosRoute.POST as Despachante, '/api/studio/radar/rotulos', { metodo: 'POST', corpo }),
     /** Produtos da Fase 1 (histórico por par, próximo bônus, índice de agressividade, mapa de parcerias), lidos das fotos do motor. */
     produtos: (query: { par?: string } = {}) => chamar<{ data: ProdutosDados }>(radarProdutosRoute.GET as Despachante, '/api/studio/radar/produtos', { query }),
+    anuario: (query: { ano?: string } = {}) =>
+      chamar<{ data: { anos: number[]; anuario: Yearbook | null; calculadoEm: string | null } }>(radarAnuarioRoute.GET as Despachante, '/api/studio/radar/anuario', { query }),
     alertaVisto: (corpo: { campaignId: string }) =>
       chamar<{ data: { campaignId: string; vista: boolean } }>(radarAlertasRoute.POST as Despachante, '/api/studio/radar/alertas', { metodo: 'POST', corpo }),
     paridade: (corpo: { origin: string; destination: string; remover?: boolean; pointsFrom?: number; milesTo?: number; sourceUrl?: string; note?: string }) =>

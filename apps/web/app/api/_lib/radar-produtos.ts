@@ -10,7 +10,7 @@ import { audit, type Db } from '@ln/auth';
 import { intelProductsTask, latestSnapshot, loadParities, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
 import { ruleWatchStatus } from '@ln/workers/rule-watch';
 import {
-  AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, pairSummaries, partnershipMap, qualityGates,
+  AIRLINE_PROGRAMS, TRANSFER_ORIGINS, aggressivenessIndex, type Yearbook, pairSummaries, partnershipMap, qualityGates,
   type AggressivenessIndex, type NewsletterBlock, type PairSummary, type PartnershipEdge, type StoredCampaign,
 } from '@ln/intelligence';
 import { HttpError, json, readBody, type RouteFn } from './http';
@@ -113,4 +113,17 @@ export const postAlertaVisto: RouteFn = async (req, c) => {
   if (!up.length) throw new HttpError(404, 'NOT_FOUND', 'Alerta não encontrado ou já visto.');
   await audit(c.deps.db, { actorId: session.userId, actorRole: session.role, action: 'radar.alerta_visto', resource: 'entidades', resourceId: b.campaignId, ip: c.ip, at: now });
   return json({ data: { campaignId: b.campaignId, vista: true } });
+};
+
+const AnoQuery = z.object({ ano: z.string().regex(/^20\d{2}$/).optional() });
+
+/** GET /api/studio/radar/anuario?ano=AAAA (entidades:read): foto do anuário do ano (padrão: o mais recente) e os anos disponíveis. */
+export const getAnuario: RouteFn = async (_req, c) => {
+  const q = AnoQuery.safeParse(Object.fromEntries(c.url.searchParams));
+  if (!q.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Parâmetro inválido: ano (AAAA).');
+  const t = schema.intelSnapshots;
+  const rows = await c.deps.db.select({ period: t.period, payload: t.payload, computedAt: t.computedAt }).from(t).where(eq(t.product, 'anuario')).orderBy(desc(t.period));
+  const anos = rows.map((r) => Number(r.period));
+  const r = q.data.ano ? rows.find((x) => x.period === q.data.ano) : rows[0];
+  return json({ data: { anos, anuario: r ? (r.payload as Yearbook) : null, calculadoEm: r?.computedAt.toISOString() ?? null } });
 };

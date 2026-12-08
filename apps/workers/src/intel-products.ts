@@ -5,7 +5,7 @@ import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, newsletterBlock, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
+  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, newsletterBlock, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -62,6 +62,11 @@ export async function intelProductsTask(db: Db, now: Date): Promise<Record<strin
   const indexPublic = gates.indexPublic && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
   const block = newsletterBlock({ campaigns: all, pairs, index: indexPublic ? index : null, now: iso });
   await putSnapshot(db, { product: 'bloco_newsletter', period: block.week, payload: block, gatesOk: indexPublic, gateNotes: indexPublic ? [] : ['índice fora do bloco até o portão de qualidade e 28 dias de motor no ar'], at: now });
+  // anuário: ano corrente (parcial) e, em janeiro e fevereiro, o anterior (rascunho até 15/01, depois final para a redação)
+  for (const y of yearbookYears(iso)) {
+    const yb = yearbook(all, y, iso);
+    await putSnapshot(db, { product: 'anuario', period: String(y), payload: yb, gatesOk: yb.stage === 'final', gateNotes: yb.stage === 'final' ? [] : [`anuário ${y} ${yb.stage}`], at: now });
+  }
   return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length, paridades: map.edges.filter((e) => e.parity).length };
 }
 
