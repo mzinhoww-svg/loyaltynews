@@ -1,0 +1,59 @@
+// Produtos da Fase 1 do Intelligence no motor do worker: lê as campanhas consolidadas (loyalty_campaigns), calcula histórico por par
+// com próximo bônus provável, índice de agressividade e mapa de parcerias (packages/intelligence/src/campaigns/products.ts) e grava a
+// foto de cada um em intel_snapshots (período corrente regravado a cada execução). Sem modelo, sem rede.
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import type { Db } from '@ln/auth';
+import { schema } from '@ln/db';
+import {
+  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, pairSummaries, partnershipMap, qualityGates, type StoredCampaign,
+} from '@ln/intelligence';
+
+const DAY = 86_400_000;
+export const PRODUCT_HISTORY_DAYS = 760;
+
+export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect): StoredCampaign => ({
+  id: r.id, pairKey: r.pairKey, kind: r.kind as StoredCampaign['kind'], origin: r.origin, destination: r.destination, bonusPct: r.bonusPct,
+  allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), validTo: r.validTo?.toISOString() ?? null,
+  status: r.status as StoredCampaign['status'], score: r.score, scoreBadge: r.scoreBadge, retroactive: r.retroactive, officialConfirmed: r.officialConfirmed,
+  label: r.label, firstUrl: r.firstUrl,
+});
+
+export async function loadStoredCampaigns(db: Db, now: Date): Promise<StoredCampaign[]> {
+  const rows = await db.select().from(schema.loyaltyCampaigns).where(gte(schema.loyaltyCampaigns.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY)));
+  return rows.map(toStored);
+}
+
+async function putSnapshot(db: Db, s: { product: string; period: string; payload: unknown; gatesOk: boolean; gateNotes: string[]; at: Date }): Promise<void> {
+  const t = schema.intelSnapshots;
+  await db.insert(t).values({ product: s.product, period: s.period, payload: s.payload, methodology: PRODUCTS_VERSION, gatesOk: s.gatesOk, gateNotes: s.gateNotes, computedAt: s.at })
+    .onConflictDoUpdate({ target: [t.product, t.period], set: { payload: sql`excluded.payload`, methodology: sql`excluded.methodology`, gatesOk: sql`excluded.gates_ok`, gateNotes: sql`excluded.gate_notes`, computedAt: sql`excluded.computed_at` } });
+}
+
+/** Tarefa do motor: recalcula e grava as fotos dos produtos da Fase 1. */
+export async function intelProductsTask(db: Db, now: Date): Promise<Record<string, number>> {
+  const iso = now.toISOString();
+  const all = await loadStoredCampaigns(db, now);
+  const pairs = pairSummaries(all, iso);
+  const index = aggressivenessIndex(all, iso);
+  const map = partnershipMap(all, iso);
+  const gates = qualityGates({ index, pairs });
+  const day = new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+  await putSnapshot(db, { product: 'historico_pares', period: day, payload: { pairs }, gatesOk: true, gateNotes: gates.notes.filter((n) => n.includes('par(es)')), at: now });
+  await putSnapshot(db, { product: 'indice_agressividade', period: brtWeek(iso), payload: index, gatesOk: gates.indexPublic, gateNotes: gates.notes.filter((n) => n.startsWith('índice')), at: now });
+  await putSnapshot(db, { product: 'mapa_parcerias', period: map.month, payload: map, gatesOk: true, gateNotes: [], at: now });
+  return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length };
+}
+
+/** Última foto de um produto (para o Studio, o portal e a newsletter). */
+export async function latestSnapshot(db: Db, product: string): Promise<typeof schema.intelSnapshots.$inferSelect | null> {
+  const t = schema.intelSnapshots;
+  const [r] = await db.select().from(t).where(eq(t.product, product)).orderBy(desc(t.period)).limit(1);
+  return r ?? null;
+}
+
+/** Campanhas de um par, da mais recente (para a tabela do histórico). */
+export async function pairCampaigns(db: Db, pairKey: string, now: Date): Promise<StoredCampaign[]> {
+  const t = schema.loyaltyCampaigns;
+  const rows = await db.select().from(t).where(and(eq(t.pairKey, pairKey), gte(t.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY)))).orderBy(desc(t.firstSeenAt));
+  return rows.map(toStored);
+}

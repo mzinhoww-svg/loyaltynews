@@ -8,3 +8,4 @@ export * from './editorial-adapter';
 export * from './metrics';
 export * from './score';
 export * from './mile-price';
+export * from './products';

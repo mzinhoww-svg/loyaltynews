@@ -18,7 +18,8 @@
     "./batimento": "./src/batimento.ts",
     "./factory-health": "./src/factory-health.ts",
     "./motor": "./src/motor.ts",
-    "./campaign-sync": "./src/campaign-sync.ts"
+    "./campaign-sync": "./src/campaign-sync.ts",
+    "./intel-products": "./src/intel-products.ts"
   },
   "types": "./src/index.ts",
   "dependencies": {

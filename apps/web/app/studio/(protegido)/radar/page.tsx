@@ -89,6 +89,7 @@ function Radar({ d, visao, podeRotular }: { d: RadarDados; visao: string; podeRo
         </span>
       </form>
       <MotorSituacao d={d} />
+      <p><Link href="/studio/radar/produtos">Produtos do radar: histórico por par, próximo bônus provável, índice de agressividade e mapa de parcerias</Link></p>
 
       <Metricas d={d} />
       <Hoje d={d} />
