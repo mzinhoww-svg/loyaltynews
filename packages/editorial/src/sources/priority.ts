@@ -16,7 +16,14 @@ export const PRIORIDADE_POR_TIPO: Record<SourceKind, 1 | 2 | 3 | 4> = {
   government: 4,
 };
 
+/**
+ * DP-133 (proprietário, 08/12/2026): exceções por fonte. O CADE (regulador) gerava quase só notícia institucional barrada na triagem
+ * (vagas, pautas, sessões) e tomava a frente das fontes do setor; vai para o fim da fila, junto do governo.
+ */
+export const PRIORIDADE_POR_FONTE: Readonly<Record<string, 1 | 2 | 3 | 4>> = Object.freeze({ cade: 4 });
+
 /** Prioridade de uma fonte; tipo desconhecido (ou fonte ausente) vai para o fim. */
-export function sourcePriority(source: Pick<Source, 'kind'> | undefined): number {
+export function sourcePriority(source: Pick<Source, 'kind'> & Partial<Pick<Source, 'id'>> | undefined): number {
+  if (source?.id && PRIORIDADE_POR_FONTE[source.id]) return PRIORIDADE_POR_FONTE[source.id]!;
   return (source && PRIORIDADE_POR_TIPO[source.kind]) ?? 5;
 }
