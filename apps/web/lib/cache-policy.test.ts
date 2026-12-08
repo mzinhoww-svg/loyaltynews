@@ -41,6 +41,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/indicadores/milheiro': 'padrao-next',
   '/indicadores/cartoes': 'padrao-next',
   '/indicadores/metodologia': 'padrao-next',
+  '/indicadores/programas/:programa': 'padrao-next',
   '/midia-kit': 'padrao-next',
   '/podcast': 'padrao-next',
   '/robots.txt': 'padrao-next',
