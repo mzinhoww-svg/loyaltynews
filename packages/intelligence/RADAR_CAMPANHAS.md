@@ -86,6 +86,14 @@ E 28 dias de `produtos.calcular` no ar (a carga retroativa enche as semanas logo
 final para a redação). Totais por tipo, mês e programa, recordes de 12 meses, 10 melhores pela nota, parcerias mais ativas. Studio
 em `/studio/radar/anuario`. Publicação em fevereiro por decisão do dono; patrocínio desligado.
 
+## Briefing por cliente e painel trimestral (Fase 3)
+
+Clientes do piloto B2B em `intel_clients` (empresa, programas próprios, concorrentes; sem contato pessoal) e relatórios em
+`client_reports` (migração 0048). A tarefa `clientes.relatorios` (60 min) calcula para cada cliente ativo o briefing da semana
+(campanhas próprias e dos concorrentes pela nota, pares para ficar de olho, mudanças de regra, milheiro citado) e o painel do
+trimestre (campanhas, bônus, nota média, ofertas fortes, participação nas notas), só com dados públicos do radar. Studio em
+`/studio/radar/clientes` (cadastro: admin, editor-chefe, editor; leitura: quem lê entidades). Envio desligado.
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 

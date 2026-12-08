@@ -181,3 +181,5 @@ export * from './schema/transfer-parities';
 export * from './schema/rule-watch';
 // Motor do Intelligence (Fase 2, M2-5): alertas de oferta forte.
 export * from './schema/offer-alerts';
+// Motor do Intelligence (Fase 3): clientes do piloto B2B e seus relatórios.
+export * from './schema/intel-clients';
