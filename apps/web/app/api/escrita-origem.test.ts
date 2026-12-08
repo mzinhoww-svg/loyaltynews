@@ -35,6 +35,8 @@ const SITE = 'http://localhost:3000';
 const SEM_SESSAO: readonly string[] = [
   'POST /api/openbot/callback', 'POST /api/openbot/heartbeat', 'POST /api/openbot/io/input', 'POST /api/openbot/io/result', 'POST /api/openbot/pull',
   'POST /api/publico/agenda/sugestoes', 'POST /api/publico/correcoes',
+  // The Loyal (DP-132): inscrição e cancelamento são formulários públicos, sem sessão; sem a flag portalFormularios respondem 404
+  'POST /api/publico/the-loyal', 'POST /api/publico/the-loyal/cancelar',
   'POST /api/commercial/leads', 'POST /api/commercial/ads/serve', 'POST /api/commercial/ads/event',
   'POST /api/editorial/right-of-reply',
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)
