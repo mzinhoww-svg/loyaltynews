@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
-import { findModule } from '@/lib/studio/modules';
+import { checkAccess, findModule } from '@/lib/studio/modules';
+import { AIRLINE_PROGRAMS, TRANSFER_ORIGINS, programName } from '@ln/intelligence';
 import { dataHora, pct } from '@/lib/studio/radar-view';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import { requireModule } from '../../../_lib/guard';
 import { SemBanco } from '../../../_components/SemBanco';
+import { Flash } from '../../../_components/Flash';
+import { paridadeAction } from './actions';
 import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { Recarregar } from '../../../_components/Recarregar';
 
@@ -19,9 +22,10 @@ const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abai
 const bonus = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
-export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ par?: string }> }) {
-  await requireModule(findModule('radar')!);
+export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ par?: string; tipo?: string; aviso?: string }> }) {
+  const { session } = await requireModule(findModule('radar')!);
   const b = await searchParams;
+  const podeEditar = checkAccess(session, ['admin', 'editor_chefe', 'editor']).ok;
   const par = b.par && b.par.length <= 80 && PAR.test(b.par) ? b.par : undefined;
   const r = await api.radar.produtos(par ? { par } : {});
   return (
@@ -31,6 +35,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
         Histórico por par com o próximo bônus provável, índice de agressividade da semana e mapa de parcerias, calculados pelo motor a partir das
         campanhas consolidadas. Interno ao Studio: o índice só pode sair para o leitor depois de 4 semanas de observação. <Link href="/studio/radar">Voltar ao radar</Link>
       </p>
+      <Flash tipo={b.tipo} aviso={b.aviso} />
       {naoConfigurado(r) ? (
         <SemBanco modulo="Os produtos do radar" />
       ) : ehErro(r) ? (
@@ -39,13 +44,13 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
           <Recarregar />
         </div>
       ) : (
-        <Produtos d={r.body.data} />
+        <Produtos d={r.body.data} podeEditar={podeEditar} />
       )}
     </>
   );
 }
 
-function Produtos({ d }: { d: ProdutosDados }) {
+function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) {
   return (
     <>
       <p className="st-muted">
@@ -101,26 +106,44 @@ function Produtos({ d }: { d: ProdutosDados }) {
       </section>
       <section className="st-card" aria-label="Mapa de parcerias">
         <h2>Mapa de parcerias, {d.mapa.month}</h2>
-        <p>Pares de transferência com bônus nos últimos 12 meses. Paridade padrão entra quando houver tabela curada com fonte.</p>
+        <p>Pares de transferência com bônus nos últimos 12 meses e pares com paridade conferida. A paridade só aparece depois que alguém da redação a confere na fonte (formulário abaixo).</p>
         {d.mapa.edges.length === 0 ? (
           <p>Nenhuma transferência consolidada ainda.</p>
         ) : (
           <QuadroRolavel rotulo="Mapa de parcerias">
             <table className="st-table">
-              <thead><tr><th>Origem</th><th>Destino</th><th>Bônus em 12 meses</th><th>Último bônus</th><th>Última vez</th><th>Situação</th></tr></thead>
+              <thead><tr><th>Origem</th><th>Destino</th><th>Bônus em 12 meses</th><th>Último bônus</th><th>Última vez</th><th>Situação</th><th>Paridade padrão</th></tr></thead>
               <tbody>
                 {d.mapa.edges.map((e) => (
                   <tr key={`${e.origin}|${e.destination}`}>
-                    <td>{e.originName}</td><td>{e.destinationName}</td><td>{e.count12m}</td><td>{bonus(e.lastBonus)}</td><td>{dia(e.lastAt)}</td>
-                    <td>{e.newThisMonth ? 'par novo no mês' : e.silent ? 'sem campanha há 180+ dias' : 'ativo'}</td>
+                    <td>{e.originName}</td><td>{e.destinationName}</td><td>{e.count12m}</td><td>{bonus(e.lastBonus)}</td><td>{e.lastAt ? dia(e.lastAt) : '—'}</td>
+                    <td>{e.count12m === 0 && !e.lastAt ? 'sem bônus registrado' : e.newThisMonth ? 'par novo no mês' : e.silent ? 'sem campanha há 180+ dias' : 'ativo'}</td>
+                    <td>{e.parity ? <a href={e.parity.sourceUrl} target="_blank" rel="noopener noreferrer">{e.parity.pointsFrom}:{e.parity.milesTo} (conferida em {dia(e.parity.verifiedAt)})</a> : 'não conferida'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </QuadroRolavel>
         )}
+        {podeEditar ? <FormParidade /> : null}
       </section>
     </>
+  );
+}
+
+function FormParidade() {
+  return (
+    <form action={paridadeAction} className="ln-radar__filtros" aria-label="Paridade padrão">
+      <h3>Gravar paridade conferida</h3>
+      <label>Origem <select name="origem" required>{TRANSFER_ORIGINS.map((o) => <option key={o} value={o}>{programName(o)}</option>)}</select></label>
+      <label>Destino <select name="destino" required>{AIRLINE_PROGRAMS.map((o) => <option key={o} value={o}>{programName(o)}</option>)}</select></label>
+      <label>Pontos <input type="number" name="pontos" min={1} max={100000} defaultValue={1} /></label>
+      <label>Milhas <input type="number" name="milhas" min={1} max={100000} defaultValue={1} /></label>
+      <label>Link da fonte (regulamento ou página do programa) <input type="url" name="fonte" pattern="https://.*" maxLength={500} /></label>
+      <label>Observação <input type="text" name="nota" maxLength={200} /></label>
+      <button type="submit" name="acao" value="gravar">Gravar</button>
+      <button type="submit" name="acao" value="remover">Remover paridade do par</button>
+    </form>
   );
 }
 

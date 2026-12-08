@@ -9,6 +9,7 @@ import * as publicacoesRoute from '@/app/api/studio/publicacoes/route';
 import * as radarRoute from '@/app/api/studio/radar/route';
 import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
 import * as radarProdutosRoute from '@/app/api/studio/radar/produtos/route';
+import * as radarParidadesRoute from '@/app/api/studio/radar/paridades/route';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import type { RadarDados } from '@/lib/studio/radar-view';
 import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
@@ -419,6 +420,8 @@ export const api = {
       chamar<{ data: { triggerId: string; responseId: string; tactical: boolean } }>(radarRotulosRoute.POST as Despachante, '/api/studio/radar/rotulos', { metodo: 'POST', corpo }),
     /** Produtos da Fase 1 (histórico por par, próximo bônus, índice de agressividade, mapa de parcerias), lidos das fotos do motor. */
     produtos: (query: { par?: string } = {}) => chamar<{ data: ProdutosDados }>(radarProdutosRoute.GET as Despachante, '/api/studio/radar/produtos', { query }),
+    paridade: (corpo: { origin: string; destination: string; remover?: boolean; pointsFrom?: number; milesTo?: number; sourceUrl?: string; note?: string }) =>
+      chamar<{ data: { origin: string; destination: string; removida: boolean } }>(radarParidadesRoute.POST as Despachante, '/api/studio/radar/paridades', { metodo: 'POST', corpo }),
   },
   /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
   publicacoes: {
