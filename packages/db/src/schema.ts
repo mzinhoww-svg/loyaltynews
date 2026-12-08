@@ -173,3 +173,5 @@ export * from './schema/loyalty-campaigns';
 export * from './schema/mile-prices';
 // Motor do Intelligence (Fase 1): fotos dos produtos por período.
 export * from './schema/intel-snapshots';
+// Motor do Intelligence (Fase 1, M1-1): progresso da carga retroativa do radar.
+export * from './schema/radar-backfill';

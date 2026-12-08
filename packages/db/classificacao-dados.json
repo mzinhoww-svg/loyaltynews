@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 92,
+    "tabelas": 93,
     "views": 2,
-    "objetos": 94,
-    "campos": 823,
+    "objetos": 95,
+    "campos": 832,
     "porClasse": {
       "publico": 13,
-      "interno": 49,
+      "interno": 50,
       "restrito": 32
     }
   },
@@ -1832,6 +1832,25 @@
         "gates_ok": "interno",
         "gate_notes": "interno",
         "computed_at": "interno"
+      }
+    },
+    "public.radar_backfill": {
+      "schema": "public",
+      "tabela": "radar_backfill",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Progresso da carga retroativa do radar (fonte, busca, página); sem dado pessoal",
+      "fonte": "packages/db/src/schema/radar-backfill.ts",
+      "campos": {
+        "source_id": "interno",
+        "query": "interno",
+        "next_page": "interno",
+        "status": "interno",
+        "pages": "interno",
+        "signals": "interno",
+        "oldest_seen": "interno",
+        "last_error": "interno",
+        "updated_at": "interno"
       }
     }
   }

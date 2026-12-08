@@ -41,6 +41,7 @@ import { MOTOR_SCHEDULE, motorHealthTask, pgMotorLock, startMotor, type MotorTas
 import { consolidateCampaignsTask, radarSyncTask } from './campaign-sync';
 import { hotLaneTask } from './radar-hot-lane';
 import { intelProductsTask } from './intel-products';
+import { backfillTask } from './radar-backfill';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -248,6 +249,7 @@ async function main() {
     { ...MOTOR_SCHEDULE[2], run: (at) => consolidateCampaignsTask(db, at) },
     hotLaneTask({ db }),
     { ...MOTOR_SCHEDULE[4], run: (at) => intelProductsTask(db, at) },
+    backfillTask({ db }),
     motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
   ];
   const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });
