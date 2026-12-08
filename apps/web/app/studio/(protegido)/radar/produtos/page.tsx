@@ -128,6 +128,11 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
         {podeEditar ? <FormParidade /> : null}
       </section>
       <Regras r={d.regras} />
+      <section className="st-card" aria-label="Bloco da newsletter">
+        <h2>Bloco da newsletter (The Loyal)</h2>
+        <p>Pronto para copiar a cada semana. A newsletter segue desligada; o índice só entra no bloco quando já pode ir a público.</p>
+        {d.newsletter ? <pre style={{ whiteSpace: 'pre-wrap' }}>{d.newsletter.text}</pre> : <p>O bloco sai na primeira foto do motor.</p>}
+      </section>
     </>
   );
 }
