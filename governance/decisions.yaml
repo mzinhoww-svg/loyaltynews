@@ -1600,5 +1600,15 @@
     "fonte": "proprietario (na sessão do Claude Code)",
     "efeito": "packages/editorial: runDeterministicChecks só roda checkOriginality com originality: true; o estágio de redação usa o detector só para pedir a reescrita guiada; copyBlocks mantém a regra antiga apenas no ensaio histórico do piloto.",
     "vinculo": ["DP-29", "DP-124", "DP-128"]
+  },
+  {
+    "id": "DP-130",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) decidiu, em 08/12/2026, que Panrotas, Mobile Time e StartSe (imprensa do setor) podem ser a âncora principal de uma matéria, como os blogs da DP-59 ('Sim, libera panrotas, mobile time, startar, passageiro de primeira, mestre das milhas'); Passageiro de Primeira e Mestre das Milhas já ancoravam desde a DP-59. Continuam: checagem por provedor diferente do redator, revisão independente, crédito no bloco Fontes com link, correção pública; citação entre aspas segue pedindo fonte primária. Registro NÃO assinado, como no DP-115.",
+    "referencia": "sessão Claude Code de 08/12/2026 (https://claude.ai/code/session_01994gw8HcT3MSgNd3NQrrKy)",
+    "data": "2026-12-08",
+    "fonte": "proprietario (na sessão do Claude Code)",
+    "efeito": "packages/editorial/src/rules/blog-anchor.ts: panrotas, mobile-time e startse na BLOG_ANCHOR_ALLOWLIST, sem escopo.",
+    "vinculo": ["DP-59", "DP-117", "DP-120", "DP-128"]
   }
 ]

@@ -8,6 +8,7 @@ import { isPortalTopic } from './loyalty-topic';
  * Outro blog só entra por nova decisão registrada e commit revisado nesta lista. A entrada em decisions.yaml segue o 5º ato.
  * DP-117 (proprietário, 06/12/2026): entram Pontos pra Voar e Melhores Cartões (blogs de milhas) e, só em fidelidade e finanças ligadas
  * à fidelidade (`escopo: 'fidelidade'`, filtro em rules/loyalty-topic.ts), InfoMoney e Seu Dinheiro. Mesmas travas da DP-59.
+ * DP-130 (proprietário, 08/12/2026): entram Panrotas, Mobile Time e StartSe (imprensa do setor), sem escopo, com as mesmas travas.
  */
 export interface BlogAnchorSource { id: string; host: string; name: string; decisionId: string; escopo?: 'fidelidade' }
 export interface BlogAnchorList { decisionId: string; decidedOn: string; extendedBy: ReadonlyArray<string>; sources: ReadonlyArray<BlogAnchorSource> }
@@ -15,7 +16,7 @@ export interface BlogAnchorList { decisionId: string; decidedOn: string; extende
 export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
   decisionId: 'DP-59',
   decidedOn: '2026-11-25',
-  extendedBy: Object.freeze(['DP-117', 'DP-120', 'DP-121']),
+  extendedBy: Object.freeze(['DP-117', 'DP-120', 'DP-121', 'DP-130']),
   sources: Object.freeze([
     Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira', decisionId: 'DP-59' }),
     Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas', decisionId: 'DP-59' }),
@@ -26,6 +27,9 @@ export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
     Object.freeze({ id: 'melhores-destinos', host: 'www.melhoresdestinos.com.br', name: 'Melhores Destinos', decisionId: 'DP-120' }),
     Object.freeze({ id: 'consumidor-moderno', host: 'consumidormoderno.com.br', name: 'Consumidor Moderno', decisionId: 'DP-120' }),
     Object.freeze({ id: 'passagens-promo', host: 'passagenspromo.com.br', name: 'Passagens Promo', decisionId: 'DP-121' }),
+    Object.freeze({ id: 'panrotas', host: 'www.panrotas.com.br', name: 'Panrotas', decisionId: 'DP-130' }),
+    Object.freeze({ id: 'mobile-time', host: 'www.mobiletime.com.br', name: 'Mobile Time', decisionId: 'DP-130' }),
+    Object.freeze({ id: 'startse', host: 'www.startse.com', name: 'StartSe', decisionId: 'DP-130' }),
   ]),
 });
 
