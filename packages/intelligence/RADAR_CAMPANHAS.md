@@ -121,3 +121,10 @@ O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois e
 - Tabela curada `card_benchmarks` (migração 0050): um cartão por linha, com emissor, programa dos pontos, pontos por US$, anuidade, renda mínima, destaques, link https da página do emissor e data da conferência. Gravada no Studio (`/studio/radar/produtos`, POST `/api/studio/radar/cartoes`, auditado). Nada é inferido de matéria.
 - `cardBenchmark` (cards.ts) ordena por pontos por dólar, desempata pela anuidade menor e marca como vencida a conferência com mais de 90 dias.
 - Visão pública `/indicadores/cartoes` e `/api/publico/cartoes` só mostram linhas não vencidas, atrás do mesmo interruptor do Market Data (404 enquanto desligado).
+
+## Área do assinante (primeiro passo para vender)
+
+- O cliente do piloto lê o próprio briefing da semana e os painéis trimestrais em `/assinante/<token>`, sem login. O link é gerado no Studio, na página do cliente (`POST /api/studio/radar/clientes/:id/acesso`, `entidades:update`, auditado).
+- O token tem 256 bits e aparece uma única vez, para quem gerou. O banco guarda só a impressão SHA-256 (tabela `client_access_links`, migração 0053). Só um link vale por cliente: gerar outro revoga o anterior. Validade padrão de 90 dias (1 a 366), revogável a qualquer momento; cliente pausado também perde o acesso.
+- `GET /api/assinante/:token` responde 404 uniforme para flag desligada, token desconhecido, revogado, vencido ou cliente pausado; sai com `Cache-Control: private, no-store` e `X-Robots-Tag: noindex, nofollow`. A resposta não leva id de cliente nem identificador interno de fonte.
+- Tudo atrás da flag `intelligenceAssinantes`, desligada. Ligar é decisão do dono (commit revisado com DP). Não há cobrança nem envio: a venda do piloto segue por contrato e fatura; meio de pagamento (`planosPagos`), envio do briefing por e-mail e alertas por WhatsApp continuam fora, à espera de decisão.

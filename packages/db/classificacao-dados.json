@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 103,
+    "tabelas": 104,
     "views": 2,
-    "objetos": 105,
-    "campos": 908,
+    "objetos": 106,
+    "campos": 915,
     "porClasse": {
       "publico": 13,
       "interno": 58,
-      "restrito": 34
+      "restrito": 35
     }
   },
   "tabelas": {
@@ -2027,6 +2027,23 @@
         "consentimento_em": "restrito",
         "consentimento_versao": "restrito",
         "criado_em": "restrito"
+      }
+    },
+    "public.client_access_links": {
+      "schema": "public",
+      "tabela": "client_access_links",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Credencial de acesso do cliente B2B: só a impressão (SHA-256) do token; sem dado pessoal",
+      "fonte": "packages/db/src/schema/intel-client-access.ts",
+      "campos": {
+        "id": "interno",
+        "client_id": "interno",
+        "token_hash": "restrito",
+        "created_at": "interno",
+        "expires_at": "interno",
+        "revoked_at": "interno",
+        "last_used_at": "interno"
       }
     }
   }

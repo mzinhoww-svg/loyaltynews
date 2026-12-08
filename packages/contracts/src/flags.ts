@@ -27,6 +27,11 @@ export const FLAG_DEFAULTS = {
   adServerVendas: false,
   /** Checkout de planos pagos (R5-14: PJ e meio de pagamento). */
   planosPagos: false,
+  /**
+   * Área do assinante do Intelligence: o cliente B2B lê o próprio briefing semanal e o painel trimestral no portal, por link pessoal de acesso
+   * gerado e revogado no Studio. Desligada, o link responde 404. Não cobra nada (cobrança segue `planosPagos`); ligar é decisão do dono.
+   */
+  intelligenceAssinantes: false,
   /** Chamadas de modelo em produção (model.policy production_enabled=false). */
   modelosHabilitados: false,
   /** Rótulo de conteúdo gerado por IA, pronto e desligado (D09). */

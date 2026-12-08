@@ -15,6 +15,8 @@ import * as radarAlertasRoute from '@/app/api/studio/radar/alertas/route';
 import * as radarAnuarioRoute from '@/app/api/studio/radar/anuario/route';
 import * as radarClientesRoute from '@/app/api/studio/radar/clientes/route';
 import * as radarClienteRoute from '@/app/api/studio/radar/clientes/[id]/route';
+import * as radarClienteAcessoRoute from '@/app/api/studio/radar/clientes/[id]/acesso/route';
+import type { AcessoResumo } from '@/app/api/_lib/radar-clientes';
 import type { ClienteResumo } from '@/app/api/_lib/radar-clientes';
 import type { ClientBriefing, QuarterPanel, Yearbook } from '@ln/intelligence';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
@@ -430,8 +432,12 @@ export const api = {
     clientes: () => chamar<{ data: ClienteResumo[] }>(radarClientesRoute.GET as Despachante, '/api/studio/radar/clientes'),
     salvarCliente: (corpo: { id?: string; nome: string; programas: string[]; concorrentes: string[]; ativo: boolean }) =>
       chamar<{ data: { id: string } }>(radarClientesRoute.POST as Despachante, '/api/studio/radar/clientes', { metodo: 'POST', corpo }),
-    cliente: (id: string) => chamar<{ data: { cliente: { id: string; nome: string; programas: string[]; concorrentes: string[]; ativo: boolean }; briefing: ClientBriefing | null; briefingEm: string | null; paineis: QuarterPanel[] } }>(
+    cliente: (id: string) => chamar<{ data: { cliente: { id: string; nome: string; programas: string[]; concorrentes: string[]; ativo: boolean }; briefing: ClientBriefing | null; briefingEm: string | null; paineis: QuarterPanel[]; acesso: AcessoResumo | null; assinantesLigado: boolean } }>(
       comParams(radarClienteRoute.GET as Handler, { id }), `/api/studio/radar/clientes/${encodeURIComponent(id)}`),
+    /** Link do assinante: `gerar` devolve o token uma única vez (o banco guarda só a impressão) e revoga o anterior; `revogar` corta o acesso. */
+    acessoCliente: (id: string, corpo: { acao: 'gerar'; dias?: number } | { acao: 'revogar' }) =>
+      chamar<{ data: { token?: string; caminho?: string; expiraEm?: string; revogado?: boolean } }>(
+        comParams(radarClienteAcessoRoute.POST as Handler, { id }), `/api/studio/radar/clientes/${encodeURIComponent(id)}/acesso`, { metodo: 'POST', corpo }),
     anuario: (query: { ano?: string } = {}) =>
       chamar<{ data: { anos: number[]; anuario: Yearbook | null; calculadoEm: string | null } }>(radarAnuarioRoute.GET as Despachante, '/api/studio/radar/anuario', { query }),
     alertaVisto: (corpo: { campaignId: string }) =>

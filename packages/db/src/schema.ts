@@ -183,6 +183,7 @@ export * from './schema/rule-watch';
 export * from './schema/offer-alerts';
 // Motor do Intelligence (Fase 3): clientes do piloto B2B e seus relatórios.
 export * from './schema/intel-clients';
+export * from './schema/intel-client-access';
 // Motor do Intelligence (Fase 3, M3-2): monitor regulatório.
 export * from './schema/regulatory-items';
 // Motor do Intelligence (Fase 4): benchmark de cartões curado.
