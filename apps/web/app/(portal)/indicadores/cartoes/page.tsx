@@ -5,11 +5,17 @@ import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { diaTxt, lerCartoes, reaisTxt } from '../../_lib/campanhas';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
+const baseMeta: Metadata = {
   title: 'Cartões que mais pontuam',
   description: 'Cartões de crédito ordenados por pontos por dólar gasto, com anuidade, renda mínima e o link da página do emissor.',
   alternates: { canonical: '/indicadores/cartoes' },
 };
+
+// enquanto não há dado publicável, a página fica fora dos buscadores (continua acessível, com o estado de espera)
+export async function generateMetadata(): Promise<Metadata> {
+  const d = campanhasPublicasAtivas() ? await lerCartoes() : null;
+  return d && d.cartoes.length > 0 ? baseMeta : { ...baseMeta, robots: { index: false, follow: true } };
+}
 
 export default async function CartoesPage() {
   if (!campanhasPublicasAtivas()) notFound();

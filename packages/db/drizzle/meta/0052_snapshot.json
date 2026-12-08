@@ -1,5 +1,5 @@
 {
-  "id": "03c7d310-816a-45b2-96d2-973fc329c339",
+  "id": "62aa67b4-fc8b-4d87-af8e-b0c3ce54a89c",
   "prevId": "3f9adaf8-7684-405f-8ae0-31972a4bf0f2",
   "version": "7",
   "dialect": "postgresql",
@@ -8729,99 +8729,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.client_access_links": {
-      "name": "client_access_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "client_access_links_client_idx": {
-          "name": "client_access_links_client_idx",
-          "columns": [
-            {
-              "expression": "client_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "client_access_links_client_id_intel_clients_id_fk": {
-          "name": "client_access_links_client_id_intel_clients_id_fk",
-          "tableFrom": "client_access_links",
-          "tableTo": "intel_clients",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "client_access_links_token_hash_unique": {
-          "name": "client_access_links_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.regulatory_items": {
       "name": "regulatory_items",
       "schema": "",
@@ -9073,6 +8980,102 @@
         "newsletter_subscribers_len": {
           "name": "newsletter_subscribers_len",
           "value": "char_length(\"newsletter_subscribers\".\"email\") <= 320 AND (\"newsletter_subscribers\".\"nome\" IS NULL OR char_length(\"newsletter_subscribers\".\"nome\") <= 120)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.market_alerts": {
+      "name": "market_alerts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pair_key": {
+          "name": "pair_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_bonus": {
+          "name": "min_bonus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aguardando_confirmacao'"
+        },
+        "consentimento_em": {
+          "name": "consentimento_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consentimento_versao": {
+          "name": "consentimento_versao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "market_alerts_pair": {
+          "name": "market_alerts_pair",
+          "columns": [
+            {
+              "expression": "pair_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "market_alerts_email_par": {
+          "name": "market_alerts_email_par",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email",
+            "pair_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "market_alerts_status": {
+          "name": "market_alerts_status",
+          "value": "\"market_alerts\".\"status\" IN ('aguardando_confirmacao', 'confirmada')"
+        },
+        "market_alerts_len": {
+          "name": "market_alerts_len",
+          "value": "char_length(\"market_alerts\".\"email\") <= 320 AND char_length(\"market_alerts\".\"pair_key\") <= 80 AND (\"market_alerts\".\"min_bonus\" IS NULL OR \"market_alerts\".\"min_bonus\" BETWEEN 1 AND 500)"
         }
       },
       "isRLSEnabled": false

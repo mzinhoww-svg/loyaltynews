@@ -9,16 +9,25 @@
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, isPublicPair, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, isPublicPair, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { HttpError, json, type RouteFn } from './http';
 
 const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
 
+export interface VereditoPublico { estado: string; frase: string; selo: string }
 export interface ParPublico {
+  /** Endereço legível (livelo-smiles); a chave técnica continua aceita na rota. */
+  slug: string;
+  /** Programas do par: origem null = todos os parceiros. */
+  origem: { id: string; nome: string } | null; destino: { id: string; nome: string } | null;
+  veredito: VereditoPublico;
+  /** Menor bônus, dias típicos entre campanhas e dias desde a última (ausentes em fotos antigas). */
+  minimoBonus12m: number | null; intervaloDias: number | null; diasDesdeUltima: number | null;
   chave: string; rotulo: string; tipo: string; campanhas12m: number; mediaBonus12m: number | null; maiorBonus12m: number | null;
   ultima: { bonus: number | null; vistaEm: string } | null;
   vigente: { bonus: number | null; posicao: 'acima' | 'na_media' | 'abaixo' | null; nota: number | null } | null;
+  vigenteAte: string | null;
   /** Só faixa, e só com 3+ campanhas em 12 meses. */
   proximoBonus30d: 'baixa' | 'media' | 'alta' | null;
 }
@@ -27,6 +36,11 @@ export interface CampanhasPublicas {
   pares: ParPublico[];
   mapa: { mes: string; ligacoes: Array<{ origem: string; destino: string; bonus12m: number; ultimoBonus: number | null; ultimaVez: string | null; paridade: { pontos: number; milhas: number; fonte: string; conferidaEm: string } | null }> };
   indice: { semana: string; linhas: Array<{ posicao: number; programa: string; indice: number; campanhas: number }> } | null;
+}
+
+function veredito(p: PairSummary): VereditoPublico {
+  const v = pairVerdict(p);
+  return { estado: v.state, frase: v.sentence, selo: v.badge };
 }
 
 function indisponivel(): never {
@@ -38,6 +52,10 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
   if (!h || !m) return null;
   // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
   const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p): ParPublico => ({
+    slug: pairSlug(p.pairKey) ?? p.pairKey, veredito: veredito(p),
+    origem: p.origin ? { id: p.origin, nome: programName(p.origin) } : null, destino: p.destination ? { id: p.destination, nome: programName(p.destination) } : null,
+    minimoBonus12m: p.min12m ?? null, intervaloDias: p.typicalGapDays ?? null, diasDesdeUltima: p.daysSinceLast ?? null,
+    vigenteAte: p.current?.until ?? null,
     chave: p.pairKey, rotulo: p.label, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
     ultima: p.last ? { bonus: p.last.bonusPct, vistaEm: p.last.firstSeenAt } : null,
     vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score } : null,
@@ -70,15 +88,23 @@ export const publicCampanhas: RouteFn = async (_req, c) => {
 
 export const publicCampanhaPar: RouteFn = async (_req, c) => {
   if (!campanhasPublicasAtivas()) indisponivel();
-  const chave = decodeURIComponent(c.params.par ?? '');
+  const dado = decodeURIComponent(c.params.par ?? '');
+  const chave = PAR.test(dado) ? dado : pairKeyFromSlug(dado) ?? '';
   if (!PAR.test(chave) || chave.length > 80) indisponivel();
   const cs = await pairCampaigns(c.deps.db, chave, c.deps.now());
   if (!cs.length) indisponivel();
   const h = await latestSnapshot(c.deps.db, 'historico_pares');
   const resumo = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
+  const vigente = cs.find((x) => x.status !== 'encerrada') ?? null;
   return json({
     data: {
-      chave, rotulo: resumo?.label ?? cs[0]!.label,
+      chave, slug: pairSlug(chave), rotulo: resumo?.label ?? cs[0]!.label,
+      resumo: resumo ? {
+        campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
+        intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
+        proximoBonus30d: resumo.next30d.sample >= 3 ? resumo.next30d.band : null, veredito: veredito(resumo),
+        vigenteAte: vigente?.validTo ?? null,
+      } : null,
       campanhas: cs.map((x) => ({
         vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,
         relampago: x.flash, confirmadaPeloPrograma: x.officialConfirmed, link: x.firstUrl,

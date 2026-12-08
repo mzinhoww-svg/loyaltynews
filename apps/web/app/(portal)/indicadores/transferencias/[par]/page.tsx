@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { timeLeft } from '@ln/intelligence';
 import { PageHead } from '../../../_components/ui';
+import { ReguaFaixa, SeloFonte, Veredito, numTxt } from '../../../_components/market';
+import { AlertaPar, CalculadoraMilhas } from '../../../_components/market-client';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
 
@@ -12,37 +15,70 @@ type Props = { params: Promise<{ par: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const chave = decodeURIComponent((await params).par);
   const d = campanhasPublicasAtivas() ? await lerPar(chave) : null;
-  return d ? { title: `${d.rotulo}: histórico de campanhas`, alternates: { canonical: `/indicadores/transferencias/${encodeURIComponent(chave)}` } } : { title: 'Página não encontrada' };
+  if (!d) return { title: 'Página não encontrada' };
+  const frase = d.resumo?.veredito.frase;
+  return {
+    title: `${d.rotulo}: vale transferir agora?`,
+    description: frase ?? `Histórico de campanhas de ${d.rotulo} nos últimos 24 meses, com o link da fonte.`,
+    alternates: { canonical: `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}` },
+  };
 }
 
 const SITUACAO = { vigente: 'vigente', vigente_estimada: 'vigente (prazo não informado)', encerrada: 'encerrada' } as const;
 
 export default async function ParPage({ params }: Props) {
   if (!campanhasPublicasAtivas()) notFound();
-  const d = await lerPar(decodeURIComponent((await params).par));
+  const dado = decodeURIComponent((await params).par);
+  const d = await lerPar(dado);
   if (!d) notFound();
+  // endereço legível é o canônico: a chave técnica antiga leva para ele
+  if (d.slug && dado !== d.slug) permanentRedirect(`/indicadores/transferencias/${d.slug}`);
+  const r = d.resumo;
+  const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
+  const agoraIso = new Date().toISOString();
+  const prazo = vigente ? timeLeft(vigente.ate, agoraIso) : null;
+  const atual = vigente?.bonus ?? null;
+  const [origemNome, destinoNome] = d.rotulo.split(/\s*(?:→|->|para)\s*/);
   return (
     <>
       <PageHead
         title={d.rotulo}
-        lead="Todas as campanhas registradas deste par nos últimos 24 meses, da mais recente para a mais antiga, com o link da fonte."
+        lead="O bônus de agora contra os últimos 12 meses, quando costuma voltar e todas as campanhas registradas, com o link da fonte."
         crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências', href: '/indicadores/transferencias' }, { label: d.rotulo }]}
       />
-      <table className="pt-table">
-        <thead><tr><th>Vista em</th><th>Bônus</th><th>Até</th><th>Situação</th><th>Nota da oferta</th><th>Fonte</th></tr></thead>
-        <tbody>
-          {d.campanhas.map((c) => (
-            <tr key={`${c.vistaEm}${c.link}`}>
-              <td>{diaTxt(c.vistaEm)}</td>
-              <td>{bonusTxt(c.bonus)}{c.todosOsParceiros ? ', todos os parceiros' : ''}{c.relampago ? ', relâmpago' : ''}</td>
-              <td>{c.ate ? diaTxt(c.ate) : '—'}</td>
-              <td>{SITUACAO[c.situacao]}{c.confirmadaPeloPrograma ? ', confirmada pelo programa' : ''}</td>
-              <td>{c.nota ?? '—'}</td>
-              <td><a href={c.link} target="_blank" rel="noopener noreferrer">abrir</a></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {r ? <Veredito v={r.veredito} prazo={prazo} /> : null}
+      {r ? <ReguaFaixa min={r.minimo12m} media={r.media12m} max={r.maximo12m} atual={atual} /> : null}
+      {r ? (
+        <dl className="mk-resumo">
+          <div><small>Campanhas em 12 meses</small><strong>{r.campanhas12m}</strong></div>
+          <div><small>Bônus médio</small><strong>{r.media12m !== null ? `${numTxt(r.media12m)}%` : '—'}</strong></div>
+          <div><small>Maior bônus</small><strong>{r.maximo12m !== null ? `${numTxt(r.maximo12m)}%` : '—'}</strong></div>
+          <div><small>Costuma voltar a cada</small><strong>{r.intervaloDias ? `${r.intervaloDias} dias` : '—'}</strong></div>
+        </dl>
+      ) : null}
+      {atual !== null ? <CalculadoraMilhas bonus={atual} destino={destinoNome ?? 'o programa de destino'} /> : null}
+      {d.slug ? <AlertaPar slug={d.slug} rotulo={d.rotulo} /> : null}
+      {origemNome && !vigente ? <p className="pt-meta">Sem campanha vigente em {origemNome} para {destinoNome}. Pedir o aviso acima é a forma de não perder a próxima.</p> : null}
+
+      <section className="mk-grupo mk-tabela-pares" aria-label="Campanhas registradas">
+        <h2>Campanhas registradas</h2>
+        <table className="pt-table">
+          <thead><tr><th>Vista em</th><th>Bônus</th><th>Até</th><th>Situação</th><th>Nota da oferta</th><th>Fonte</th></tr></thead>
+          <tbody>
+            {d.campanhas.map((c) => (
+              <tr key={`${c.vistaEm}${c.link}`}>
+                <td>{diaTxt(c.vistaEm)}</td>
+                <td>{bonusTxt(c.bonus)}{c.todosOsParceiros ? ', todos os parceiros' : ''}{c.relampago ? ', relâmpago' : ''}</td>
+                <td>{c.ate ? diaTxt(c.ate) : '—'}</td>
+                <td>{SITUACAO[c.situacao]}{c.confirmadaPeloPrograma ? ', confirmada pelo programa' : ''}</td>
+                <td>{c.nota ?? '—'}</td>
+                <td><a href={c.link} target="_blank" rel="noopener noreferrer">abrir</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <SeloFonte>Fonte: cada campanha tem o link na tabela. <Link href="/indicadores/metodologia">Como lemos os dados</Link>.</SeloFonte>
       <p><Link href="/indicadores/transferencias">Ver todos os pares</Link></p>
     </>
   );
