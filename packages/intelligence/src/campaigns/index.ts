@@ -14,3 +14,5 @@ export * from './newsletter';
 export * from './yearbook';
 export * from './briefing';
 export * from './regulatory';
+export * from './thermometer';
+export * from './pro-edition';

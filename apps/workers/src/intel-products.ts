@@ -5,7 +5,7 @@ import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, newsletterBlock, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
+  PRODUCTS_VERSION, SOURCE_PROGRAMS, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -62,6 +62,16 @@ export async function intelProductsTask(db: Db, now: Date): Promise<Record<strin
   const indexPublic = gates.indexPublic && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
   const block = newsletterBlock({ campaigns: all, pairs, index: indexPublic ? index : null, now: iso });
   await putSnapshot(db, { product: 'bloco_newsletter', period: block.week, payload: block, gatesOk: indexPublic, gateNotes: indexPublic ? [] : ['índice fora do bloco até o portão de qualidade e 28 dias de motor no ar'], at: now });
+  // termômetro do milheiro (preço citado) e a edição Pro da semana (prévia no Studio; envio desligado)
+  const quotes = (await db.select().from(schema.milePriceQuotes).where(gte(schema.milePriceQuotes.observedAt, new Date(now.getTime() - 35 * DAY))))
+    .map((q) => ({ program: q.program, priceBrl: q.priceBrl, kind: q.kind, observedAt: q.observedAt.toISOString() }));
+  const thermo = mileThermometer(quotes, iso);
+  await putSnapshot(db, { product: 'termometro_milheiro', period: thermo.week, payload: thermo, gatesOk: thermo.rows.some((r) => r.publicable), gateNotes: thermo.rows.filter((r) => !r.publicable).map((r) => `${r.name}: ${r.quotes30d} citação(ões) em 30 dias (mínimo 5)`), at: now });
+  const since7 = new Date(now.getTime() - 7 * DAY);
+  const rules = (await db.select().from(schema.ruleChanges).where(gte(schema.ruleChanges.detectedAt, since7))).map((r) => ({ sourceId: r.sourceId, topics: r.topics, added: r.added, removed: r.removed }));
+  const regulatory = (await db.select().from(schema.regulatoryItems).where(gte(schema.regulatoryItems.detectedAt, since7))).map((r) => ({ title: r.title, kind: r.kind, bill: r.bill }));
+  const pro = proEdition({ block, index: indexPublic ? index : null, pairs, thermometer: thermo, rules, regulatory, programOfSource: SOURCE_PROGRAMS, programName });
+  await putSnapshot(db, { product: 'edicao_pro', period: pro.week, payload: pro, gatesOk: false, gateNotes: ['envio desligado: preço, assinatura e prévia dependem de decisão do dono'], at: now });
   // anuário: ano corrente (parcial) e, em janeiro e fevereiro, o anterior (rascunho até 15/01, depois final para a redação)
   for (const y of yearbookYears(iso)) {
     const yb = yearbook(all, y, iso);

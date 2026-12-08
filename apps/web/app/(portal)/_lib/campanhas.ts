@@ -3,6 +3,7 @@
 import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
 import * as lista from '@/app/api/publico/campanhas/route';
 import * as par from '@/app/api/publico/campanhas/[par]/route';
+import * as milheiro from '@/app/api/publico/milheiro/route';
 
 export interface CampanhaDoPar {
   vistaEm: string; bonus: number | null; ate: string | null; situacao: 'vigente' | 'vigente_estimada' | 'encerrada'; nota: number | null;
@@ -27,3 +28,17 @@ export const FAIXA_PUBLICA = { baixa: 'baixa', media: 'média', alta: 'alta' } a
 export const POSICAO_PUBLICA = { acima: 'acima da média do par', na_media: 'na média do par', abaixo: 'abaixo da média do par' } as const;
 export const bonusTxt = (v: number | null) => (v === null ? 'não informado' : `${v}%`);
 export const diaTxt = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+
+export interface MilheiroPublico {
+  semana: string; atualizadoEm: string;
+  programas: Array<{ programa: string; mediana7d: number | null; mediana30d: number | null; minimo30d: number | null; maximo30d: number | null; citacoes30d: number; semanas: Array<number | null>; tendencia: string | null }>;
+}
+
+export async function lerMilheiro(): Promise<MilheiroPublico | null> {
+  try {
+    const r = await milheiro.GET(new Request('http://127.0.0.1/api/publico/milheiro'));
+    return r.ok ? ((await r.json()) as { data: MilheiroPublico }).data : null;
+  } catch { return null; }
+}
+
+export const brlTxt = (v: number | null) => (v === null ? '—' : `R$ ${v.toFixed(2).replace('.', ',')}`);

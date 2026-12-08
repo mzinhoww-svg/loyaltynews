@@ -25,7 +25,8 @@ describe('produtos do Intelligence no motor (Fase 1)', () => {
     const r = await intelProductsTask(db, now);
     expect(r).toMatchObject({ campanhas: 4, pares: 2, programasNoIndice: 1, arestas: 2 });
     await intelProductsTask(db, new Date('2026-12-08T16:00:00Z'));
-    expect(await t.db.select().from(schema.intelSnapshots)).toHaveLength(5);
+    expect(await t.db.select().from(schema.intelSnapshots)).toHaveLength(7);
+    expect((await latestSnapshot(db, 'edicao_pro'))!.payload).toMatchObject({ week: '2026-12-07' });
     expect((await latestSnapshot(db, 'anuario'))).toMatchObject({ period: '2026', gatesOk: false });
     expect((await latestSnapshot(db, 'bloco_newsletter'))!.payload).toMatchObject({ title: 'Radar de campanhas', week: '2026-12-07' });
 

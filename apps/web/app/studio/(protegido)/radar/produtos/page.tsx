@@ -20,6 +20,7 @@ const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
 const FAIXA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
 const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abaixo da média' } as const;
 const TIPO_REG = { projeto_de_lei: 'projeto de lei', decisao: 'decisão', norma: 'norma', noticia: 'notícia' } as const;
+const brl = (v: number | null) => (v === null ? '—' : `R$ ${v.toFixed(2).replace('.', ',')}`);
 const bonus = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
@@ -160,6 +161,30 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
             ))}
           </ul>
         )}
+      </section>
+      <section className="st-card" aria-label="Termômetro do milheiro">
+        <h2>Termômetro do milheiro (preço citado)</h2>
+        <p>Preço do milheiro citado em blogs e páginas de campanha, não cotação de mercado. Público só com 5+ citações em 30 dias.</p>
+        {!d.termometro || d.termometro.rows.length === 0 ? <p>Nenhuma citação ainda.</p> : (
+          <QuadroRolavel rotulo="Termômetro do milheiro">
+            <table className="st-table">
+              <thead><tr><th>Programa</th><th>Mediana 7 dias</th><th>Mediana 30 dias</th><th>Mín.–máx. 30 dias</th><th>Citações</th><th>4 semanas</th><th>Tendência</th></tr></thead>
+              <tbody>
+                {d.termometro.rows.map((r) => (
+                  <tr key={r.program} className={r.publicable ? undefined : 'st-muted'}>
+                    <td>{r.name}</td><td>{brl(r.median7d)}</td><td>{brl(r.median30d)}</td><td>{brl(r.min30d)} – {brl(r.max30d)}</td><td>{r.quotes30d}</td>
+                    <td>{r.weekly.map((w) => (w === null ? '·' : w.toFixed(2).replace('.', ','))).join(' / ')}</td><td>{r.trend ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </QuadroRolavel>
+        )}
+      </section>
+      <section className="st-card" aria-label="The Loyal Pro">
+        <h2>The Loyal Pro (prévia da semana)</h2>
+        <p>Edição semanal para profissionais. Preço, assinatura e envio desligados até decisão do dono.</p>
+        {d.edicaoPro ? <pre style={{ whiteSpace: 'pre-wrap' }}>{d.edicaoPro.text}</pre> : <p>A prévia sai na próxima foto do motor.</p>}
       </section>
       <section className="st-card" aria-label="Bloco da newsletter">
         <h2>Bloco da newsletter (The Loyal)</h2>
