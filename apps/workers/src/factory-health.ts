@@ -22,6 +22,8 @@ export interface RunCounts {
   published: number;
   blocked: number;
   halted: boolean;
+  /** Matérias barradas na triagem, antes da redação (fora das editorias, irrelevantes, fonte secundária sem âncora): filtro, não falha. */
+  filtered?: number;
   /** Rodada que rodou mas não redigiu nada novo por motivo de operação (`daily_cap`, `no_provider`...). */
   reason?: string;
 }
@@ -29,17 +31,18 @@ export interface RunCounts {
 /** Detalhe da rodada no registro: prefixo de formato fixo (lido por `parseRun`) e o resumo legível de antes. */
 export function runDetail(c: RunCounts, haltedBy: string | null): string {
   const reason = c.reason && /^[a-z_]{1,40}$/.test(c.reason) ? ` motivo=${c.reason}` : '';
-  return `rodada artigos=${c.articles} aprovadas=${c.approved} publicadas=${c.published} bloqueadas=${c.blocked} parada=${c.halted ? 'sim' : 'nao'}${reason}; `
+  const filtered = c.filtered ? ` filtradas=${c.filtered}` : '';
+  return `rodada artigos=${c.articles} aprovadas=${c.approved} publicadas=${c.published} bloqueadas=${c.blocked} parada=${c.halted ? 'sim' : 'nao'}${reason}${filtered}; `
     + `${c.articles} matéria(s); publicadas: ${c.published}; parada: ${haltedBy ?? 'não'}`;
 }
 
-const RUN_RE = /^rodada artigos=(\d+) aprovadas=(\d+) publicadas=(\d+) bloqueadas=(\d+) parada=(sim|nao)(?: motivo=([a-z_]+))?;/;
+const RUN_RE = /^rodada artigos=(\d+) aprovadas=(\d+) publicadas=(\d+) bloqueadas=(\d+) parada=(sim|nao)(?: motivo=([a-z_]+))?(?: filtradas=(\d+))?;/;
 
 /** Contagens de um registro de rodada; registro antigo (sem o prefixo) = null (conta como rodada, mas neutra na sequência de bloqueios). */
 export function parseRun(detail: string | undefined): RunCounts | null {
   const m = RUN_RE.exec(detail ?? '');
   if (!m) return null;
-  return { articles: Number(m[1]), approved: Number(m[2]), published: Number(m[3]), blocked: Number(m[4]), halted: m[5] === 'sim', ...(m[6] ? { reason: m[6] } : {}) };
+  return { articles: Number(m[1]), approved: Number(m[2]), published: Number(m[3]), blocked: Number(m[4]), halted: m[5] === 'sim', ...(m[6] ? { reason: m[6] } : {}), ...(m[7] ? { filtered: Number(m[7]) } : {}) };
 }
 
 export const skipDetail = (reason: SkipReason): string => `pulo motivo=${reason}`;
@@ -73,8 +76,10 @@ export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget
   let streak = 0;
   for (const r of runs) {
     const c = parseRun(r.detail);
-    if (!c || c.articles === 0) continue; // rodada sem matéria nova (ou registro antigo): neutra
-    if (c.approved === 0 && c.published === 0 && c.blocked === c.articles) streak += 1;
+    // só contam as matérias que chegaram à redação: as barradas na triagem são o filtro funcionando, não falha
+    const drafted = c ? c.articles - (c.filtered ?? 0) : 0;
+    if (!c || drafted <= 0) continue; // rodada sem matéria redigida (ou registro antigo): neutra
+    if (c.approved === 0 && c.published === 0 && c.blocked - (c.filtered ?? 0) === drafted) streak += 1;
     else break;
   }
   const motivos: string[] = [];
