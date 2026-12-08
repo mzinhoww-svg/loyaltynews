@@ -94,6 +94,13 @@ Clientes do piloto B2B em `intel_clients` (empresa, programas próprios, concorr
 trimestre (campanhas, bônus, nota média, ofertas fortes, participação nas notas), só com dados públicos do radar. Studio em
 `/studio/radar/clientes` (cadastro: admin, editor-chefe, editor; leitura: quem lê entidades). Envio desligado.
 
+## Monitor regulatório (Fase 3)
+
+`regulatorio.monitorar` (60 min) lê a caixa de pautas e separa o que as fontes oficiais de regulação e fiscalização (CVM, BCB,
+Senacon, ANAC, ANPD, Cade, Senado, Câmara, Procon-SP) publicaram sobre fidelidade: projeto de lei (com número), decisão, norma ou
+notícia, com assuntos (venda de milhas, validade, consumidor, dados, concorrência, cartão, aviação). Tabela `regulatory_items`
+(migração 0049), só título, link e data; item retirado pela fonte sai. Aparece no Studio e no briefing de todos os clientes.
+
 ## Rumo (pedido do dono, 07/12)
 O radar fica no Intelligence e acompanhamos as métricas de desempenho. Depois entra na newsletter e, mais adiante, vira produto vendido com acesso antecipado. Por isso: tudo sai de funções puras (a newsletter reaproveita `RadarReport`), o ponto de vista é parâmetro (visão neutra para o portal; LATAM/GOL/Azul para um cliente), e as métricas mostram com número se o motor acerta.
 
