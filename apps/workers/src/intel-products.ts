@@ -1,11 +1,11 @@
 // Produtos da Fase 1 do Intelligence no motor do worker: lê as campanhas consolidadas (loyalty_campaigns), calcula histórico por par
 // com próximo bônus provável, índice de agressividade e mapa de parcerias (packages/intelligence/src/campaigns/products.ts) e grava a
 // foto de cada um em intel_snapshots (período corrente regravado a cada execução). Sem modelo, sem rede.
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
+  PRODUCTS_VERSION, aggressivenessIndex, brtWeek, newsletterBlock, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -35,6 +35,17 @@ async function putSnapshot(db: Db, s: { product: string; period: string; payload
     .onConflictDoUpdate({ target: [t.product, t.period], set: { payload: sql`excluded.payload`, methodology: sql`excluded.methodology`, gatesOk: sql`excluded.gates_ok`, gateNotes: sql`excluded.gate_notes`, computedAt: sql`excluded.computed_at` } });
 }
 
+/** Dias mínimos de motor no ar para o índice ir a público (a carga retroativa enche as semanas observadas logo de cara). */
+export const INDEX_PUBLIC_MOTOR_DAYS = 28;
+
+/** Dias desde a primeira execução ok do cálculo dos produtos ainda no registro do motor (que guarda 30 dias). */
+export async function motorDays(db: Db, now: Date): Promise<number> {
+  const t = schema.engineRuns;
+  const [r] = await db.select({ at: t.startedAt }).from(t)
+    .where(and(eq(t.task, 'produtos.calcular'), eq(t.status, 'ok'), gte(t.startedAt, new Date(now.getTime() - 60 * DAY)))).orderBy(asc(t.startedAt)).limit(1);
+  return r ? (now.getTime() - r.at.getTime()) / DAY : 0;
+}
+
 /** Tarefa do motor: recalcula e grava as fotos dos produtos da Fase 1. */
 export async function intelProductsTask(db: Db, now: Date): Promise<Record<string, number>> {
   const iso = now.toISOString();
@@ -47,6 +58,10 @@ export async function intelProductsTask(db: Db, now: Date): Promise<Record<strin
   await putSnapshot(db, { product: 'historico_pares', period: day, payload: { pairs }, gatesOk: true, gateNotes: gates.notes.filter((n) => n.includes('par(es)')), at: now });
   await putSnapshot(db, { product: 'indice_agressividade', period: brtWeek(iso), payload: index, gatesOk: gates.indexPublic, gateNotes: gates.notes.filter((n) => n.startsWith('índice')), at: now });
   await putSnapshot(db, { product: 'mapa_parcerias', period: map.month, payload: map, gatesOk: true, gateNotes: [], at: now });
+  // bloco da newsletter: o índice só entra quando já pode ir a público (portão + 28 dias de motor no ar)
+  const indexPublic = gates.indexPublic && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
+  const block = newsletterBlock({ campaigns: all, pairs, index: indexPublic ? index : null, now: iso });
+  await putSnapshot(db, { product: 'bloco_newsletter', period: block.week, payload: block, gatesOk: indexPublic, gateNotes: indexPublic ? [] : ['índice fora do bloco até o portão de qualidade e 28 dias de motor no ar'], at: now });
   return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length, paridades: map.edges.filter((e) => e.parity).length };
 }
 

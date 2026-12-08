@@ -4,16 +4,12 @@
 // (4 semanas observadas) E 28 dias de motor no ar (a carga retroativa enche as semanas logo de cara; o índice ao vivo precisa de um mês).
 //   GET /api/publico/campanhas          pares (12 meses, próximo bônus em faixa), mapa de parcerias, índice (se liberado)
 //   GET /api/publico/campanhas/:par     campanhas de um par (chave tipo|origem|destino)
-import { and, asc, eq, gte } from 'drizzle-orm';
-import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
-import { latestSnapshot, pairCampaigns } from '@ln/workers/intel-products';
+import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
 import type { AggressivenessIndex, PairSummary, PartnershipEdge } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { HttpError, json, type RouteFn } from './http';
 
-const DAY = 86_400_000;
-export const INDICE_DIAS_DE_MOTOR = 28;
 const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
 
 export interface ParPublico {
@@ -34,14 +30,6 @@ function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
 
-/** Dias desde a primeira execução ok do cálculo dos produtos que ainda está no registro do motor (o registro guarda 30 dias). */
-async function diasDeMotor(db: Db, now: Date): Promise<number> {
-  const [r] = await db.select({ at: schema.engineRuns.startedAt }).from(schema.engineRuns)
-    .where(and(eq(schema.engineRuns.task, 'produtos.calcular'), eq(schema.engineRuns.status, 'ok'), gte(schema.engineRuns.startedAt, new Date(now.getTime() - 60 * DAY))))
-    .orderBy(asc(schema.engineRuns.startedAt)).limit(1);
-  return r ? (now.getTime() - r.at.getTime()) / DAY : 0;
-}
-
 export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
@@ -52,7 +40,7 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
     proximoBonus30d: p.next30d.sample >= 3 ? p.next30d.band : null,
   }));
   const mapa = m.payload as { month: string; edges: PartnershipEdge[] };
-  const indicePronto = i && i.gatesOk && (await diasDeMotor(db, now)) >= INDICE_DIAS_DE_MOTOR;
+  const indicePronto = i && i.gatesOk && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
   const idx = indicePronto ? (i!.payload as AggressivenessIndex) : null;
   return {
     atualizadoEm: [h.computedAt, m.computedAt].sort((a, b) => a.getTime() - b.getTime())[0]!.toISOString(),
