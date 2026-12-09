@@ -212,7 +212,7 @@ export function serviceHttpTransport(apiUrl: string, token: string, fetchImpl: t
       method: r.method,
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
       ...(r.body !== undefined ? { body: JSON.stringify(r.body) } : {}),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(90_000), // 09/12: publicação com imagem passou de 30 s no web
     });
     const body: unknown = await res.json().catch(() => null);
     return { status: res.status, body };
@@ -425,7 +425,16 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         const slot = await store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: AUTOPILOT_TARGET, atMs: now().getTime(), max: cfg.maxDaily, windowMs: now().getTime() - dayStart + 1 });
         if (!slot.allowed) { row.code = 'daily_cap'; log(line(row)); continue; }
         if (o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
-        const pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
+        // Incidente de 09/12: uma demora do web (timeout) numa matéria derrubava a rodada inteira e as demais aprovadas não saíam.
+        // Agora a falha fica só nesta matéria (segue aprovada e é tentada de novo na próxima rodada) e o lote continua.
+        let pub: Awaited<ReturnType<typeof publishApproved>>;
+        try {
+          pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
+        } catch (e) {
+          row.code = `publicacao_falhou:${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`;
+          log(line(row));
+          continue;
+        }
         const pr = pub.rows[0];
         if (pr) {
           row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
