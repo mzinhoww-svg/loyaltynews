@@ -99,6 +99,11 @@ async function main() {
   }
   const pool = new Pool(poolConfig);
   pool.on('error', onClientError('[workers] pg (conexão ociosa)')); // C1: sem ouvinte o Node imprime o erro inteiro, com o objeto do TLS
+  // Incidente de 08/12: cada trava consultiva (Fábrica e 9 tarefas do motor) segura uma conexão dedicada enquanto o trabalho usa o pool.
+  // No mesmo pool (max 8), 8 travas tomavam todas as conexões e o trabalho esperava para sempre: tudo parou sem erro.
+  // As travas ficam num pool PRÓPRIO, com folga para todas ao mesmo tempo; o pool de trabalho nunca é consumido por elas.
+  const lockPool = new Pool({ ...poolConfig, max: 12 });
+  lockPool.on('error', onClientError('[workers] pg (travas, conexão ociosa)'));
   // DP-126: migrações pendentes aplicadas pelo próprio worker quando LN_DB_MIGRATE_ON_BOOT=on (antes de qualquer job usar o banco)
   await migrateOnBoot({ env: process.env, pool, log: (l) => (l.includes('FALHOU') ? console.error(l) : console.log(l)) });
   const db = drizzle(pool, { schema }) as unknown as Db;
@@ -193,7 +198,7 @@ async function main() {
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   try {
     autopilot = startEditorialAutopilot({
-      db, flags, lock: pgAdvisoryLock(pool),
+      db, flags, lock: pgAdvisoryLock(lockPool),
       hooks: {
         illustrate: bankHooks.illustrate,
         onPublished: async (article) => {
@@ -258,7 +263,7 @@ async function main() {
     { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
     motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
   ];
-  const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(pool), log: (l) => console.log(`[workers] ${l}`) });
+  const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(lockPool), log: (l) => console.log(`[workers] ${l}`) });
   console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
   console.log(`[workers] no ar; filas com handler: ${workers.workers.length}`);
 
@@ -283,6 +288,7 @@ async function main() {
     await sink.close();
     connection.disconnect();
     await pool.end();
+    await lockPool.end();
     process.exit(0);
   };
   process.on('SIGTERM', () => void stop());
