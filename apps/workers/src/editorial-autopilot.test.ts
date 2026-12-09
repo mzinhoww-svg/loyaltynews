@@ -72,6 +72,7 @@ const collector = (items?: string[]) => new Collector(web(items), { minSpacingMs
 class FakePort implements PublishingPort {
   receipts: string[] = [];
   failPublish = false;
+  throwPublish = false;
   constructor(private readonly store: PgEditorialStore) {}
   receiptInputs: Array<Record<string, unknown>> = [];
   async issueReceipt(input: { articleId: string; factcheckProvider: string | null; factcheckModel?: string | null; draftModel?: string | null; reviewModel?: string | null }) {
@@ -82,6 +83,7 @@ class FakePort implements PublishingPort {
     return { ok: true as const, receiptId: `rcb_${this.receipts.length}`, contentSha256: draftContentSha256(rec) };
   }
   async publish({ articleId, receiptId, url }: { articleId: string; receiptId: string; url: string }) {
+    if (this.throwPublish) throw new Error('The operation was aborted due to timeout');
     if (this.failPublish) return { ok: false as const, code: 'HTTP_503', message: 'web fora do ar' };
     const r = await applyPublication(this.store, { articleId, receiptId, url, publishedAt: NOW.toISOString() });
     return r.ok ? { ok: true as const } : { ok: false as const, code: r.code, message: r.message };
@@ -235,6 +237,21 @@ describe('fábrica autônoma: rodada', () => {
     expect(r2.articles).toHaveLength(1);
     expect(r2.articles[0]).toMatchObject({ articleId: r1.articles[0]!.articleId, sourceId: 'bcb', publication: 'published' });
     expect(s.llm.calls).toHaveLength(5);
+    await s.client.close();
+  });
+
+  it('publicação que estoura o tempo (exceção) não derruba a rodada: a matéria segue aprovada e sai na rodada seguinte', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    s.port.throwPublish = true;
+    const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r1.ran).toBe(true);
+    expect(r1.articles[0]).toMatchObject({ status: 'aprovado', publication: 'not_attempted' });
+    expect(r1.articles[0]!.code).toMatch(/^publicacao_falhou:/);
+    expect((await s.store.getArticle(r1.articles[0]!.articleId))?.status).toBe('aprovado');
+    s.port.throwPublish = false;
+    const r2 = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
+    expect(r2.articles[0]).toMatchObject({ articleId: r1.articles[0]!.articleId, publication: 'published' });
     await s.client.close();
   });
 
