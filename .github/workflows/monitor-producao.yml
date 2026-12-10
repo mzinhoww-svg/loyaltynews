@@ -2,7 +2,9 @@
 # se algo falhar, abre (ou atualiza) UMA issue "Alerta de produção" neste repositório. O GitHub avisa o dono por e-mail e pelo app.
 # Quando tudo volta ao normal, comenta e fecha a issue. Sem segredo (as sondas são públicas e só devolvem códigos), sem fornecedor
 # novo e sem custo (repositório público: Actions sem cobrança). Comenta só quando o estado muda, para não gerar ruído.
-# Sondas: /api/health (200 e status ok) e /api/status/fabrica (200 = ok ou pausada; 424 = alerta; 503 = atrasada ou indisponível).
+# Sondas: /api/health (200 e status ok), /api/status/fabrica (200 = ok ou pausada; 424 = alerta; 503 = atrasada ou indisponível) e
+# /api/status/workers (estado parado = batimento do worker sumiu). O GitHub atrasa agendamentos de */15 em horas: o socorro rápido é o
+# vigia do worker no web (infra/scripts/start-web.mjs), que reinicia o worker pela API da Vertra.
 # Atenção: o GitHub desliga workflows agendados de repositório público depois de 60 dias sem atividade no repositório.
 name: monitor-producao
 on:
@@ -43,6 +45,10 @@ jobs:
           estado=$(printf '%s' "$fb" | sed -n 's/.*"estado":"\([a-z_]*\)".*/\1/p')
           motivos=$(printf '%s' "$fb" | sed -n 's/.*"motivos":\[\([^]]*\)\].*/\1/p' | tr -d '"')
           if [ "$fc" != 200 ]; then problems+=("fabrica: HTTP $fc estado=${estado:-?} motivos=${motivos:-nenhum}"); fi
+          # Incidente de 10/12/2026: o worker morreu e a Fábrica só acusaria depois de horas. O batimento do worker acusa em 1 minuto.
+          w=$(probe /api/status/workers); wcode=${w%%|*}; wb=${w#*|}
+          westado=$(printf '%s' "$wb" | sed -n 's/.*"estado":"\([a-z_]*\)".*/\1/p')
+          if [ "$westado" = parado ]; then problems+=("worker: parado (HTTP $wcode)"); fi
           state=""; [ ${#problems[@]} -gt 0 ] && state=$(printf '%s; ' "${problems[@]}")
           echo "estado: ${state:-ok}"
           num=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
@@ -53,7 +59,7 @@ jobs:
             fi
             exit 0
           fi
-          msg="Problema detectado em $(date -u +%FT%TZ):"$'\n'"$(printf -- '- %s\n' "${problems[@]}")"$'\n'"Sondas: $SITE/api/health e $SITE/api/status/fabrica. Runbook: docs/openbot-handover/operacao-e-recuperacao.md §1."
+          msg="Problema detectado em $(date -u +%FT%TZ):"$'\n'"$(printf -- '- %s\n' "${problems[@]}")"$'\n'"Sondas: $SITE/api/health, $SITE/api/status/fabrica e $SITE/api/status/workers. Runbook: docs/openbot-handover/operacao-e-recuperacao.md §1."
           marker="<!-- estado: $state -->"
           if [ -z "$num" ]; then
             gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$msg"$'\n\n'"$marker" >/dev/null

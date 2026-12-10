@@ -91,6 +91,61 @@ export function prebuiltStartProblems(root, release) {
   return p;
 }
 
+/**
+ * Vigia do worker, rodando no processo do web (que fica no ar). Incidente de 10/12/2026: o worker morreu por falta de memória às 03:41
+ * (Cuiabá), a Vertra não o religou e a Fábrica ficou 12 h e meia parada sem ninguém saber. O web consulta a própria sonda
+ * /api/status/workers (batimento do worker no Redis); com `estado: parado` em `falhasParaReiniciar` consultas seguidas, pede à API da
+ * Vertra que reinicie o app do worker. Desligado sem VERTRA_API_KEY e LN_WORKER_APP_ID. Limites: uma reinicialização a cada 30 min e
+ * no máximo 6 por dia, para nunca virar laço. A chave nunca aparece no log (só o código HTTP da resposta).
+ */
+export function workerWatchdogConfig(env) {
+  const key = String(env.VERTRA_API_KEY ?? '').trim();
+  const appId = String(env.LN_WORKER_APP_ID ?? '').trim();
+  const ok = key !== '' && /^[0-9a-f-]{36}$/i.test(appId);
+  return {
+    enabled: ok && String(env.LN_WORKER_WATCHDOG ?? '').toLowerCase() !== 'off',
+    key, appId,
+    api: 'https://api.vertracloud.app/v1',
+    intervalMs: 120_000, firstDelayMs: 300_000, falhasParaReiniciar: 3, cooldownMs: 30 * 60_000, maxPorDia: 6,
+  };
+}
+
+export function startWorkerWatchdog({ config, port = 80, fetchImpl = fetch, log = (l) => console.log(l), now = () => Date.now(), setTimer = setTimeout, setEvery = setInterval }) {
+  if (!config.enabled) return null;
+  let seguidas = 0;
+  let ultima = Number.NEGATIVE_INFINITY;
+  const feitas = [];
+  const sonda = async () => {
+    try {
+      const r = await fetchImpl(`http://127.0.0.1:${port}/api/status/workers`, { signal: AbortSignal.timeout(10_000) });
+      const corpo = await r.json().catch(() => ({}));
+      return corpo && corpo.estado === 'parado';
+    } catch { return false; } // web sem resposta não é prova de worker parado
+  };
+  const tick = async () => {
+    if (!(await sonda())) { seguidas = 0; return; }
+    seguidas += 1;
+    if (seguidas < config.falhasParaReiniciar) return;
+    const t = now();
+    while (feitas.length && t - feitas[0] > 86_400_000) feitas.shift();
+    if (t - ultima < config.cooldownMs || feitas.length >= config.maxPorDia) {
+      log(`[start-web] ALERTA vigia do worker: parado há ${seguidas} consultas, mas o limite de reinicializações foi atingido (${feitas.length} em 24 h)`);
+      return;
+    }
+    ultima = t; feitas.push(t); seguidas = 0;
+    try {
+      const r = await fetchImpl(`${config.api}/apps/${config.appId}/restart`, { method: 'POST', headers: { authorization: `Bearer ${config.key}` }, signal: AbortSignal.timeout(20_000) });
+      log(`[start-web] ALERTA vigia do worker: worker parado; reinicialização pedida à Vertra (HTTP ${r.status})`);
+    } catch (e) {
+      log(`[start-web] ALERTA vigia do worker: worker parado; pedido de reinicialização falhou (${e instanceof Error ? e.name : 'erro'})`);
+    }
+  };
+  let every = null;
+  const first = setTimer(() => { every = setEvery(() => void tick(), config.intervalMs); void tick(); }, config.firstDelayMs);
+  log('[start-web] vigia do worker ligado (reinicia o worker pela API da Vertra se o batimento parar)');
+  return { tick, stop: () => { clearTimeout(first); if (every) clearInterval(every); } };
+}
+
 const direct = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (direct) {
   const args = parseArgs(process.argv.slice(2));
@@ -122,4 +177,5 @@ if (direct) {
   const child = spawn(process.execPath, inv.args, { cwd: inv.cwd, stdio: 'inherit', env: process.env });
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => child.kill(sig));
   child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+  startWorkerWatchdog({ config: workerWatchdogConfig(process.env), port: args.port ?? 80 });
 }

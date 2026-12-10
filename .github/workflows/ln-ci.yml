@@ -1,6 +1,5 @@
-# CI do produto (frente 01). PREPARADO, NÃO ATIVO.
-# Dupla trava: (1) o bootstrap R0-03 deixa as Actions do produto desligadas; (2) cada job só roda se a variável de repositório
-# LN_ACTIONS_ENABLED for "true" (definida pelo PM ao ativar). Sem ela, mesmo com Actions ligadas, nada executa.
+# CI do produto (frente 01). LIGADA desde 10/12/2026: com a CI desligada, um teste ficou vermelho na main desde o PR #172 sem ninguém ver.
+# Roda em todo PR para main/staging. Para desligar sem mexer no arquivo: variável de repositório LN_ACTIONS_ENABLED=false.
 # Ações fixadas por SHA completo (versões e fonte em r0-preparacao/R0-03/bootstrap/pins.md e infra/docs/deploy-vertra.md).
 # Falha fechada: qualquer verificação reprovada => nenhum merge. IMPORTANTE (QA): `checks` e `migrations` precisam ser checagens
 # OBRIGATÓRIAS no ruleset de main (main-required-checks); sem isso um PR pode entrar sem migrar.
@@ -19,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    if: ${{ vars.LN_ACTIONS_ENABLED == 'true' }}
+    if: ${{ vars.LN_ACTIONS_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -37,7 +36,7 @@ jobs:
   migrations:
     # Critério da ADR-001: migrações aplicadas em PostgreSQL 18 LIMPO. Sem `--if-present`: se @ln/db perder o script `migrate`, o job FALHA.
     # Depois de migrar, verify-migrations exige que as migrações aplicadas sejam exatamente as do journal do repositório.
-    if: ${{ vars.LN_ACTIONS_ENABLED == 'true' }}
+    if: ${{ vars.LN_ACTIONS_ENABLED != 'false' }}
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -8,7 +8,7 @@ import { sql } from 'drizzle-orm';
 import { errLine } from '@ln/db/safe-log';
 import { monthKey, readMonthSpend, type SqlDatabase } from '@ln/modelops';
 import { PgEditorialStore } from '@ln/workers/editorial-store';
-import { factoryHealth, httpStatusOf, RUN_ACTION, SKIP_ACTION, type BudgetUse, type FactoryEvent, type FactoryHealth } from '@ln/workers/factory-health';
+import { factoryHealth, httpStatusOf, staleAfterFromEnv, RUN_ACTION, SKIP_ACTION, type BudgetUse, type FactoryEvent, type FactoryHealth } from '@ln/workers/factory-health';
 import type { Db } from '@ln/auth';
 import type { Deps } from './deps';
 import { budgetConfig } from './orcamento';
@@ -78,7 +78,7 @@ export async function statusDaFabrica(deps: Deps | null): Promise<Response> {
   }
   try {
     const l = await guardado.valor;
-    return responder(factoryHealth(l.eventos, agora, l.orcamento));
+    return responder(factoryHealth(l.eventos, agora, l.orcamento, staleAfterFromEnv(process.env)));
   } catch {
     return responder(INDISPONIVEL);
   }
