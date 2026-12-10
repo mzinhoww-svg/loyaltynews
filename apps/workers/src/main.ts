@@ -47,6 +47,8 @@ import { clientReportsTask } from './client-reports';
 import { regulatoryTask } from './regulatory-monitor';
 import { memoryWatchdogConfig, startMemoryWatchdog } from './memory-watchdog';
 import { runsFactory, runsIntelligence, workerRole, type WorkerRole } from './worker-role';
+import { CHILD_ENV, heapArgFor, runSupervisor, shouldSupervise } from './supervisor';
+import { spawn } from 'node:child_process';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -314,4 +316,15 @@ async function main() {
   process.on('SIGINT', () => void stop());
 }
 
-void main();
+// Supervisor (teste no staging em 10/12/2026: a Vertra não religa o app que sai). O processo da Vertra roda o worker como filho e o religa.
+if (shouldSupervise(process.env)) {
+  const limitMb = memoryWatchdogConfig(process.env).limitMb;
+  const sup = runSupervisor({
+    spawnChild: () => spawn(process.execPath, [heapArgFor(limitMb), ...process.execArgv, process.argv[1]!], { stdio: 'inherit', env: { ...process.env, [CHILD_ENV]: '1' } }),
+  });
+  console.log(`[supervisor] worker rodando como processo filho (heap ${heapArgFor(limitMb)}); religa sozinho quando ele sai`);
+  process.on('SIGTERM', () => sup.stop('SIGTERM'));
+  process.on('SIGINT', () => sup.stop('SIGINT'));
+} else {
+  void main();
+}
