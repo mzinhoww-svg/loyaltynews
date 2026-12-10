@@ -362,6 +362,48 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const report: AutopilotTickReport = { ran: true, articles: [] };
     // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
     const pending = (await store.listArticles()).filter((a) => a.status === 'aprovado' && attempts.targets.has(a.articleId)).map((a) => a.articleId);
+    const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
+    /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
+    const handled = new Set<string>();
+    let publishHalted = false;
+    const handle = async (c: { articleId: string; sourceId: string; status: string }): Promise<void> => {
+      handled.add(c.articleId);
+      const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
+      report.articles.push(row);
+      const rec = await store.getArticle(c.articleId);
+      // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
+      // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
+      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(undefined, rec.findings);
+      if (rec && rec.status !== 'aprovado' && rec.status !== 'publicado') row.origin = originDetail(rec.evidences[0]);
+      if (rec?.status === 'aprovado' && !publishHalted) {
+        if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
+        // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
+        const slot = await store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: AUTOPILOT_TARGET, atMs: now().getTime(), max: cfg.maxDaily, windowMs: now().getTime() - dayStart + 1 });
+        if (!slot.allowed) { row.code = 'daily_cap'; log(line(row)); return; }
+        if (o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
+        // Incidente de 09/12: uma demora do web (timeout) numa matéria derrubava a rodada inteira e as demais aprovadas não saíam.
+        // Agora a falha fica só nesta matéria (segue aprovada e é tentada de novo na próxima rodada) e o lote continua.
+        let pub: Awaited<ReturnType<typeof publishApproved>>;
+        try {
+          pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
+        } catch (e) {
+          row.code = `publicacao_falhou:${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`;
+          log(line(row));
+          return;
+        }
+        const pr = pub.rows[0];
+        if (pr) {
+          row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
+          if (pr.outcome === 'published' && o.hooks?.onPublished) {
+            const after = await store.getArticle(c.articleId);
+            try { await o.hooks.onPublished(after ?? rec, pr); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${c.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+          }
+        }
+        if (pub.haltedBy) { log(line(row)); log(`[workers] fábrica autônoma: publicação interrompida: ${pub.haltedBy}`); report.haltedBy = pub.haltedBy; publishHalted = true; return; }
+      }
+      log(line(row));
+    };
     // 2) novas matérias, dentro do teto do dia
     const fresh: Array<{ articleId: string; sourceId: string; status: string }> = [];
     if (remaining > 0) {
@@ -377,7 +419,14 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (anthropic || o.modelGateway) {
         const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
         const fr = await runEditorialFactory({
-          db: o.db, flags, dryRun: false, options: { maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}) },
+          db: o.db, flags, dryRun: false, options: {
+            maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}),
+            // caminho rápido (10/12/2026): a aprovada vai ao ar na hora, sem esperar o fim do lote (a rodada leva ~1 h)
+            onArticle: async (a) => {
+              if (a.status !== 'aprovado') return;
+              try { await handle({ articleId: a.articleId, sourceId: a.sourceId, status: a.status }); } catch (e) { handled.delete(a.articleId); log(`[workers] fábrica autônoma: publicação imediata falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+            },
+          },
           ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
           ...(o.collector ? { collector: o.collector } : {}), ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
           ...providerReading(env, o.reader),
@@ -408,44 +457,11 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       report.skipped = 'daily_cap';
       log(`[workers] fábrica autônoma: teto diário atingido (publicadas ${published.count}/${cfg.maxDaily}, tentativas ${attempts.count}/${cfg.maxDailyAttempts}); nada novo redigido`);
     }
-    const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
     const candidates = [...pending.map((articleId) => ({ articleId, sourceId: '-', status: 'aprovado' })), ...fresh];
     for (const c of candidates) {
-      const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
-      report.articles.push(row);
-      const rec = await store.getArticle(c.articleId);
-      // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
-      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
-      // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
-      if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(undefined, rec.findings);
-      if (rec && rec.status !== 'aprovado' && rec.status !== 'publicado') row.origin = originDetail(rec.evidences[0]);
-      if (rec?.status === 'aprovado') {
-        if (c.sourceId === '-') row.sourceId = rec.evidences[0]?.sourceId ?? '-';
-        // vaga de publicação reservada no banco (trava + contagem na mesma transação): o teto vale entre instâncias e reinícios
-        const slot = await store.reserveRead({ action: AUTOPILOT_PUBLISH_SLOT_ACTION, target: AUTOPILOT_TARGET, atMs: now().getTime(), max: cfg.maxDaily, windowMs: now().getTime() - dayStart + 1 });
-        if (!slot.allowed) { row.code = 'daily_cap'; log(line(row)); continue; }
-        if (o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
-        // Incidente de 09/12: uma demora do web (timeout) numa matéria derrubava a rodada inteira e as demais aprovadas não saíam.
-        // Agora a falha fica só nesta matéria (segue aprovada e é tentada de novo na próxima rodada) e o lote continua.
-        let pub: Awaited<ReturnType<typeof publishApproved>>;
-        try {
-          pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [c.articleId] });
-        } catch (e) {
-          row.code = `publicacao_falhou:${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`;
-          log(line(row));
-          continue;
-        }
-        const pr = pub.rows[0];
-        if (pr) {
-          row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
-          if (pr.outcome === 'published' && o.hooks?.onPublished) {
-            const after = await store.getArticle(c.articleId);
-            try { await o.hooks.onPublished(after ?? rec, pr); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${c.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
-          }
-        }
-        if (pub.haltedBy) { log(line(row)); log(`[workers] fábrica autônoma: publicação interrompida: ${pub.haltedBy}`); report.haltedBy = pub.haltedBy; break; }
-      }
-      log(line(row));
+      if (handled.has(c.articleId)) continue;
+      if (publishHalted) break;
+      await handle(c);
     }
     // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
     const counts = {

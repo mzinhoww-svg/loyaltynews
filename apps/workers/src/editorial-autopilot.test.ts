@@ -148,6 +148,20 @@ describe('fábrica autônoma: rodada', () => {
     await s.client.close();
   });
 
+  it('caminho rápido: a aprovada vai ao ar assim que termina o pipeline, antes do fim da rodada, e não é publicada duas vezes', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    const id = r.articles[0]!.articleId;
+    const pubAt = s.lines.findIndex((l) => l.includes(id) && l.includes('publicação=published'));
+    const fimDaColeta = s.lines.findIndex((l) => l.includes('coleta fontes='));
+    expect(pubAt).toBeGreaterThanOrEqual(0);
+    expect(fimDaColeta).toBeGreaterThan(pubAt); // o resumo da coleta só sai depois que runFactory termina
+    expect(r.articles).toHaveLength(1);
+    expect(s.port.receipts).toHaveLength(1);
+    await s.client.close();
+  });
+
   it('sem fonte habilitada no CMS nada é coletado nem gasto (a Fábrica não habilita fonte)', async () => {
     const s = await setup();
     const r = await startEditorialAutopilot(s.opts, false)!.tick();

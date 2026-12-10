@@ -14,6 +14,7 @@ import { collectFromSources } from './collect';
 import { anchorEvidences } from './anchor';
 import type { CollectOutcome, SourceCollectReport } from './collect';
 import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
+import { isLoyaltyTopic } from '../rules/loyalty-topic';
 import type { Finding } from '../types';
 
 /**
@@ -49,6 +50,11 @@ export interface FactoryOptions {
   minBodyWords?: number;
   /** Regra anterior ao DP-129 (cópia que resiste às reescritas bloqueia); só o ensaio histórico do piloto liga. */
   copyBlocks?: boolean;
+  /**
+   * Caminho rápido (pedido do proprietário, 10/12/2026, após a notícia da Smiles): chamado logo que cada matéria termina o pipeline,
+   * para o worker publicar a aprovada na hora em vez de esperar o lote inteiro. Falha aqui não derruba a rodada.
+   */
+  onArticle?: (row: ArticleRunReport) => Promise<void>;
 }
 
 export interface ArticleRunReport {
@@ -110,7 +116,12 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   const prio = (i: (typeof collected.items)[number]): number => sourcePriority(collected.effective.get(i.sourceId));
   const tier = (i: (typeof collected.items)[number]): number => (i.evidence.sourceTier === 'secondary' ? 1 : 0);
   const recent = (i: (typeof collected.items)[number]): number => (Number.isFinite(pubMs(i)) ? pubMs(i) : -Infinity);
-  fresh.sort((a, b) => prio(a) - prio(b) || tier(a) - tier(b) || (recent(b) - recent(a) || 0));
+  // Caminho rápido (10/12/2026): pauta de fidelidade (programa, milhas, pontos) passa na frente de qualquer outra, de qualquer fonte;
+  // antes, um anúncio de programa vindo de blog esperava todos os itens de regulador e sala de imprensa da rodada. Só vale para item
+  // que pode virar matéria sozinho (fonte primária ou blog da lista DP-59); blog fora da lista segue como pista, no lugar de sempre
+  const hot = (i: (typeof collected.items)[number]): number =>
+    (isLoyaltyTopic(i.evidence) && (i.evidence.sourceTier !== 'secondary' || isPermittedBlogAnchor(i.evidence)) ? 0 : 1);
+  fresh.sort((a, b) => hot(a) - hot(b) || prio(a) - prio(b) || tier(a) - tier(b) || (recent(b) - recent(a) || 0));
   // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga, com até
   // MAX_PREMODEL_BLOCKS por rodada (cada um custa uma busca das páginas linkadas)
   const max = opts.maxArticles ?? fresh.length;
@@ -186,6 +197,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       row.findings = [...row.findings, `${unconfirmed.code}: ${unconfirmed.message}`];
     }
     await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.article', target: item.articleId, detail: `${row.status}; estágios: ${row.stages.join('>')}` });
+    if (opts.onArticle) await opts.onArticle(row).catch(() => undefined);
   }
   await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.run', target: 'factory', detail: `${report.articles.length} matérias; ${report.stale.length} antigas descartadas; ${offTopic} fora das editorias; parada: ${report.haltedBy ?? 'não'}` });
   return report;
