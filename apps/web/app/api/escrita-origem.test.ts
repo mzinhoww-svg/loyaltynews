@@ -37,6 +37,8 @@ const SEM_SESSAO: readonly string[] = [
   'POST /api/publico/agenda/sugestoes', 'POST /api/publico/correcoes',
   // The Loyal (DP-132): inscrição e cancelamento são formulários públicos, sem sessão; sem a flag portalFormularios respondem 404
   'POST /api/publico/the-loyal', 'POST /api/publico/the-loyal/cancelar',
+  // Alertas do Market Data (PR #180): formulário público, sem sessão (route('public'), honeypot e limite por IP); sem a flag respondem 404
+  'POST /api/publico/alertas', 'POST /api/publico/alertas/cancelar',
   'POST /api/commercial/leads', 'POST /api/commercial/ads/serve', 'POST /api/commercial/ads/event',
   'POST /api/editorial/right-of-reply',
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)
