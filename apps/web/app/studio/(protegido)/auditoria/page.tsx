@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { dispatchSocial } from '@/app/api/_lib/social';
-import { chamar, ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
+import Link from 'next/link';
+import { api, type AuditoriaLinha } from '@/lib/studio/rotas-api';
+import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { findModule } from '@/lib/studio/modules';
 import { requireModule } from '../../_lib/guard';
 import { SemBanco } from '../../_components/SemBanco';
@@ -9,25 +10,28 @@ import { Recarregar } from '../../_components/Recarregar';
 export const metadata: Metadata = { title: 'Auditoria' };
 export const dynamic = 'force-dynamic';
 
-interface Registro {
-  ts: string;
-  actorId: string;
-  actorRole: string;
-  action: string;
-  channel: string;
-  outcome: 'accepted' | 'refused';
-  reason?: string;
-  articleId?: string;
-  receiptId?: string;
-}
-
 const LIMITES = ['50', '100', '200'];
+/** Atalhos de filtro por área (prefixo da ação gravada na trilha). */
+const AREAS: Array<[string, string]> = [
+  ['', 'Todas'],
+  ['materia.', 'Matérias'],
+  ['article.', 'Publicação e correção'],
+  ['site.', 'Site, home e SEO'],
+  ['radar.', 'Radar'],
+  ['orcamento.', 'Orçamento'],
+  ['senha.', 'Acesso'],
+];
 
-export default async function AuditoriaPage({ searchParams }: { searchParams: Promise<{ limit?: string }> }) {
+const quando = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export default async function AuditoriaPage({ searchParams }: { searchParams: Promise<{ limit?: string; area?: string; offset?: string }> }) {
   await requireModule(findModule('auditoria')!);
-  const { limit = '50' } = await searchParams;
-  const n = LIMITES.includes(limit) ? limit : '50';
-  const r = await chamar<{ items: Registro[] }>(dispatchSocial, '/api/studio/social/audit', { query: { limit: n } });
+  const b = await searchParams;
+  const n = LIMITES.includes(b.limit ?? '') ? b.limit! : '50';
+  const area = AREAS.some(([k]) => k === b.area) ? b.area! : '';
+  const offset = /^\d+$/.test(b.offset ?? '') ? b.offset! : '0';
+  const r = await api.auditoria.listar({ limit: n, offset, ...(area ? { actionPrefix: area } : {}) });
   if (naoConfigurado(r)) {
     return (
       <>
@@ -36,17 +40,25 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
       </>
     );
   }
-  const itens = ehErro(r) ? [] : r.body.items;
+  const itens: AuditoriaLinha[] = ehErro(r) ? [] : r.body.data;
+  const total = ehErro(r) ? 0 : r.body.total;
+  const proximo = Number(offset) + Number(n);
+  const qs = (o: number) => `?${new URLSearchParams({ limit: n, ...(area ? { area } : {}), offset: String(o) }).toString()}`;
   return (
     <>
       <h1>Auditoria</h1>
-      <p>Trilha de ações por identidade. Esta tela é do admin; a rota de leitura da trilha do banco também aceita o editor-chefe, sem IP. Nada aqui é inventado: cada linha vem de uma rota do Backend e as trilhas sem rota aparecem como lacuna.</p>
-
-      <h2>Publicação social (simulada)</h2>
-      <p className="st-hint">
-        Fonte: <code>GET /api/studio/social/audit</code>. O publicador é simulado (nada vai ao mLabs) e a trilha dele vive na memória do processo do Backend: some ao reiniciar.
-      </p>
-      <form className="st-filters" method="get" role="search" aria-label="Quantidade de registros">
+      <p>Quem fez o quê no Studio e na Fábrica, do mais recente ao mais antigo. Cada consulta a esta tela também fica registrada.</p>
+      <form className="st-filters" method="get" role="search" aria-label="Filtrar a trilha">
+        <div className="st-field">
+          <label htmlFor="area">Área</label>
+          <select id="area" name="area" defaultValue={area}>
+            {AREAS.map(([k, rotulo]) => (
+              <option key={k || 'todas'} value={k}>
+                {rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="st-field">
           <label htmlFor="limit">Registros</label>
           <select id="limit" name="limit" defaultValue={n}>
@@ -58,63 +70,53 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
           </select>
         </div>
         <button className="st-btn sec" type="submit">
-          Aplicar
+          Filtrar
         </button>
       </form>
       {ehErro(r) ? (
-        <div className="st-alert err" role="alert">
-          {mensagemErro(r)}
+        <section className="st-card" role="alert">
+          <p>Não foi possível carregar a trilha: {mensagemErro(r)}</p>
           <Recarregar />
-        </div>
-      ) : itens.length === 0 ? (
-        <section className="st-empty" aria-labelledby="vazio">
-          <h3 id="vazio">Nenhuma ação de auditoria</h3>
-          <p>O publicador social ainda não registrou nenhuma tentativa de geração ou publicação neste processo.</p>
         </section>
+      ) : itens.length === 0 ? (
+        <p className="st-hint">Nenhum registro para este filtro.</p>
       ) : (
-        <table className="st-table">
-          <caption className="st-hint" style={{ textAlign: 'left' }}>
-            {itens.length} registro(s), do mais recente ao mais antigo
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Quando (UTC)</th>
-              <th scope="col">Quem</th>
-              <th scope="col">Ação</th>
-              <th scope="col">Canal</th>
-              <th scope="col">Resultado</th>
-              <th scope="col">Matéria</th>
-              <th scope="col">Recibo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((a, i) => (
-              <tr key={`${a.ts}-${i}`} data-resultado={a.outcome}>
-                <th scope="row">{a.ts.slice(0, 19).replace('T', ' ')}</th>
-                <td>
-                  {a.actorId} ({a.actorRole})
-                </td>
-                <td>{a.action}</td>
-                <td>{a.channel}</td>
-                <td>
-                  {a.outcome === 'accepted' ? 'aceita' : 'recusada'}
-                  {a.reason ? ` — ${a.reason}` : ''}
-                </td>
-                <td>{a.articleId ?? '—'}</td>
-                <td>{a.receiptId ?? '—'}</td>
+        <>
+          <table className="st-table">
+            <caption className="st-hint" style={{ textAlign: 'left' }}>
+              {total} registro(s) no total
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Quando (horário de Brasília)</th>
+                <th scope="col">Quem</th>
+                <th scope="col">Ação</th>
+                <th scope="col">Sobre</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((a) => (
+                <tr key={String(a.id)}>
+                  <td>{quando(a.at)}</td>
+                  <td>
+                    {a.actorId ?? 'sistema'}
+                    {a.actorRole ? <span className="st-hint"> ({a.actorRole})</span> : null}
+                  </td>
+                  <td>{a.action}</td>
+                  <td>
+                    {a.resource}
+                    {a.resourceId ? <span className="st-hint"> · {a.resourceId}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="st-actions">
+            {Number(offset) > 0 ? <Link className="st-btn sec" href={qs(Math.max(0, Number(offset) - Number(n)))}>Mais recentes</Link> : null}
+            {proximo < total ? <Link className="st-btn sec" href={qs(proximo)}>Mais antigos</Link> : null}
+          </p>
+        </>
       )}
-
-      <h2 style={{ marginTop: 24 }}>Outras trilhas</h2>
-      <section className="st-card" data-lacuna="trilha-do-banco" aria-label="Trilhas sem rota de leitura">
-        <p>
-          A trilha do banco (<code>audit_log</code>: CMS, publicação oficial, correções, login) é gravada pelo Backend, mas ainda <strong>não tem rota de leitura</strong>; por isso não há tela para ela. Trust (fact check, licenças, LGPD) e integrações com credenciais mascaradas também aguardam rota.
-        </p>
-        <p className="st-hint">Quando a rota existir, estas linhas passam a vir dela. Até lá, esta tela não simula registros.</p>
-      </section>
     </>
   );
 }

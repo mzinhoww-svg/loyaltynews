@@ -1,4 +1,4 @@
-// Métricas do LinkedIn lidas do mLabs (só leitura; @ln/growth createMlabsMetricsSource) como o Social dashboard as mostra.
+// Métricas do LinkedIn lidas do mLabs (só leitura; @ln/growth createMlabsMetricsSource) como o Redes sociais as mostra.
 // Regras: valor ausente vira "—", nunca 0; 0 real aparece como 0 (e vem dito que é leitura do mLabs); sem soma parcial; nada estimado.
 import type { DashboardSummary } from '@ln/growth/dashboard';
 

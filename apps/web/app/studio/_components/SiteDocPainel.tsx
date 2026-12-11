@@ -2,6 +2,7 @@ import { ehErro } from '@/lib/studio/backend';
 import { api } from '@/lib/studio/rotas-api';
 import { ROTULO_TIPO, type TipoDoc } from '@/lib/studio/site-docs';
 import { cancelarAgendamentoAction, publicarDocAction, rollbackDocAction } from '../_actions/site-doc';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export interface MetaDoc {
   id: string;
@@ -23,7 +24,7 @@ export interface EstadoDoc {
   agendado: MetaDoc | null;
 }
 
-const quando = (s: string | null) => (s ? s.slice(0, 16).replace('T', ' ') + ' UTC' : '—');
+const quando = (s: string | null) => dataHoraBrasilia(s);
 
 /** Ciclo de vida de um documento do site: situação, pendências do rascunho, publicar/agendar, cancelar e rollback. */
 export async function SiteDocPainel({ tipo, estado, podePublicar, retorno }: { tipo: TipoDoc; estado: EstadoDoc; podePublicar: boolean; retorno: string }) {

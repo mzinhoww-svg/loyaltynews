@@ -28,9 +28,9 @@ describe('migalhasDe (Studio › Seção › Página)', () => {
   });
 
   it('agrupador sem página (pessoa) aparece sem link', () => {
-    expect(rotulos('/studio/entidades/pessoa/p1')).toEqual(['Studio', 'Entity intelligence', 'Pessoas', 'Pessoa']);
+    expect(rotulos('/studio/entidades/pessoa/p1')).toEqual(['Studio', 'Entidades', 'Pessoas', 'Pessoa']);
     expect(links('/studio/entidades/pessoa/p1')).toEqual(['/studio', '/studio/entidades', null, null]);
-    expect(rotulos('/studio/entidades/e1')).toEqual(['Studio', 'Entity intelligence', 'Empresa']);
+    expect(rotulos('/studio/entidades/e1')).toEqual(['Studio', 'Entidades', 'Empresa']);
   });
 
   it('seção fora do registro (conta) e caminho desconhecido têm rótulo legível', () => {

@@ -63,7 +63,7 @@ Os códigos de despacho interno (Fábrica, não o agente) são `KIND_FORBIDDEN`,
 - **Classes de dado aceitas:** só `public` e `internal`.
 - **Rotas de conta padrão** (`DEFAULT_ROUTES`): classificação `opencode → claude → antigravity`; checagem e revisão `codex → antigravity`; redação, entidades e texto social só `claude`. A redação nunca troca de via. No piloto, a DP-41 deixa valer só `claude`, `codex` e `opencode`, com `opencode` como via designada.
 - **Saúde:** sem pull por mais de 3 min, o estado vira `atrasado`. Os workers de reserva assumem a fila e a publicação pausa (`packages/openbot/src/health.ts`).
-- **Teto:** `MONTHLY_CAP_MICRO = 50_000_000` (US$ 50). Acima dele, o callback devolve `pauseModelCalls: true` (`packages/openbot/src/costs.ts`).
+- **Teto:** `MONTHLY_CAP_MICRO = 150_000_000` (US$ 150 desde 11/12/2026, PR #196). Acima dele, o callback devolve `pauseModelCalls: true` (`packages/openbot/src/costs.ts`).
 
 ## 2. Rotas públicas de leitura (sem sessão) úteis ao OpenBot
 

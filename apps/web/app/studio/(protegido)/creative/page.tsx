@@ -11,8 +11,9 @@ import { Flash } from '../../_components/Flash';
 import { SemBanco } from '../../_components/SemBanco';
 import { Recarregar } from '../../_components/Recarregar';
 import { criarCardAction, transicaoCardAction } from './actions';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
-export const metadata: Metadata = { title: 'Creative studio' };
+export const metadata: Metadata = { title: 'Cards sociais' };
 export const dynamic = 'force-dynamic';
 
 const POR_PAGINA = 20;
@@ -48,8 +49,8 @@ export default async function CreativePage({ searchParams }: { searchParams: Pro
   if (naoConfigurado(lista)) {
     return (
       <>
-        <h1>Creative studio</h1>
-        <SemBanco modulo="O Creative studio" />
+        <h1>Cards sociais</h1>
+        <SemBanco modulo="O Cards sociais" />
       </>
     );
   }
@@ -71,7 +72,7 @@ export default async function CreativePage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <h1>Creative studio</h1>
+      <h1>Cards sociais</h1>
       <p>
         Cards sociais gerados por template a partir de uma matéria, com prévia, revisão e download do PNG. <strong>Nada é publicado nem agendado</strong>: “aprovado” só deixa o card
         pronto para o pacote de distribuição. Imagens e direitos ficam na <Link href="/studio/midia">Biblioteca de mídia</Link>.
@@ -222,7 +223,7 @@ export default async function CreativePage({ searchParams }: { searchParams: Pro
                     <td>
                       {c.articleTitulo ?? c.articleId}
                       <div className="st-hint">
-                        Criado por {c.criadoPor} em {c.criadoEm.slice(0, 16).replace('T', ' ')}
+                        Criado por {c.criadoPor} em {dataHoraBrasilia(c.criadoEm)}
                         {c.revisadoPor ? ` · revisado por ${c.revisadoPor}` : ''}
                         {c.motivo ? ` · motivo: ${c.motivo}` : ''}
                         {c.mock ? ' · MOCK' : ''}

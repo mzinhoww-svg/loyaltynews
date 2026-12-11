@@ -11,6 +11,8 @@ import { SemBanco } from '../../../../_components/SemBanco';
 import { passoCasoAction } from '../actions';
 import { Seta } from '../../../../_components/Seta';
 import { IdEvidencia } from '../../../../_components/IdEvidencia';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
+import { rotuloCaso, rotuloEstadoCaso } from '@/lib/studio/publicacoes-view';
 
 export const metadata: Metadata = { title: 'Caso de correção' };
 export const dynamic = 'force-dynamic';
@@ -81,7 +83,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
       </p>
       <h1>Caso {c.id}</h1>
       <p className="st-hint" data-estado={c.state}>
-        {c.kind} · estado <strong>{c.state}</strong> · matéria {c.articleId} · recebido {c.receivedAt.slice(0, 16).replace('T', ' ')} · prazo {c.deadlineAt ? c.deadlineAt.slice(0, 10) : 'sem prazo'}
+        {rotuloCaso(c.kind)} · estado <strong>{rotuloEstadoCaso(c.state)}</strong> · matéria {c.articleId} · recebido {dataHoraBrasilia(c.receivedAt)} · prazo {c.deadlineAt ? c.deadlineAt.slice(0, 10) : 'sem prazo'}
       </p>
       <Flash tipo={tipo} aviso={aviso} />
       <p>
@@ -95,7 +97,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
       </p>
       {c.legal ? <p className="st-alert err">Caso com componente jurídico: exige ciência do responsável (admin).</p> : null}
       <p>
-        Entidades reconstruídas: {c.entitiesRebuilt ? 'sim' : 'não'} · posts sociais ligados: {c.socialPosts.length} · ciência do responsável: {c.ownerAckAt ? c.ownerAckAt.slice(0, 16).replace('T', ' ') : 'pendente'}
+        Entidades reconstruídas: {c.entitiesRebuilt ? 'sim' : 'não'} · posts sociais ligados: {c.socialPosts.length} · ciência do responsável: {c.ownerAckAt ? dataHoraBrasilia(c.ownerAckAt) : 'pendente'}
       </p>
       {c.replyText ? (
         <>
@@ -205,7 +207,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
         <ol className="st-issues" aria-label="Histórico do caso">
           {c.history.map((h, i) => (
             <li key={i}>
-              {h.at.slice(0, 16).replace('T', ' ')} · {h.from ?? '—'} <Seta /> {h.to}
+              {dataHoraBrasilia(h.at)} · {h.from ?? '—'} <Seta /> {h.to}
               {h.note ? ` — ${h.note}` : ''}
             </li>
           ))}

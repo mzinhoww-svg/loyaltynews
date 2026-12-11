@@ -15,6 +15,7 @@ import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { SemBanco } from '../../../_components/SemBanco';
 import { enviarPautaAction } from './actions';
 import { Seta } from '../../../_components/Seta';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Pauta autoral' };
 export const dynamic = 'force-dynamic';
@@ -144,7 +145,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
                     ) : null}
                   </td>
                   <td>
-                    {p.em.slice(0, 16).replace('T', ' ')} UTC
+                    {dataHoraBrasilia(p.em)}
                     <div className="st-hint">por {p.submetidaPor ?? '—'}</div>
                   </td>
                 </tr>

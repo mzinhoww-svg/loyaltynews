@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { entrar, enviar, semearFabrica } from './helpers';
 
-// Creative studio (Studio 3): prévia de card por template, salvar, revisão (quem criou não aprova), rejeição com motivo, download do PNG e RBAC. Nada publica.
+// Cards sociais (Studio 3): prévia de card por template, salvar, revisão (quem criou não aprova), rejeição com motivo, download do PNG e RBAC. Nada publica.
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 async function semViolacoes(page: Page) {
@@ -11,7 +11,7 @@ async function semViolacoes(page: Page) {
   expect(resumo, resumo.join('\n')).toEqual([]);
 }
 
-test.describe('Creative studio', () => {
+test.describe('Cards sociais', () => {
   test.describe.configure({ mode: 'serial' });
   let articleId = '';
 
@@ -19,7 +19,7 @@ test.describe('Creative studio', () => {
     await entrar(context, 'cre', 'editor');
     articleId = await semearFabrica(context);
     await page.goto('/studio/creative');
-    await expect(page.getByRole('heading', { level: 1, name: 'Creative studio' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cards sociais' })).toBeVisible();
     await expect(page.getByTestId('distribuicao')).toContainText('desligada');
     await expect(page.locator('[data-vazio="cards"]')).toBeVisible();
 

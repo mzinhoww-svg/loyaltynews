@@ -46,13 +46,14 @@ export default async function ModulePage({ params }: { params: Promise<{ modulo:
         ) : (
           <p>Aguardando o backend deste módulo.</p>
         )}
-        <h2>Escopo previsto (Blueprint §5)</h2>
+        {/* Escopo previsto: funções essenciais do módulo (Blueprint §5). */}
+        <h2>O que este módulo vai fazer</h2>
         <ul>
           {mod.funcoes.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-        {mod.rotasBlueprint ? <p className="st-hint">Rotas do Blueprint cobertas: {mod.rotasBlueprint.join(', ')}</p> : null}
+        {/* mod.rotasBlueprint (rotas /admin do Blueprint §9) fica só no registro: não é informação para quem usa a tela. */}
       </>
     </>
   );

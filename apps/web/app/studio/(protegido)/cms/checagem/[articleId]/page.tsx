@@ -14,6 +14,7 @@ import { SemBanco } from '../../../../_components/SemBanco';
 import { decidirRevisaoAction, rechecarAction } from '../../actions';
 import { Seta } from '../../../../_components/Seta';
 import { IdEvidencia } from '../../../../_components/IdEvidencia';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Revisão da matéria' };
 export const dynamic = 'force-dynamic';
@@ -155,7 +156,7 @@ export default async function RevisaoPage({ params, searchParams }: { params: Pr
         <ul className="st-issues">
           {v.revisoes.map((rv, i) => (
             <li key={i}>
-              {rv.at.slice(0, 16).replace('T', ' ')} · {rv.decision} — {rv.note}
+              {dataHoraBrasilia(rv.at)} · {rv.decision} — {rv.note}
             </li>
           ))}
         </ul>

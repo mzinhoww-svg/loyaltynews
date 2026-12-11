@@ -26,7 +26,7 @@ export default async function PedidosTitularPage({ searchParams }: { searchParam
     <>
       <h1>Pedidos do titular</h1>
       <p>
-        Pedidos de correção ou remoção enviados pelo canal público do titular (direito de resposta, DP-38) sobre pessoas, cargos e Moves. Só editor-chefe e
+        Pedidos de correção ou remoção enviados pelo canal público do titular (direito de resposta) sobre pessoas, cargos e Moves. Só editor-chefe e
         admin veem esta fila. A lista mostra só dados operacionais (protocolo, prazo, alvo, estado e responsável); o protocolo é o número que o titular recebeu
         e permite cruzar o contato dele com esta fila. O texto do pedido, o nome e o contato do titular ficam no detalhe, e cada abertura do detalhe e cada
         decisão entram na trilha de auditoria.

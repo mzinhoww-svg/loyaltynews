@@ -22,6 +22,8 @@ import { ESTADOS_DESPUBLICAVEIS, PAPEIS_DESPUBLICAR } from '@/lib/studio/cms/des
 import { IdEvidencia } from '../../../_components/IdEvidencia';
 import { Despublicar } from './Despublicar';
 import { Seta } from '../../../_components/Seta';
+import { rotuloCaso, rotuloEstadoCaso } from '@/lib/studio/publicacoes-view';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Matéria' };
 export const dynamic = 'force-dynamic';
@@ -177,7 +179,7 @@ export default async function Materia({ params, searchParams }: { params: Promis
               {publicada ? (
                 <p data-publicado={m.status === 'corrigido' ? 'corrigido' : 'sim'}>
                   {m.status === 'corrigido' ? 'Publicada e corrigida' : 'Publicada'}
-                  {m.publicadoEm ? ` em ${m.publicadoEm.slice(0, 16).replace('T', ' ')} UTC` : ''}. Conteúdo publicado é imutável; só muda por uma correção aceita (seção Correção).
+                  {m.publicadoEm ? ` em ${dataHoraBrasilia(m.publicadoEm)} (horário de Brasília)` : ''}. Conteúdo publicado é imutável; só muda por uma correção aceita (seção Correção).
                 </p>
               ) : m.status === 'aprovado' && m.recibo && podePublicar ? (
                 <form action={publicarAction}>
@@ -228,7 +230,7 @@ export default async function Materia({ params, searchParams }: { params: Promis
                 Correção
               </h2>
               <p className="st-hint">
-                Corrigir matéria publicada exige um caso de correção ACEITO sobre ela. A revisão não altera a página pública: só a publicação oficial da revisão (com recibo) gera a nova versão, marcada como corrigida, com o aviso no fim do corpo. Matéria da Fábrica segue outro caminho (recibo e publicação com `correcao`).
+                Corrigir matéria publicada exige um caso de correção ACEITO sobre ela. A revisão não altera a página pública: só a publicação oficial da revisão (com recibo) gera a nova versão, marcada como corrigida, com o aviso no fim do corpo. Matéria da Fábrica segue outro caminho: o recibo e a publicação ficam ligados ao caso de correção.
               </p>
               {casos.length === 0 ? (
                 <p className="st-hint" data-casos="0">
@@ -238,7 +240,7 @@ export default async function Materia({ params, searchParams }: { params: Promis
                 <ul className="st-issues" aria-label="Casos desta matéria">
                   {casos.map((c) => (
                     <li key={c.id}>
-                      <Link href={`/studio/cms/correcoes/${encodeURIComponent(c.id)}`}>{c.id}</Link> · {c.kind} · {c.state}
+                      <Link href={`/studio/cms/correcoes/${encodeURIComponent(c.id)}`}>{rotuloCaso(c.kind)}</Link> · {rotuloEstadoCaso(c.state)} <span className="st-hint">(código {c.id.slice(0, 8)})</span>
                     </li>
                   ))}
                 </ul>
@@ -247,7 +249,7 @@ export default async function Materia({ params, searchParams }: { params: Promis
               {ehFabrica ? (
                 <div data-origem="fabrica">
                   <p>
-                    Matéria da Fábrica: o texto corrigido é um novo rascunho editorial com checagem de outro modelo de IA, e o recibo e a publicação levam o mesmo <code>correcao</code>.
+                    Matéria da Fábrica: o texto corrigido é um novo rascunho editorial com checagem de outro modelo de IA, e o recibo e a publicação ficam ligados ao mesmo caso de correção.
                   </p>
                   <Link className="st-btn" href={`/studio/cms/${encodeURIComponent(m.id)}/corrigir-fabrica`}>
                     Corrigir pela Fábrica

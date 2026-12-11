@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ContatoConta } from '@/lib/studio/rotas-api';
 import { adicionarContatoAction, criarContaAction } from './actions';
 import { Recarregar } from '../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export type ContaCrm = { id: string; name: string; createdAt: string; leads: number; opportunities: number; campaigns: number; activeCampaigns: number };
 export type ContatoCrm = { id: string; name: string; email: string; whatsapp: string | null; status: string; consentAt: string; accountId: string | null };
@@ -10,7 +11,7 @@ export type ContatoCrm = { id: string; name: string; email: string; whatsapp: st
 export const contatosDaConta = (contaId: string, leads: ContatoCrm[]): ContatoCrm[] => leads.filter((l) => l.accountId === contaId);
 
 const BASES: Record<string, string> = { consentimento: 'Consentimento', legitimo_interesse: 'Legítimo interesse', execucao_de_contrato: 'Execução de contrato' };
-const hora = (iso: string) => iso.slice(0, 16).replace('T', ' ');
+const hora = (iso: string) => dataHoraBrasilia(iso);
 
 /**
  * Anunciantes (contas do CRM) e contatos. Contagens vêm da lista do Backend. Contatos são dado pessoal (LGPD): só comercial/admin, únicos papéis desta página.

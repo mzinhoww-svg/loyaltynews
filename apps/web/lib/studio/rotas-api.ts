@@ -6,6 +6,7 @@ import * as materiaFontesRoute from '@/app/api/materias/[id]/fontes/route';
 import * as materiaReciboRoute from '@/app/api/materias/[id]/recibos/route';
 import * as materiaTransicaoRoute from '@/app/api/materias/[id]/transicao/route';
 import * as publicacoesRoute from '@/app/api/studio/publicacoes/route';
+import * as auditoriaRoute from '@/app/api/studio/auditoria/route';
 import * as radarRoute from '@/app/api/studio/radar/route';
 import * as radarRotulosRoute from '@/app/api/studio/radar/rotulos/route';
 import * as radarProdutosRoute from '@/app/api/studio/radar/produtos/route';
@@ -448,6 +449,11 @@ export const api = {
       chamar<{ data: { id: string; removido: boolean } }>(radarCartoesRoute.POST as Despachante, '/api/studio/radar/cartoes', { metodo: 'POST', corpo }),
   },
   /** Publicações (L-14): matérias que já foram ao ar, com origem interna (Fábrica ou manual) e histórico. A despublicação usa materias.transicao. */
+  /** Trilha do banco (audit_log), mais nova primeiro; o IP só vem para o admin. */
+  auditoria: {
+    listar: (query: { resource?: string; actionPrefix?: string; actorId?: string; limit?: string; offset?: string } = {}) =>
+      chamar<{ data: AuditoriaLinha[]; total: number; limit: number; offset: number }>(auditoriaRoute.GET as Despachante, '/api/studio/auditoria', { query }),
+  },
   publicacoes: {
     listar: (query: { status?: string; origem?: string; limit?: string; offset?: string } = {}) =>
       chamar<{ data: PublicacaoLinha[]; total: number; limit: number; offset: number }>(publicacoesRoute.GET as Despachante, '/api/studio/publicacoes', { query }),
@@ -487,3 +493,8 @@ export interface CardSocial {
 }
 
 export interface ContatoConta { id: string; accountId: string; name: string; email: string; whatsapp: string | null; role: string | null; basis: string; consentAt: string; registeredBy: string | null; createdAt: string }
+
+export interface AuditoriaLinha {
+  id: number | string; at: string; actorId: string | null; actorRole: string | null; action: string; resource: string;
+  resourceId: string | null; detalhe: unknown; ip: string | null;
+}

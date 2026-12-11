@@ -10,12 +10,12 @@ const MODULOS: Array<[string, string]> = [
   ['home-menus', 'Home e menus'],
   ['seo', 'SEO'],
   ['midia', 'Biblioteca de mídia'],
-  ['social', 'Social dashboard'],
-  ['creative', 'Creative studio'],
-  ['entidades', 'Entity intelligence'],
+  ['social', 'Redes sociais'],
+  ['creative', 'Cards sociais'],
+  ['entidades', 'Entidades'],
   ['organogramas', 'Organogramas'],
   ['piloto', 'Leitura do piloto'],
-  ['watchlists', 'Watchlists'],
+  ['watchlists', 'Acompanhamento'],
   ['correcoes-titular', 'Pedidos do titular'],
   ['crm', 'CRM'],
   ['inventario', 'Inventário'],
@@ -114,11 +114,11 @@ test.describe('shell e navegação', () => {
       expect(texto, rota).not.toMatch(/\bflag\b|estado vazio/i);
     }
     await page.goto('/studio');
-    await expect(page.locator('[data-estado-modulo="desligado"]').first()).toContainText('Desligado nesta fase');
+    await expect(page.locator('[data-estado-modulo="desligado"]').first()).toContainText('Desligado');
     await expect(page.locator('.st-card', { has: page.locator('[data-estado-modulo="desligado"]') }).getByText('Em uso')).toHaveCount(0);
     await abrirTodosOsGrupos(page);
     // no menu o selo é um StatusPill neutro (nunca só cor: tem glifo e texto)
-    await expect(page.getByRole('navigation', { name: 'Módulos do Studio' }).locator('.ln-pill--neutral').filter({ hasText: 'Desligado nesta fase' }).first()).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Módulos do Studio' }).locator('.ln-pill--neutral').filter({ hasText: 'Desligado' }).first()).toBeVisible();
   });
 
   test('flag desligada aparece no módulo', async ({ page, context }) => {

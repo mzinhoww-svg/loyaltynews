@@ -29,7 +29,7 @@
 |---|---|---|---|
 | `ok` | 200 | última rodada boa recente e nenhum motivo grave | — |
 | `pausada` | 200 | o registro mais novo é uma pausa (`LN_FACTORY_PAUSED=1`) | — |
-| `alerta` | 424 | `tudo_bloqueado`: rodadas seguidas com matérias e nenhuma aprovada; `orcamento_alerta`: teto único em 80% ou mais; `orcamento_esgotado`: 100%; `rodada_interrompida`, `sem_modelo`, `falha`, `portal_desligado`, `nao_configurada`: a última rodada parou ou não rodou por isso | 3 rodadas seguidas; 80% e 100% do teto de US$ 50 |
+| `alerta` | 424 | `tudo_bloqueado`: rodadas seguidas com matérias e nenhuma aprovada; `orcamento_alerta`: teto único em 80% ou mais; `orcamento_esgotado`: 100%; `rodada_interrompida`, `sem_modelo`, `falha`, `portal_desligado`, `nao_configurada`: a última rodada parou ou não rodou por isso | 3 rodadas seguidas; 80% e 100% do teto de US$ 150 |
 | `atrasada` | 503 | sem rodada boa há mais de 5 h (`FACTORY_STALE_AFTER_MS`; o intervalo normal é 2 h) | 5 h |
 | `nunca` | 503 | não há nenhuma rodada registrada | — |
 | `indisponivel` | 503 | banco fora ou leitura falhou (o corpo não diz por quê) | — |
@@ -65,8 +65,8 @@ Cada alerta leva só o nome da sonda, o estado e os códigos de motivo; nunca o 
 
 | Item | Valor ou fonte |
 |---|---|
-| Teto mensal | **US$ 50, único** para os dois ledgers: modelops (`budget_ledger`) + OpenBot (`openbot_cost_entries` relatado + `max_cost_micro` das tarefas `pending`/`leased`). 80% é o teto suave. Política: `packages/modelops/fixtures/model.policy.producao-fabrica-v1.json` (`rules.hard_monthly_budget_usd`) |
-| Verbas | anthropic 42 (Haiku, Sonnet e o Opus da checagem e revisão; até 5 de escalonamento), openai 0, images 0, deepseek 0, reserva de auditoria e errata 8 (exclusiva de WF08, WF18 e despublicação) |
+| Teto mensal | **US$ 150, único** (desde 11/12/2026, PR #196; `hard_monthly_budget_usd` só aceita 50 ou 150) para os dois ledgers: modelops (`budget_ledger`) + OpenBot (`openbot_cost_entries` relatado + `max_cost_micro` das tarefas `pending`/`leased`). 80% é o teto suave. Política: `packages/modelops/fixtures/model.policy.producao-fabrica-v1.json` (`rules.hard_monthly_budget_usd`) |
+| Verbas | anthropic 126 (Haiku, Sonnet e o Opus da checagem e revisão; até 15 de escalonamento), openai 0, images 0, deepseek 0, reserva de auditoria e errata 24 (exclusiva de WF08, WF18 e despublicação) |
 | Degraus (sobre o agregado) | 35: para premium e experimentos; 40: alerta e para enriquecimento e reuniões; 42: só auditoria e errata; 50: parada até virar o mês |
 | Ledger canônico | tabelas `budget_reservations`, `budget_ledger`, `budget_refill_fees` e `budget_kill_switch`, escritas só por `PostgresLedgerStore` (`packages/modelops/src/budget-pg.ts`), que soma o gasto do OpenBot do mês em cada reserva |
 | Ledger do OpenBot | `openbot_cost_entries` (`PgCostLedger`). Cada conferência de teto do OpenBot soma o gasto do modelops (`externalSpendForOpenbot`, `apps/workers/src/openbot-pg.ts`); acima do teto, o callback devolve `pauseModelCalls`; se a leitura falhar, o despacho responde 503 `BUDGET_UNAVAILABLE` |

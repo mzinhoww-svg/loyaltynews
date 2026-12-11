@@ -12,6 +12,7 @@ import { importarFolhaAction } from './actions';
 import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { Seta } from '../../../_components/Seta';
 import { Recarregar } from '../../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Importar a leitura do leitor 2' };
 export const dynamic = 'force-dynamic';
@@ -62,7 +63,7 @@ export default async function ImportarFolhaPage({ searchParams }: { searchParams
                   <tr key={m.materia} data-materia={m.materia}>
                     <td>{m.materia}</td>
                     <td>{!m.articleId ? <span className="st-hint">matéria não gerada</span> : m.leituras.leitor1 ? 'registrada' : 'falta registrar (a importação espera)'}</td>
-                    <td data-folha={m.folha?.sha256 ?? ''}>{m.folha ? `sha256 ${m.folha.sha256.slice(0, 12)}… em ${m.folha.em.slice(0, 16).replace('T', ' ')} UTC` : <span className="st-hint">nenhuma</span>}</td>
+                    <td data-folha={m.folha?.sha256 ?? ''}>{m.folha ? `sha256 ${m.folha.sha256.slice(0, 12)}… em ${dataHoraBrasilia(m.folha.em)}` : <span className="st-hint">nenhuma</span>}</td>
                     <td>{m.leituras.leitor2 ? 'importada' : <span className="st-hint">não importada</span>}</td>
                   </tr>
                 ))}

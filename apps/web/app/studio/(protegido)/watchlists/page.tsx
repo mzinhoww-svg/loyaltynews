@@ -11,7 +11,7 @@ import { SemBanco } from '../../_components/SemBanco';
 import { adicionarItemAction, apagarWatchlistAction, criarWatchlistAction, removerItemAction, revisarAlertaAction } from './actions';
 import { Recarregar } from '../../_components/Recarregar';
 
-export const metadata: Metadata = { title: 'Watchlists' };
+export const metadata: Metadata = { title: 'Acompanhamento' };
 export const dynamic = 'force-dynamic';
 
 type Busca = { lista?: string; estado?: string; q?: string; tipoBusca?: string; tipo?: string; aviso?: string };
@@ -31,7 +31,7 @@ export default async function WatchlistsPage({ searchParams }: { searchParams: P
   const r = await api.intelligence.watchlists();
   return (
     <>
-      <h1>Watchlists</h1>
+      <h1>Acompanhamento</h1>
       <p>
         Suas listas de empresas e executivos acompanhados. Cada watchlist é só de quem a criou. Todo alerta nasce &quot;pendente de revisão&quot; e só o dono da lista o revisa:
         nada sai sem revisão humana. Watchlists e alertas existem só no Studio, nunca no portal.

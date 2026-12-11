@@ -19,6 +19,7 @@ import { SemBanco } from "../../../_components/SemBanco";
 import { registrarLeituraAction } from "../actions";
 import { Seta } from '../../../_components/Seta';
 import { Recarregar } from '../../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: "Leitura do piloto" };
 export const dynamic = "force-dynamic";
@@ -66,7 +67,7 @@ const ROTULO_VEREDITO: Record<string, string> = {
   fail: "reprovada",
   unverifiable: "não verificável",
 };
-const quando = (iso: string) => iso.slice(0, 16).replace("T", " ");
+const quando = (iso: string) => dataHoraBrasilia(iso);
 
 export default async function LeituraMateriaPage({
   params,
@@ -216,7 +217,7 @@ export default async function LeituraMateriaPage({
                       {e.titulo || e.url}
                     </a>
                     <div className="st-hint">
-                      capturada em {quando(e.capturadoEm)} UTC
+                      capturada em {quando(e.capturadoEm)}
                       {e.suspeita ? " · marcada como suspeita" : ""}
                     </div>
                   </li>
@@ -322,7 +323,7 @@ export default async function LeituraMateriaPage({
               {l.veredito === "aprovado" ? "aprovada" : "bloqueada"}
             </h2>
             <p className="st-hint">
-              Registrada em {quando(l.em)} UTC · {l.unsupportedFacts} fato(s)
+              Registrada em {quando(l.em)} · {l.unsupportedFacts} fato(s)
               não suportado(s): {l.altas} alta(s), {l.medias} média(s),{" "}
               {l.baixas} baixa(s). A leitura é definitiva.
               {l.origem === 'importacao' ? (

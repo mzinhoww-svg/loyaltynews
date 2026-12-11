@@ -20,6 +20,7 @@ export default async function StudioHome() {
   // atalhos para o que mais se faz; cada um só aparece para quem tem acesso à área
   const atalhos = [
     ...(checkAccess(session, CMS_EDIT).ok ? [{ href: '/studio/cms/nova', rotulo: 'Nova matéria' }] : []),
+    ...(visiveis.has('publicacoes') ? [{ href: '/studio/publicacoes', rotulo: 'Publicações da Fábrica' }] : []),
     ...(visiveis.has('cms') ? [{ href: '/studio/cms/checagem', rotulo: 'Fila de checagem' }] : []),
     ...(visiveis.has('fontes') ? [{ href: '/studio/fontes/fabrica', rotulo: 'Fontes da Fábrica' }] : []),
     ...(visiveis.has('piloto') ? [{ href: '/studio/piloto', rotulo: 'Leitura do piloto' }] : []),
@@ -30,10 +31,12 @@ export default async function StudioHome() {
   const contagens = await Promise.all(estados.map((s) => api.materias.listar({ status: s })));
   const semBanco = contagens.some((c) => naoConfigurado(c));
   const porStatus = estados.map((s, i) => ({ s, n: ehErro(contagens[i]!) ? null : (contagens[i]!.body as { total: number }).total }));
+  const pubs = visiveis.has('publicacoes') ? await api.publicacoes.listar({ limit: '1' }) : null;
+  const publicadas = pubs && !ehErro(pubs) ? pubs.body.total : null;
   return (
     <>
       <h1>LN Studio</h1>
-      <p className="st-hint">Visão geral do painel administrativo do Loyalty News: daqui você chega a todas as áreas. Módulos sem backend mostram o que falta: nenhum número aqui é estimado ou fictício.</p>
+      <p className="st-hint">Visão geral do painel do Loyalty News. A Fábrica coleta, redige, checa e publica sozinha; aqui você acompanha o que foi ao ar, as fontes e os custos. Nenhum número aqui é estimado.</p>
 
       <section aria-labelledby="atalhos">
         <h2 id="atalhos">Atalhos</h2>
@@ -51,8 +54,9 @@ export default async function StudioHome() {
       <h2>Fila editorial</h2>
       <div className="st-grid" aria-label="Contagem da fila editorial">
         {porStatus.map(({ s, n }) => (
-          <KpiCard key={s} label={STATUS_LABEL[s]} value={n} source="CMS (PostgreSQL, rota /api/materias)" period="estado atual" headingLevel={3} />
+          <KpiCard key={s} label={STATUS_LABEL[s]} value={n} source="Matérias no banco" period="agora" headingLevel={3} />
         ))}
+        {pubs ? <KpiCard label="Publicadas no portal" value={publicadas} source="Publicações (Fábrica e manuais)" period="total" headingLevel={3} /> : null}
       </div>
       {semBanco ? (
         <p className="st-hint" role="note">
@@ -65,7 +69,11 @@ export default async function StudioHome() {
           <Recarregar />
         </div>
       ) : null}
-      <p className="st-hint">Audiência, receita e custos: não disponível.</p>
+      {visiveis.has('finops') ? (
+        <p className="st-hint">
+          Custo de modelos do mês e teto: <Link href="/studio/finops">FinOps</Link>.
+        </p>
+      ) : null}
 
       <h2>Áreas do Studio</h2>
       {grupos.map((g) => (
@@ -80,7 +88,7 @@ export default async function StudioHome() {
                 <p>{m.descricao}</p>
                 <p>
                   <span data-estado-modulo={m.flag && !flagAtiva(m.flag) ? 'desligado' : m.implementado ? 'em-uso' : 'sem-dados'}>
-                    {m.flag && !flagAtiva(m.flag) ? <StatusPill label="Desligado nesta fase" tone="neutral" /> : m.implementado ? <StatusPill label="Em uso" tone="success" /> : <StatusPill label="Sem dados ainda" tone="neutral" />}
+                    {m.flag && !flagAtiva(m.flag) ? <StatusPill label="Desligado" tone="neutral" /> : m.implementado ? <StatusPill label="Em uso" tone="success" /> : <StatusPill label="Sem dados ainda" tone="neutral" />}
                   </span>
                 </p>
               </div>

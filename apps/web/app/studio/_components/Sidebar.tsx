@@ -81,7 +81,7 @@ export function StudioSidebar({ itens }: { itens: NavItem[] }) {
                   <li key={it.href}>
                     <Link href={it.href} className="ln-sidebar__link" aria-current={ativoEm(pathname, it.href) ? 'page' : undefined} onClick={() => setMenuAberto(false)}>
                       <span>{it.nome}</span>
-                      {it.flagDesligada ? <StatusPill label="Desligado nesta fase" tone="neutral" className="st-nav-pill" /> : null}
+                      {it.flagDesligada ? <StatusPill label="Desligado" tone="neutral" className="st-nav-pill" /> : null}
                     </Link>
                   </li>
                 ))}

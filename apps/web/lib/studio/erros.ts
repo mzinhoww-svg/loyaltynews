@@ -63,7 +63,7 @@ const CAMPOS: Record<string, string> = {
   reservationIds: 'Reservas',
   from: 'De',
   to: 'Até',
-  // Creative studio
+  // Cards sociais
   articleId: 'Matéria',
   kind: 'Template',
   format: 'Formato',

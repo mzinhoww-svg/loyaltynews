@@ -139,7 +139,7 @@ export function PosicoesCriativos(props: {
                 {vendaLigada ? null : <span className="st-hint">(venda no ad server desligada: fica como pré-reserva)</span>}
               </p>
             ) : (
-              <p className="st-hint">Neste ambiente a reserva fica como pré-reserva (venda desligada, DP-43).</p>
+              <p className="st-hint">Neste ambiente a reserva fica como pré-reserva, porque a venda está desligada.</p>
             )}
             <div className="st-actions">
               <button className="st-btn" type="submit">
