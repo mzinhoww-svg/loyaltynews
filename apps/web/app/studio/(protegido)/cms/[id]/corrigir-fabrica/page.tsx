@@ -85,7 +85,7 @@ export default async function CorrigirFabrica({ params, searchParams }: { params
       </p>
       <Flash tipo={tipo} aviso={aviso} />
       <p className="st-hint">
-        A matéria da Fábrica não é corrigida por edição direta: o texto corrigido é um novo rascunho editorial, com checagem de outro modelo de IA (diferente do que redigiu). O recibo da versão corrigida e a publicação oficial recebem o mesmo <code>correcao</code>, montado a partir do rascunho completo que o Backend devolve; você edita o texto e a checagem.
+        A matéria da Fábrica não é corrigida por edição direta: o texto corrigido é um novo rascunho editorial, com checagem de outro modelo de IA (diferente do que redigiu). O recibo da versão corrigida e a publicação oficial ficam ligados ao mesmo caso de correção, a partir do rascunho completo já salvo; você edita o texto e a checagem.
       </p>
       {base.avisos.length > 0 ? (
         <section aria-label="Avisos já publicados">

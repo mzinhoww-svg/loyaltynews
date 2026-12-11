@@ -11,11 +11,12 @@ import { SemBanco } from '../../../_components/SemBanco';
 import { atribuirAMimAction, decidirAction } from '../actions';
 import { Seta } from '../../../_components/Seta';
 import { Recarregar } from '../../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Pedido do titular' };
 export const dynamic = 'force-dynamic';
 
-const quando = (iso: string) => iso.slice(0, 16).replace('T', ' ');
+const quando = (iso: string) => dataHoraBrasilia(iso);
 
 export default async function PedidoTitularPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tipo?: string; aviso?: string }> }) {
   const { session } = await requireModule(findModule('correcoes-titular')!);
@@ -66,7 +67,7 @@ export default async function PedidoTitularPage({ params, searchParams }: { para
             {p.prazo_em.slice(0, 10)} · {ROTULO_PRAZO[sit]} <span className="st-hint">(15 dias corridos; não é prazo legal)</span>
           </dd>
           <dt>Recebido em</dt>
-          <dd>{quando(p.recebido_em)} UTC</dd>
+          <dd>{quando(p.recebido_em)}</dd>
           <dt>Responsável</dt>
           <dd data-responsavel>{p.responsavel ? (p.responsavel === session.userId ? 'você' : p.responsavel) : 'sem responsável'}</dd>
           <dt>Alvo</dt>
@@ -114,7 +115,7 @@ export default async function PedidoTitularPage({ params, searchParams }: { para
 
       {p.decidido_em ? (
         <div className="st-alert" role="note" data-decisao={p.estado} style={{ marginTop: 14 }}>
-          Decisão registrada{p.decidido_por ? ` por ${p.decidido_por === session.userId ? 'você' : p.decidido_por}` : ''} em {quando(p.decidido_em)} UTC.
+          Decisão registrada{p.decidido_por ? ` por ${p.decidido_por === session.userId ? 'você' : p.decidido_por}` : ''} em {quando(p.decidido_em)}.
           {p.estado === 'negado' ? (
             ' O pedido foi negado: nada muda na exibição pública.'
           ) : p.efeitoPublico === 'aplicado' ? (
@@ -213,7 +214,7 @@ export default async function PedidoTitularPage({ params, searchParams }: { para
           <ol aria-label="Eventos do pedido" data-auditoria>
             {p.auditoria.map((e, i) => (
               <li key={`${e.em}-${i}`}>
-                {quando(e.em)} UTC · {e.ator === session.userId ? 'você' : e.ator} · {rotuloAcaoAuditoria(e.acao)}
+                {quando(e.em)} · {e.ator === session.userId ? 'você' : e.ator} · {rotuloAcaoAuditoria(e.acao)}
                 {e.motivo ? ` · motivo: ${e.motivo}` : ''}
               </li>
             ))}

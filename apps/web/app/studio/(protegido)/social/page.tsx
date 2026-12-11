@@ -14,6 +14,7 @@ import { metricasVista, rotuloEstado } from '@/lib/studio/social-metricas';
 import { flagAtiva } from '@/lib/studio/flags'; // ADR-022: flag pelo resolvedor de runtime, só no servidor (página force-dynamic)
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Redes sociais' };
 export const dynamic = 'force-dynamic';
@@ -170,7 +171,7 @@ function MetricasMlabs({ metricas }: { metricas: DashboardSummary['metrics'] }) 
       ) : (
         <>
           <p className="st-hint">
-            Período {v.periodo} · lido em {v.lidoEm.slice(0, 16).replace('T', ' ')} UTC. Somente leitura: nada é publicado pelo Studio.
+            Período {v.periodo} · lido em {dataHoraBrasilia(v.lidoEm)}. Somente leitura: nada é publicado pelo Studio.
           </p>
           <dl className="st-row" aria-label="Indicadores">
             {v.celulas.map((c) => (

@@ -12,11 +12,12 @@ import { SemBanco } from '../../../_components/SemBanco';
 import { resolverViolacaoAction } from './actions';
 import { Seta } from '../../../_components/Seta';
 import { Recarregar } from '../../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Violações do piloto' };
 export const dynamic = 'force-dynamic';
 
-const quando = (iso: string) => iso.slice(0, 16).replace('T', ' ');
+const quando = (iso: string) => dataHoraBrasilia(iso);
 
 export default async function ViolacoesPilotoPage({ searchParams }: { searchParams: Promise<{ tipo?: string; aviso?: string }> }) {
   await requireStudio(['admin']); // resolver violação é só do admin (PM-2026-11-23-D)
@@ -77,7 +78,7 @@ function Lista({ linhas }: { linhas: LinhaComTratamento[] }) {
               <p style={{ margin: 0 }}>{v.map((x) => ROTULO_VIOLACAO[x]).join(' · ')}</p>
               {l.tratada ? (
                 <p className="st-hint" data-tratada>
-                  Resolvida por {l.tratada.por} em {quando(l.tratada.em)} UTC · ação: {l.tratada.acao} · motivo: {l.tratada.motivo}
+                  Resolvida por {l.tratada.por} em {quando(l.tratada.em)} · ação: {l.tratada.acao} · motivo: {l.tratada.motivo}
                 </p>
               ) : (
                 <form action={resolverViolacaoAction} className="st-card" style={{ marginTop: 8 }} aria-label={`Resolver ${id}`}>

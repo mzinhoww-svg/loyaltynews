@@ -5,6 +5,7 @@ import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro } from '@/lib/studio/backend';
 import { LICENCAS, TIPOS_FONTE, TRECHO_MAX, novaChave } from '@/lib/studio/cms/fonte-rapida';
 import { anexarEvidenciaAction, criarFonteRapidaAction } from '../(protegido)/cms/fonte-rapida-actions';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 /**
  * Painel "Fonte e evidência rápidas" na Nova matéria e na edição (auditoria P2-05): cadastra a fonte e anexa a evidência sem sair da tela.
@@ -151,7 +152,7 @@ export async function FonteRapidaPainel({ articleId, status, retorno, fonteNova,
                       <div>“{e.trecho}”</div>
                       <div className="st-hint">
                         {e.sourceId ? `fonte ${e.sourceId} · ` : 'sem fonte · '}
-                        {e.criadoEm.slice(0, 16).replace('T', ' ')} UTC · não conta para os gates de publicação
+                        {dataHoraBrasilia(e.criadoEm)} · não conta para os gates de publicação
                       </div>
                     </li>
                   ))}

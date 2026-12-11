@@ -35,7 +35,8 @@ export default async function ReunioesPage({ searchParams }: { searchParams: Pro
       <h1>Calendário de reuniões</h1>
       <SemRotaBackend o_que="Rituais vêm da configuração; reuniões agendadas aqui são registros do Studio." />
       <p>
-        Rituais no fuso America/Sao_Paulo, com feriados nacionais. Execução dos rituais: <strong>{flagAtiva('rituais') ? 'ligada' : 'desligada'}</strong> (liga só depois do gate R4).
+        {/* A execução só liga depois do gate R4. */}
+        Rituais no horário de Brasília, com feriados nacionais. Execução automática dos rituais: <strong>{flagAtiva('rituais') ? 'ligada' : 'desligada'}</strong>.
       </p>
       <nav aria-label="Navegar entre dias" className="st-actions" style={{ marginBottom: 12 }}>
         <Link className="st-btn sec" href={`/studio/reunioes?data=${addDays(dia, -1)}`}>

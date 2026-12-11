@@ -5,6 +5,7 @@
 import { useActionState, useEffect, useRef } from 'react';
 import type { FonteFabrica, ResultadoCartao } from '@/lib/studio/fabrica-fontes';
 import { acaoDoCartaoAction } from './actions';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { inicial: FonteFabrica; podeHabilitar: boolean; podeRevisar: boolean; ehAdmin: boolean }) {
   const [recente, agir, ocupado] = useActionState<ResultadoCartao | null, FormData>(acaoDoCartaoAction, null);
@@ -25,7 +26,8 @@ export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { 
       <h2 style={{ marginTop: 0 }}>{f.nome}</h2>
       {f.acesso === 'via-provedor' ? (
         <p className="st-alert" role="note" data-acesso="via-provedor">
-          <strong>Acesso via provedor</strong> (risco aceito, DP-31/DP-32): a página é lida por um serviço de extração, não pela coleta direta.
+          {/* Risco aceito pelo proprietário: DP-31/DP-32. */}
+          <strong>Acesso via provedor</strong> (risco aceito pelo proprietário): a página é lida por um serviço de extração, não pela coleta direta.
         </p>
       ) : null}
       {temAviso ? (
@@ -41,7 +43,7 @@ export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { 
       </p>
       {f.revisao ? (
         <p className="st-hint" data-revisao>
-          {f.revisao.direta ? 'Habilitação direta' : 'Última revisão'}: {f.revisao.revisor} em {f.revisao.em.slice(0, 16).replace('T', ' ')} ({f.revisao.termos}){f.revisao.vencida ? ' — VENCIDA: a definição da fonte mudou' : ''}.
+          {f.revisao.direta ? 'Habilitação direta' : 'Última revisão'}: {f.revisao.revisor} em {dataHoraBrasilia(f.revisao.em)} ({f.revisao.termos}){f.revisao.vencida ? ' — VENCIDA: a definição da fonte mudou' : ''}.
         </p>
       ) : (
         <p className="st-hint">Sem revisão registrada.</p>

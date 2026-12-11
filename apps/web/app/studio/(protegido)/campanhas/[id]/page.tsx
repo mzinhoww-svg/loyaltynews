@@ -5,7 +5,7 @@ import { findModule } from '@/lib/studio/modules';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { requireModule } from '../../../_lib/guard';
-import { AVISO_VENDA_DESLIGADA, podeAprovar, vendaLiberadaNoAmbiente } from '@/lib/studio/comercial';
+import { AVISO_VENDA_DESLIGADA_TELA, podeAprovar, vendaLiberadaNoAmbiente } from '@/lib/studio/comercial';
 import { Flash } from '../../../_components/Flash';
 import { SemBanco } from '../../../_components/SemBanco';
 import { transicaoAction } from '../actions';
@@ -15,6 +15,7 @@ import { MarcaHidratada } from './_components/MarcaHidratada';
 import { PosicoesCriativos, type CriativoLinha, type ReservaLinha } from './_components/PosicoesCriativos';
 import { flagAtiva } from '@/lib/studio/flags';
 import { Seta } from '../../../_components/Seta';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Campanha' };
 export const dynamic = 'force-dynamic';
@@ -105,7 +106,7 @@ export default async function CampanhaPage({ params, searchParams }: { params: P
             )}
             {venda ? null : (
               <p className="st-hint" data-testid="venda-desligada-ambiente">
-                {AVISO_VENDA_DESLIGADA}
+                {AVISO_VENDA_DESLIGADA_TELA}
               </p>
             )}
             {aprova || !venda ? null : (
@@ -120,7 +121,7 @@ export default async function CampanhaPage({ params, searchParams }: { params: P
             <ol className="st-issues">
               {[...c.history].reverse().map((h, i) => (
                 <li key={i}>
-                  {h.from ?? '—'} <Seta /> {h.to} · {h.at.slice(0, 16).replace('T', ' ')}
+                  {h.from ?? '—'} <Seta /> {h.to} · {dataHoraBrasilia(h.at)}
                   {h.note ? ` · ${h.note}` : ''}
                 </li>
               ))}

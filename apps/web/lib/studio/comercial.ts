@@ -19,6 +19,8 @@ export function vendaLiberadaNoAmbiente(appEnv: string | undefined = process.env
   return typeof decisao === 'string' && decisao.length > 0;
 }
 export const AVISO_VENDA_DESLIGADA = 'Venda, aprovação e ativação desligadas neste ambiente (liberadas só no staging, DP-43, e na produção, DP-118).';
+/** O mesmo aviso para as telas do Studio, sem os códigos de decisão (DP-43/DP-118), que ficam na resposta da API e nos logs. */
+export const AVISO_VENDA_DESLIGADA_TELA = 'Venda, aprovação e ativação estão desligadas neste ambiente.';
 export const podeAprovar = (roles: readonly string[]): boolean => roles.some((r) => (PAPEIS_APROVACAO as readonly string[]).includes(r));
 
 /** Período padrão das consultas de inventário: hoje + 30 dias. */

@@ -36,6 +36,9 @@ const ROTULO_ESTADO_CASO: Record<string, string> = {
 };
 
 export const rotuloEstado = (s: string): string => ROTULO_ESTADO[s] ?? s;
+/** Tipo e estado de um caso de correção em português, para a tela (valor desconhecido passa como veio). */
+export const rotuloCaso = (kind: string): string => ROTULO_CASO[kind] ?? 'Caso de correção';
+export const rotuloEstadoCaso = (state: string): string => ROTULO_ESTADO_CASO[state] ?? state;
 
 /** Filtro da URL: só os valores conhecidos passam; o resto vira "todos". */
 export const estadoDoFiltro = (v: string | undefined): EstadoPublicacao | undefined => (ESTADOS_PUBLICACAO as readonly string[]).includes(v ?? '') ? (v as EstadoPublicacao) : undefined;

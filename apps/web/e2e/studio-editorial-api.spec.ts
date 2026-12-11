@@ -344,7 +344,7 @@ test.describe('Correções e direito de resposta (/api/studio/editorial/correcti
     await entrar(context, 'rui', 'revisor');
     await page.goto('/studio/cms/correcoes');
     await expect(page.getByRole('button', { name: 'Abrir caso' })).toHaveCount(0);
-    await page.getByRole('link', { name: /^[0-9a-f-]{36}$/ }).first().click();
+    await page.getByRole('link', { name: /^(Errata|Direito de resposta) de / }).first().click();
     await expect(page.getByText('Seu papel só acompanha os casos.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Encerrar|Publicar|Verificar/ })).toHaveCount(0);
   });

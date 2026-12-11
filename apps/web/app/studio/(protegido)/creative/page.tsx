@@ -11,6 +11,7 @@ import { Flash } from '../../_components/Flash';
 import { SemBanco } from '../../_components/SemBanco';
 import { Recarregar } from '../../_components/Recarregar';
 import { criarCardAction, transicaoCardAction } from './actions';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Cards sociais' };
 export const dynamic = 'force-dynamic';
@@ -222,7 +223,7 @@ export default async function CreativePage({ searchParams }: { searchParams: Pro
                     <td>
                       {c.articleTitulo ?? c.articleId}
                       <div className="st-hint">
-                        Criado por {c.criadoPor} em {c.criadoEm.slice(0, 16).replace('T', ' ')}
+                        Criado por {c.criadoPor} em {dataHoraBrasilia(c.criadoEm)}
                         {c.revisadoPor ? ` · revisado por ${c.revisadoPor}` : ''}
                         {c.motivo ? ` · motivo: ${c.motivo}` : ''}
                         {c.mock ? ' · MOCK' : ''}

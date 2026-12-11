@@ -12,6 +12,8 @@ import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { abrirCasoAction } from './actions';
 import { SemBanco } from '../../../_components/SemBanco';
 import { Seta } from '../../../_components/Seta';
+import { rotuloCaso, rotuloEstadoCaso } from '@/lib/studio/publicacoes-view';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'Correções e direito de resposta' };
 export const dynamic = 'force-dynamic';
@@ -82,12 +84,16 @@ export default async function CorrecoesPage({ searchParams }: { searchParams: Pr
             {casos.map((c) => (
               <tr key={c.id}>
                 <th scope="row" className="st-col-titulo">
-                  <Link href={`/studio/cms/correcoes/${encodeURIComponent(c.id)}`}>{c.id}</Link>
+                  <Link href={`/studio/cms/correcoes/${encodeURIComponent(c.id)}`}>
+                    {rotuloCaso(c.kind)} de {c.requester.name}
+                  </Link>
                   <br />
-                  <span className="st-hint">matéria {c.articleId}</span>
+                  <span className="st-hint">
+                    recebido em {dataHoraBrasilia(c.receivedAt)} · código do caso {c.id.slice(0, 8)}
+                  </span>
                 </th>
-                <td>{c.kind}</td>
-                <td>{c.state}</td>
+                <td>{rotuloCaso(c.kind)}</td>
+                <td data-estado-caso={c.state}>{rotuloEstadoCaso(c.state)}</td>
                 <td>{c.deadlineAt ? c.deadlineAt.slice(0, 10) : '—'}</td>
                 <td>
                   {c.requester.name} {c.requester.identityVerified ? '(identidade verificada)' : '(não verificada)'}
@@ -108,7 +114,10 @@ export default async function CorrecoesPage({ searchParams }: { searchParams: Pr
             <div className="st-row">
               <div className="st-field">
                 <label htmlFor="articleId">ID da matéria (Fábrica editorial)</label>
-                <input id="articleId" name="articleId" type="text" />
+                <input id="articleId" name="articleId" type="text" aria-describedby="articleId-dica" />
+                <span className="st-hint" id="articleId-dica">
+                  O código fica no fim do endereço da matéria no Studio (depois de /studio/cms/).
+                </span>
               </div>
               <div className="st-field">
                 <label htmlFor="kind-novo">Tipo</label>

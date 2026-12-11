@@ -66,7 +66,7 @@ export async function enviarArquivoAction(fd: FormData): Promise<void> {
 export async function renovarLicencaAction(fd: FormData): Promise<void> {
   await requireStudio(ESCRITA);
   const expira = texto(fd, 'expira');
-  if (!expira) return voltar(BASE, { ok: false, erros: ['Informe a nova data de expiração (AAAA-MM-DD).'] }, '');
+  if (!expira) return voltar(BASE, { ok: false, erros: ['Informe a nova data de expiração.'] }, '');
   const ev = evidencia(fd);
   const r = await api.midia.atualizar(texto(fd, 'id'), { licencaExpiraEm: expira, ...(ev ? { licencaEvidencia: ev } : {}) });
   voltar(BASE, ehErro(r) ? falha(r) : { ok: true }, 'Licença atualizada.');

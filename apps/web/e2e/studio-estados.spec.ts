@@ -41,7 +41,7 @@ test('módulo sem backend: EmptyState "indisponível" e o escopo previsto logo a
   await expect(vazio).toBeVisible();
   await expect(vazio.getByRole('heading', { name: 'Nenhum dado disponível' })).toBeVisible();
   await expect(vazio).toHaveClass(/ln-empty--unavailable/);
-  await expect(page.getByRole('heading', { name: 'Escopo previsto (Blueprint §5)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'O que este módulo vai fazer' })).toBeVisible();
   await expect(page.locator('main li').first()).toBeVisible();
 });
 

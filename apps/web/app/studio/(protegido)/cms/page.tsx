@@ -12,6 +12,7 @@ import { SemBanco } from '../../_components/SemBanco';
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { StatusArtigo } from '../../_components/StatusArtigo';
 import { Recarregar } from '../../_components/Recarregar';
+import { dataHoraBrasilia } from '@/lib/studio/datas';
 
 export const metadata: Metadata = { title: 'CMS editorial' };
 export const dynamic = 'force-dynamic';
@@ -157,7 +158,7 @@ export default async function CmsList({ searchParams }: { searchParams: Promise<
                   <StatusArtigo status={a.status as keyof typeof STATUS_LABEL} />
                 </td>
                 <td>v{a.versao}</td>
-                <td>{a.criadoEm.slice(0, 16).replace('T', ' ')} UTC</td>
+                <td>{dataHoraBrasilia(a.criadoEm)}</td>
               </tr>
             ))}
           </tbody>

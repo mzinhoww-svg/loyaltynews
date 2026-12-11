@@ -58,8 +58,8 @@ function CamposDireito({ prefixo }: { prefixo: string }) {
       </div>
       <div className="st-row">
         <div className="st-field">
-          <label htmlFor={id('expira')}>Expiração da licença (AAAA-MM-DD)</label>
-          <input id={id('expira')} name="expira" type="text" />
+          <label htmlFor={id('expira')}>Expiração da licença</label>
+          <input id={id('expira')} name="expira" type="date" />
         </div>
         <div className="st-field">
           <label htmlFor={id('evtipo')}>Tipo da evidência da licença</label>
@@ -194,7 +194,7 @@ export default async function MidiaPage({ searchParams }: { searchParams: Promis
                   <td>
                     <form action={renovarLicencaAction} className="st-actions" aria-label={`Renovar licença de ${m.direitos.url}`}>
                       <input type="hidden" name="id" value={m.id} />
-                      <input name="expira" type="text" placeholder="Nova expiração" aria-label={`Nova expiração de ${m.direitos.url}`} />
+                      <input name="expira" type="date" aria-label={`Nova expiração de ${m.direitos.url}`} />
                       <button className="st-btn sec" type="submit" aria-label={`Renovar licença ${m.direitos.url}`}>
                         Renovar
                       </button>
