@@ -12,14 +12,14 @@ export const BUDGET_STEPS_MICROUSD = {
   hardStop: 150_000_000,
 } as const;
 
-/** Divisão provisória (DP-04), em micros de USD. Reserva de 8 exclusiva de auditoria e errata. */
+/** Divisão (DP-04), em micros de USD, igual à política de produção (teto 150): reserva de 24 exclusiva de auditoria e errata. */
 export const BUDGET_ALLOCATION_MICROUSD = {
-  openai: 20_000_000,
-  anthropic: 22_000_000,
-  anthropicEscalationSublimit: 5_000_000,
+  openai: 0,
+  anthropic: 126_000_000,
+  anthropicEscalationSublimit: 15_000_000,
   images: 0,
   deepseek: 0,
-  auditErrataReserve: 8_000_000,
+  auditErrataReserve: 24_000_000,
 } as const;
 
 /** Mês contábil no fuso America/Sao_Paulo (AAAA-MM). */

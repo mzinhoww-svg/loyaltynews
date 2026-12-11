@@ -223,9 +223,9 @@ describe('callback assinado e idempotente, com custo', () => {
     const q = queue();
     await q.enqueue(task(1, { maxCostMicro: 100_000 }), app.clock.now);
     const [t] = await q.claim({ workerId: 'w1', now: app.clock.now, leaseMs: 120_000, limit: 1 });
-    const r = await post(callback, { callbackId: 'cb-1', taskId: t!.id, leaseId: t!.leaseId, outcome: 'completed', resultRef: R(t!), usage: usage(t!, { costMicro: 51_000_000 }) });
+    const r = await post(callback, { callbackId: 'cb-1', taskId: t!.id, leaseId: t!.leaseId, outcome: 'completed', resultRef: R(t!), usage: usage(t!, { costMicro: 151_000_000 }) });
     expect(r.body).toMatchObject({ costRecorded: true, overrun: true, pauseModelCalls: true, budget: { status: 'estourado' } });
-    expect((await app.db.select().from(schema.openbotCostEntries))[0]).toMatchObject({ overrun: true, costMicro: 51_000_000 });
+    expect((await app.db.select().from(schema.openbotCostEntries))[0]).toMatchObject({ overrun: true, costMicro: 151_000_000 });
   });
 
   it('falha com nova tentativa volta a pendente; sem nova tentativa ou esgotada vira failed/dead; lease expirado no callback: 409', async () => {

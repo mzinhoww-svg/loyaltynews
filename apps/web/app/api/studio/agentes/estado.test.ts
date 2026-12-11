@@ -64,23 +64,23 @@ describe('GET /api/studio/agentes', () => {
     expect(o.saude.status).toBe('sem_contato');
     expect(o).toMatchObject({ despachoLigado: false, parada: false, fila: { pending: 0, leased: 0, completed: 0, failed: 0, dead: 0 } });
     const q = new PgLeaseQueue(app.db as any);
-    const t = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-1', idempotencyKey: 'i-1', dataClass: 'public', maxCostMicro: 5_000_000 }, app.clock.now)).task;
+    const t = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-1', idempotencyKey: 'i-1', dataClass: 'public', maxCostMicro: 15_000_000 }, app.clock.now)).task;
     await new PgHealthStore(app.db as any).markPull('w1', app.clock.now);
-    await new PgCostLedger(app.db as any, app.deps.now).record({ executionId: 'e1', taskId: t.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 42_000_000 }, 5_000_000, app.clock.now);
+    await new PgCostLedger(app.db as any, app.deps.now).record({ executionId: 'e1', taskId: t.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 126_000_000 }, 15_000_000, app.clock.now);
     app.deps.flags.openbotDispatch = true;
     o = (await getA(admin)).body.data.openbot;
     expect(o.saude.status).toBe('saudavel');
     expect(o.fila.pending).toBe(1);
-    // L-13: a situação olha o teto ÚNICO: 42 relatados + 5 da tarefa ainda pendente (o modelops está zerado)
-    expect(o).toMatchObject({ despachoLigado: true, custoDoMes: { totalMicro: 42_000_000, externoMicro: 5_000_000, agregadoMicro: 47_000_000, situacao: 'alerta' } });
+    // L-13: a situação olha o teto ÚNICO: 126 relatados + 15 da tarefa ainda pendente (o modelops está zerado)
+    expect(o).toMatchObject({ despachoLigado: true, custoDoMes: { totalMicro: 126_000_000, externoMicro: 15_000_000, agregadoMicro: 141_000_000, situacao: 'alerta' } });
   });
 });
 
 describe('GET /api/studio/modelops', () => {
-  it('política: a de PRODUÇÃO (a mesma do BudgetGate da Fábrica), produção habilitada, teto 50, modelos e qualificação desligada; diz de onde vem', async () => {
+  it('política: a de PRODUÇÃO (a mesma do BudgetGate da Fábrica), produção habilitada, teto 150, modelos e qualificação desligada; diz de onde vem', async () => {
     const d = (await getM(admin)).body.data;
     expect(d.politica.origem).toMatch(/policy-producao/);
-    expect(d.politica).toMatchObject({ producaoHabilitada: true, tetoMensalUsd: 50 });
+    expect(d.politica).toMatchObject({ producaoHabilitada: true, tetoMensalUsd: 150 });
     expect(typeof d.politica.versao).toBe('string');
     expect(d.politica.modelos.length).toBeGreaterThan(0);
     expect(d.politica.modelos.every((m: any) => typeof m.id === 'string' && typeof m.provedor === 'string')).toBe(true);
@@ -90,14 +90,14 @@ describe('GET /api/studio/modelops', () => {
 
   it('consumo e parada vêm do ledger canônico no PostgreSQL; o total é o do teto ÚNICO (modelops + OpenBot, L-13)', async () => {
     const before = (await getM(chefe)).body.data;
-    // o teste anterior deixou 42 relatados pelo OpenBot e uma tarefa de 5 pendente: contam no total, não no ledger do modelops
-    expect(before.consumo).toMatchObject({ totalMicro: 47_000_000, modelopsMicro: 0, externoMicro: { openbot_recorded: 42_000_000, openbot_in_flight: 5_000_000 }, reservasAbertas: 0, reservasPendentes: 0 });
+    // o teste anterior deixou 126 relatados pelo OpenBot e uma tarefa de 15 pendente: contam no total, não no ledger do modelops
+    expect(before.consumo).toMatchObject({ totalMicro: 141_000_000, modelopsMicro: 0, externoMicro: { openbot_recorded: 126_000_000, openbot_in_flight: 15_000_000 }, reservasAbertas: 0, reservasPendentes: 0 });
     expect(before.parada.global.engaged).toBe(false);
-    // 47 do OpenBot já passam do degrau essencial (42): o BudgetGate do modelops recusa a reserva, porque o teto é um só
+    // 141 do OpenBot já passam do degrau essencial (126): o BudgetGate do modelops recusa a reserva, porque o teto é um só
     const r = await budgetGate(app.db).reserve({ taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'm', escalation: false, amountUsd: 2, at: app.clock.now } as any);
     expect(r).toMatchObject({ ok: false, reason: 'step_ceiling' });
     const after = (await getM(chefe)).body.data;
-    expect(after.consumo).toMatchObject({ totalMicro: 47_000_000, modelopsMicro: 0, reservasAbertas: 0, tetoMicro: 50_000_000 });
+    expect(after.consumo).toMatchObject({ totalMicro: 141_000_000, modelopsMicro: 0, reservasAbertas: 0, tetoMicro: 150_000_000 });
     expect(after.consumo.gastoPorProvedorMicro).toEqual({});
     expect(after.consumo.origem).toMatch(/PostgreSQL/);
   });

@@ -58,15 +58,15 @@ describe('GET /api/status/fabrica', () => {
   it('orçamento do teto ÚNICO (modelops + OpenBot): 80% vira alerta; a resposta só leva a porcentagem', async () => {
     await rodada(antes(1000)); // zera a sequência de bloqueios
     const q = new PgLeaseQueue(db);
-    const task = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-st', idempotencyKey: 'st-1', dataClass: 'public', maxCostMicro: 2_000_000 }, AGORA)).task;
-    await new PgCostLedger(db, () => AGORA).record({ executionId: 'st-e1', taskId: task.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 30_000_000 }, 50_000_000, AGORA);
+    const task = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-st', idempotencyKey: 'st-1', dataClass: 'public', maxCostMicro: 6_000_000 }, AGORA)).task;
+    await new PgCostLedger(db, () => AGORA).record({ executionId: 'st-e1', taskId: task.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 90_000_000 }, 150_000_000, AGORA);
     const gate = new BudgetGate(budgetConfig(), new PostgresLedgerStore(db as unknown as SqlDatabase));
-    expect((await gate.reserve({ taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'claude-sonnet-5-5', escalation: false, amountUsd: 8, at: AGORA })).ok).toBe(true);
+    expect((await gate.reserve({ taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'claude-sonnet-5-5', escalation: false, amountUsd: 24, at: AGORA })).ok).toBe(true);
     usar();
     const r = await ler();
-    // 30 relatados + 2 em curso + 8 do modelops = 40 de 50
+    // 90 relatados + 6 em curso + 24 do modelops = 120 de 150
     expect(r).toMatchObject({ status: 424, corpo: { estado: 'alerta', motivos: ['orcamento_alerta'], orcamento: { usadoPct: 80, situacao: 'alerta' } } });
-    expect(r.texto).not.toMatch(/40|30_000|usd/i);
+    expect(r.texto).not.toMatch(/120|90_000|usd/i);
   });
 
   it('pausa mais nova que a última rodada: 200 pausada; rodada velha demais: 503 atrasada', async () => {

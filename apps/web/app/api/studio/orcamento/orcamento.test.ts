@@ -43,18 +43,18 @@ describe('GET /api/studio/orcamento', () => {
     expect((await get(chefe)).status).toBe(200);
   });
 
-  it('mês zerado: teto 50 (único), verbas da política de PRODUÇÃO, reserva 8, escalonamento 5, degraus 35/40/42/50 e kill switch desligado', async () => {
+  it('mês zerado: teto 150 (único), verbas da política de PRODUÇÃO, reserva 24, escalonamento 15, degraus 105/120/126/150 e kill switch desligado', async () => {
     const r = await get(admin);
     expect(r.body.data).toMatchObject({
-      mes: '2026-11', tetoUsd: 50, tetoUnico: true, gastoUsd: 0, restanteUsd: 50, reservasAbertas: 0, reservasPendentes: 0,
+      mes: '2026-11', tetoUsd: 150, tetoUnico: true, gastoUsd: 0, restanteUsd: 150, reservasAbertas: 0, reservasPendentes: 0,
       composicaoUsd: { modelops: 0, openbotRelatado: 0, openbotEmCurso: 0 },
-      reservaAuditoriaUsd: { usado: 0, limite: 8 }, escalonamentoUsd: { usado: 0, limite: 5 },
-      // DP-116: texto todo na Anthropic (verba 42); OpenRouter/openai sem verba
-      porProvedorUsd: { openai: { usado: 0, limite: 0 }, anthropic: { usado: 0, limite: 42 }, deepseek: { usado: 0, limite: 0 } },
-      degrausUsd: { premium: 35, naoEssencial: 40, essencial: 42, reserva: 50 },
+      reservaAuditoriaUsd: { usado: 0, limite: 24 }, escalonamentoUsd: { usado: 0, limite: 15 },
+      // DP-116: texto todo na Anthropic (verba 126); OpenRouter/openai sem verba
+      porProvedorUsd: { openai: { usado: 0, limite: 0 }, anthropic: { usado: 0, limite: 126 }, deepseek: { usado: 0, limite: 0 } },
+      degrausUsd: { premium: 105, naoEssencial: 120, essencial: 126, reserva: 150 },
       taxasDeRecargaUsd: 0, killSwitch: { global: { engaged: false }, routes: [] },
     });
-    expect(budgetConfig().capMicro).toBe(50_000_000);
+    expect(budgetConfig().capMicro).toBe(150_000_000);
   });
 
   it('reflete o ledger persistido: reserva aberta e pendente contam; comprometido vale o custo real', async () => {
@@ -64,7 +64,7 @@ describe('GET /api/studio/orcamento', () => {
     await budgetGate(app.db).markPending((b as any).reservationId, 'timeout', app.clock.now);
     await budgetGate(app.db).commit((a as any).reservationId, 6.5, app.clock.now);
     const r = (await get(admin)).body.data;
-    expect(r).toMatchObject({ gastoUsd: 10.5, restanteUsd: 39.5, reservasAbertas: 0, reservasPendentes: 1 });
+    expect(r).toMatchObject({ gastoUsd: 10.5, restanteUsd: 139.5, reservasAbertas: 0, reservasPendentes: 1 });
     expect(r.porProvedorUsd.anthropic.usado).toBe(10.5);
     expect(await app.db.$count(schema.budgetReservations)).toBe(2); // duas reservas (uma conciliada, uma pendente)
   });
@@ -207,7 +207,7 @@ describe('conciliação e taxa de compra persistidas', () => {
   });
 });
 
-// L-13: UM teto de US$ 50 para os dois ledgers (budget_* do modelops e openbot_cost_entries do OpenBot), conferido dos dois lados.
+// L-13: UM teto de US$ 150 para os dois ledgers (budget_* do modelops e openbot_cost_entries do OpenBot), conferido dos dois lados.
 describe('teto único: modelops + OpenBot (L-13)', () => {
   let app2: Awaited<ReturnType<typeof makeApp>>;
   let adm: Actor;
@@ -230,28 +230,28 @@ describe('teto único: modelops + OpenBot (L-13)', () => {
 
   it('custo relatado e tarefa em curso do OpenBot entram no total de /api/studio/orcamento; o BudgetGate recusa o que passaria do degrau/teto', async () => {
     const q = new PgLeaseQueue(app2.db as any);
-    const t = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-l13', idempotencyKey: 'l13-a', dataClass: 'public', maxCostMicro: 5_000_000 }, app2.clock.now)).task;
-    await new PgCostLedger(app2.db as any, app2.deps.now).record({ executionId: 'l13-e1', taskId: t.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 30_000_000 }, 50_000_000, app2.clock.now);
+    const t = (await q.enqueue({ kind: 'editorial_draft', profileId: 'writer_pontos', refId: 'art-l13', idempotencyKey: 'l13-a', dataClass: 'public', maxCostMicro: 15_000_000 }, app2.clock.now)).task;
+    await new PgCostLedger(app2.db as any, app2.deps.now).record({ executionId: 'l13-e1', taskId: t.id, leaseId: 'l1', model: 'm', generationIds: ['g'], promptTokens: 1, completionTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costMicro: 90_000_000 }, 150_000_000, app2.clock.now);
     let d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
-    expect(d).toMatchObject({ tetoUsd: 50, gastoUsd: 35, restanteUsd: 15, composicaoUsd: { modelops: 0, openbotRelatado: 30, openbotEmCurso: 5 } });
-    expect((await res(6)).ok).toBe(true); // 35 + 6 = 41 <= 42 (degrau essencial)
-    expect(await res(2)).toMatchObject({ ok: false, reason: 'step_ceiling' }); // 43 > 42: recusado por causa do gasto do OpenBot
+    expect(d).toMatchObject({ tetoUsd: 150, gastoUsd: 105, restanteUsd: 45, composicaoUsd: { modelops: 0, openbotRelatado: 90, openbotEmCurso: 15 } });
+    expect((await res(18)).ok).toBe(true); // 105 + 18 = 123 <= 126 (degrau essencial)
+    expect(await res(6)).toMatchObject({ ok: false, reason: 'step_ceiling' }); // 129 > 126: recusado por causa do gasto do OpenBot
     d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
-    expect(d).toMatchObject({ gastoUsd: 41, restanteUsd: 9, composicaoUsd: { modelops: 6, openbotRelatado: 30, openbotEmCurso: 5 } });
-    expect(d.porProvedorUsd.anthropic.usado).toBe(6); // a verba por provedor é só do modelops
+    expect(d).toMatchObject({ gastoUsd: 123, restanteUsd: 27, composicaoUsd: { modelops: 18, openbotRelatado: 90, openbotEmCurso: 15 } });
+    expect(d.porProvedorUsd.anthropic.usado).toBe(18); // a verba por provedor é só do modelops
   });
 
   it('o despacho do OpenBot soma o gasto do modelops (e as próprias tarefas em curso): o que não cabe no teto único é recusado', async () => {
-    // agregado 41: sobram 9; uma tarefa de 10 não cabe, uma de 9 cabe
-    const no = await dispatch('l13-b', 10_000_000);
+    // agregado 123: sobram 27; uma tarefa de 30 não cabe, uma de 27 cabe
+    const no = await dispatch('l13-b', 30_000_000);
     expect(no.status).toBe(409);
     expect((no.body as any).error.code).toBe('BUDGET_EXHAUSTED');
-    expect((await dispatch('l13-c', 9_000_000)).status).toBe(201);
-    // a nova tarefa em curso (9) já conta dos dois lados: agregado 50, nada mais cabe em nenhum dos dois
+    expect((await dispatch('l13-c', 27_000_000)).status).toBe(201);
+    // a nova tarefa em curso (27) já conta dos dois lados: agregado 150, nada mais cabe em nenhum dos dois
     expect((await dispatch('l13-d', 1)).status).toBe(409);
     expect(await res(0.01, { taskId: 'wf08_correction', taskClass: 'reserve' })).toMatchObject({ ok: false });
     const d = (await call(orcamento.GET, 'GET', { path: '/api/studio/orcamento', as: adm })).body.data;
-    expect(d).toMatchObject({ gastoUsd: 50, restanteUsd: 0, composicaoUsd: { modelops: 6, openbotRelatado: 30, openbotEmCurso: 14 } });
+    expect(d).toMatchObject({ gastoUsd: 150, restanteUsd: 0, composicaoUsd: { modelops: 18, openbotRelatado: 90, openbotEmCurso: 42 } });
   });
 
   it('sem conseguir ler o gasto de fora, o OpenBot NÃO despacha (falha fechada)', async () => {

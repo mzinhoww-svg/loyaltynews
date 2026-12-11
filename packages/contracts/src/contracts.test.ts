@@ -111,8 +111,8 @@ describe('registros oficiais da organização', () => {
 });
 
 describe('orçamento', () => {
-  it('teto de US$ 50 e divisão somando 50', () => {
-    expect(HARD_MONTHLY_CAP_MICROUSD).toBe(50_000_000);
+  it('teto de US$ 150 e divisão somando 150', () => {
+    expect(HARD_MONTHLY_CAP_MICROUSD).toBe(150_000_000);
     const a = BUDGET_ALLOCATION_MICROUSD;
     expect(a.openai + a.anthropic + a.images + a.deepseek + a.auditErrataReserve).toBe(HARD_MONTHLY_CAP_MICROUSD);
   });

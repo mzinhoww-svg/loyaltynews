@@ -115,17 +115,17 @@ describe('callAnthropic (SDK falso)', () => {
     expect(isAnthropicEscalation('claude-sonnet-5-5', 'editorial_draft', 'essential')).toBe(false);
   });
 
-  it('DP-116: Opus na checagem/revisão conta na verba anthropic (42), NÃO no sublimite de escalonamento (5); teto total e idempotência valem', async () => {
-    expect(POLICY.rules.budget_allocation_usd).toMatchObject({ anthropic: 42, openai: 0 });
+  it('DP-116: Opus na checagem/revisão conta na verba anthropic (126), NÃO no sublimite de escalonamento (15); teto total e idempotência valem', async () => {
+    expect(POLICY.rules.budget_allocation_usd).toMatchObject({ anthropic: 126, openai: 0 });
     const g = gate();
     const opus = (task: string, key: string) => callAnthropic({ messages: new FakeMessages(async () => message({ model: 'claude-opus-5-5' })), gate: g }, call({ task, model: 'claude-opus-5-5', idempotencyKey: key }));
-    // várias checagens/revisões no Opus: reservas somam além de US$ 5 e todas passam (verba da Anthropic)
-    for (let i = 0; i < 20; i++) expect((await opus(i % 2 ? 'fact_check' : 'editorial_review', `art_${i}:check:0`)).status).toBe('ok');
+    // várias checagens/revisões no Opus: reservas somam além de US$ 15 e todas passam (verba da Anthropic)
+    for (let i = 0; i < 60; i++) expect((await opus(i % 2 ? 'fact_check' : 'editorial_review', `art_${i}:check:0`)).status).toBe('ok');
     const snap = await g.snapshot(NOW);
     expect(snap.escalationMicro).toBe(0);
     expect(snap.providerMicro['anthropic']).toBeGreaterThan(0);
     // reserva acima do sublimite: no rascunho (escalonamento) é recusada; na checagem passa
-    const big = { maxOutputTokens: 300_000 };
+    const big = { maxOutputTokens: 900_000 }; // ~US$ 18 no Opus: acima do sublimite de 15
     const draftBig = await callAnthropic({ messages: new FakeMessages(async () => message()), gate: g }, call({ ...big, idempotencyKey: 'big:draft' }));
     expect(draftBig).toMatchObject({ status: 'blocked', reason: 'budget_escalation_sublimit' });
     const checkBig = await callAnthropic({ messages: new FakeMessages(async () => message()), gate: g }, call({ ...big, task: 'fact_check', idempotencyKey: 'big:check' }));
