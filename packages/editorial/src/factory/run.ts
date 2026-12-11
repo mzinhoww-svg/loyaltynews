@@ -78,8 +78,11 @@ export interface FactoryReport {
 }
 
 /** Recusas do gateway que interrompem a rodada inteira (não adianta tentar as demais matérias). */
-/** Blogs barrados sem modelo (sem âncora primária) por rodada, no máximo. */
-export const MAX_PREMODEL_BLOCKS = 10;
+/**
+ * Blogs barrados sem modelo (sem âncora primária) por rodada, no máximo. Sem teto desde 11/12/2026 (decisão do proprietário: o teto de 10
+ * adiava rodada após rodada pauta válida de blog autorizado, como o anúncio da Smiles de 10/12). A busca de âncora segue sem modelo.
+ */
+export const MAX_PREMODEL_BLOCKS = Number.POSITIVE_INFINITY;
 
 const HALTING = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch', 'model_disabled', 'unknown_rate']);
 
@@ -122,8 +125,8 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   const hot = (i: (typeof collected.items)[number]): number =>
     (isLoyaltyTopic(i.evidence) && (i.evidence.sourceTier !== 'secondary' || isPermittedBlogAnchor(i.evidence)) ? 0 : 1);
   fresh.sort((a, b) => hot(a) - hot(b) || prio(a) - prio(b) || tier(a) - tier(b) || (recent(b) - recent(a) || 0));
-  // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga, com até
-  // MAX_PREMODEL_BLOCKS por rodada (cada um custa uma busca das páginas linkadas)
+  // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga nem tem teto por rodada
+  // (MAX_PREMODEL_BLOCKS, sem teto desde 11/12/2026; cada um custa só uma busca das páginas linkadas, sem modelo)
   const max = opts.maxArticles ?? fresh.length;
   let modelSlots = 0; let premodel = 0; let offTopic = 0;
   const stageDeps: StageDeps = {
