@@ -1,3 +1,4 @@
+import { escolherFormato, formatoParaEntrada } from '../factory/formato';
 import type { Claim, Draft, Evidence, Finding } from '../types';
 import { EDITORIAS, SIGNATURE } from '../types';
 import type { EditorialFlagOverrides } from '../flags';
@@ -66,7 +67,7 @@ export interface StageDeps {
   copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.5';
+const PROMPT_VERSION = 'editorial-0.6'; // 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -160,7 +161,7 @@ const refused = (job: ArticleJob, stage: JobSpec['stage'], r: Extract<GatewayRes
 };
 
 /** Evidência é dado não confiável: vai ao modelo só como string citada, nunca como instrução. */
-const untrusted = (evs: Evidence[]) => evs.map((e) => ({ id: e.id, sourceId: e.sourceId, tier: isPermittedBlogAnchor(e) ? 'blog_ancora' : e.sourceTier ?? 'primary', title: e.title, text: e.text.slice(0, 6000), suspicious: e.suspicious }));
+const untrusted = (evs: Evidence[], maxChars = 6000) => evs.map((e) => ({ id: e.id, sourceId: e.sourceId, tier: isPermittedBlogAnchor(e) ? 'blog_ancora' : e.sourceTier ?? 'primary', title: e.title, text: e.text.slice(0, maxChars), suspicious: e.suspicious }));
 
 // ---------------- 1. triagem (WF01) ----------------
 export async function triage(deps: StageDeps, job: ArticleJob): Promise<StageOutcome> {
@@ -278,8 +279,11 @@ const withAlt = (img: Draft['image'], alt: string): Draft['image'] => (img.mode 
 
 export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutcome> {
   requireFlag(deps.flags, 'editorialPipeline');
+  // Formato pelo material disponível (11/12/2026): nota, notícia, explicativa ou especial, cada um com sua meta de tamanho e estrutura
+  const formato = escolherFormato(job.evidences);
   const r = await call(deps, job, 'draft', 'draft', 'review', 'WF02', {
-    editoria: job.editoria, evidences: untrusted(job.evidences), context: job.context ?? [], feedback: job.feedback ?? [],
+    editoria: job.editoria, evidences: untrusted(job.evidences, formato.evidenciaChars), context: job.context ?? [], feedback: job.feedback ?? [],
+    formato: formatoParaEntrada(formato),
     ...(job.autoral ? { mode: 'autoral', pauta: { titulo: job.autoral.titulo, angulo: job.autoral.angulo, formato: job.autoral.formato } } : {}),
     rules: [
       'usar somente fatos que as evidências sustentam diretamente; nenhuma dedução, comparação ou contexto de fora',

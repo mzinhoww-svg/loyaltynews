@@ -1,5 +1,6 @@
 import type { GatewayRequest, GatewayResponse, ModelGateway, RefusalCode, RouteClass, TaskClass, WorkflowId } from '../gateway';
 import { buildMessages, estimateTokens, MAX_OUTPUT_TOKENS, parseModelJson } from './prompts';
+import { draftMaxTokens } from './formato';
 import type { ChatMessage } from './prompts';
 
 /**
@@ -28,7 +29,7 @@ export function createLlmGateway(transport: ChatTransport): ModelGateway {
       const messages = buildMessages(req);
       const r = await transport.chat({
         taskClass: req.taskClass, route: req.route, workflow: req.workflow, idempotencyKey: req.idempotencyKey, promptVersion: req.promptVersion,
-        excludeProviders: req.excludeProviders, ...(req.excludeModels?.length ? { excludeModels: req.excludeModels } : {}), messages, estimate: { promptTokens: estimateTokens(messages), maxOutputTokens: MAX_OUTPUT_TOKENS[req.taskClass] },
+        excludeProviders: req.excludeProviders, ...(req.excludeModels?.length ? { excludeModels: req.excludeModels } : {}), messages, estimate: { promptTokens: estimateTokens(messages), maxOutputTokens: req.taskClass === 'draft' ? draftMaxTokens(req.input, MAX_OUTPUT_TOKENS.draft) : MAX_OUTPUT_TOKENS[req.taskClass] },
       });
       if (!r.ok) return r;
       // Texto que não é JSON de objeto vira `null`: o estágio recusa como invalid_model_output (nunca presumimos o conteúdo).

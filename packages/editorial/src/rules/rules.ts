@@ -495,7 +495,7 @@ export function checkToneBlocking(d: Draft): CheckResult { return result(checkTo
 export const BODY_MIN_WORDS = 180;
 export function checkBodyLength(d: Draft, min = BODY_MIN_WORDS): CheckResult {
   const words = mainBody(d.body ?? '').split(/\s+/).filter(Boolean).length;
-  return result(words < min ? [f('tone_body_too_short', `corpo com ${words} palavras; o mínimo é ${min} (meta de 250 a 450): desenvolva o contexto, as regras e o que muda, só com o que as evidências trazem`)] : []);
+  return result(words < min ? [f('tone_body_too_short', `corpo com ${words} palavras; o mínimo é ${min} (a meta depende do formato da matéria): desenvolva o contexto, as regras e o que muda, só com o que as evidências trazem`)] : []);
 }
 
 export function runDeterministicChecks(d: Draft, evidences: Evidence[], opts: CheckOptions = {}): CheckResult {
