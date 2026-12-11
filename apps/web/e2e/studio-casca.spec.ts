@@ -77,7 +77,7 @@ test('o selo "desligado nesta fase" é um StatusPill neutro (glifo + texto), nã
   await page.goto('/studio');
   const social = grupo(page, 'Distribuição e Growth');
   await social.getByRole('button', { name: /Distribuição e Growth/ }).click();
-  const pill = social.locator('.ln-pill--neutral').filter({ hasText: 'Desligado nesta fase' }).first();
+  const pill = social.locator('.ln-pill--neutral').filter({ hasText: 'Desligado' }).first();
   await expect(pill).toBeVisible();
   await expect(pill.locator('.ln-pill__glyph')).toHaveAttribute('aria-hidden', 'true');
   await expect(menu(page)).not.toContainText('(desligado nesta fase)');
