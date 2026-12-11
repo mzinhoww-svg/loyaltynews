@@ -322,7 +322,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     signature: SIGNATURE, // sempre imposta pelo sistema; o modelo não define autoria
     image: job.autoral ? { mode: 'none', reason: 'conteúdo autoral: sem imagem de fonte (D08)' } : primary ? withAlt(decideImage(primary, cand, used[0]), alt) : { mode: 'none', reason: 'fonte desconhecida' },
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
-    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
+    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences), formato: formato.nome,
   };
   // DP-129: a cópia da fonte ainda pede a reescrita guiada (texto com palavras próprias), mas NÃO barra: esgotadas as reescritas, segue.
   const chk0 = runDeterministicChecks(d, job.evidences, { originality: true, ...(deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {}) });

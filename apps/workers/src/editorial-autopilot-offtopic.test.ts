@@ -25,3 +25,14 @@ describe('originDetail (DP-131)', () => {
       .toBe('[workers] fábrica autônoma: art_1 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored origem=https://x.test/a');
   });
 });
+
+describe('formato e tamanho na linha do item (11/12/2026)', () => {
+  it('mostra formato, palavras da matéria e palavras da fonte antes do código', () => {
+    expect(line({ articleId: 'art_2', sourceId: 'mock', status: 'aprovado', publication: 'published', formato: 'noticia', palavras: 390, palavrasFonte: 512, url: 'https://x.test/n' }))
+      .toBe('[workers] fábrica autônoma: art_2 fonte=mock status=aprovado publicação=published formato=noticia palavras=390 palavras_fonte=512 url=https://x.test/n');
+  });
+  it('sem rascunho, a linha fica como antes', () => {
+    expect(line({ articleId: 'art_3', sourceId: 'mock', status: 'bloqueado', publication: 'not_attempted', code: 'bloqueio:unanchored' }))
+      .toBe('[workers] fábrica autônoma: art_3 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored');
+  });
+});

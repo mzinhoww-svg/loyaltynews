@@ -229,7 +229,7 @@ export interface AutopilotTickReport {
   ran: boolean;
   skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
   detail?: string;
-  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string }>;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number }>;
   haltedBy?: string | null;
 }
 
@@ -371,6 +371,9 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
+      // formato e tamanho (contagens, nunca texto): mostra no log se os formatos por tamanho estão agindo
+      if (rec?.draft) { row.palavras = contarPalavras(rec.draft.body); if (rec.draft.formato) row.formato = rec.draft.formato; }
+      if (rec?.evidences?.length) row.palavrasFonte = rec.evidences.reduce((n, e) => n + contarPalavras(e.text ?? ''), 0);
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
       if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
       // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
@@ -520,6 +523,8 @@ export async function illustrateSafely(store: EditorialStore, before: ArticleRec
   return 'illustrated';
 }
 
+const contarPalavras = (t: string): number => t.split(/\s+/).filter(Boolean).length;
+
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
 export const line = (r: AutopilotTickReport['articles'][number]): string =>
-  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
