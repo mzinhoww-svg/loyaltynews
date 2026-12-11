@@ -15,6 +15,7 @@ import { anchorEvidences } from './anchor';
 import type { CollectOutcome, SourceCollectReport } from './collect';
 import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
 import { isLoyaltyTopic } from '../rules/loyalty-topic';
+import { agruparPorAssunto, anterioresDoMesmoAssunto, MAX_JUNTOS } from './agrupar';
 import type { Finding } from '../types';
 
 /**
@@ -61,6 +62,8 @@ export interface ArticleRunReport {
   articleId: string; sourceId: string; url: string; status: string; stages: Stage[]; blockers: BlockerCode[]; findings: string[];
   /** Páginas de fonte primária coletadas pelos links do post para ancorar uma matéria de fonte secundária (blog). */
   anchors?: string[];
+  /** Itens de outras fontes sobre o mesmo assunto que entraram nesta matéria (11/12/2026): ids e fontes. */
+  juntos?: Array<{ articleId: string; sourceId: string }>;
 }
 export interface FactoryReport {
   startedAt: string; dryRun: boolean;
@@ -137,10 +140,16 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     ...(opts.minBodyWords ? { minBodyWords: opts.minBodyWords } : {}),
     ...(opts.copyBlocks ? { copyBlocks: true } : {}),
   };
-  for (const item of fresh) {
+  // Matéria com várias fontes (11/12/2026): itens de fontes diferentes sobre o mesmo assunto entram juntos, liderados pelo primeiro
+  // na ordem acima. O juntado não vira matéria própria: sua URL fica nas evidências do líder e não volta na próxima coleta.
+  const grupos = agruparPorAssunto(fresh);
+  const anteriores = await deps.store.listArticles();
+  const juntosDe = new Map(grupos.map((g) => [g.lider.articleId, g.juntos] as const));
+  const ordem = grupos.map((g) => g.lider);
+  for (const item of ordem) {
     // DP-117: secundária fora das 10 editorias é barrada já (sem custo de modelo nem de busca), mesmo sem vaga
     const foraDoSetor = isOffTopicSecondary(item.evidence);
-    if (!foraDoSetor && (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS))) { report.deferred.push(item.articleId); continue; }
+    if (!foraDoSetor && (report.haltedBy || modelSlots >= max || (item.evidence.sourceTier === 'secondary' && premodel >= MAX_PREMODEL_BLOCKS))) { report.deferred.push(item.articleId, ...(juntosDe.get(item.articleId) ?? []).map((j) => j.articleId)); continue; }
     const row: ArticleRunReport = { articleId: item.articleId, sourceId: item.sourceId, url: item.evidence.url, status: 'rascunho', stages: [], blockers: [], findings: [] };
     report.articles.push(row);
     const queue = new InMemoryQueue();
@@ -157,7 +166,10 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       }
       return out;
     };
-    const job: ArticleJob = { articleId: item.articleId, editoria: item.editoria, evidences: [item.evidence], attempt: 0 };
+    const daRodada = juntosDe.get(item.articleId) ?? [];
+    const juntos = [...daRodada, ...anterioresDoMesmoAssunto(item, daRodada, anteriores, now().getTime(), MAX_JUNTOS - daRodada.length)];
+    if (juntos.length) row.juntos = juntos.map((j) => ({ articleId: j.articleId, sourceId: j.sourceId }));
+    const job: ArticleJob = { articleId: item.articleId, editoria: item.editoria, evidences: [item.evidence, ...juntos.map((j) => j.evidence)], attempt: 0 };
     /** Aviso para a revisão (não bloqueia): blog autorizado sem confirmação oficial, ou com página oficial que não pôde ser lida. */
     let unconfirmed: Finding | null = null;
     if (foraDoSetor) {
@@ -173,7 +185,8 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       // DP-29: blog é pista. Sem âncora em fonte primária habilitada, a matéria não segue (nem gasta modelo), salvo DP-59.
       const anc = await anchorEvidences(deps.collector, collected.effective, item.evidence);
       row.anchors = anc.anchors.map((e) => e.canonicalUrl);
-      job.evidences = [item.evidence, ...anc.anchors];
+      const ja = new Set(job.evidences.map((e) => e.canonicalUrl));
+      job.evidences = [...job.evidences, ...anc.anchors.filter((e) => !ja.has(e.canonicalUrl))];
       // DP-59: blog autorizado segue mesmo sem página oficial; as que ele linkar (fontes habilitadas) entram como confirmação
       if (!anc.anchors.length && !isPermittedBlogAnchor(item.evidence)) {
         const why = anc.considered ? `os ${anc.considered} link(s) para fonte primária não puderam ser coletados (${anc.skipped.map((k) => k.code).join(',') || 'sem evidência'})` : 'o post não linka nenhuma fonte primária habilitada';
@@ -185,7 +198,9 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
         continue;
       }
       const unread = anc.considered - anc.anchors.length;
-      if (isPermittedBlogAnchor(item.evidence) && (!anc.anchors.length || unread > 0)) {
+      // um item de fonte primária juntado (mesmo assunto, outra fonte) também confirma o blog autorizado
+      const primarioJunto = juntos.some((j) => j.evidence.sourceTier !== 'secondary');
+      if (isPermittedBlogAnchor(item.evidence) && ((!anc.anchors.length && !primarioJunto) || unread > 0)) {
         unconfirmed = { code: 'blog_unconfirmed', message: unread > 0
           ? `${unread} página(s) oficial(is) linkada(s) pelo blog não puderam ser lidas (${anc.skipped.map((k) => k.code).join(',') || 'sem evidência'}): confirmar antes de publicar`
           : 'sem página oficial linkada em fonte habilitada: confirmar no programa antes de publicar' };

@@ -55,8 +55,18 @@ export function escolherFormato(evidences: readonly Evidence[]): FormatoSpec {
 }
 
 /** O que vai na entrada da redação: o modelo segue isto em vez de uma meta fixa. */
-export function formatoParaEntrada(f: FormatoSpec) {
-  return { nome: f.nome, palavras: f.palavras, paragrafos: f.paragrafos, intertitulosMinimos: f.intertitulos, estrutura: f.estrutura };
+export function formatoParaEntrada(f: FormatoSpec, evidences?: readonly Evidence[]) {
+  return { nome: f.nome, palavras: evidences ? metaDePalavras(f, evidences) : f.palavras, paragrafos: f.paragrafos, intertitulosMinimos: f.intertitulos, estrutura: f.estrutura };
+}
+
+/**
+ * Meta de palavras limitada ao material (11/12/2026): a matéria não pede mais palavras do que as evidências somam. Uma fonte de 400
+ * palavras vira notícia de 350 a 400, não de até 600, para o modelo não encher com o que a fonte não diz (o que a checagem barra).
+ */
+export function metaDePalavras(f: FormatoSpec, evidences: readonly Evidence[]): readonly [number, number] {
+  const total = evidences.reduce((n, e) => n + usefulWords(e), 0);
+  const max = Math.min(f.palavras[1], Math.max(f.palavras[0], total));
+  return [Math.min(f.palavras[0], max), max];
 }
 
 /** Teto de saída da redação pelo formato que veio na entrada (sem formato: o padrão antigo). */
