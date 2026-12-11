@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { ACOES, ROTULO_ACAO, ROTULO_VIOLACAO, violacoesDa, type LinhaComTratamento } from '@/lib/studio/piloto-violacoes';
+import { notFound } from 'next/navigation';
+import { findModule, moduloExposto } from '@/lib/studio/modules';
+import { flagAtiva } from '@/lib/studio/flags';
 import { requireStudio } from '../../../_lib/guard';
 import { Flash } from '../../../_components/Flash';
 import { SemBanco } from '../../../_components/SemBanco';
@@ -17,6 +20,7 @@ const quando = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
 export default async function ViolacoesPilotoPage({ searchParams }: { searchParams: Promise<{ tipo?: string; aviso?: string }> }) {
   await requireStudio(['admin']); // resolver violação é só do admin (PM-2026-11-23-D)
+  if (!moduloExposto(findModule('piloto')!, flagAtiva)) notFound(); // o piloto só existe no staging
   const b = await searchParams;
   const r = await api.piloto.linhas();
   return (

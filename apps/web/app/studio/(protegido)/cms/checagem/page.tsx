@@ -79,7 +79,7 @@ export default async function Checagem({ searchParams }: { searchParams: Promise
       {ehErro(fabrica) ? (
         <EmptyState kind="error" title="Não foi possível carregar" description={mensagemErro(fabrica)} action={<Recarregar />} />
       ) : itens.length === 0 ? (
-        <EmptyState title="Nenhuma matéria da Fábrica na fila" description="A Fábrica editorial ainda não entregou rascunhos (coletor e pipeline desligados nesta fase). Nada é simulado." />
+        <EmptyState title="Nenhuma matéria da Fábrica na fila" description="Nenhuma matéria da Fábrica espera checagem agora. As aprovadas são publicadas automaticamente e aparecem em Publicações." />
       ) : (
         <QuadroRolavel rotulo="Fila de checagem">
 <table className="st-table">

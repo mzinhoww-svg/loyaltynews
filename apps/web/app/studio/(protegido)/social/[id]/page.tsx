@@ -20,7 +20,7 @@ export default async function PacotePage({ params, searchParams }: { params: Pro
   const id = decodeURIComponent((await params).id);
   const { tipo, aviso } = await searchParams;
   const r = await chamar<SocialPackageRecord>(dispatchSocial, `/api/studio/social/packages/${encodeURIComponent(id)}`);
-  if (naoConfigurado(r)) return <SemBanco modulo="O Social dashboard" />;
+  if (naoConfigurado(r)) return <SemBanco modulo="A tela de redes sociais" />;
   if (r.status === 404 || r.status === 400) notFound();
   if (ehErro(r)) throw new Error(mensagemErro(r));
   const rec = r.body as SocialPackageRecord;
@@ -28,7 +28,7 @@ export default async function PacotePage({ params, searchParams }: { params: Pro
   return (
     <>
       <p>
-        <Link href="/studio/social"><Seta direcao="esquerda" /> Social dashboard</Link>
+        <Link href="/studio/social"><Seta direcao="esquerda" /> Redes sociais</Link>
       </p>
       <h1>Pacote social</h1>
       <Flash tipo={tipo} aviso={aviso} />

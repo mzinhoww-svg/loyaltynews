@@ -4,7 +4,7 @@ import { ativoEm, grupoAtivo, gruposDoMenu, type NavItem } from './menu';
 const itens: NavItem[] = [
   { slug: 'cms', nome: 'CMS editorial', grupo: 'Editorial', flagDesligada: false },
   { slug: 'fontes', nome: 'Banco de fontes', grupo: 'Editorial', flagDesligada: false },
-  { slug: 'social', nome: 'Social dashboard', grupo: 'Distribuição', flagDesligada: true },
+  { slug: 'social', nome: 'Redes sociais', grupo: 'Distribuição', flagDesligada: true },
   { slug: 'crm', nome: 'CRM', grupo: 'Comercial', flagDesligada: false },
 ];
 

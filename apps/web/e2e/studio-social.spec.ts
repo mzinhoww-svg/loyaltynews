@@ -2,18 +2,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { entrar } from './helpers';
 
-test.describe('Social dashboard (@ln/growth)', () => {
+test.describe('Redes sociais (@ln/growth)', () => {
   test('resumo honesto: sem pacotes, canais desligados, métricas indisponíveis, sem publicar', async ({ page, context }) => {
     await entrar(context, 'ana', 'editor_chefe');
     await page.goto('/studio/social');
-    await expect(page.getByRole('heading', { level: 1, name: 'Social dashboard' })).toBeVisible();
-    await expect(page.getByText(/A publicação é somente simulada/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Redes sociais' })).toBeVisible();
+    await expect(page.getByText(/a publicação destes pacotes é simulada/)).toBeVisible();
     const resumo = page.getByRole('region', { name: 'Resumo do Social Dashboard' });
     await expect(resumo.getByText('Modo simulado: nada é enviado ao mLabs.')).toBeVisible();
     await expect(resumo.locator('[data-channel="instagram"]')).toContainText('Chave desligada');
     await expect(resumo.locator('[data-channel="the_loyal"]')).toContainText('Chave desligada');
     await expect(resumo.locator('[data-metrics]')).toContainText('indisponíveis');
-    await expect(page.getByText('Canais: LinkedIn desligado nesta fase · Instagram desligado nesta fase · The Loyal desligado nesta fase.')).toBeVisible();
+    await expect(page.getByText(/^Posts automáticos: LinkedIn (ligado|desligado) · Instagram desligado/)).toBeVisible();
     await expect(page.getByRole('button', { name: /publicar/i })).toHaveCount(0);
   });
 
@@ -49,7 +49,7 @@ test.describe('Social dashboard (@ln/growth)', () => {
   test('papéis: revisor lê, comercial não acessa', async ({ page, context }) => {
     await entrar(context, 'rui', 'revisor');
     await page.goto('/studio/social');
-    await expect(page.getByRole('heading', { level: 1, name: 'Social dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Redes sociais' })).toBeVisible();
     await entrar(context, 'caio', 'comercial');
     await page.goto('/studio/social');
     await expect(page).toHaveURL(/motivo=FORBIDDEN/);

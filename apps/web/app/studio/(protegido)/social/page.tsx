@@ -15,7 +15,7 @@ import { flagAtiva } from '@/lib/studio/flags'; // ADR-022: flag pelo resolvedor
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
 
-export const metadata: Metadata = { title: 'Social dashboard' };
+export const metadata: Metadata = { title: 'Redes sociais' };
 export const dynamic = 'force-dynamic';
 
 const API = '/api/studio/social';
@@ -27,15 +27,15 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
   if (naoConfigurado(resumo)) {
     return (
       <>
-        <h1>Social dashboard</h1>
-        <SemBanco modulo="O Social dashboard" />
+        <h1>Redes sociais</h1>
+        <SemBanco modulo="A tela de redes sociais" />
       </>
     );
   }
   if (ehErro(resumo)) {
     return (
       <>
-        <h1>Social dashboard</h1>
+        <h1>Redes sociais</h1>
         <div className="st-alert err" role="alert">
           {mensagemErro(resumo)}
           <Recarregar />
@@ -49,15 +49,15 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
   const podeGerar = checkAccess(session, ['admin', 'editor_chefe', 'editor']).ok;
   return (
     <>
-      <h1>Social dashboard</h1>
+      <h1>Redes sociais</h1>
       <p>
-        Pacotes sociais por canal, com bloqueios e recibos, vindos das rotas reais do Backend (<code>/api/studio/social</code>). A publicação é <strong>somente simulada</strong>: nada vai ao mLabs (identidade de publicação separada, ADR-008). Instagram e The Loyal estão construídos e desligados nesta fase.
+        Os posts automáticos no LinkedIn (página Loyalty News) saem pelo mLabs logo depois de cada matéria que a Fábrica publica, até o teto diário. Eles não passam por esta tela: o registro fica no mLabs e no log do worker. Aqui ficam os pacotes sociais montados à mão, com bloqueios e recibos; a publicação destes pacotes é simulada e nada vai ao mLabs.
       </p>
       <Flash tipo={q.tipo} aviso={q.aviso} />
       <DashboardSummaryCards summary={resumo.body as DashboardSummary} />
       <MetricasMlabs metricas={(resumo.body as DashboardSummary).metrics} />
       <p className="st-hint">
-        Canais: LinkedIn {flagAtiva('linkedinPublicacao') ? 'ligado' : 'desligado nesta fase'} · Instagram {flagAtiva('instagram') ? 'ligado' : 'desligado nesta fase'} · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado nesta fase'}.
+        Posts automáticos: LinkedIn {flagAtiva('linkedin') ? 'ligado' : 'desligado'} · Instagram desligado (sem perfil próprio no mLabs) · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado'}.
       </p>
 
       <h2>Fila de pacotes</h2>
@@ -123,7 +123,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
               <label htmlFor="canal">Canal</label>
               <select id="canal" name="canal" defaultValue="linkedin">
                 <option value="linkedin">LinkedIn</option>
-                <option value="instagram">Instagram (desligado nesta fase)</option>
+                <option value="instagram">Instagram (posts automáticos desligados)</option>
               </select>
             </div>
             <button className="st-btn" type="submit">

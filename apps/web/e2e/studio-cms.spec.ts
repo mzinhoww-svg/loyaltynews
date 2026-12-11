@@ -253,7 +253,7 @@ test.describe('CMS editorial (/api/materias)', () => {
   });
 });
 
-test.describe('Social dashboard gerando pacote de matéria real (/api/studio/social)', () => {
+test.describe('Redes sociais gerando pacote de matéria real (/api/studio/social)', () => {
   test('matéria sem fatos aprovados vira pacote "falhou"; o Studio não publica', async ({ page, context }) => {
     await entrar(context, 'ana', 'editor_chefe');
     await page.goto('/studio/cms');

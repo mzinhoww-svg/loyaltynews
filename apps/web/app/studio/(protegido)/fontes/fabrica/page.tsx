@@ -59,7 +59,7 @@ export default async function FontesFabricaPage({ searchParams }: { searchParams
       </p>
       <h1>Fontes da Fábrica editorial</h1>
       <p>
-        Cadastro imutável de fontes que a coleta pode usar. O administrador habilita com um clique e a habilitação fica registrada (quem e quando); fontes com aviso de segurança (login, paywall, inacessível) pedem a sua confirmação. A observação é opcional. A coleta segue desligada nesta fase.
+        Cadastro imutável de fontes que a coleta pode usar. O administrador habilita com um clique e a habilitação fica registrada (quem e quando); fontes com aviso de segurança (login, paywall, inacessível) pedem a sua confirmação. A observação é opcional. A coleta automática roda a cada rodada da Fábrica e usa só as fontes habilitadas aqui.
       </p>
       <Flash tipo={tipo} aviso={aviso} />
       <form className="st-filters" method="get" role="search" aria-label="Buscar fonte da Fábrica">

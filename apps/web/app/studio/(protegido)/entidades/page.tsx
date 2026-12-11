@@ -14,7 +14,7 @@ import { MovesPendentes } from '../../_components/MovesPendentes';
 import { CargosAConfirmar, CargosLista } from '../../_components/CargosEntidades';
 import type { NivelDaFonte } from '@/lib/studio/intelligence-view';
 
-export const metadata: Metadata = { title: 'Entity intelligence' };
+export const metadata: Metadata = { title: 'Entidades' };
 export const dynamic = 'force-dynamic';
 
 export default async function EntidadesPage({ searchParams }: { searchParams: Promise<{ q?: string; tipo?: string; aviso?: string; nivel?: string; cq?: string; pagina?: string }> }) {
@@ -32,7 +32,7 @@ export default async function EntidadesPage({ searchParams }: { searchParams: Pr
   const podeAgirCargos = checkAccess(session, ['admin', 'editor_chefe', 'editor']).ok;
   return (
     <>
-      <h1>Entity intelligence</h1>
+      <h1>Entidades</h1>
       <p>Empresas, relações e cargos com fonte e data de validação. Informação profissional de fonte pública; ausência de registro não prova inexistência. Movimentações só viram fato depois de revisão.</p>
       <div className="st-alert" role="status">
         Ingestão de pessoas: <strong>{pessoasLigadas ? 'ligada' : 'desligada nesta fase'}</strong>.

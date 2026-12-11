@@ -49,7 +49,7 @@ test('P2-1: fila de pacotes da /studio/social no quadro só quando há pacotes',
   expect(fila.status).toBe(200);
   const temPacotes = (fila.body as { items: unknown[] }).items.length > 0;
   await page.goto('/studio/social');
-  await expect(page.getByRole('heading', { level: 1, name: 'Social dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Redes sociais' })).toBeVisible();
   const quadro = page.locator('main .st-quadro[aria-label="Fila de pacotes sociais"]');
   if (temPacotes) {
     await expect(quadro).toHaveAttribute('tabindex', '0');

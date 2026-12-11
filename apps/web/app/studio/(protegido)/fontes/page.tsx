@@ -58,7 +58,7 @@ export default async function FontesPage({ searchParams }: { searchParams: Promi
       </p>
 
       {fontes.length === 0 ? (
-        <EmptyState title="Nenhuma fonte cadastrada" description="O banco de fontes está vazio. Cadastre as fontes oficiais abaixo; a coleta automática depende da Fábrica editorial e está desligada nesta fase." />
+        <EmptyState title="Nenhuma fonte cadastrada" description="O banco de fontes está vazio. Cadastre as fontes oficiais abaixo; a coleta automática da Fábrica editorial só usa fontes habilitadas." />
       ) : (
         <QuadroRolavel rotulo="Banco de fontes">
 <table className="st-table">
