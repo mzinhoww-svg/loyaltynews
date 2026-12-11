@@ -68,7 +68,16 @@ export interface FactoryHealth {
 }
 
 /** Regra única. `events` em qualquer ordem; só ações da Fábrica contam. */
-export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget: BudgetUse | null): FactoryHealth {
+/**
+ * Prazo do `atrasada` configurável no web (LN_FACTORY_STALE_AFTER_MIN, 30 a 1440 min). Incidente de 10/12/2026: com rodada a cada 30 min,
+ * as 5 h do padrão deixaram o worker parado sem alarme a manhã inteira. Em produção, use umas duas rodadas perdidas (ex.: 150).
+ */
+export function staleAfterFromEnv(env: Record<string, string | undefined>): number {
+  const n = Number(env.LN_FACTORY_STALE_AFTER_MIN ?? '');
+  return (env.LN_FACTORY_STALE_AFTER_MIN ?? '').trim() !== '' && Number.isFinite(n) && n >= 30 && n <= 1440 ? n * 60_000 : FACTORY_STALE_AFTER_MS;
+}
+
+export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget: BudgetUse | null, staleAfterMs: number = FACTORY_STALE_AFTER_MS): FactoryHealth {
   const evs = events.filter((e) => e.action === RUN_ACTION || e.action === SKIP_ACTION).map((e) => ({ ...e, t: Date.parse(e.at) })).filter((e) => Number.isFinite(e.t)).sort((a, b) => b.t - a.t);
   const runs = evs.filter((e) => e.action === RUN_ACTION);
   const lastRun = runs[0];
@@ -107,7 +116,7 @@ export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget
   };
   if (skip === 'pausada') return { estado: 'pausada', motivos: ['pausada', ...motivos], ...base };
   if (!lastRun) return { estado: 'nunca', motivos: ['nunca', ...motivos], ...base };
-  if (!lastOk || now.getTime() - Date.parse(base.ultimaRodadaOkEm!) > FACTORY_STALE_AFTER_MS) return { estado: 'atrasada', motivos: ['atrasada', ...motivos], ...base };
+  if (!lastOk || now.getTime() - Date.parse(base.ultimaRodadaOkEm!) > staleAfterMs) return { estado: 'atrasada', motivos: ['atrasada', ...motivos], ...base };
   return { estado: motivos.length ? 'alerta' : 'ok', motivos, ...base };
 }
 

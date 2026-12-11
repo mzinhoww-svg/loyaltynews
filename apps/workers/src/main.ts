@@ -45,6 +45,10 @@ import { backfillTask } from './radar-backfill';
 import { ruleWatchTask } from './rule-watch';
 import { clientReportsTask } from './client-reports';
 import { regulatoryTask } from './regulatory-monitor';
+import { memoryWatchdogConfig, startMemoryWatchdog } from './memory-watchdog';
+import { runsFactory, runsIntelligence, workerRole, type WorkerRole } from './worker-role';
+import { CHILD_ENV, heapArgFor, runSupervisor, shouldSupervise } from './supervisor';
+import { spawn } from 'node:child_process';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
 installOutputFilter();
@@ -65,6 +69,18 @@ async function main() {
     console.error(errLine('[workers] subida recusada: flags inválidas (ADR-022)', e));
     process.exit(1);
   }
+
+  // Papel do processo (incidente de 08/12): completo (padrão), fabrica (sem o motor do Intelligence) ou motor (só o Intelligence).
+  let role: WorkerRole;
+  try {
+    role = workerRole(process.env);
+  } catch (e) {
+    console.error(errLine('[workers] subida recusada', e));
+    process.exit(1);
+  }
+  const fab = runsFactory(role);
+  const intel = runsIntelligence(role);
+  console.log(`[workers] papel: ${role}`);
 
   // ADR-002: toda fila declarada tem destino (handler `on` ou desligamento `off` com motivo). Fila órfã derruba a subida.
   // DP-118: com a flag intelligencePessoas (produção por commit), as pessoas citadas nas matérias publicadas entram no Intelligence pela fila `entidades`
@@ -118,15 +134,15 @@ async function main() {
   connection.on('error', onClientError('[workers] redis'));
 
   const sink = new BullQueueSink(connection);
-  const workers = startWorkers({ connection, db, handlers: handlersForQueues(QUEUE_DECISIONS, queueHandlers) });
-  const reconciler = startReconciler({
+  const workers = fab ? startWorkers({ connection, db, handlers: handlersForQueues(QUEUE_DECISIONS, queueHandlers) }) : null;
+  const reconciler = !fab ? null : startReconciler({
     db,
     sink,
     onResult: (r) => console.log('[workers] reconciliador', JSON.stringify(r)),
     onError: (e) => console.error(errLine('[workers] reconciliador falhou', e)),
   });
   // entrega dos anúncios: Redis → ad_delivery_daily a cada minuto (sub-conta em caso de falha, nunca infla)
-  const adFlush = setInterval(() => {
+  const adFlush = !fab ? null : setInterval(() => {
     flushAdDelivery(connection as unknown as AdRedis, db)
       .then((r) => { if (r.rows) console.log('[workers] entrega de anúncios gravada', JSON.stringify(r)); })
       .catch((e) => console.error(errLine('[workers] flush de anúncios falhou', e)));
@@ -137,26 +153,26 @@ async function main() {
   hbRedis.on('error', onClientError('[workers] redis (batida do ad server)'));
   // sem fila offline o comando falha enquanto a conexão não está pronta: espera até 3 s para a subida não parecer indisponibilidade do Redis
   await new Promise<void>((resolve) => { const t = setTimeout(resolve, 3000); hbRedis.once('ready', () => { clearTimeout(t); resolve(); }); });
-  const adWatch = startAdRedisWatch({
+  const adWatch = !fab ? null : startAdRedisWatch({
     db,
     redis: hbRedis as unknown as HeartbeatRedis,
     onResult: (r) => { if (r.state !== 'healthy') console.log('[workers] auditoria do dedupe de anúncios:', describeHeartbeat(r)); },
     onError: (e) => console.error(errLine('[workers] batida do ad server falhou', e)),
   });
   // retenção do limite de tentativas (auth_attempt): na subida e por hora apaga o que passou de 24 h sem bloqueio vigente (LGPD)
-  const attemptRetention = startAttemptRetention({
+  const attemptRetention = !fab ? null : startAttemptRetention({
     db,
     onResult: (r) => { if (r.antigas) console.log('[workers] retenção de tentativas de login:', JSON.stringify(r)); },
     onError: (e) => console.error(errLine('[workers] retenção de tentativas falhou', e)),
   });
   // retenção do lead comercial (DP-55): não convertido 12 meses após o último contato; descartado 30 dias após o descarte; convertido nunca
-  const leadRetention = startLeadRetention({
+  const leadRetention = !fab ? null : startLeadRetention({
     db,
     onResult: (r) => { if (r.naoConvertidos || r.descartados) console.log('[workers] retenção de leads:', JSON.stringify(r)); },
     onError: (e) => console.error(errLine('[workers] retenção de leads falhou', e)),
   });
   // retenção do código de IP do audit_log (decisão do PM 25/11): anula audit_log.ip depois de 12 meses, na subida e por dia; a linha e o resto do registro ficam
-  const auditIpRetention = startAuditIpRetention({
+  const auditIpRetention = !fab ? null : startAuditIpRetention({
     db,
     onResult: (n) => { if (n) console.log('[workers] retenção do IP da auditoria: anulados', n); },
     onError: (e) => console.error(errLine('[workers] retenção do IP da auditoria falhou', e)),
@@ -165,18 +181,18 @@ async function main() {
   const intelDbPort = { query: async (sql: string, params?: unknown[]) => ({ rows: (await pool.query(sql, params)).rows }) } as unknown as IntelDb;
   // flags de produto resolvidas na subida (ADR-022): releitura exige intelligencePessoas; reserva por provedor exige leitorViaProvedor
   // DP-118: carga idempotente do conjunto PÚBLICO na subida (só com a flag intelligencePessoas; marcador por versão, trava entre instâncias, conexão única para BEGIN/COMMIT)
-  const seedBoot = bootIntelligenceSeed({
+  const seedBoot = !intel ? Promise.resolve() : bootIntelligenceSeed({
     flags,
     connect: async () => {
       const c = await pool.connect();
       return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
     },
   }).catch((e) => { console.error(errLine('[workers] carga do conjunto do Intelligence falhou', e)); });
-  const reread = startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
+  const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
-  const alerts = startIntelligenceAlerts({ db: intelDbPort, flags });
+  const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
   // varredura semanal de pessoas e empresas novas nas evidências oficiais da semana (mesmas chaves da releitura)
-  const discovery = startIntelligenceDiscovery({
+  const discovery = !intel ? null : startIntelligenceDiscovery({
     db: intelDbPort, store: new PgEditorialStore(db), flags, ready: seedBoot,
     // modelo de triagem com o MESMO ledger persistente e teto mensal da Fábrica; sem chave/política válida = só regras
     gateway: () => { const c = productionComposition({ db }, process.env); return c.anthropic ? createLlmGateway(createAnthropicTransport(c.anthropic)) : undefined; },
@@ -192,11 +208,11 @@ async function main() {
   const imageBank = new PgImageBank(db);
   const ownHosts = ownHostsFrom(process.env);
   const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts });
-  void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
+  if (fab) void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
     .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
     .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
-  try {
+  if (fab) try {
     autopilot = startEditorialAutopilot({
       db, flags, lock: pgAdvisoryLock(lockPool),
       hooks: {
@@ -215,7 +231,7 @@ async function main() {
   if (autopilot) console.log(`[workers] leitura via provedor (DP-127): ${providerChainLine(process.env)}`);
   // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
   // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
-  const collector = autopilot ? null : startEditorialCollector({
+  const collector = autopilot || !fab ? null : startEditorialCollector({
     db,
     flags,
     onResult: (r) => console.log('[workers] coleta:', roundLogLine(r)),
@@ -224,7 +240,7 @@ async function main() {
   });
   if (collector) console.log('[workers] coleta contínua ligada (caixa de pautas, sem modelo)');
   // agenda de eventos (DP-126): semente + Panrotas (só a página de cada evento; a lista deles é vedada pelo robots.txt), uma vez por dia
-  const agenda = startAgendaCollector({
+  const agenda = !fab ? null : startAgendaCollector({
     db,
     flags,
     onResult: (_r, linha) => console.log(`[workers] ${linha}`),
@@ -232,16 +248,16 @@ async function main() {
   });
   if (agenda) console.log('[workers] coleta da agenda de eventos ligada (diária)');
   // batimento: saúde verificável do processo e alerta de falha definitiva (lido por GET /api/status/workers); só lê as filas
-  const ligadas = QUEUE_NAMES.filter(isQueueEnabled);
+  const ligadas = fab ? QUEUE_NAMES.filter(isQueueEnabled) : [];
   const contadas = new Map(ligadas.map((nome) => {
     const q = new Queue(nome, { connection });
     q.on('error', onClientError(`[workers] fila ${nome} (batimento)`));
     return [nome, q] as const;
   }));
-  const batimento = startBatimento({
+  const batimento = !fab || !workers ? null : startBatimento({
     redis: hbRedis,
     ligadas,
-    filas: () => workers.workers.filter((w) => w.isRunning()).map((w) => w.name),
+    filas: () => workers!.workers.filter((w) => w.isRunning()).map((w) => w.name),
     falhasDe: async (fila) => {
       const q = contadas.get(fila as QueueName)!;
       const [total, [recente]] = await Promise.all([q.getFailedCount(), q.getFailed(0, 0)]);
@@ -263,36 +279,52 @@ async function main() {
     { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
     motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
   ];
-  const motor = startMotor({ db, tasks: motorTasks, lock: pgMotorLock(lockPool), log: (l) => console.log(`[workers] ${l}`) });
-  console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
-  console.log(`[workers] no ar; filas com handler: ${workers.workers.length}`);
+  const motor = !intel ? null : startMotor({ db, tasks: motorTasks, lock: pgMotorLock(lockPool), log: (l) => console.log(`[workers] ${l}`) });
+  if (motor) console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
+  else console.log('[workers] motor do Intelligence NÃO roda neste processo (LN_WORKER_ROLE=fabrica)');
+  console.log(`[workers] no ar; filas com handler: ${workers?.workers.length ?? 0}`);
 
-  const stop = async () => {
-    reconciler.stop();
+  // Parada calma: a mesma para SIGTERM e para o vigia de memória (que sai com 1 para a Vertra religar).
+  let draining: Promise<void> | null = null;
+  const drain = () => (draining ??= (async () => {
+    reconciler?.stop();
     reread?.stop();
     alerts?.stop();
     discovery?.stop();
     collector?.stop();
     agenda?.stop();
-    motor.stop();
+    motor?.stop();
     autopilot?.stop();
-    clearInterval(adFlush);
-    adWatch.stop();
-    batimento.stop();
-    attemptRetention.stop();
-    leadRetention.stop();
-    auditIpRetention.stop();
+    if (adFlush) clearInterval(adFlush);
+    adWatch?.stop();
+    batimento?.stop();
+    attemptRetention?.stop();
+    leadRetention?.stop();
+    auditIpRetention?.stop();
+    memoryWatch?.stop();
     hbRedis.disconnect();
-    await workers.close();
+    await workers?.close();
     await Promise.all([...contadas.values()].map((q) => q.close()));
     await sink.close();
     connection.disconnect();
     await pool.end();
     await lockPool.end();
-    process.exit(0);
-  };
+  })());
+  const memoryWatch = startMemoryWatchdog({ config: memoryWatchdogConfig(process.env), drain, exit: (code) => process.exit(code) });
+  const stop = async () => { await drain(); process.exit(0); };
   process.on('SIGTERM', () => void stop());
   process.on('SIGINT', () => void stop());
 }
 
-void main();
+// Supervisor (teste no staging em 10/12/2026: a Vertra não religa o app que sai). O processo da Vertra roda o worker como filho e o religa.
+if (shouldSupervise(process.env)) {
+  const limitMb = memoryWatchdogConfig(process.env).limitMb;
+  const sup = runSupervisor({
+    spawnChild: () => spawn(process.execPath, [heapArgFor(limitMb), ...process.execArgv, process.argv[1]!], { stdio: 'inherit', env: { ...process.env, [CHILD_ENV]: '1' } }),
+  });
+  console.log(`[supervisor] worker rodando como processo filho (heap ${heapArgFor(limitMb)}); religa sozinho quando ele sai`);
+  process.on('SIGTERM', () => sup.stop('SIGTERM'));
+  process.on('SIGINT', () => sup.stop('SIGINT'));
+} else {
+  void main();
+}

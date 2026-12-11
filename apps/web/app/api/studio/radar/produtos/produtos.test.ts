@@ -76,8 +76,10 @@ describe('GET /api/studio/radar/produtos', () => {
     expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: corpo })).status).toBe(201);
     expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { ...corpo, pointsPerUsd: 3 } })).status).toBe(201);
     const g = await call(produtos.GET, 'GET', { path: L, as: revisor });
-    expect(g.body.data.cartoes.rows).toHaveLength(1);
-    expect(g.body.data.cartoes.rows[0]).toMatchObject({ id: 'banco-x-infinite', rank: 1, pointsPerUsd: 3, stale: false, programName: 'Livelo' });
+    // a migração da carga curada (PR #186) já traz 17 cartões: confere só o gravado aqui, que aparece uma vez e com o valor atualizado
+    const meus = g.body.data.cartoes.rows.filter((r: any) => r.id === 'banco-x-infinite');
+    expect(meus).toHaveLength(1);
+    expect(meus[0]).toMatchObject({ id: 'banco-x-infinite', rank: expect.any(Number), pointsPerUsd: 3, stale: false, programName: 'Livelo' });
     const aud = await app.db.select().from(schema.auditLog);
     expect(aud.some((a: any) => a.action === 'radar.cartao_gravado' && a.resourceId === 'banco-x-infinite')).toBe(true);
     expect((await call(cartoes.POST, 'POST', { path: C, as: editor, body: { id: 'banco-x-infinite', remover: true } })).status).toBe(200);

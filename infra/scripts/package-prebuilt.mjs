@@ -179,8 +179,8 @@ async function main() {
     for (const f of files) bytes += statSync(join(folder, f)).size;
     if (bytes > 100 * 1024 * 1024) fail(`pasta de ${(bytes / 1048576).toFixed(1)} MB (descomprimida) passa do limite de 100 MB do upload; confira o ZIP real antes de enviar`);
   } else {
-    const z = spawnSync(TAR, ['-a', '-c', '-f', zip, '-C', folder, '.'], { encoding: 'utf8' });
-    if (z.error || z.status !== 0) fail(`tar falhou ao criar o ZIP (o tar GNU do Linux não escreve ZIP: use --sem-zip e envie a PASTA, ou rode no Windows/macOS com bsdtar): ${z.stderr || z.error}`);
+    // o tar GNU do Linux aceita `-a -f x.zip` e sai 0 escrevendo um TAR: no runner Ubuntu o ZIP saía inválido. Mesmo caminho do worker.
+    criarZip(folder, zip);
     let entradas;
     try { entradas = arquivosDoZip(zip); } catch (e) { fail(`não consegui ler o índice do ZIP: ${e.message}`); }
     if (entradas.length !== files.length) fail(`pasta (${files.length}) e ZIP (${entradas.length}) divergem`);

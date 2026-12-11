@@ -60,8 +60,10 @@ describe('radar no worker (motor, M0-2)', () => {
     const now = new Date('2026-12-07T21:00:00Z');
     expect((await radarSyncTask(db, now)).milheiros).toBe(1);
     expect((await radarSyncTask(db, now)).milheiros).toBe(0);
-    const [q] = await t.db.select().from(schema.milePriceQuotes);
-    expect(q).toMatchObject({ program: 'smiles', priceBrl: 16.8, kind: 'custo_campanha', sourceId: 'melhores-destinos' });
+    // a migração da carga curada (PR #186) já traz cotações próprias: confere só a lida desta fonte
+    const lidas = (await t.db.select().from(schema.milePriceQuotes)).filter((x) => x.sourceId === 'melhores-destinos');
+    expect(lidas).toHaveLength(1);
+    expect(lidas[0]).toMatchObject({ program: 'smiles', priceBrl: 16.8, kind: 'custo_campanha', sourceId: 'melhores-destinos' });
   });
 
   it('oferta forte (nota 80+, ao vivo, últimas 48 h) vira alerta uma vez só; histórica não alerta', async () => {

@@ -54,11 +54,12 @@ describe('sem página de metodologia e sem menção ao processo de produção (D
     }
   });
 
+  // Exceção única: /indicadores/metodologia é a conta do Market Data (DP-132, em produção), não o processo de produção das matérias.
   it('nenhum arquivo das páginas do portal aponta para /metodologia ou fala em metodologia editorial', () => {
     const raiz = fileURLToPath(new URL('../app/(portal)', import.meta.url));
     const arquivos = readdirSync(raiz, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f));
     expect(arquivos.length).toBeGreaterThan(40);
-    const achados = arquivos.filter((f) => /\/metodologia\b|metodologia editorial/i.test(readFileSync(join(raiz, f), 'utf8')));
+    const achados = arquivos.filter((f) => /(?<!\/indicadores)\/metodologia\b|metodologia editorial/i.test(readFileSync(join(raiz, f), 'utf8')));
     expect(achados).toEqual([]);
   });
 

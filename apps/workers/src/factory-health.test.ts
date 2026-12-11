@@ -86,3 +86,17 @@ describe('isTriageBlock', () => {
     expect(isTriageBlock(undefined)).toBe(false);
   });
 });
+
+describe('prazo do atrasada configurável (incidente de 10/12/2026)', () => {
+  it('LN_FACTORY_STALE_AFTER_MIN muda o prazo; valor fora de 30 a 1440 ou vazio fica no padrão', async () => {
+    const { staleAfterFromEnv } = await import('./factory-health');
+    expect(staleAfterFromEnv({ LN_FACTORY_STALE_AFTER_MIN: '150' })).toBe(150 * 60_000);
+    expect(staleAfterFromEnv({})).toBe(FACTORY_STALE_AFTER_MS);
+    expect(staleAfterFromEnv({ LN_FACTORY_STALE_AFTER_MIN: '5' })).toBe(FACTORY_STALE_AFTER_MS);
+    expect(staleAfterFromEnv({ LN_FACTORY_STALE_AFTER_MIN: 'x' })).toBe(FACTORY_STALE_AFTER_MS);
+  });
+  it('3 h sem rodada boa: ok no padrão de 5 h, atrasada com prazo de 150 min', () => {
+    expect(factoryHealth([run(180)], NOW, null).estado).toBe('ok');
+    expect(factoryHealth([run(180)], NOW, null, 150 * 60_000).estado).toBe('atrasada');
+  });
+});
