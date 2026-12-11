@@ -19,6 +19,14 @@ import { PREBUILT_DIR, PREBUILT_MANIFEST, PREBUILT_TAR, arquivosFaltando, listar
 
 const SELF = dirname(fileURLToPath(import.meta.url));
 const EXCLUIR = new Set(['cache', 'node_modules', 'trace', 'trace-build', 'diagnostics']);
+/**
+ * Mapas de código-fonte do servidor (`server/**.map`): o Next não os lê em produção (o start não liga --enable-source-maps) e os manifestos não
+ * os citam. Em 11/12/2026 eram ~54 MB de ~100 MB e o pacote passou do limite de 100 MB do upload da Vertra; ficam fora. Função pura.
+ */
+export function foraDoPacote(rel) {
+  const r = String(rel).split(sep).join('/');
+  return r.startsWith('server/') && r.endsWith('.map');
+}
 const OVERLAY = ['start-web.mjs', join('lib', 'prebuilt.mjs'), join('lib', 'tar.mjs')]; // tar.mjs: o lib/prebuilt.mjs importa ./tar.mjs (sem ele o start-web morre com ERR_MODULE_NOT_FOUND)
 
 /** Caminhos do host de build dentro do .next que provam que ele não é portável (Windows ou pasta de usuário). Função pura. */
@@ -142,6 +150,7 @@ async function main() {
   mkdirSync(destNext, { recursive: true });
   for (const f of listar(nextSrc, EXCLUIR)) {
     const rel = relative(nextSrc, f);
+    if (foraDoPacote(rel)) continue;
     mkdirSync(dirname(join(destNext, rel)), { recursive: true });
     cpSync(f, join(destNext, rel));
   }

@@ -10,7 +10,7 @@ import { arquivosFaltando, pacoteDoExterno, problemasPrebuilt, restaurarPrebuilt
 import { prebuiltStartProblems } from '../scripts/start-web.mjs';
 import { healthPayload, healthProblem } from '../../apps/web/lib/health.ts';
 import { readBuildIdentity } from '../../apps/web/lib/build-identity.ts';
-import { caminhosNaoPortaveis, origemDoSiteProblemas } from '../scripts/package-prebuilt.mjs';
+import { caminhosNaoPortaveis, foraDoPacote, origemDoSiteProblemas } from '../scripts/package-prebuilt.mjs';
 
 const S = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts');
 const tmp = () => mkdtempSync(join(tmpdir(), 'ln-prebuilt-test-'));
@@ -662,4 +662,12 @@ test('package-prebuilt --tar (reserva para o limite de entradas do upload): o .n
     assert.equal(ruim.status, 1);
     assert.ok(ruim.stdout.includes('falha ao extrair') || ruim.stdout.includes('BUILD_ID extraído'), ruim.stdout.slice(0, 500));
   } finally { rmSync(base, { recursive: true, force: true }); rmSync(nx, { recursive: true, force: true }); }
+});
+
+test('foraDoPacote: só os mapas de código-fonte do servidor ficam fora do pacote (limite de 100 MB do upload)', () => {
+  assert.equal(foraDoPacote('server/chunks/ssr/_abc._.js.map'), true);
+  assert.equal(foraDoPacote('server/app/page.js.map'), true);
+  assert.equal(foraDoPacote('server/chunks/ssr/_abc._.js'), false);
+  assert.equal(foraDoPacote('static/chunks/main.js.map'), false);
+  assert.equal(foraDoPacote('server/app-paths-manifest.json'), false);
 });
