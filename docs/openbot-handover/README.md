@@ -2,11 +2,11 @@
 
 Este é o pacote de operação para o OpenBot, o operador agêntico que trabalha com o time de conteúdo, assumir as rotinas da plataforma: geração editorial, acompanhamento, métricas, Intelligence e comercial. O Claude Code fica só com desenvolvimento e manutenção.
 
-**Base lida:** `origin/main` em 06/12/2026 (DP-115, DP-116 e as decisões do Founder de 05/12/2026). Em produção estão ligadas, por commit, `editorialCollector`, `editorialPipeline`, `modelosHabilitados`, `publicacaoAutonoma`, `instagram` e `linkedin`, além de `portalFormularios` e `publicacaoPortal` (`PRODUCTION_FLAGS_ON` em `packages/contracts/src/flags.ts`). `rotulagemIa` fica **desligada**: o Founder decidiu que não há rótulo de IA nem menção a IA em nenhum texto voltado ao leitor. Tudo o que está listado aqui existe no código, com o caminho do arquivo. Quando algo ainda não existe, o texto diz isso explicitamente e o item vai para `lacunas.md`.
+**Base lida:** `origin/main` em 06/12/2026, revisada em 11/12/2026 (o que mudou desde então está em [estado-e-transferencia.md](estado-e-transferencia.md)) (DP-115, DP-116 e as decisões do Founder de 05/12/2026). Em produção estão ligadas, por commit, `editorialCollector`, `editorialPipeline`, `modelosHabilitados`, `publicacaoAutonoma`, `instagram` e `linkedin`, além de `portalFormularios` e `publicacaoPortal` (`PRODUCTION_FLAGS_ON` em `packages/contracts/src/flags.ts`). `rotulagemIa` fica **desligada**: o Founder decidiu que não há rótulo de IA nem menção a IA em nenhum texto voltado ao leitor. Tudo o que está listado aqui existe no código, com o caminho do arquivo. Quando algo ainda não existe, o texto diz isso explicitamente e o item vai para `lacunas.md`.
 
 ## Situação em uma frase
 
-A Fábrica editorial roda sozinha em produção (`apps/workers/src/editorial-autopilot.ts`: Haiku 5.5 tria, Sonnet 5.5 redige, Opus 5.5 checa e revisa, publicação pelas rotas de serviço `/api/servico/fabrica/...`, post no LinkedIn via mLabs), com pausas e tetos diários, teto único de US$ 50 para modelops e OpenBot e a sonda `GET /api/status/fabrica`; o protocolo de pull do OpenBot continua **só no piloto de staging**, e o OpenBot ainda não tem papel de serviço no Studio (L-04b, L-05 em `lacunas.md`).
+A Fábrica editorial roda sozinha em produção (`apps/workers/src/editorial-autopilot.ts`: Haiku 5.5 tria, Sonnet 5.5 redige, Opus 5.5 checa e revisa, publicação pelas rotas de serviço `/api/servico/fabrica/...`, post no LinkedIn via mLabs), com pausas e tetos diários, teto único de US$ 150 por mês para modelops e OpenBot (era US$ 50 até 11/12/2026, PR #196) e a sonda `GET /api/status/fabrica`; o protocolo de pull do OpenBot continua **só no piloto de staging**, e o OpenBot ainda não tem papel de serviço no Studio (L-04b, L-05 em `lacunas.md`).
 
 ## Índice
 
@@ -19,6 +19,7 @@ A Fábrica editorial roda sozinha em produção (`apps/workers/src/editorial-aut
 | [operacao-e-recuperacao.md](operacao-e-recuperacao.md) | Monitoramento (sondas e limiares de alerta), logs, custos e teto único, backup e restauração, rollback na Vertra e runbook de incidente |
 | [permissoes.md](permissoes.md) | Papéis, permissões do Studio e variáveis de ambiente (só os nomes) de que o OpenBot precisa |
 | [lacunas.md](lacunas.md) | O que ainda não está pronto, em forma de tarefas de engenharia |
+| [estado-e-transferencia.md](estado-e-transferencia.md) | Estado em 11/12/2026, o que mudou desde 06/12, acessos a transferir, deploy e como ler o log da Fábrica |
 
 ## Quem faz o quê
 

@@ -75,7 +75,7 @@ Os tetos e pausas existem e são lidos a cada rodada, no ambiente do `ln-prod-wo
 | `LN_SOCIAL_PAUSED=1` | desligada | nenhum post sai nas redes | `packages/growth/src/pipeline/linkedin-autopost.ts` |
 | `LN_SOCIAL_MAX_DAILY` | 3 | teto de posts por canal por dia de São Paulo | idem |
 
-Para pausar, use exatamente `1` (a Fábrica também aceita `true`). Na Fábrica, um teto ou intervalo que não seja inteiro ≥ 0 é erro de configuração (a leitura recusa, não cai num valor maior); `LN_FACTORY_MAX_DAILY=0` não publica nada. Nas redes, `LN_SOCIAL_MAX_DAILY` inválido cai no padrão 3. O teto mensal de US$ 50 é **único** para modelops e OpenBot (`operacao-e-recuperacao.md` §3).
+Para pausar, use exatamente `1` (a Fábrica também aceita `true`). Na Fábrica, um teto ou intervalo que não seja inteiro ≥ 0 é erro de configuração (a leitura recusa, não cai num valor maior); `LN_FACTORY_MAX_DAILY=0` não publica nada. Nas redes, `LN_SOCIAL_MAX_DAILY` inválido cai no padrão 3. O teto mensal de US$ 150 é **único** para modelops e OpenBot (`operacao-e-recuperacao.md` §3).
 
 Outras formas de parar:
 
