@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Evidence } from '../types';
-import { draftMaxTokens, escolherFormato, FORMATOS, formatoParaEntrada } from './formato';
+import { draftMaxTokens, escolherFormato, FORMATOS, formatoParaEntrada, metaDePalavras } from './formato';
 import { readingTimeMinutes } from '@ln/contracts';
 
 const ev = (id: string, sourceId: string, words: number): Evidence => ({
@@ -37,5 +37,12 @@ describe('formato da matéria pelo material disponível (pedido de 11/12: todas 
     expect(draftMaxTokens({ formato: { nome: 'nota' } }, 3500)).toBe(3500);
     expect(draftMaxTokens({}, 3500)).toBe(3500);
     expect(draftMaxTokens({ formato: { nome: 'outro' } }, 3500)).toBe(3500);
+  });
+  it('a meta não pede mais palavras do que o material soma (sem enchimento)', () => {
+    expect(metaDePalavras(FORMATOS.noticia, [ev('a', 's1', 400)])).toEqual([350, 400]);
+    expect(metaDePalavras(FORMATOS.noticia, [ev('a', 's1', 900)])).toEqual([350, 600]);
+    expect(metaDePalavras(FORMATOS.nota, [ev('a', 's1', 200)])).toEqual([180, 200]);
+    expect(metaDePalavras(FORMATOS.explicativa, [ev('a', 's1', 600), ev('b', 's2', 550)])).toEqual([800, 1150]);
+    expect(formatoParaEntrada(FORMATOS.noticia, [ev('a', 's1', 420)]).palavras).toEqual([350, 420]);
   });
 });

@@ -186,3 +186,13 @@ test('DP-128: piso de tamanho do corpo só quando pedido; achado revisável (ree
   const longo = draft([], ['b'], Array.from({ length: 200 }, (_, i) => `palavra${i}`).join(' '));
   assert.deepEqual(checkBodyLength(longo).findings, []);
 });
+
+test('11/12/2026: aspas de fonte secundária pedem reescrita guiada (sem aspas), não barram de cara; número sem âncora continua barrando', async () => {
+  const { isRevisableFinding, revisionFeedback } = await import('../pipeline/stages');
+  assert.ok(isRevisableFinding({ code: 'quote_from_secondary', message: 'trecho entre aspas sem fonte primária' }));
+  assert.ok(isRevisableFinding({ code: 'unanchored_claim', message: 'citação sustentada só por fonte secundária: precisa constar em fonte primária' }));
+  assert.ok(!isRevisableFinding({ code: 'unanchored_claim', message: 'número ou data sustentado só por fonte secundária sem autorização para ancorar' }));
+  assert.ok(!isRevisableFinding({ code: 'needs_primary_anchor', message: 'x' }));
+  const fb = revisionFeedback(draft([], ['b'], 'Corpo.'), [], [{ code: 'quote_from_secondary', message: 'x' }]);
+  assert.ok(fb.some((x) => /tire todas as aspas/.test(x.message)));
+});

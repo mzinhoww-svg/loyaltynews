@@ -25,3 +25,27 @@ describe('originDetail (DP-131)', () => {
       .toBe('[workers] fábrica autônoma: art_1 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored origem=https://x.test/a');
   });
 });
+
+describe('formato e tamanho na linha do item (11/12/2026)', () => {
+  it('mostra formato, palavras da matéria e palavras da fonte antes do código', () => {
+    expect(line({ articleId: 'art_2', sourceId: 'mock', status: 'aprovado', publication: 'published', formato: 'noticia', palavras: 390, palavrasFonte: 512, fontes: 2, url: 'https://x.test/n' }))
+      .toBe('[workers] fábrica autônoma: art_2 fonte=mock status=aprovado publicação=published formato=noticia palavras=390 palavras_fonte=512 fontes=2 url=https://x.test/n');
+  });
+  it('sem rascunho, a linha fica como antes', () => {
+    expect(line({ articleId: 'art_3', sourceId: 'mock', status: 'bloqueado', publication: 'not_attempted', code: 'bloqueio:unanchored' }))
+      .toBe('[workers] fábrica autônoma: art_3 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored');
+  });
+});
+
+import { claimDetail } from './editorial-autopilot';
+describe('claimDetail: por que a checagem barrou, só códigos', () => {
+  it('conta vereditos e achados do gate, sem texto nem número', () => {
+    expect(claimDetail([
+      { code: 'unsupported_claim', message: 'veredito fail' }, { code: 'unsupported_claim', message: 'veredito fail' },
+      { code: 'unsupported_claim', message: 'veredito inconclusive' }, { code: 'unsupported_metric', message: 'número "25%" não consta na evidência' },
+      { code: 'copy_literal', message: '20 palavras consecutivas idênticas' },
+    ])).toBe(' achados=[veredito_fail:2;veredito_inconclusive:1;unsupported_metric:1]');
+    expect(claimDetail([])).toBe('');
+    expect(claimDetail(undefined)).toBe('');
+  });
+});

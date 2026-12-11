@@ -231,8 +231,13 @@ const blockerOf = (code: string): BlockerCode => FINDING_TO_BLOCKER[code] ?? (co
 const toBlockers = (fs: Finding[]): BlockerCode[] => [...new Set(fs.map((x) => blockerOf(x.code)))];
 
 /** Achados que uma reescrita do texto resolve sem fato novo: cópia literal, tom bloqueante e tamanho/ausência do resumo ou subtítulo. */
-const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long']);
-export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_');
+const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long', 'quote_from_secondary']);
+/**
+ * Aspas de fonte secundária (11/12/2026): a reescrita tira a citação literal e conta com palavras próprias, com atribuição; antes a
+ * matéria era barrada como `unanchored` (caso de várias pautas da Panrotas com fala de executivo).
+ */
+const isQuoteAnchorFinding = (f: Finding): boolean => f.code === 'unanchored_claim' && f.message.startsWith('citação');
+export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_') || isQuoteAnchorFinding(f);
 /** No máximo DUAS reescritas guiadas: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
 export const MAX_DRAFT_REVISIONS = 2;
 function canRevise(job: ArticleJob, findings: Finding[]): boolean {
@@ -249,6 +254,9 @@ function canRevise(job: ArticleJob, findings: Finding[]): boolean {
  */
 export function revisionFeedback(d: Draft, used: Evidence[], findings: Finding[]): Finding[] {
   const out: Finding[] = findings.map((x) => ({ ...x }));
+  if (findings.some((x) => x.code === 'quote_from_secondary' || isQuoteAnchorFinding(x))) {
+    out.push({ code: 'quote_from_secondary', message: 'tire todas as aspas e as citações literais: a fala vem de fonte secundária. Conte o que foi dito com suas palavras, atribuindo a quem disse (ex.: "segundo o executivo"), e retire os claims do tipo quote' });
+  }
   if (!findings.some((x) => x.code === 'copy_literal')) return out;
   const fields: Array<[string, string, (e: Evidence) => string]> = [
     ['título', d.headline, (e) => `${e.title}\n${e.text}`],
@@ -283,7 +291,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const formato = escolherFormato(job.evidences);
   const r = await call(deps, job, 'draft', 'draft', 'review', 'WF02', {
     editoria: job.editoria, evidences: untrusted(job.evidences, formato.evidenciaChars), context: job.context ?? [], feedback: job.feedback ?? [],
-    formato: formatoParaEntrada(formato),
+    formato: formatoParaEntrada(formato, job.evidences),
     ...(job.autoral ? { mode: 'autoral', pauta: { titulo: job.autoral.titulo, angulo: job.autoral.angulo, formato: job.autoral.formato } } : {}),
     rules: [
       'usar somente fatos que as evidências sustentam diretamente; nenhuma dedução, comparação ou contexto de fora',
@@ -322,7 +330,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     signature: SIGNATURE, // sempre imposta pelo sistema; o modelo não define autoria
     image: job.autoral ? { mode: 'none', reason: 'conteúdo autoral: sem imagem de fonte (D08)' } : primary ? withAlt(decideImage(primary, cand, used[0]), alt) : { mode: 'none', reason: 'fonte desconhecida' },
     ...(job.autoral ? { tipoConteudo: 'analise' as const, autoral: { formato: job.autoral.formato, pautaId: job.autoral.pautaId } } : {}),
-    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences),
+    modelProvider: r.provider, modelId: r.model, promptVersion: promptVersionFor(job.evidences), formato: formato.nome,
   };
   // DP-129: a cópia da fonte ainda pede a reescrita guiada (texto com palavras próprias), mas NÃO barra: esgotadas as reescritas, segue.
   const chk0 = runDeterministicChecks(d, job.evidences, { originality: true, ...(deps.minBodyWords ? { minBodyWords: deps.minBodyWords } : {}) });

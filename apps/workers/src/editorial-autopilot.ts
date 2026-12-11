@@ -72,6 +72,21 @@ export function originDetail(ev: { title?: string; url?: string } | undefined): 
   return `${t ? ` título="${t.length > 100 ? `${t.slice(0, 99)}…` : t}"` : ''}${/^https?:\/\/\S+$/.test(u) ? ` origem=${u}` : ''}`;
 }
 
+/**
+ * Por que a checagem barrou (11/12/2026, pedido do proprietário de rever os barrados): códigos dos achados com contagem, sem texto da
+ * matéria ou da fonte nem números. Ex.: ` achados=[veredito_fail:2;unsupported_metric:1]`.
+ */
+export function claimDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
+  const cont = new Map<string, number>();
+  for (const f of findings ?? []) {
+    if (f.code === 'copy_literal' || f.code === 'editor_rejected' || f.code === 'not_relevant' || f.code === 'off_topic' || f.code === 'stale_source') continue;
+    const m = /^veredito (fail|inconclusive)$/.exec(f.message);
+    const k = (m ? `veredito_${m[1]}` : f.code).replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+    if (k) cont.set(k, (cont.get(k) ?? 0) + 1);
+  }
+  return cont.size ? ` achados=[${[...cont].map(([k, n]) => `${k}:${n}`).join(';')}]` : '';
+}
+
 export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
   const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
     .slice(0, 2)
@@ -229,7 +244,7 @@ export interface AutopilotTickReport {
   ran: boolean;
   skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
   detail?: string;
-  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string }>;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number; fontes?: number }>;
   haltedBy?: string | null;
 }
 
@@ -371,8 +386,11 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
+      // formato e tamanho (contagens, nunca texto): mostra no log se os formatos por tamanho estão agindo
+      if (rec?.draft) { row.palavras = contarPalavras(rec.draft.body); if (rec.draft.formato) row.formato = rec.draft.formato; }
+      if (rec?.evidences?.length) { row.palavrasFonte = rec.evidences.reduce((n, e) => n + contarPalavras(e.text ?? ''), 0); row.fontes = new Set(rec.evidences.map((e) => e.sourceId)).size; }
       // só os códigos dos bloqueios (nunca texto da matéria ou da fonte): diagnóstico operacional pelo log
-      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}`;
+      if (rec?.status === 'bloqueado') row.code = `bloqueio:${(rec.blockers ?? []).join(',') || 'sem_codigo'}${copyDetail(rec.findings)}${editorDetail(rec.findings)}${claimDetail(rec.findings)}`;
       // fora do tema: o TÍTULO público da fonte entra no log para auditar a triagem (pedido do proprietário, 07/12/2026); nunca o texto
       if (rec?.status === 'bloqueado' && (rec.blockers ?? []).includes('not_relevant')) row.code += offTopicDetail(undefined, rec.findings);
       if (rec && rec.status !== 'aprovado' && rec.status !== 'publicado') row.origin = originDetail(rec.evidences[0]);
@@ -520,6 +538,8 @@ export async function illustrateSafely(store: EditorialStore, before: ArticleRec
   return 'illustrated';
 }
 
+const contarPalavras = (t: string): number => t.split(/\s+/).filter(Boolean).length;
+
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
 export const line = (r: AutopilotTickReport['articles'][number]): string =>
-  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.fontes !== undefined ? ` fontes=${r.fontes}` : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;

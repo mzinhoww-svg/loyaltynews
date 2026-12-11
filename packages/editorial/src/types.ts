@@ -150,6 +150,8 @@ export interface Draft {
   /** Modelo exato que redigiu (DP-116: a independência da checagem/revisão é por MODELO distinto). Ausente em rascunho antigo: vale o provedor. */
   modelId?: string;
   promptVersion: string;
+  /** Formato escolhido pelo material (nota, noticia, explicativa, especial). Ausente em rascunho anterior a 11/12/2026. */
+  formato?: 'nota' | 'noticia' | 'explicativa' | 'especial';
   /** Conteúdo AUTORAL (DP-29): pauta própria da redação, ancorada em fontes primárias. Ausente = matéria de reescrita. */
   autoral?: { formato: AutoralFormat; pautaId: string };
 }
