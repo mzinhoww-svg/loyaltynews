@@ -154,7 +154,7 @@
     "max_escalations": 2,
     "soft_budget_fraction": 0.8,
     "price_expiry_days": 7,
-    "hard_monthly_budget_usd": 50,
+    "hard_monthly_budget_usd": 150,
     "hard_monthly_budget_scope": "aggregate providers, atomic USD micro-unit reservations",
     "prompt_cache_required": true,
     "lateral_fallback": true,
@@ -182,25 +182,25 @@
       "provider.max_price": "per-request ceiling on per-token prices (USD/Mtok) at the tier the request will hit; rejects endpoints or tiers priced above the catalog; does NOT cover credit purchase fees",
       "plugins_web_search": "forbidden (listed at USD 0.01/request; LLMs have no network access)"
     },
-    "budget_allocation_usd_note": "DP-116 (05/12/2026): texto todo na Anthropic (Sonnet redige, Opus checa e revisa). A verba do OpenRouter/openai (20) passou para anthropic (22 -> 42); teto total segue 50. Opus em fact_check/editorial_review conta na verba anthropic, nunca no sublimite de escalonamento (5).",
+    "budget_allocation_usd_note": "DP-116 (05/12/2026): texto todo na Anthropic (Sonnet redige, Opus checa e revisa). A verba do OpenRouter/openai (20) passou para anthropic (22 -> 42); teto total segue 50. Opus em fact_check/editorial_review conta na verba anthropic, nunca no sublimite de escalonamento (5). 11/12/2026: teto ampliado para 150 a pedido do proprietário (a Fábrica parou no degrau de 40 com 80% do mês gasto); verbas e degraus multiplicados por 3.",
     "budget_allocation_usd": {
       "openai": 0,
-      "anthropic": 42,
-      "anthropic_escalation_opus_fable_included": 5,
+      "anthropic": 126,
+      "anthropic_escalation_opus_fable_included": 15,
       "images": 0,
       "deepseek": 0,
-      "audit_errata_reserve": 8
+      "audit_errata_reserve": 24
     },
     "budget_steps_usd": {
-      "35": "stop premium/experiments",
-      "40": "alert; stop non-essential enrichment and meetings",
-      "42": "audit and errata only",
-      "50": "hard stop until the month rolls over"
+      "105": "stop premium/experiments",
+      "120": "alert; stop non-essential enrichment and meetings",
+      "126": "audit and errata only",
+      "150": "hard stop until the month rolls over"
     },
     "on_cap_reached": "stop until next calendar month (America/Sao_Paulo); refill does not reopen the month",
-    "provider_side_barrier": "OpenRouter prepaid balance (shared account). Recommended owner act: dedicated LN key with limit 50 and limit_reset monthly (resets 00:00 UTC, 3 h before the BRT month)",
+    "provider_side_barrier": "OpenRouter prepaid balance (shared account). Recommended owner act: dedicated LN key with limit 150 and limit_reset monthly (resets 00:00 UTC, 3 h before the BRT month)",
     "cap_scope_note": "gateway counts only LN calls by generation id; other usage on the same OpenRouter account is outside LN accounting",
-    "credit_purchase_fee_accounting": "outside the USD 50 cap (DP-11/P3); booked in the ledger as refill cost, separate from per-call usage, reported monthly",
+    "credit_purchase_fee_accounting": "outside the USD 150 cap (DP-11/P3); booked in the ledger as refill cost, separate from per-call usage, reported monthly",
     "reservation_tiering": "reserve before the call at the price tier the estimated prompt will hit (long_context_overrides, incl. cache_write_1h); if the estimate is uncertain, reserve at the highest tier; reconcile with usage.cost after the call",
     "budget_enforcement": {
       "allocation_checked_before_call": true,
@@ -298,7 +298,7 @@
       }
     }
   },
-  "budget_order": "steps 35/40/42/50 (DP-04): premium/experiments first; then noncritical enrichment/meetings; audit/errata reserve 8; hard stop at 50 until month rollover; no auto increase",
+  "budget_order": "steps 105/120/126/150 (were 35/40/42/50 until 11/12/2026) (DP-04): premium/experiments first; then noncritical enrichment/meetings; audit/errata reserve 24; hard stop at 150 until month rollover; no auto increase",
   "routing_by_task": {
     "classification": "economy",
     "source_ingestion": "deterministic",

@@ -1,5 +1,6 @@
 // Carregador e validador da política de modelos. Falha fechada: política inválida não é usada.
 import { readFileSync } from 'node:fs';
+import { APPROVED_MONTHLY_CAPS_USD, budgetStepKeys } from './budget-steps';
 import { ModelPolicy as ContractModelPolicy, modelCallsAllowed } from '@ln/contracts';
 import type { ModelPolicy, PolicyCheck } from './types';
 
@@ -24,7 +25,6 @@ const MUST_BE_TRUE = [
   'fact_check_provider_must_differ_from_draft',
 ];
 
-const STEP_KEYS = ['35', '40', '42', '50'];
 
 const AUDIT_EXCLUSIVE_TASKS = [
   'WF08 correction',
@@ -55,8 +55,8 @@ export function validatePolicy(raw: unknown): PolicyCheck {
 
   // Teto e invariantes.
   if (rules) {
-    if (rules.hard_monthly_budget_usd !== 50) {
-      errors.push('rules.hard_monthly_budget_usd: teto deve ser 50 (DP-04)');
+    if (!(APPROVED_MONTHLY_CAPS_USD as readonly unknown[]).includes(rules.hard_monthly_budget_usd)) {
+      errors.push(`rules.hard_monthly_budget_usd: teto deve ser um dos aprovados (${APPROVED_MONTHLY_CAPS_USD.join(', ')})`);
     }
     for (const key of MUST_BE_TRUE) {
       if (rules[key] !== true) errors.push(`rules.${key}: deve ser true`);
@@ -90,7 +90,8 @@ export function validatePolicy(raw: unknown): PolicyCheck {
       isNonNeg(alloc.audit_errata_reserve)
     ) {
       const total = alloc.openai + alloc.anthropic + alloc.images + (isNonNeg(alloc.deepseek) ? alloc.deepseek : 0) + alloc.audit_errata_reserve;
-      if (total !== 50) errors.push(`budget_allocation_usd: soma ${total} difere do teto 50`);
+      const cap = Number(rules?.hard_monthly_budget_usd);
+      if (total !== cap) errors.push(`budget_allocation_usd: soma ${total} difere do teto ${cap}`);
       // v6 chama de `anthropic_escalation_opus_included` (só Opus); a v5, de `..._opus_fable_included`
       const escalation = alloc.anthropic_escalation_opus_included ?? alloc.anthropic_escalation_opus_fable_included;
       if (!isNonNeg(escalation) || escalation > alloc.anthropic) {
@@ -105,8 +106,9 @@ export function validatePolicy(raw: unknown): PolicyCheck {
     errors.push('budget_steps_usd: ausente');
   } else {
     const keys = Object.keys(steps);
-    if (keys.join(',') !== STEP_KEYS.join(',')) {
-      errors.push(`budget_steps_usd: chaves devem ser ${STEP_KEYS.join(', ')} nesta ordem`);
+    const stepKeys = budgetStepKeys(Number(rules?.hard_monthly_budget_usd));
+    if (keys.join(',') !== stepKeys.join(',')) {
+      errors.push(`budget_steps_usd: chaves devem ser ${stepKeys.join(', ')} nesta ordem`);
     }
     const numeric = keys.map((k) => Number(k));
     for (let i = 1; i < numeric.length; i++) {

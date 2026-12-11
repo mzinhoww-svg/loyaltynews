@@ -5,7 +5,8 @@ import { ID_RE } from './types';
 // por preço desconhecido), o relato é deduplicado por `executionId`, e a soma do OpenBot é CONCILIADA com o ledger do
 // gateway por `generationId` (ADR-003). Teto mensal padrão: US$ 50 agregado (Blueprint §5; o valor oficial é do modelops).
 
-export const MONTHLY_CAP_MICRO = 50_000_000;
+/** Teto agregado único (modelops + OpenBot): US$ 150 desde 11/12/2026 (era 50; ampliado a pedido do proprietário). */
+export const MONTHLY_CAP_MICRO = 150_000_000;
 
 export type UsageProblem =
   | 'campo_ausente'
