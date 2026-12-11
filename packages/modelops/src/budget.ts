@@ -3,6 +3,7 @@
 // processos diferentes não estouram o teto. O estado vem do log (replay), então sobrevive a restart.
 import { usdToMicro, microToUsd } from './money';
 import { monthKey } from './month';
+import { budgetStepKeys } from './budget-steps';
 import { PostgresLedgerStore } from './budget-pg';
 import { checkExternalSpend, replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
 import { AUDIT_RESERVE_TASK_KEYS, type ModelPolicy, type Pool, type TaskClass } from './types';
@@ -102,12 +103,16 @@ export function gateConfigFromPolicy(policy: ModelPolicy): GateConfig {
     reserveMicro: usdToMicro(alloc.audit_errata_reserve),
     reserveTaskIds: AUDIT_RESERVE_TASK_KEYS,
     qualificationCapMicro: qualificationPoolCapMicro(policy.qualification?.mode),
-    ceilingMicro: {
-      premium: usdToMicro(Number(findStep(steps, '35'))),
-      non_essential: usdToMicro(Number(findStep(steps, '40'))),
-      essential: usdToMicro(Number(findStep(steps, '42'))),
-      reserve: usdToMicro(Number(findStep(steps, '50'))),
-    },
+    // degraus nas frações do teto (70/80/84/100%): 35/40/42/50 com teto 50; 105/120/126/150 com teto 150
+    ceilingMicro: (() => {
+      const [premium, nonEssential, essential, reserve] = budgetStepKeys(rules.hard_monthly_budget_usd);
+      return {
+        premium: usdToMicro(findStep(steps, premium!)),
+        non_essential: usdToMicro(findStep(steps, nonEssential!)),
+        essential: usdToMicro(findStep(steps, essential!)),
+        reserve: usdToMicro(findStep(steps, reserve!)),
+      };
+    })(),
   };
 }
 

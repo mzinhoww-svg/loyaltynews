@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { validatePolicy, loadPolicyFile } from './policy';
+import { APPROVED_MONTHLY_CAPS_USD, budgetStepKeys } from './budget-steps';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/model.policy.proposto-DP02-v5.json', import.meta.url));
 
@@ -18,9 +19,20 @@ test('política v4 do fixture é válida', () => {
   assert.ok(r.policy);
 });
 
-test('teto diferente de 50 é rejeitado', () => {
+test('teto fora dos aprovados (50 ou 150) é rejeitado', () => {
   const p = fresh();
   p.rules.hard_monthly_budget_usd = 60;
+  const r = validatePolicy(p);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(' '), /rules\.hard_monthly_budget_usd/);
+});
+
+test('degraus a 70/80/84/100% do teto aprovado: 35/40/42/50 e 105/120/126/150; teto de 300 é rejeitado', () => {
+  assert.deepEqual([...APPROVED_MONTHLY_CAPS_USD], [50, 150]);
+  assert.deepEqual(budgetStepKeys(50), ['35', '40', '42', '50']);
+  assert.deepEqual(budgetStepKeys(150), ['105', '120', '126', '150']);
+  const p = fresh();
+  p.rules.hard_monthly_budget_usd = 300;
   const r = validatePolicy(p);
   assert.equal(r.ok, false);
   assert.match(r.errors.join(' '), /rules\.hard_monthly_budget_usd/);

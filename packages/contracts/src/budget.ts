@@ -1,25 +1,25 @@
 import { z } from 'zod';
 import { Id, IsoDateTime } from './common';
 
-/** Teto agregado mensal das APIs tarifadas (D11/DP-04), em micros de USD. Imutável por agentes. */
-export const HARD_MONTHLY_CAP_MICROUSD = 50_000_000 as const;
+/** Teto agregado mensal das APIs tarifadas (D11/DP-04), em micros de USD. Imutável por agentes. 150 desde 11/12/2026 (era 50; pedido do proprietário). */
+export const HARD_MONTHLY_CAP_MICROUSD = 150_000_000 as const;
 
 /** Degraus (DP-04): o que para em cada nível. */
 export const BUDGET_STEPS_MICROUSD = {
-  premiumStop: 35_000_000,
-  alertNonEssentialStop: 40_000_000,
-  auditErrataOnly: 42_000_000,
-  hardStop: 50_000_000,
+  premiumStop: 105_000_000,
+  alertNonEssentialStop: 120_000_000,
+  auditErrataOnly: 126_000_000,
+  hardStop: 150_000_000,
 } as const;
 
-/** Divisão provisória (DP-04), em micros de USD. Reserva de 8 exclusiva de auditoria e errata. */
+/** Divisão (DP-04), em micros de USD, igual à política de produção (teto 150): reserva de 24 exclusiva de auditoria e errata. */
 export const BUDGET_ALLOCATION_MICROUSD = {
-  openai: 20_000_000,
-  anthropic: 22_000_000,
-  anthropicEscalationSublimit: 5_000_000,
+  openai: 0,
+  anthropic: 126_000_000,
+  anthropicEscalationSublimit: 15_000_000,
   images: 0,
   deepseek: 0,
-  auditErrataReserve: 8_000_000,
+  auditErrataReserve: 24_000_000,
 } as const;
 
 /** Mês contábil no fuso America/Sao_Paulo (AAAA-MM). */

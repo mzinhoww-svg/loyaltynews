@@ -46,7 +46,7 @@ describe('política de produção (model.policy.producao-fabrica-v1.json)', () =
     const draft = route(POLICY, { ...base, task: 'editorial_draft' });
     expect(draft).toMatchObject({ status: 'eligible', primary: 'claude-haiku-5-5' });
     // DP-116: verba do openai zerada (passou para a Anthropic): a checagem pelo OpenRouter (caminho legado) não tem mais verba e falha fechada
-    expect(POLICY.rules.budget_allocation_usd).toMatchObject({ openai: 0, anthropic: 42, audit_errata_reserve: 8 });
+    expect(POLICY.rules.budget_allocation_usd).toMatchObject({ openai: 0, anthropic: 126, audit_errata_reserve: 24 });
     const fc = route(POLICY, { ...base, task: 'fact_check', draftModelId: 'anthropic/rascunho' });
     expect(fc).toMatchObject({ status: 'blocked' });
     const rv = route(POLICY, { ...base, task: 'editorial_review', draftModelId: 'anthropic/rascunho' });

@@ -30,7 +30,8 @@ export type ModelEntry = z.infer<typeof ModelEntry>;
 export const PolicyRules = z.looseObject({
   production_enabled: z.boolean(),
   block_unknown_cost: z.literal(true),
-  hard_monthly_budget_usd: z.literal(50),
+  /** 50 (DP-04) ou 150 (aprovado pelo proprietário em 11/12/2026). Qualquer outro valor é recusado. */
+  hard_monthly_budget_usd: z.union([z.literal(50), z.literal(150)]),
   monthly_cap_immutable_by_agents: z.literal(true),
   refill_does_not_increment_monthly_cap: z.literal(true),
   /** Exigência de provedor diferente entre redação e checagem do produto. `false` a retira (DP-77); ausente é recusado. */

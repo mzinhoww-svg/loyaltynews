@@ -53,14 +53,14 @@ describe('livro de custos', () => {
   });
 });
 
-describe('orçamento (US$ 50)', () => {
+describe('orçamento (US$ 150)', () => {
   test('limiares ok / alerta (80%) / estourado, em inteiros', () => {
-    assert.equal(MONTHLY_CAP_MICRO, 50_000_000);
+    assert.equal(MONTHLY_CAP_MICRO, 150_000_000);
     assert.equal(budgetStatus(0).status, 'ok');
-    assert.equal(budgetStatus(39_999_999).status, 'ok');
-    assert.equal(budgetStatus(40_000_000).status, 'alerta');
-    assert.equal(budgetStatus(50_000_000).status, 'alerta');
-    assert.deepEqual(budgetStatus(50_000_001), { status: 'estourado', remainingMicro: -1 });
+    assert.equal(budgetStatus(119_999_999).status, 'ok');
+    assert.equal(budgetStatus(120_000_000).status, 'alerta');
+    assert.equal(budgetStatus(150_000_000).status, 'alerta');
+    assert.deepEqual(budgetStatus(150_000_001), { status: 'estourado', remainingMicro: -1 });
     assert.equal(budgetStatus(10, 100).status, 'ok');
   });
 });

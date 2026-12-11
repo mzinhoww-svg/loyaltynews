@@ -99,7 +99,7 @@ describe('disparo (lado LN)', () => {
     assert.equal((await dispatchTask(deps, ADMIN, task({ refId: 'texto com espaço' }))).status, 400);
     assert.equal((await dispatchTask(deps, ADMIN, task({ maxCostMicro: 1.5 }))).status, 400);
     assert.equal((await dispatchTask(deps, ADMIN, task({ maxCostMicro: 0 }))).status, 400);
-    const r = await dispatchTask(deps, ADMIN, task({ maxCostMicro: 50_000_001 }));
+    const r = await dispatchTask(deps, ADMIN, task({ maxCostMicro: 150_000_001 }));
     assert.equal(r.status, 422);
     assert.equal(code(r.body), 'COST_CAP_EXCEEDS_BUDGET');
   });
@@ -121,15 +121,15 @@ describe('disparo (lado LN)', () => {
 
   // L-13: o teto é UM só com o ledger do modelops. O gasto de fora (`externalSpendMicro`) é somado em todo julgamento de saldo.
   test('teto único: o gasto do modelops entra no despacho, no estado e no callback (pauseModelCalls)', async () => {
-    let fora = 47_000_000;
+    let fora = 141_000_000;
     deps.externalSpendMicro = async () => fora;
-    assert.equal(code((await dispatchTask(deps, ADMIN, task({ maxCostMicro: 3_000_001 }))).body), 'BUDGET_EXHAUSTED'); // sobram 3
-    const t = await dispatchAndPull({ maxCostMicro: 3_000_000 });
+    assert.equal(code((await dispatchTask(deps, ADMIN, task({ maxCostMicro: 9_000_001 }))).body), 'BUDGET_EXHAUSTED'); // sobram 9
+    const t = await dispatchAndPull({ maxCostMicro: 9_000_000 });
     const st = ok(await getOpenBotStatus(deps, ADMIN));
-    assert.deepEqual({ ...st.cost, executions: 0 }, { totalMicro: 0, externalMicro: 47_000_000, aggregateMicro: 47_000_000, capMicro: 50_000_000, status: 'alerta', remainingMicro: 3_000_000, executions: 0 });
-    fora = 49_000_000; // o modelops gastou enquanto a tarefa rodava
-    const cb = ok<CallbackResult>(await handleCallback(deps, signed({ callbackId: 'cb-l13', taskId: t.id, leaseId: t.leaseId, outcome: 'completed', usage: usage(t, { costMicro: 1_500_000 }) })));
-    assert.equal(cb.pauseModelCalls, true); // 49 + 1,5 > 50: manda pausar
+    assert.deepEqual({ ...st.cost, executions: 0 }, { totalMicro: 0, externalMicro: 141_000_000, aggregateMicro: 141_000_000, capMicro: 150_000_000, status: 'alerta', remainingMicro: 9_000_000, executions: 0 });
+    fora = 147_000_000; // o modelops gastou enquanto a tarefa rodava
+    const cb = ok<CallbackResult>(await handleCallback(deps, signed({ callbackId: 'cb-l13', taskId: t.id, leaseId: t.leaseId, outcome: 'completed', usage: usage(t, { costMicro: 4_500_000 }) })));
+    assert.equal(cb.pauseModelCalls, true); // 147 + 4,5 > 150: manda pausar
     assert.equal(cb.budget.status, 'estourado');
   });
 
@@ -326,7 +326,7 @@ describe('estado do adaptador', () => {
     const after = ok(await getOpenBotStatus(deps, ADMIN));
     assert.equal(after.health.status, 'saudavel');
     assert.equal(after.queue.leased, 1);
-    assert.equal(after.cost.capMicro, 50_000_000);
+    assert.equal(after.cost.capMicro, 150_000_000);
     assert.equal(JSON.stringify(after).includes(SECRET), false);
     tick(10 * 60_000);
     const late = ok(await getOpenBotStatus(deps, ADMIN));

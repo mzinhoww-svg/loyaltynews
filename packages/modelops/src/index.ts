@@ -4,6 +4,7 @@ export const PACKAGE_NAME = '@ln/modelops' as const;
 
 export * from './types';
 export { validatePolicy, loadPolicyFile } from './policy';
+export { APPROVED_MONTHLY_CAPS_USD, budgetStepKeys } from './budget-steps';
 export { MICRO_PER_USD, usdToMicro, microToUsd, priceToMicroPerMtok, tokensToMicro } from './money';
 export { monthKey } from './month';
 export { MemoryLedgerStore, checkExternalSpend, replay, spentMicro, type ExternalSpendReader, type LedgerEvent, type LedgerIO, type LedgerStore, type KillState, type ReservationState, type Lane } from './ledger';
