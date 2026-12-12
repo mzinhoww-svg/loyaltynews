@@ -1,5 +1,6 @@
 // Preço do milheiro citado nas fontes (Motor do Intelligence, M0-5; base do Termômetro do milheiro, produto 7 do roadmap).
-// Regras em português, sem modelo: acha "milheiro a R$ 16,80", "R$ 17 o milheiro", "custo de R$ 14 por mil milhas/pontos" no título e no
+// Regras em português, sem modelo: acha "milheiro a R$ 16,80", "R$ 17 o milheiro", "custo de R$ 14 por mil milhas/pontos" e a sigla dos
+// blogs de milhas, "CPM a partir de R$ 15,32" / "o CPM [custo para cada mil milhas] ... podendo chegar a R$ 17,77", no título e no
 // começo do texto, e liga o valor ao programa citado mais perto. Guarda só o fato (programa, valor, tipo, fonte, link, data). Nunca é
 // estimativa: é o preço que a fonte publicou. Faixa plausível de R$ 5 a R$ 80 por mil; fora disso, descarta.
 import { createHash } from 'node:crypto';
@@ -27,7 +28,11 @@ const PATTERNS: RegExp[] = [
   new RegExp(String.raw`milheiro[^.;\n]{0,40}?${MONEY}`, 'gi'),
   new RegExp(String.raw`${MONEY}[^.;\n]{0,25}?(?:o|por|cada)\s+milheiro`, 'gi'),
   new RegExp(String.raw`${MONEY}[^.;\n]{0,20}?(?:por|a cada|cada)\s+(?:1\.?000|mil)\s+(?:milhas|pontos)`, 'gi'),
+  // "CPM" (custo por milheiro) é como os blogs de milhas escrevem o preço; o valor pode vir depois de uma explicação entre colchetes
+  new RegExp(String.raw`\bcpm\b[^.;\n]{0,120}?${MONEY}`, 'gi'),
 ];
+/** "CPM" também é custo por mil impressões em publicidade: só vale como milheiro se o texto fala de milhas ou pontos. */
+const CPM_CONTEXT = /\b(milhas?|pontos|milheiro)\b/i;
 const CAMPAIGN_HINT = /\b(compra|comprar|compre|bonus|bônus|desconto|promoc|transfer|clube)/i;
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -56,6 +61,7 @@ export function extractMilePrices(item: CollectedItem): MilePriceQuote[] {
   const plain = fold(text);
   const out = new Map<string, MilePriceQuote & { at: number }>();
   for (const re of PATTERNS) {
+    if (re.source.startsWith(String.raw`\bcpm`) && !CPM_CONTEXT.test(plain)) continue;
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(plain))) {
