@@ -1,4 +1,4 @@
-import { cx, formatDateShortPtBR, type LinkAs } from "../utils";
+import { cx, formatDateShortPtBR, semQuebraEmValores, type LinkAs } from "../utils";
 import type { EditoriaLike } from "../editorias";
 import { EditoriaBadge } from "./Tag";
 import { MockBadge } from "./MockBadge";
@@ -80,7 +80,7 @@ export function ArticleCard({
         </div>
         <Heading className="ln-card__title">
           <Link href={href} className="ln-card__link">
-            {title}
+            {semQuebraEmValores(title)}
           </Link>
         </Heading>
         {showExcerpt ? <p className="ln-card__excerpt">{excerpt}</p> : null}
