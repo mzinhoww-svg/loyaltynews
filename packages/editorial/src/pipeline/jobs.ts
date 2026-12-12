@@ -32,6 +32,8 @@ export interface ArticleJob {
   revision?: number;
   /** DP-126: a revisão final já devolveu a matéria uma vez para reescrita com os apontamentos (só uma vez por matéria). */
   editorRevised?: boolean;
+  /** 12/12/2026: a checagem já devolveu a matéria uma vez para reescrita das afirmações em dúvida (só uma vez por matéria). */
+  factcheckRevised?: boolean;
   feedback?: Finding[];      // achados que motivaram nova redação (na reescrita guiada, com os trechos copiados entre aspas)
   factcheck?: { provider: string; model: string; verdicts: FactVerdict[]; reviewedDraftTaskId?: string; reviewedDraftSha256?: string; /** só na independência por agente: quem checou e em qual tarefa */ agent?: string; taskId?: string };
   /** Resultado da revisão final (qual revisão do rascunho avaliou e por qual modelo). */
