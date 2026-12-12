@@ -98,8 +98,15 @@ function blocked(job: ArticleJob, stage: JobSpec['stage'], blockers: BlockerCode
 const revisionSuffix = (job: ArticleJob): string => (job.revision ? `:r${job.revision}` : '');
 /** Id da tarefa de redação (fila e idempotência no gateway/ledger): `<matéria>:draft:<tentativa>[:r<reescrita>]`. */
 const draftKey = (job: ArticleJob): string => `${job.articleId}:draft:${job.attempt}${revisionSuffix(job)}`;
+/**
+ * Chave da checagem e da revisão (fila e gateway): `<matéria>:<etapa>:<tentativa>`. Quando a própria checagem ou a revisão devolveu a
+ * matéria para reescrita, a chave ganha o mesmo sufixo da redação (`:r<n>`): sem ele, a fila em memória descartava a nova checagem como duplicada (mesmo jobId) e o
+ * gateway a recusava como execução repetida, e a matéria reescrita sumia sem publicar nem bloquear (12/12/2026).
+ */
+const stageKey = (job: ArticleJob, stage: string): string =>
+  `${job.articleId}:${stage}:${job.attempt}${job.factcheckRevised || job.editorRevised ? revisionSuffix(job) : ''}`;
 const next = (stage: JobSpec['stage'], data: ArticleJob): StageOutcome =>
-  ({ kind: 'next', next: { stage, jobId: stage === 'draft' ? draftKey(data) : `${data.articleId}:${stage}:${data.attempt}`, data } });
+  ({ kind: 'next', next: { stage, jobId: stage === 'draft' ? draftKey(data) : stageKey(data, stage), data } });
 
 /**
  * Identificador ESTÁVEL da revisão do rascunho que uma checagem ou revisão recebe: `taskId` = id da tarefa de redação que o produziu
@@ -135,7 +142,7 @@ async function call(deps: StageDeps, job: ArticleJob, stage: JobSpec['stage'], t
     taskClass, route, workflow, dataClass: 'public', excludeProviders: exclude.excludeProviders, ...(exclude.excludeModels.length ? { excludeModels: exclude.excludeModels } : {}),
     input, promptVersion: promptVersionFor(job.evidences),
     // a reescrita guiada é outra chamada de redação (mesmo gate de orçamento e ledger), com chave própria
-    idempotencyKey: taskClass === 'draft' ? draftKey(job) : `${job.articleId}:${taskClass}:${job.attempt}`,
+    idempotencyKey: taskClass === 'draft' ? draftKey(job) : stageKey(job, taskClass),
   };
   const r = await deps.gateway.invoke(req);
   deps.audit.record({
@@ -357,6 +364,24 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   return next('factcheck', { ...job, slug, draft: d, feedback: undefined, draftTaskId: r.taskId || undefined, draftAgent: r.agent || undefined });
 }
 
+/**
+ * Feedback da reescrita pedida pela checagem: só quando TODO claim não aprovado ficou em dúvida ("inconclusive"). Com algum "fail" ou
+ * claim sem veredito, devolve null e a matéria bloqueia como antes.
+ */
+export function inconclusiveFeedback(d: Draft, verdicts: FactVerdict[]): Finding[] | null {
+  const out: Finding[] = [];
+  for (const c of d.claims) {
+    const v = verdicts.find((x) => x.claimId === c.id);
+    if (!v || v.verdict === 'fail') return null;
+    if (v.verdict === 'inconclusive') {
+      out.push({ code: 'factcheck_inconclusive', claimId: c.id, message: `a checagem não conseguiu confirmar esta afirmação nas evidências: "${c.text}". Retire-a do texto ou reescreva só com o que a evidência diz de forma direta, sem números, datas ou detalhes que ela não traga` });
+    }
+  }
+  if (!out.length) return null;
+  out.push({ code: 'factcheck_inconclusive', message: 'mantenha o resto da matéria; é melhor um texto um pouco menor do que uma afirmação que a evidência não sustenta' });
+  return out;
+}
+
 // ---------------- 4. checagem independente (outro provedor; no piloto, outro agente) ----------------
 export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<StageOutcome> {
   requireFlag(deps.flags, 'editorialPipeline');
@@ -404,6 +429,17 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
   }
   if (findings.length) {
     await patchRow(deps, job, 'factcheck', r, { gate_verdict: 'blocked', gate_reasons: ['unsupported_claim'], cross_provider_ok: crossProvider });
+    // 12/12/2026 (proprietário): matérias longas caíam aqui porque a checagem ficava em dúvida ("inconclusive") em 2 a 5 claims, sem
+    // nenhum reprovado. Uma reescrita guiada tira ou reescreve só essas afirmações e a matéria volta à checagem e à revisão. Claim
+    // reprovado ("fail") ou sem veredito continua bloqueando já. Só uma vez por matéria e só na 1ª redação.
+    const duvida = inconclusiveFeedback(d, verdicts);
+    if (duvida && !job.factcheckRevised && job.attempt === 0) {
+      deps.audit.record({
+        at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'factcheck', event: 'draft_revision_requested',
+        promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'factcheck_inconclusive',
+      });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: duvida, factcheckRevised: true });
+    }
     return blocked(job, 'factcheck', ['unsupported_claim'], findings);
   }
   await patchRow(deps, job, 'factcheck', r, { gate_verdict: 'approved', gate_reasons: [], cross_provider_ok: crossProvider });

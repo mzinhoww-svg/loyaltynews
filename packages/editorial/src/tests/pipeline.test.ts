@@ -129,6 +129,9 @@ test('DP-116: rascunho Sonnet + checagem e revisão Opus (MESMO provedor, modelo
 test('checagem inconclusiva ou com claim sem veredito bloqueia (fail closed)', async () => {
   const inc = new MockGateway(ev.id, { factcheck: () => mockOk('anthropic', { verdicts: [{ claimId: 'c1', verdict: 'inconclusive' }, { claimId: 'c2', verdict: 'pass' }, { claimId: 'c3', verdict: 'pass' }, { claimId: 'c4', verdict: 'pass' }] }) });
   const r1 = await run(deps(inc), baseJob());
+  // 12/12/2026: a dúvida pede UMA reescrita; se a nova checagem ainda fica em dúvida, bloqueia
+  assert.equal(inc.requests.filter((x) => x.taskClass === 'draft').length, 2, 'uma reescrita pedida pela checagem');
+  assert.equal(inc.requests.filter((x) => x.taskClass === 'factcheck').length, 2, 'a reescrita volta à checagem');
   assert.ok(r1.blockedList[0]?.kind === 'blocked' && r1.blockedList[0].blocked.blockers.includes('unsupported_claim'));
   const missing = new MockGateway(ev.id, { factcheck: () => mockOk('anthropic', { verdicts: [{ claimId: 'c1', verdict: 'pass' }] }) });
   const r2 = await run(deps(missing), baseJob());
@@ -335,4 +338,40 @@ test('reescrita guiada: no máximo DUAS por matéria; re-redação pedida (attem
   // e, ainda copiando depois da 1ª reescrita, volta mais UMA vez com o próprio feedback
   const o6 = await draftStage(d, baseJob({ revision: 1, feedback: [{ code: 'copy_literal', message: 'x' }] }));
   assert.ok(o6.kind === 'next' && o6.next.data.revision === 2 && o6.next.jobId === 'a1:draft:0:r2');
+});
+
+test('checagem em dúvida: UMA reescrita com as afirmações em dúvida; a nova redação passa na checagem e na revisão e publica', async () => {
+  let fc = 0;
+  const gw = new MockGateway(ev.id, {
+    factcheck: () => (++fc === 1
+      ? mockOk('anthropic', { verdicts: [{ claimId: 'c1', verdict: 'inconclusive' }, { claimId: 'c2', verdict: 'inconclusive' }, { claimId: 'c3', verdict: 'pass' }, { claimId: 'c4', verdict: 'pass' }] })
+      : mockOk('anthropic', { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) })),
+  });
+  const d = deps(gw);
+  const r = await run(d, baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.equal(r.done.length, 1);
+  const drafts = gw.requests.filter((x) => x.taskClass === 'draft');
+  assert.equal(drafts.length, 2);
+  const fb = (drafts[1]!.input as { feedback: Array<{ code: string; message: string; claimId?: string }> }).feedback;
+  assert.deepEqual(fb.filter((f) => f.claimId).map((f) => f.claimId), ['c1', 'c2']);
+  assert.ok(fb.every((f) => f.code === 'factcheck_inconclusive'));
+  const fcs = gw.requests.filter((x) => x.taskClass === 'factcheck').map((x) => x.idempotencyKey);
+  assert.deepEqual(fcs, ['a1:factcheck:0', 'a1:factcheck:0:r1'], 'a nova checagem tem chave própria (sem ela a fila e o gateway a descartavam)');
+  assert.ok(d.audit.entries.some((e) => e.event === 'draft_revision_requested' && e.detail === 'factcheck_inconclusive'));
+});
+
+test('checagem com claim reprovado ("fail") bloqueia já, sem reescrita, mesmo com outras em dúvida', async () => {
+  const gw = new MockGateway(ev.id, { factcheck: () => mockOk('anthropic', { verdicts: [{ claimId: 'c1', verdict: 'fail' }, { claimId: 'c2', verdict: 'inconclusive' }, { claimId: 'c3', verdict: 'pass' }, { claimId: 'c4', verdict: 'pass' }] }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
+  assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.stage === 'factcheck');
+});
+
+test('revisão que recusa (DP-126): a reescrita volta à checagem e à revisão com chaves próprias e publica', async () => {
+  let rv = 0;
+  const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', ++rv === 1 ? { approve: false, issues: ['título fraco'] } : { approve: true, issues: [] }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
+  assert.deepEqual(gw.requests.filter((x) => x.taskClass === 'review').map((x) => x.idempotencyKey), ['a1:review:0', 'a1:review:0:r1']);
 });
