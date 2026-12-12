@@ -139,6 +139,13 @@
 .pt-hero-main .ln-card--lg .ln-card__byline { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
 .pt-hero-main .ln-card--lg .ln-card__excerpt { -webkit-line-clamp: 2; }
 .pt-hero--text .pt-hero-main .ln-card--lg { max-width: 920px; }
+/* 12/12/2026 (print do proprietário, 390 px): a manchete do destaque quebrava em linhas curtas e iguais (text-wrap: balance) e deixava
+ * uma faixa vazia à direita; aqui ela enche a linha e só evita a última palavra sozinha. O sublinhado do toque ficava preso no celular
+ * (o :hover do iOS não sai depois do toque): sublinha só onde há ponteiro de verdade. */
+.pt-hero-main .ln-card__title { text-wrap: pretty; }
+@media (hover: none) {
+  .ln-root .pt-hero-main .ln-card__link:hover, .ln-root .pt-hs__link:hover { text-decoration: none; }
+}
 
 /* V-02: topo da matéria com ritmo único (breadcrumb → selos → título → subtítulo → autoria → imagem) */
 .pt-layout:has(> .pt-col > .pt-article) { padding-top: 0; } /* matéria: coluna e lateral começam na mesma linha, com respiro sob o cabeçalho */
@@ -392,9 +399,14 @@
   .pt-hero--text .pt-hs { grid-template-columns: 112px minmax(0, 1fr); padding-block: var(--ln-space-3); border-bottom: 1px solid var(--ln-color-border); }
   .pt-hero--text .pt-hs:last-child { border-bottom: 0; }
 }
+@media (max-width: 1023px) {
+  /* 12/12/2026: abaixo do desktop a miniatura fica centrada na altura do texto (chapéu + título + data), não colada no topo */
+  .pt-hs, .pt-hero--text .pt-hs { align-items: center; }
+  .pt-hs__thumb { aspect-ratio: 4 / 3; }
+}
 @media (max-width: 639px) {
-  /* 390px: miniatura menor e título em até 3 linhas; o card inteiro continua clicável (alvo de toque amplo) */
-  .pt-hs, .pt-hero--text .pt-hs { grid-template-columns: 96px minmax(0, 1fr); gap: var(--ln-space-3); }
+  /* 390px: miniatura de 120 px em 4:3 (era 96 px em 16:9, baixa demais ao lado de 3 linhas de título); o card inteiro continua clicável */
+  .pt-hs, .pt-hero--text .pt-hs { grid-template-columns: 120px minmax(0, 1fr); gap: var(--ln-space-3); }
   .pt-hs__mark { font-size: 1rem; }
   .pt-hs__ed { font-size: 0.5625rem; line-height: 0.75rem; }
 }
