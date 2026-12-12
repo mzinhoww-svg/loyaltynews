@@ -1,4 +1,4 @@
-import { EditoriaBadge, MockBadge, formatDateShortPtBR } from '@ln/ui';
+import { EditoriaBadge, MockBadge, formatDateShortPtBR, semQuebraEmValores } from '@ln/ui';
 import Link from 'next/link';
 import { editoriaName } from '../_lib/editorias';
 import { imagemDoCard } from '../_lib/ilustracao';
@@ -39,7 +39,7 @@ export function HeroSide({ articles }: { articles: Article[] }) {
                 {a.mock ? <MockBadge label="" /> : null}
               </div>
               <h3 className="pt-hs__title">
-                <Link href={`/noticia/${a.slug}`} className="pt-hs__link">{a.title}</Link>
+                <Link href={`/noticia/${a.slug}`} className="pt-hs__link">{semQuebraEmValores(a.title)}</Link>
               </h3>
               <p className="pt-hs__date">
                 <time dateTime={a.publishedAt}>{formatDateShortPtBR(a.publishedAt)}</time>
