@@ -45,7 +45,7 @@ test('o que a pessoa abriu continua aberto ao navegar, e chegar a uma tela abre 
   await expect(grupo(page, 'Comercial').getByRole('link', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('o item ativo é claro (fundo branco, texto da cor primária) e se distingue dos outros', async ({ page, context }) => {
+test('o item ativo é um bloco escuro inteiro (estilo Mongarde: fundo da ação, texto claro) e se distingue dos outros', async ({ page, context }) => {
   await entrar(context, 'casca1', 'admin');
   await page.goto('/studio/cms');
   const ativo = menu(page).getByRole('link', { name: 'CMS editorial' });
@@ -54,17 +54,17 @@ test('o item ativo é claro (fundo branco, texto da cor primária) e se distingu
   const cores = async (l: typeof ativo) => l.evaluate((el) => ({ fundo: getComputedStyle(el).backgroundColor, texto: getComputedStyle(el).color }));
   const a = await cores(ativo);
   const o = await cores(outro);
-  expect(a.fundo).toBe('rgb(255, 255, 255)');
-  expect(a.texto, 'texto do item ativo na cor primária').not.toBe('rgb(255, 255, 255)');
+  expect(a.fundo).toBe('rgb(17, 19, 24)');
+  expect(a.texto, 'texto do item ativo claro sobre o bloco escuro').toBe('rgb(255, 255, 255)');
   expect(a).not.toEqual(o);
 });
 
-test('o foco do menu é visível sobre o fundo escuro (anel branco) e a ordem de foco segue a do menu', async ({ page, context }) => {
+test('o foco do menu é visível sobre o fundo claro (anel azul de foco) e a ordem de foco segue a do menu', async ({ page, context }) => {
   await entrar(context, 'casca1', 'admin');
   await page.goto('/studio/cms');
   const botao = grupo(page, 'Intelligence').getByRole('button', { name: /Intelligence/ });
   await botao.focus();
-  expect(await botao.evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(255, 255, 255)');
+  expect(await botao.evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(37, 99, 235)');
   expect(await botao.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(1);
   // ordem: Visão geral → botões e links na ordem do menu
   const ordem = await menu(page).locator('a, button').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.textContent!.trim().replace(/\s+/g, ' ')));
