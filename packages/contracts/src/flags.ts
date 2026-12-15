@@ -101,6 +101,8 @@ export const FLAG_RELEASES = {
   linkedin: { staging: 'DP-115', production: 'DP-115' },
   // DP-136 (08/12/2026): o Founder aprova a área do assinante por link com token (PR 181); cobrança e envio seguem desligados
   intelligenceAssinantes: { staging: 'DP-136', production: 'DP-136' },
+  // DP-137 (15/12/2026): o dono liga a medição própria do portal (contagem agregada sem cookie) e a tela Analytics do Studio
+  analytics: { staging: 'DP-137', production: 'DP-137' },
 } as const satisfies Partial<Record<FlagName, FlagRelease>>;
 
 /**
@@ -129,6 +131,8 @@ export const PRODUCTION_FLAGS_ON = [
   'portalMarketData',
   // DP-136: área do assinante do Intelligence (leitura por link com token; sem cobrança nem envio)
   'intelligenceAssinantes',
+  // DP-137: medição própria do portal, agregada e sem cookie (Studio > Analytics)
+  'analytics',
 ] as const satisfies readonly FlagName[];
 
 /**

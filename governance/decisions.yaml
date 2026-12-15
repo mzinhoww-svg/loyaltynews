@@ -1690,5 +1690,15 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "packages/contracts/src/flags.ts: intelligenceAssinantes com FLAG_RELEASES staging e production DP-136 e em PRODUCTION_FLAGS_ON. planosPagos e theLoyal seguem desligadas.",
     "vinculo": ["DP-132"]
+  },
+  {
+    "id": "DP-137",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) escolheu, em 15/12/2026, no cartão de decisão 'Qual analytics você viu sem funcionar?', a opção 'Studio sem números de audiência': ligar a medição própria do portal (@ln/analytics: contagem agregada por dia, caminho, categoria de origem e tipo de aparelho, sem cookie, sem IP e sem identificador; respeita GPC/DNT) e a tela Analytics do Studio (PR 204, migração 0055). O GA4 segue como estava, só com aceite de cookies. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Consertar o analytics', 15/12/2026",
+    "data": "2026-12-15",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: analytics com FLAG_RELEASES staging e production DP-137 e em PRODUCTION_FLAGS_ON. Política de privacidade (seção 8) descreve a contagem própria.",
+    "vinculo": ["DP-136"]
   }
 ]
