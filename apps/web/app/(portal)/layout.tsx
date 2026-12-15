@@ -5,6 +5,8 @@ import '@ln/ui/styles.css';
 import './portal.css';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';
+import { MedicaoPropria } from './_medicao/MedicaoPropria';
+import { runtimeFlags } from '@/lib/runtime-flags';
 import { SiteFooter } from './_components/SiteFooter';
 import { SiteHeader } from './_components/SiteHeader';
 import { EDITORIAS } from './_lib/editorias';
@@ -65,6 +67,8 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <SiteFooter />
       {/* GA4 só na produção indexável (mesma regra da indexação: nunca staging, vitrine ou MOCK) e só depois do aceite (LGPD). */}
       <ConsentimentoCookies producao={!indexingBlocked()} />
+      {/* Contagem própria agregada, sem cookie (flag analytics): é o número que aparece no Studio > Analytics. */}
+      <MedicaoPropria ativa={runtimeFlags().analytics === true} />
     </div>
   );
 }

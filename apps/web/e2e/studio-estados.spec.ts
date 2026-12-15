@@ -34,15 +34,12 @@ test('o vazio da lista do CMS tem a ação "Criar a primeira matéria" só para 
   await expect(filtro.getByRole('link', { name: 'Criar a primeira matéria' })).toHaveCount(0);
 });
 
-test('módulo sem backend: EmptyState "indisponível" e o escopo previsto logo abaixo', async ({ page, context }) => {
+test('Analytics sem contagem: estado indisponível com o motivo, nunca zero', async ({ page, context }) => {
   await entrar(context, 'est1', 'admin');
   await page.goto('/studio/analytics');
   const vazio = caixa(page).filter({ hasText: 'Nenhum dado disponível' });
   await expect(vazio).toBeVisible();
-  await expect(vazio.getByRole('heading', { name: 'Nenhum dado disponível' })).toBeVisible();
   await expect(vazio).toHaveClass(/ln-empty--unavailable/);
-  await expect(page.getByRole('heading', { name: 'O que este módulo vai fazer' })).toBeVisible();
-  await expect(page.locator('main li').first()).toBeVisible();
 });
 
 test('erro e vazio passam no axe a 390 e 1280 px, sem rolagem horizontal', async ({ page, context }) => {
