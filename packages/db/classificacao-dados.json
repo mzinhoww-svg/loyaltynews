@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 104,
+    "tabelas": 105,
     "views": 2,
-    "objetos": 106,
-    "campos": 915,
+    "objetos": 107,
+    "campos": 920,
     "porClasse": {
       "publico": 13,
-      "interno": 58,
+      "interno": 59,
       "restrito": 35
     }
   },
@@ -2044,6 +2044,21 @@
         "expires_at": "interno",
         "revoked_at": "interno",
         "last_used_at": "interno"
+      }
+    },
+    "public.analytics_page_views": {
+      "schema": "public",
+      "tabela": "analytics_page_views",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Contagem agregada de visualizações do portal por dia, caminho, origem e dispositivo; sem identificador nem dado pessoal.",
+      "fonte": "@ln/analytics (medição própria sem cookie, flag analytics)",
+      "campos": {
+        "day": "interno",
+        "path": "interno",
+        "ref": "interno",
+        "device": "interno",
+        "views": "interno"
       }
     }
   }

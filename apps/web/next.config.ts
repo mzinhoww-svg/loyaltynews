@@ -179,6 +179,7 @@ const config = (phase: string): NextConfig => {
       '@ln/commercial',
       '@ln/modelops',
       '@ln/db',
+      '@ln/analytics',
     ],
     poweredByHeader: false,
     env: { NEXT_PUBLIC_PORTAL_DEMO: portalDemo },

@@ -39,6 +39,8 @@ const SEM_SESSAO: readonly string[] = [
   'POST /api/publico/the-loyal', 'POST /api/publico/the-loyal/cancelar',
   // Alertas do Market Data (PR #180): formulário público, sem sessão (route('public'), honeypot e limite por IP); sem a flag respondem 404
   'POST /api/publico/alertas', 'POST /api/publico/alertas/cancelar',
+  // Medição própria (flag analytics): beacon público, sem sessão e sem cookie; outra origem é descartada sem efeito
+  'POST /api/analytics/collect',
   'POST /api/commercial/leads', 'POST /api/commercial/ads/serve', 'POST /api/commercial/ads/event',
   'POST /api/editorial/right-of-reply',
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)

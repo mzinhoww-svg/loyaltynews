@@ -191,3 +191,5 @@ export * from './schema/card-benchmarks';
 // The Loyal (DP-132): inscrições sem envio.
 export * from './schema/newsletter-subscribers';
 export * from './schema/market-alerts';
+// Medição própria do portal (flag analytics): contagem agregada sem cookie.
+export * from './schema/analytics';
