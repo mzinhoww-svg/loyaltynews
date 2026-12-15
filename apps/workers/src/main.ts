@@ -45,6 +45,7 @@ import { backfillTask } from './radar-backfill';
 import { ruleWatchTask } from './rule-watch';
 import { clientReportsTask } from './client-reports';
 import { regulatoryTask } from './regulatory-monitor';
+import { GA4_SCHEDULE, ga4MotorTasks } from './ga4-collector';
 import { memoryWatchdogConfig, startMemoryWatchdog } from './memory-watchdog';
 import { runsFactory, runsIntelligence, workerRole, type WorkerRole } from './worker-role';
 import { CHILD_ENV, heapArgFor, runSupervisor, shouldSupervise } from './supervisor';
@@ -115,10 +116,10 @@ async function main() {
   }
   const pool = new Pool(poolConfig);
   pool.on('error', onClientError('[workers] pg (conexão ociosa)')); // C1: sem ouvinte o Node imprime o erro inteiro, com o objeto do TLS
-  // Incidente de 08/12: cada trava consultiva (Fábrica e 9 tarefas do motor) segura uma conexão dedicada enquanto o trabalho usa o pool.
+  // Incidente de 08/12: cada trava consultiva (Fábrica e 9 tarefas do motor, 11 com as 2 do GA4) segura uma conexão dedicada enquanto o trabalho usa o pool.
   // No mesmo pool (max 8), 8 travas tomavam todas as conexões e o trabalho esperava para sempre: tudo parou sem erro.
   // As travas ficam num pool PRÓPRIO, com folga para todas ao mesmo tempo; o pool de trabalho nunca é consumido por elas.
-  const lockPool = new Pool({ ...poolConfig, max: 12 });
+  const lockPool = new Pool({ ...poolConfig, max: 14 });
   lockPool.on('error', onClientError('[workers] pg (travas, conexão ociosa)'));
   // DP-126: migrações pendentes aplicadas pelo próprio worker quando LN_DB_MIGRATE_ON_BOOT=on (antes de qualquer job usar o banco)
   await migrateOnBoot({ env: process.env, pool, log: (l) => (l.includes('FALHOU') ? console.error(l) : console.log(l)) });
@@ -268,6 +269,8 @@ async function main() {
   // Motor do Intelligence (Fase 0): agenda persistente em engine_runs; radar a cada 15 min sem depender de alguém abrir o Studio.
   // Sem modelo nem API tarifada. Parada: LN_MOTOR_PAUSED=1.
   const bootAt = new Date();
+  // GA4 (Mídia Kit, cartões de audiência): só com GA4_PROPERTY_ID e GA4_SERVICE_ACCOUNT_JSON; sem elas as tarefas nem entram no motor
+  const ga4 = ga4MotorTasks({ db, env: process.env });
   const motorTasks: MotorTask[] = [
     { ...MOTOR_SCHEDULE[0], run: (at) => radarSyncTask(db, at) },
     { ...MOTOR_SCHEDULE[2], run: (at) => consolidateCampaignsTask(db, at) },
@@ -277,10 +280,15 @@ async function main() {
     (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
     { ...MOTOR_SCHEDULE[7], run: (at) => clientReportsTask(db, at) },
     { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
-    motorHealthTask({ db, bootAt, watched: () => MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), onAlert: (l) => console.error(`[workers] ${l}`) }),
+    ...ga4.tasks,
+    motorHealthTask({
+      db, bootAt, onAlert: (l) => console.error(`[workers] ${l}`),
+      watched: () => [...MOTOR_SCHEDULE.filter((t) => t.name !== 'motor.saude'), ...(ga4.tasks.length ? GA4_SCHEDULE : [])],
+    }),
   ];
   const motor = !intel ? null : startMotor({ db, tasks: motorTasks, lock: pgMotorLock(lockPool), log: (l) => console.log(`[workers] ${l}`) });
   if (motor) console.log(`[workers] motor do Intelligence ligado: ${motorTasks.map((t) => `${t.name} a cada ${Math.round(t.everyMs / 60_000)} min`).join(', ')}`);
+  if (motor) console.log(`[workers] ${ga4.line}`);
   else console.log('[workers] motor do Intelligence NÃO roda neste processo (LN_WORKER_ROLE=fabrica)');
   console.log(`[workers] no ar; filas com handler: ${workers?.workers.length ?? 0}`);
 

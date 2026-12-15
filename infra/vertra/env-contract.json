@@ -645,6 +645,26 @@
       "opcional": true,
       "dono_do_codigo": "apps/workers/src/editorial-autopilot.ts (DP-115)",
       "nota": "Item publicado na fonte há mais dias que isto não vira matéria (padrão 7; 0 desliga)."
+    },
+    {
+      "nome": "GA4_PROPERTY_ID",
+      "secreto": false,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/ga4-collector.ts (Mídia Kit)",
+      "nota": "ID numérico (só dígitos) da propriedade GA4 do portal. Junto com GA4_SERVICE_ACCOUNT_JSON liga as tarefas ga4.tempo_real (5 min) e ga4.relatorio (60 min) do motor, que gravam a audiência do Mídia Kit em commercial_metrics. Sem qualquer uma das duas o coletor fica desligado (avisado uma vez na subida) e o Mídia Kit mostra \"não disponível\"."
+    },
+    {
+      "nome": "GA4_SERVICE_ACCOUNT_JSON",
+      "secreto": true,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/ga4-collector.ts (Mídia Kit)",
+      "nota": "Chave JSON da conta de serviço Google com acesso de Leitor na propriedade GA4 (escopo analytics.readonly), crua ou em base64. Na Vertra prefira a crua: a chave tem ~2.300 caracteres e cabe no limite de 3.072 por valor; em base64 passa de 3.000. Do cofre/painel; nunca em arquivo, chat, log ou commit. O worker não loga a chave, o token nem o client_email inteiro."
     }
   ],
   "so_para_ci_nao_vai_para_a_vertra": [
