@@ -1,12 +1,13 @@
 'use client';
 
-// Menu lateral do Studio (refino do lançamento, pacote C, item 1). Mesmo visual e classes do Sidebar do design system (ln-sidebar*), mas com GRUPOS
-// RECOLHÍVEIS: o menu tem 27 itens e só rolava. O grupo da tela atual abre sozinho; os outros ficam recolhidos até a pessoa abrir (botão com
-// aria-expanded). O item ativo é claro (fundo branco, texto da cor primária) e o "desligado nesta fase" é um StatusPill neutro, nunca só cor.
+// Menu lateral do Studio (refino do lançamento, pacote C, item 1), redesenhado no estilo de Matheus Mongarde (ZapFlow OS, MIT): painel claro solto
+// da borda, ícone em cada item e item ativo em bloco escuro inteiro. GRUPOS RECOLHÍVEIS: o grupo da tela atual abre sozinho; os outros ficam
+// recolhidos até a pessoa abrir (botão com aria-expanded). O "desligado nesta fase" é um StatusPill neutro, nunca só cor.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { StatusPill } from '@ln/ui';
+import { Icone } from './Icone';
 import { ativoEm, grupoAtivo, gruposDoMenu, type NavItem } from '@/lib/studio/menu';
 
 export type { NavItem };
@@ -47,11 +48,20 @@ export function StudioSidebar({ itens }: { itens: NavItem[] }) {
     });
 
   return (
-    <aside className="ln-sidebar ln-on-inverse">
+    <aside className="ln-sidebar st-menu">
       <div className="ln-sidebar__top">
-        <div className="ln-sidebar__brand">LN Studio</div>
+        <Link href="/studio" className="ln-sidebar__brand st-marca">
+          <span className="st-marca__selo" aria-hidden="true">
+            LN
+          </span>
+          <span className="st-marca__texto">
+            <span className="st-marca__sub">Loyalty News</span>
+            <span className="st-marca__nome">LN Studio</span>
+          </span>
+        </Link>
         <button ref={botaoMenu} type="button" className="ln-sidebar__toggle" aria-expanded={menuAberto} aria-controls={id} onClick={() => setMenuAberto((v) => !v)}>
-          {menuAberto ? 'Fechar navegação' : 'Navegação'}
+          <Icone nome="menu" tamanho={18} />
+          <span>{menuAberto ? 'Fechar navegação' : 'Navegação'}</span>
         </button>
       </div>
       <nav id={id} aria-label="Módulos do Studio" className="ln-sidebar__nav" data-open={menuAberto ? 'true' : 'false'}>
@@ -59,7 +69,10 @@ export function StudioSidebar({ itens }: { itens: NavItem[] }) {
           <ul className="ln-sidebar__list">
             <li>
               <Link href="/studio" className="ln-sidebar__link" aria-current={pathname === '/studio' ? 'page' : undefined} onClick={() => setMenuAberto(false)}>
-                <span>Visão geral</span>
+                <span className="st-menu__item">
+                  <Icone nome="painel" />
+                  <span>Visão geral</span>
+                </span>
               </Link>
             </li>
           </ul>
@@ -75,12 +88,16 @@ export function StudioSidebar({ itens }: { itens: NavItem[] }) {
                 <span className="st-nav-grupo__qtd" aria-hidden="true">
                   {g.itens.length}
                 </span>
+                <Icone nome="abrir" tamanho={14} className="st-nav-grupo__seta" />
               </button>
               <ul id={lista} className="ln-sidebar__list" aria-labelledby={rotulo} hidden={!aberto}>
                 {g.itens.map((it) => (
                   <li key={it.href}>
                     <Link href={it.href} className="ln-sidebar__link" aria-current={ativoEm(pathname, it.href) ? 'page' : undefined} onClick={() => setMenuAberto(false)}>
-                      <span>{it.nome}</span>
+                      <span className="st-menu__item">
+                        <Icone nome={it.slug} />
+                        <span>{it.nome}</span>
+                      </span>
                       {it.flagDesligada ? <StatusPill label="Desligado" tone="neutral" className="st-nav-pill" /> : null}
                     </Link>
                   </li>
