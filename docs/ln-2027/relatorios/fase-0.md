@@ -1,6 +1,6 @@
 # Relatório · Fase 0 · Fundação (LoyaltyNews 2027)
 
-16/12/2026 · branch `fase-0-fundacao` (a partir da main `e9bb62a`) · decisão registrada: **DP-138** (`governance/decisions.yaml`).
+16/12/2026 · branch `fase-0-fundacao` (a partir da main `e9bb62a`) · decisão registrada: **DP-139** (`governance/decisions.yaml`).
 
 Nada desta fase vai para produção antes de o dono ver as telas. O leitor não ganha rota nova: o portal muda de visual (cabeçalho, cartões, rodapé, tema claro e escuro) com as mesmas rotas e o mesmo conteúdo.
 
@@ -16,7 +16,7 @@ Nada desta fase vai para produção antes de o dono ver as telas. O leitor não 
 | LN-0.10 | Catálogo de componentes no Studio, protegido, dois temas, só dados de exemplo | `/studio/catalogo` |
 | LN-0.11 | Componentes: Botao/BotaoLink, GrupoDeChips/ChipLink, Segmentado (abas com teclado) e SegmentadoLinks, Selo/AvisoAfiliado/SeloExemplo/StatusCampanha, SeloLogo (logo ou monograma provisório), Indicador, Painel/CartaoBento, EstadoVazio/Skeleton/EstadoErro, AvisosFlutuantes, Janela/Gaveta, campos, Medidor, Paginacao, BlocoData, ItemCalendario, TituloTela, FormularioEtapas, BlocoNewsletter, CascaLogada, CartaoPrograma e TabelaComparativa | `packages/ui/src/components/ln/*` |
 | LN-0.12/13/14 | Cabeçalho em pílulas com Programas/Campanhas atrás de flag; rodapé como bloco da marca (mesmo conteúdo); cartões brancos arredondados | `estilo-ln.css` parte 4, `SiteHeader.tsx` |
-| LN-0.15 | Flags `lnProgramas`, `lnCampanhas`, `lnConta`, `lnNewsletterPro`, `lnPatrocinio`, `lnPro`: desligadas, staging DP-138, produção nula | `packages/contracts/src/flags.ts` |
+| LN-0.15 | Flags `lnProgramas`, `lnCampanhas`, `lnConta`, `lnNewsletterPro`, `lnPatrocinio`, `lnPro`: desligadas, staging DP-139, produção nula | `packages/contracts/src/flags.ts` |
 | LN-0.16 | Testes de componente com axe; job de acessibilidade e capturas **que não bloqueia** merge; script de capturas 360/768/1440 claro/escuro | `ln-componentes.test.tsx`, `.github/workflows/ln-telas.yml`, `apps/web/e2e/telas-ln.mjs` |
 
 ## Desvios do pacote, com motivo

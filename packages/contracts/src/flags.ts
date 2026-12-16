@@ -93,13 +93,13 @@ export type FlagRelease = { staging: string | null; production: string | null };
  * governance/decisions.yaml (N6, teste do contrato).
  */
 export const FLAG_RELEASES = {
-  // DP-138, LN 2027 (16/12/2026): o dono aprovou as fases 0 a 5 e libera a produção depois de ver as telas; até lá, só staging.
-  lnProgramas: { staging: 'DP-138', production: null },
-  lnCampanhas: { staging: 'DP-138', production: null },
-  lnConta: { staging: 'DP-138', production: null },
-  lnNewsletterPro: { staging: 'DP-138', production: null },
-  lnPatrocinio: { staging: 'DP-138', production: null },
-  lnPro: { staging: 'DP-138', production: null },
+  // DP-139, LN 2027 (16/12/2026): o dono aprovou as fases 0 a 5 e libera a produção depois de ver as telas; até lá, só staging.
+  lnProgramas: { staging: 'DP-139', production: null },
+  lnCampanhas: { staging: 'DP-139', production: null },
+  lnConta: { staging: 'DP-139', production: null },
+  lnNewsletterPro: { staging: 'DP-139', production: null },
+  lnPatrocinio: { staging: 'DP-139', production: null },
+  lnPro: { staging: 'DP-139', production: null },
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
   intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
