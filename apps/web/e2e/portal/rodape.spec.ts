@@ -146,29 +146,17 @@ test.describe('rodapé e cabeçalho: "Entrar"', () => {
     });
   }
 
-  test('no celular o "Entrar" também está no painel do Menu e o cabeçalho não estoura a 320 px', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/');
-    await page.waitForFunction(() => typeof (window as unknown as { next?: { router?: unknown } }).next?.router === 'object');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await expect(page.locator('header').getByRole('link', { name: 'Entrar' })).toBeHidden(); // na barra não cabe: só no painel
-    await page.getByRole('button', { name: /Menu/ }).click();
-    const noPainel = page.locator('header .ln-header__panel').getByRole('link', { name: 'Entrar' });
-    await expect(noPainel).toBeVisible();
-    await expect(noPainel).toHaveAttribute('href', '/studio/entrar');
-    expect((await noPainel.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-  });
-
-  test('no desktop o "Entrar" é um link de texto no cabeçalho, à esquerda do Anuncie, e o painel do menu fica oculto', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
-    const entrar = page.locator('header .ln-header__entrar');
-    await expect(entrar).toBeVisible();
-    await expect(entrar).toHaveAttribute('href', '/studio/entrar');
-    const anuncie = page.locator('header .ln-header__cta');
-    expect((await entrar.boundingBox())!.x).toBeLessThan((await anuncie.boundingBox())!.x);
-    await expect(page.locator('header .ln-header__panel-entrar')).toBeHidden();
-  });
+  // Decisão do dono (16/12): "Entrar" (login do Studio) só no rodapé. O cabeçalho e o painel do menu não o mostram.
+  for (const largura of [320, 1280]) {
+    test(`a ${largura} px o cabeçalho não tem "Entrar" (nem na barra nem no painel do menu) e não estoura a largura`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 800 });
+      await page.goto('/');
+      await page.waitForFunction(() => typeof (window as unknown as { next?: { router?: unknown } }).next?.router === 'object');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await expect(page.locator('header').getByRole('link', { name: 'Entrar', exact: true })).toHaveCount(0);
+      await expect(page.locator('header .ln-header__panel-entrar a[href="/studio/entrar"]')).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('rodapé: acessibilidade e responsividade', () => {
