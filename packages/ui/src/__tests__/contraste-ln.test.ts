@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // LN-0.09: contraste dos pares de tokens do estilo LN (styles/estilo-ln.css), nos temas claro e escuro.
-// Texto: 4,5:1. Texto grande, ícones, bordas de campo e foco: 3:1. Os valores vêm do próprio CSS (fonte única).
+// Texto: 7:1 (AAA, pedido do dono em 16/12: "o melhor contraste"). Texto grande, ícones, bordas de campo e foco: 3:1. Os valores vêm do próprio CSS (fonte única).
 const css = readFileSync(resolve(__dirname, "../styles/estilo-ln.css"), "utf8");
 
 function bloco(inicio: string): Record<string, string> {
@@ -38,10 +38,10 @@ const GRANDE_E_ICONES: Array<[string, string]> = [["linha-forte", "superficie"],
 
 export const RESULTADO_CONTRASTE = (["claro", "escuro"] as const).flatMap((tema) => {
   const t = tema === "claro" ? claro : escuro;
-  return [...TEXTO.map((p) => ({ tema, par: p, min: 4.5 })), ...GRANDE_E_ICONES.map((p) => ({ tema, par: p, min: 3 }))].map((r) => ({ ...r, razao: contraste(t[r.par[0]]!, t[r.par[1]]!) }));
+  return [...TEXTO.map((p) => ({ tema, par: p, min: 7 })), ...GRANDE_E_ICONES.map((p) => ({ tema, par: p, min: 3 }))].map((r) => ({ ...r, razao: contraste(t[r.par[0]]!, t[r.par[1]]!) }));
 });
 
-describe("contraste AA do estilo LN", () => {
+describe("contraste AAA do texto e AA de ícones no estilo LN", () => {
   it("leu os tokens dos dois temas", () => {
     expect(Object.keys(claro).length).toBeGreaterThan(30);
     expect(escuro.fundo).toBe("#0d1211");
