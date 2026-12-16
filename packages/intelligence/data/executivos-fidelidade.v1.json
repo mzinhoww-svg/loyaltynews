@@ -2,7 +2,7 @@
  "schemaVersion": "executive-cards/1",
  "datasetId": "executivos-fidelidade-v1",
  "collectedAt": "2026-12-16T20:45:00Z",
- "collectedVia": "Crustdata (base de perfis profissionais públicos do LinkedIn)",
+ "collectedVia": "Crustdata e Monid/Data Legion (bases de perfis profissionais públicos do LinkedIn)",
  "decision": "DP-138",
  "people": [
   {
@@ -240,7 +240,44 @@
    "segment": "Aérea / programa",
    "publicProfileUrl": "https://www.linkedin.com/in/bruno-montalvão-24523461",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Global Head for Key Accounts LATAM Pass",
+     "from": "2023-07",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Head Comercial LATAM Pass",
+     "from": "2019-10",
+     "to": "2023-07"
+    },
+    {
+     "org": "Smiles S.A.",
+     "title": "Gerente Comercial at Smiles Sa",
+     "from": "2016-10",
+     "to": "2019-04"
+    },
+    {
+     "org": "Citi",
+     "title": "Tts Sales Icg/Gsg",
+     "from": "2015-06",
+     "to": "2016-10"
+    },
+    {
+     "org": "Citi",
+     "title": "Business To Business Regional Citi at Work",
+     "from": "2010-03",
+     "to": "2016-06"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Consignado",
+     "from": "2001-09",
+     "to": "2010-02"
+    }
+   ]
   },
   {
    "personName": "Martin Holdschmidt",
@@ -987,15 +1024,6 @@
    ]
   },
   {
-   "personName": "Natalia S.",
-   "orgName": "Esfera",
-   "title": "Chief of Staff",
-   "segment": "Programa de pontos / coalizão",
-   "publicProfileUrl": "https://www.linkedin.com/in/natist",
-   "photo": null,
-   "career": []
-  },
-  {
    "personName": "Daniel Barbieri",
    "orgName": "Livelo",
    "title": "Head CRM & Lifecycle",
@@ -1494,7 +1522,50 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/diego-kolling-257b4b16",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Méliuz",
+     "title": "Head da Estratégia Bitcoin",
+     "from": "2025-03",
+     "to": null
+    },
+    {
+     "org": "Bipa",
+     "title": "Head of Bipa Premium",
+     "from": "2024-10",
+     "to": "2025-03"
+    },
+    {
+     "org": "Soares Assessoria e Empreendimentos S/A",
+     "title": "General Partner",
+     "from": "2020-06",
+     "to": "2025-03"
+    },
+    {
+     "org": "Noderunners Brasil",
+     "title": "Founder e Chief Executive Officer",
+     "from": "2022-03",
+     "to": "2024-10"
+    },
+    {
+     "org": "Life Impactus",
+     "title": "Head of Corporate Strategy",
+     "from": "2020-12",
+     "to": "2021-09"
+    },
+    {
+     "org": "Lpk Transportes Ltda",
+     "title": "Gerente Regional",
+     "from": "2019-04",
+     "to": "2020-06"
+    },
+    {
+     "org": "Lpk Transportes Ltda",
+     "title": "Gerente de Unidade de Negócios",
+     "from": "2017-04",
+     "to": "2019-03"
+    }
+   ]
   },
   {
    "personName": "Fernando Zilio",
@@ -1817,7 +1888,50 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/cibelle-borges-do-nascimento-29774426",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Orbia",
+     "title": "Head de Fidelidade",
+     "from": "2025-06",
+     "to": null
+    },
+    {
+     "org": "Orbia",
+     "title": "Gerente de Fidelidade",
+     "from": "2022-10",
+     "to": "2025-06"
+    },
+    {
+     "org": "Orbia",
+     "title": "Coordenadora de Fidelidade",
+     "from": "2022-07",
+     "to": "2022-09"
+    },
+    {
+     "org": "Orbia",
+     "title": "Especialista de Fidelidade/Key Account Manager",
+     "from": "2021-06",
+     "to": "2022-07"
+    },
+    {
+     "org": "Mercedes-benz Caminhões e Ônibus",
+     "title": "Consultora de Customer Experience e Novos Negócios",
+     "from": "2019-01",
+     "to": "2021-06"
+    },
+    {
+     "org": "Mercedes-benz Caminhões e Ônibus",
+     "title": "Analista de Marketing Pleno",
+     "from": "2016-06",
+     "to": "2019-01"
+    },
+    {
+     "org": "Mercedes-benz Caminhões e Ônibus",
+     "title": "Global Career Trainee",
+     "from": "2014-11",
+     "to": "2016-05"
+    }
+   ]
   },
   {
    "personName": "Alexandre Rodrigues",
@@ -1884,7 +1998,50 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/danilonck",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Stix",
+     "title": "Head of Software Engineering Architecture Cloud Data & AI",
+     "from": "2026-08",
+     "to": null
+    },
+    {
+     "org": "Stix",
+     "title": "Executive Manager Software Engineering & Architecture",
+     "from": "2024-10",
+     "to": "2026-09"
+    },
+    {
+     "org": "Stix",
+     "title": "Senior Engineering Manager Principal Engineer and Cloud Manager",
+     "from": "2022-02",
+     "to": "2024-10"
+    },
+    {
+     "org": "Stix",
+     "title": "Software Engineering & Architecture Manager",
+     "from": "2021-07",
+     "to": "2022-01"
+    },
+    {
+     "org": "XP Inc",
+     "title": "Software Engineering Manager",
+     "from": "2019-07",
+     "to": "2021-07"
+    },
+    {
+     "org": "Conectcar Mobilidade Eletrônica S.A.",
+     "title": "Cloud Solutions Architect & Cloud Ops Team Leader",
+     "from": "2018-12",
+     "to": "2019-07"
+    },
+    {
+     "org": "Link Parkings Technology",
+     "title": "Software Engineer and Architecture Manager",
+     "from": "2015-06",
+     "to": "2018-12"
+    }
+   ]
   },
   {
    "personName": "David Alves",
@@ -1893,7 +2050,44 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/davidalves1732",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Stix",
+     "title": "Chief Financial Officer",
+     "from": "2020-09",
+     "to": null
+    },
+    {
+     "org": "Veloe",
+     "title": "Products & Finance Director",
+     "from": "2018-08",
+     "to": "2019-07"
+    },
+    {
+     "org": "Veloe",
+     "title": "Innovation Products & Finance Director",
+     "from": "2017-04",
+     "to": "2018-08"
+    },
+    {
+     "org": "Elopar",
+     "title": "Financial Superintendent",
+     "from": "2015-01",
+     "to": "2017-12"
+    },
+    {
+     "org": "Alelo Brasil",
+     "title": "Financial Executive Manager",
+     "from": "2005-08",
+     "to": "2015-05"
+    },
+    {
+     "org": "Cielo",
+     "title": "Financial Senior Analyst",
+     "from": "2000-07",
+     "to": "2005-07"
+    }
+   ]
   },
   {
    "personName": "Denis Araujo Santos",
@@ -2042,7 +2236,44 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/fernanda-feitosa-costa-25136a54",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Stix",
+     "title": "Head Comercial",
+     "from": "2022-05",
+     "to": null
+    },
+    {
+     "org": "Dotz Inc",
+     "title": "Head Parcerias Nacionais",
+     "from": "2021-11",
+     "to": "2022-05"
+    },
+    {
+     "org": "Dotz",
+     "title": "Gerente Regional Desenvolvimento de Novos Negócios",
+     "from": "2020-09",
+     "to": "2021-11"
+    },
+    {
+     "org": "CSU Cardsystem",
+     "title": "Gerente Comercial Senior Desenvolvimento de Novos Negócios",
+     "from": "2018-04",
+     "to": "2020-09"
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Desenvolvimento de Novos Negócios",
+     "from": "2017-08",
+     "to": "2018-04"
+    },
+    {
+     "org": "Brasil/Ct",
+     "title": "Gerente Comercial Novos Negócios",
+     "from": "2016-12",
+     "to": "2017-08"
+    }
+   ]
   },
   {
    "personName": "Jorge Proença",
@@ -2121,7 +2352,50 @@
    "segment": "Programa de pontos / coalizão",
    "publicProfileUrl": "https://www.linkedin.com/in/liliane-delgado",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Stix",
+     "title": "Head Prev Fraudes e Estratégico de TI",
+     "from": "2023-01",
+     "to": null
+    },
+    {
+     "org": "Stix Fidelidade",
+     "title": "Gerente de TI",
+     "from": "2020-02",
+     "to": "2023-01"
+    },
+    {
+     "org": "GPA",
+     "title": "Gerente de TI",
+     "from": "2019-01",
+     "to": "2020-02"
+    },
+    {
+     "org": "TAM",
+     "title": "Senior Information Technology Coordinator",
+     "from": "2013-01",
+     "to": "2018-12"
+    },
+    {
+     "org": "TAM Linhas Aéreas - LATAM Group",
+     "title": "Senior Information Technology Coordinator",
+     "from": "2010-01",
+     "to": "2012-12"
+    },
+    {
+     "org": "TAM",
+     "title": "Project Manager",
+     "from": "2008-01",
+     "to": "2009-12"
+    },
+    {
+     "org": "TAM",
+     "title": "Analista de Processos de Sistemas",
+     "from": "2004-01",
+     "to": "2007-12"
+    }
+   ]
   },
   {
    "personName": "Renata Papa Ceschin",
@@ -2179,7 +2453,38 @@
    "segment": "Banco / emissor",
    "publicProfileUrl": "https://www.linkedin.com/in/nataliaakemi",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "BTG Pactual",
+     "title": "Product Owner Sênior/Programa de Fidelidade",
+     "from": "2025-12",
+     "to": null
+    },
+    {
+     "org": "BTG Pactual",
+     "title": "Product Owner/Cartões PF Programa de Fidelidade",
+     "from": "2024-08",
+     "to": "2025-12"
+    },
+    {
+     "org": "BTG Pactual",
+     "title": "Analista Junior CRM & Canais Digitais",
+     "from": "2023-08",
+     "to": "2024-07"
+    },
+    {
+     "org": "Rede Mulher Empreendedora",
+     "title": "Product Owner/Plataformas Web",
+     "from": "2022-03",
+     "to": "2023-04"
+    },
+    {
+     "org": "Samsung Ocean",
+     "title": "Estagiária/Gestão de Programas para Startups Early Stage",
+     "from": "2020-07",
+     "to": "2022-03"
+    }
+   ]
   },
   {
    "personName": "Nathalia Tadiello",
@@ -2400,7 +2705,50 @@
    "segment": "Banco / emissor",
    "publicProfileUrl": "https://www.linkedin.com/in/marcela-santarossa",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Nomad",
+     "title": "Head de Loyalty",
+     "from": "2026-06",
+     "to": null
+    },
+    {
+     "org": "Plurix",
+     "title": "Head de Marketing e Clientes",
+     "from": "2025-01",
+     "to": "2026-06"
+    },
+    {
+     "org": "Plurix",
+     "title": "Head of CRM & Loyalty",
+     "from": "2022-07",
+     "to": "2025-01"
+    },
+    {
+     "org": "Despegar",
+     "title": "Latin America Marketing Manager",
+     "from": "2019-03",
+     "to": "2022-07"
+    },
+    {
+     "org": "Smiles",
+     "title": "Product Manager Credit Card for Latin America",
+     "from": "2013-12",
+     "to": "2019-03"
+    },
+    {
+     "org": "Fábrica",
+     "title": "Business Director",
+     "from": "2013-01",
+     "to": "2013-12"
+    },
+    {
+     "org": "Fábrica",
+     "title": "Business Manager",
+     "from": "2012-03",
+     "to": "2013-01"
+    }
+   ]
   },
   {
    "personName": "Marcos Santos",
@@ -2473,7 +2821,44 @@
    "segment": "Banco / emissor",
    "publicProfileUrl": "https://www.linkedin.com/in/monize-reis",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "Product Owner/Programa de Fidelidade e Assinatura Clube",
+     "from": "2025-11",
+     "to": null
+    },
+    {
+     "org": "Level 4 Solutions",
+     "title": "Product Manager",
+     "from": "2022-01",
+     "to": "2025-02"
+    },
+    {
+     "org": "Apper Tech",
+     "title": "Product Owner",
+     "from": "2020-11",
+     "to": "2022-01"
+    },
+    {
+     "org": "Smiles",
+     "title": "Product Owner/Squad Universo do Viajante",
+     "from": "2020-11",
+     "to": "2022-01"
+    },
+    {
+     "org": "Marfrig Global Foods",
+     "title": "Analista de Negócios Senior",
+     "from": "2020-05",
+     "to": "2020-11"
+    },
+    {
+     "org": "Banco BMG",
+     "title": "Product Owner/Crédito Consignado",
+     "from": "2019-05",
+     "to": "2019-12"
+    }
+   ]
   },
   {
    "personName": "Marcela Ulian",
@@ -2714,7 +3099,44 @@
    "segment": "Bandeira de cartão",
    "publicProfileUrl": "https://www.linkedin.com/in/julio-sato-062334",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Mastercard",
+     "title": "Director Solution Engineering Loyalty LAC",
+     "from": "2022-06",
+     "to": null
+    },
+    {
+     "org": "Mastercard",
+     "title": "Manager Loyalty Product Management",
+     "from": "2018-02",
+     "to": "2022-05"
+    },
+    {
+     "org": "Copa Airlines",
+     "title": "Regional Manager Marketing",
+     "from": "2017-07",
+     "to": "2018-02"
+    },
+    {
+     "org": "Sabre Airline Solutions",
+     "title": "Manager Loyalty and Customer Centricity/Product Management",
+     "from": "2016-07",
+     "to": "2017-06"
+    },
+    {
+     "org": "Sabre Airline Solutions",
+     "title": "Manager Sales and Account Management",
+     "from": "2014-12",
+     "to": "2016-06"
+    },
+    {
+     "org": "LTM Fidelidade",
+     "title": "Manager Loyalty and CRM",
+     "from": "2014-04",
+     "to": "2014-11"
+    }
+   ]
   },
   {
    "personName": "Marcia Gomes",
@@ -2739,7 +3161,50 @@
    "segment": "Hotelaria",
    "publicProfileUrl": "https://www.linkedin.com/in/flávio-gordiano-santos-69659539",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Accor",
+     "title": "Vice President of Loyalty Subscription and Partnership Americas",
+     "from": "2025-12",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "Director of Loyalty Subscription & Partnerships Americas",
+     "from": "2023-02",
+     "to": "2025-12"
+    },
+    {
+     "org": "Accor",
+     "title": "Director of Loyalty CX & Partnerships",
+     "from": "2020-01",
+     "to": "2023-02"
+    },
+    {
+     "org": "Accor",
+     "title": "Head of Loyalty South America",
+     "from": "2015-06",
+     "to": "2020-01"
+    },
+    {
+     "org": "Netpoints Fidelidade S.A.",
+     "title": "Director Customer Strategy",
+     "from": "2014-07",
+     "to": "2015-03"
+    },
+    {
+     "org": "Prismah Sa",
+     "title": "Business Development Senior Manager Loyalty Program",
+     "from": "2012-07",
+     "to": "2014-06"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Business Development Senior Manager Co-branded Credit Card Itaucard",
+     "from": "2009-08",
+     "to": "2012-07"
+    }
+   ]
   },
   {
    "personName": "Elaine Rodrigues",
@@ -2818,7 +3283,20 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/danilopizani",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Agência Sonora",
+     "title": "Chief Marketing Officer Promoção/Incentivo/Fidelização",
+     "from": "2017-05",
+     "to": null
+    },
+    {
+     "org": "Honda Brasil",
+     "title": "Supervisor de Marketing",
+     "from": "2005-08",
+     "to": "2017-04"
+    }
+   ]
   },
   {
    "personName": "Fabiana Mareuse",
@@ -2827,7 +3305,50 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/fabianamareuse",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Bravium",
+     "title": "Head de Projetos Loyalty e Incentivo",
+     "from": "2023-06",
+     "to": null
+    },
+    {
+     "org": "GPA",
+     "title": "Gerente Sênior de Marketing para a Marca Extra",
+     "from": "2020-03",
+     "to": "2021-09"
+    },
+    {
+     "org": "GPA",
+     "title": "Gerente Sênior de Marca e Regionais para a Marca Extra",
+     "from": "2018-01",
+     "to": "2020-02"
+    },
+    {
+     "org": "GPA",
+     "title": "Gerente Pleno de Trade Marketing Regionais e Promoções para a Marca Extra",
+     "from": "2015-04",
+     "to": "2017-12"
+    },
+    {
+     "org": "GPA",
+     "title": "Gerente Junior de Marketing de Categorias Não Alimentos para a Marca Extra",
+     "from": "2014-02",
+     "to": "2015-03"
+    },
+    {
+     "org": "GPA",
+     "title": "Coordenadora Senior de Marketing de Relacionamento",
+     "from": "2012-11",
+     "to": "2014-01"
+    },
+    {
+     "org": "GPA",
+     "title": "Coordenadora de Promoções Extra e Pão de Açúcar",
+     "from": "2009-10",
+     "to": "2012-10"
+    }
+   ]
   },
   {
    "personName": "Sergio Souza",
@@ -2836,7 +3357,38 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/sergio-souza-92352015",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Commarket",
+     "title": "Chief Technology Officer Head Loyalty",
+     "from": "2005-01",
+     "to": "2020-10"
+    },
+    {
+     "org": "Commarket Tecnologia e Informática",
+     "title": "Gerente de Projetos",
+     "from": "2011-01",
+     "to": "2020-10"
+    },
+    {
+     "org": "HP",
+     "title": "GP",
+     "from": "2007-01",
+     "to": "2008-01"
+    },
+    {
+     "org": "CSU Digital",
+     "title": "Analista Desenvolvedor",
+     "from": "2002-12",
+     "to": "2005-01"
+    },
+    {
+     "org": "Bosch",
+     "title": "Desenvolvedor de Sistemas",
+     "from": "2000-03",
+     "to": "2002-06"
+    }
+   ]
   },
   {
    "personName": "Cristiano C. Athayde",
@@ -2845,7 +3397,38 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/cristianoceravoloathayde",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "CSU Digital",
+     "title": "Loyalty & Marketplace Director/Business Unit Head",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Smart Money Ventures",
+     "title": "Venture Member",
+     "from": "2023-08",
+     "to": null
+    },
+    {
+     "org": "Serasa Experian",
+     "title": "Digital Commerce & Growth Director",
+     "from": "2022-10",
+     "to": "2026-07"
+    },
+    {
+     "org": "Dotz",
+     "title": "Growth & Marketplace Director",
+     "from": "2021-02",
+     "to": "2022-10"
+    },
+    {
+     "org": "Leroy Merlin",
+     "title": "E-commerce & Marketplace Director",
+     "from": "2019-09",
+     "to": "2021-02"
+    }
+   ]
   },
   {
    "personName": "Humberto Alves",
@@ -2854,7 +3437,50 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/humbertoal2004",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Duo Ecco",
+     "title": "Head em Programas de Fidelização Incentivo e Promoções",
+     "from": "2022-07",
+     "to": null
+    },
+    {
+     "org": "Somos Ecco",
+     "title": "Head em Programas de Fidelização Incentivo e Promoções",
+     "from": "2020-06",
+     "to": "2022-07"
+    },
+    {
+     "org": "Agência Digi",
+     "title": "Diretor de Customer Success",
+     "from": "2021-08",
+     "to": "2022-03"
+    },
+    {
+     "org": "Duo Ecco",
+     "title": "Head Incentivo e Eventos",
+     "from": "2020-08",
+     "to": "2021-02"
+    },
+    {
+     "org": "Mark Up",
+     "title": "Diretor de Negócios",
+     "from": "2019-06",
+     "to": "2020-02"
+    },
+    {
+     "org": "LTM Fidelidade",
+     "title": "Diretor de Unidade de Negócios",
+     "from": "2010-02",
+     "to": "2019-02"
+    },
+    {
+     "org": "Tortuga",
+     "title": "Gerente de Marketing",
+     "from": "2007-02",
+     "to": "2009-09"
+    }
+   ]
   },
   {
    "personName": "Marina Laia",
@@ -2863,7 +3489,44 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/marinalaia",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Fidela",
+     "title": "Chief Product Officer & Chief Marketing Officer",
+     "from": "2024-05",
+     "to": null
+    },
+    {
+     "org": "Totvs",
+     "title": "Head do Bits o Programa de Fidelidade da Totvs",
+     "from": "2022-10",
+     "to": "2024-01"
+    },
+    {
+     "org": "Totvs",
+     "title": "Business Strategy Senior Manager",
+     "from": "2016-09",
+     "to": "2022-09"
+    },
+    {
+     "org": "Totvs",
+     "title": "Senior Business Models Analyst",
+     "from": "2015-01",
+     "to": "2016-09"
+    },
+    {
+     "org": "Totvs",
+     "title": "Trainee",
+     "from": "2014-01",
+     "to": "2014-12"
+    },
+    {
+     "org": "Localiza Rent a Car",
+     "title": "Estagiária",
+     "from": "2012-01",
+     "to": "2014-01"
+    }
+   ]
   },
   {
    "personName": "Israel Barbosa",
@@ -2872,7 +3535,44 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/israelbarbosaff",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Fideliforce",
+     "title": "Co-fundador & Chief Executive Officer",
+     "from": "2019-08",
+     "to": null
+    },
+    {
+     "org": "Amo Pdv",
+     "title": "Co-founder",
+     "from": "2015-01",
+     "to": null
+    },
+    {
+     "org": "Ferramentas Paraboni Ltda",
+     "title": "Consultor de Trade Marketing",
+     "from": "2015-01",
+     "to": "2019-08"
+    },
+    {
+     "org": "Ferramentas Paraboni Ltda",
+     "title": "Trade Marketing",
+     "from": "2012-02",
+     "to": "2014-12"
+    },
+    {
+     "org": "Unitel Telecom Ltda",
+     "title": "Market Research",
+     "from": "2007-06",
+     "to": "2012-03"
+    },
+    {
+     "org": "Advance Tecnologia",
+     "title": "Supervisor de Vendas",
+     "from": "2000-10",
+     "to": "2007-05"
+    }
+   ]
   },
   {
    "personName": "Adria Lugo",
@@ -2921,7 +3621,44 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/marcelosoutello",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Ogilvy Brasil",
+     "title": "Strategy Director/Crm/Loyalty/Cx",
+     "from": "2025-02",
+     "to": null
+    },
+    {
+     "org": "MRM Brasil",
+     "title": "Strategy Director",
+     "from": "2019-10",
+     "to": "2025-01"
+    },
+    {
+     "org": "e/ou-MRM",
+     "title": "Strategy Manager",
+     "from": "2015-09",
+     "to": "2019-10"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Coordenador de Marketing",
+     "from": "2013-10",
+     "to": "2014-12"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Consultor de Marketing",
+     "from": "2012-11",
+     "to": "2013-09"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Analista de Marketing Sênior",
+     "from": "2010-05",
+     "to": "2012-10"
+    }
+   ]
   },
   {
    "personName": "Fabio Ambrozio",
@@ -2939,7 +3676,44 @@
    "segment": "Agência / plataforma de loyalty",
    "publicProfileUrl": "https://www.linkedin.com/in/camila-barradas",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "UX Group",
+     "title": "Head de CRM & Loyalty",
+     "from": "2026-06",
+     "to": null
+    },
+    {
+     "org": "Club&Casa Design",
+     "title": "Head of Growth/Crm & Loyalty",
+     "from": "2025-03",
+     "to": "2026-06"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Senior CRM Manager Customer Experience Loyalty & Digital Engagement",
+     "from": "2023-05",
+     "to": "2024-06"
+    },
+    {
+     "org": "KMV",
+     "title": "Senior Growth Manager/Crm Ecosystem Monetization and Acquisition Strategy",
+     "from": "2023-05",
+     "to": "2024-06"
+    },
+    {
+     "org": "Santander - Superdigital",
+     "title": "Senior Growth Manager/Crm & Regional B2C Campaigns LATAM",
+     "from": "2021-06",
+     "to": "2023-02"
+    },
+    {
+     "org": "SBPNL",
+     "title": "CRM & Customer Experience Senior Manager",
+     "from": "2019-03",
+     "to": "2021-05"
+    }
+   ]
   },
   {
    "personName": "Taty Macedo",
@@ -2957,7 +3731,50 @@
    "segment": "Tecnologia / fornecedor",
    "publicProfileUrl": "https://www.linkedin.com/in/helena-aslan-53b375b2",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Birdie",
+     "title": "Director of Customer Loyalty & Transformation",
+     "from": "2025-09",
+     "to": null
+    },
+    {
+     "org": "QuintoAndar",
+     "title": "Head of Customer Experience/Voc Governance",
+     "from": "2024-10",
+     "to": "2025-07"
+    },
+    {
+     "org": "Nubank",
+     "title": "Product Ops Lead/Voice of Customer",
+     "from": "2023-10",
+     "to": "2024-10"
+    },
+    {
+     "org": "Nubank",
+     "title": "Manager/Change Management for CX",
+     "from": "2022-11",
+     "to": "2024-10"
+    },
+    {
+     "org": "Nubank",
+     "title": "Manager/Ombudsman Operational Excellence",
+     "from": "2021-11",
+     "to": "2022-11"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Manager/Corporate Customer Care & Innovation",
+     "from": "2020-11",
+     "to": "2021-11"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Manager/Strategy & Airport Third-party Business Brazil",
+     "from": "2018-12",
+     "to": "2020-11"
+    }
+   ]
   },
   {
    "personName": "Douglas Kaeriyama Shiraki",
@@ -2966,7 +3783,44 @@
    "segment": "Tecnologia / fornecedor",
    "publicProfileUrl": "https://www.linkedin.com/in/douglasshiraki",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Cogny",
+     "title": "Head de CRM e Loyalty",
+     "from": "2026-05",
+     "to": null
+    },
+    {
+     "org": "Orígeo",
+     "title": "Coordenador de Marketing",
+     "from": "2025-01",
+     "to": "2026-05"
+    },
+    {
+     "org": "Syngenta",
+     "title": "Coordenador de Marketing CRM",
+     "from": "2020-03",
+     "to": "2024-10"
+    },
+    {
+     "org": "Seguros Unimed",
+     "title": "Analista de Marketing Senior",
+     "from": "2018-11",
+     "to": "2020-03"
+    },
+    {
+     "org": "Grupo Segurador Banco do Brasil e Mapfre",
+     "title": "Analista de Marketing Senior",
+     "from": "2014-05",
+     "to": "2018-11"
+    },
+    {
+     "org": "Bmw Agulhas Negras",
+     "title": "Analista de Marketing Pleno",
+     "from": "2012-01",
+     "to": "2014-05"
+    }
+   ]
   },
   {
    "personName": "Jonatas Bernhard de Souza",
@@ -2975,7 +3829,44 @@
    "segment": "Tecnologia / fornecedor",
    "publicProfileUrl": "https://www.linkedin.com/in/jonatas-bernhard-de-souza-80417718",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Globant",
+     "title": "Digital Strategy Director/Aviation Industry & Loyalty Programs",
+     "from": "2023-08",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Innovation Senior Manager at LATAM Loyalty Program",
+     "from": "2021-06",
+     "to": "2023-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Digital Transformation Manager",
+     "from": "2020-03",
+     "to": "2021-06"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Data and Reliability Manager",
+     "from": "2016-01",
+     "to": "2020-02"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Engineer Project Manager",
+     "from": "2012-01",
+     "to": "2016-01"
+    },
+    {
+     "org": "TAM",
+     "title": "Internship Trainee",
+     "from": "2011-06",
+     "to": "2011-12"
+    }
+   ]
   },
   {
    "personName": "Dai Dunka",
@@ -3051,7 +3942,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/victoriasroiz",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Ambev",
+     "title": "Head of B2B Loyalty & Promotions",
+     "from": "2025-09",
+     "to": null
+    },
+    {
+     "org": "Ambev",
+     "title": "Gerente Comercial",
+     "from": "2024-04",
+     "to": "2025-09"
+    },
+    {
+     "org": "Ambev",
+     "title": "Especialista de Projetos",
+     "from": "2022-11",
+     "to": "2024-04"
+    },
+    {
+     "org": "Ambev",
+     "title": "Especialista de Revendas",
+     "from": "2022-06",
+     "to": "2022-11"
+    },
+    {
+     "org": "Ambev",
+     "title": "Gerente de Nível de Serviço",
+     "from": "2021-01",
+     "to": "2022-06"
+    },
+    {
+     "org": "Ambev",
+     "title": "Coordenadora PPM",
+     "from": "2020-03",
+     "to": "2020-12"
+    }
+   ]
   },
   {
    "personName": "Felipe Essado",
@@ -3060,7 +3988,50 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/felipe-essado",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Ambev",
+     "title": "Head of Loyalty Brand Experiences & Growth Zé Delivery",
+     "from": "2026-04",
+     "to": null
+    },
+    {
+     "org": "Ambev",
+     "title": "Head of Marketing Brand Strategy & Growth Zé Delivery",
+     "from": "2025-06",
+     "to": "2026-04"
+    },
+    {
+     "org": "Ambev",
+     "title": "Head of Business Unit Zé Express",
+     "from": "2024-01",
+     "to": "2025-06"
+    },
+    {
+     "org": "Ambev",
+     "title": "Head of Brand Strategy Chopp Brahma Express",
+     "from": "2022-06",
+     "to": "2024-01"
+    },
+    {
+     "org": "Ambev",
+     "title": "Growth Marketing Manager",
+     "from": "2021-03",
+     "to": "2022-07"
+    },
+    {
+     "org": "Grupo Carrefour Brasil",
+     "title": "Digital Marketing Manager",
+     "from": "2020-04",
+     "to": "2021-03"
+    },
+    {
+     "org": "Grupo Carrefour Brasil",
+     "title": "Brand and Communication Coordinator",
+     "from": "2019-01",
+     "to": "2020-04"
+    }
+   ]
   },
   {
    "personName": "Marcos Eidi Yonamine",
@@ -3069,7 +4040,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/eidi-crm-mkt-growth",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Avenida",
+     "title": "Head CRM e Loyalty",
+     "from": "2025-07",
+     "to": null
+    },
+    {
+     "org": "Lojas Renner S.A.",
+     "title": "CRM & Analytics & Growth Manager/Realize CFI",
+     "from": "2024-01",
+     "to": "2024-07"
+    },
+    {
+     "org": "Lojas Renner S.A.",
+     "title": "Gerente de Market CRM Analytics CX & Loyalty",
+     "from": "2019-04",
+     "to": "2023-12"
+    },
+    {
+     "org": "Salem",
+     "title": "Senior Business Development Manager",
+     "from": "2018-11",
+     "to": "2019-04"
+    },
+    {
+     "org": "Porto Seguro",
+     "title": "Products and Communications/Loans and Financing",
+     "from": "2017-01",
+     "to": "2018-11"
+    },
+    {
+     "org": "Porto Seguro",
+     "title": "Communication/Credit Card",
+     "from": "2015-08",
+     "to": "2017-01"
+    }
+   ]
   },
   {
    "personName": "Raquel Martello",
@@ -3148,7 +4156,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/karina-conrado-87944727",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Decathlon Brasil",
+     "title": "Head of CRM & Loyalty",
+     "from": "2021-03",
+     "to": null
+    },
+    {
+     "org": "Grupo Ri Happy",
+     "title": "CRM & Loyalty Manager",
+     "from": "2020-08",
+     "to": "2021-03"
+    },
+    {
+     "org": "Luxottica",
+     "title": "CRM Manager",
+     "from": "2019-04",
+     "to": "2020-08"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Coordenadora CRM",
+     "from": "2018-11",
+     "to": "2019-04"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Marketing de Negócios",
+     "from": "2018-03",
+     "to": "2018-11"
+    },
+    {
+     "org": "Citi",
+     "title": "Marketing and Communications Consultant",
+     "from": "2013-11",
+     "to": "2018-03"
+    }
+   ]
   },
   {
    "personName": "Karina Yoshimura",
@@ -3157,7 +4202,50 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/karina-yoshimura",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Electrolux Group",
+     "title": "Head Consumer Data Conversion CRM & Media & Loyalty LATAM",
+     "from": "2026-03",
+     "to": null
+    },
+    {
+     "org": "Electrolux Group",
+     "title": "Head de CRM Loyalty and Consumer Data LATAM",
+     "from": "2025-05",
+     "to": "2026-03"
+    },
+    {
+     "org": "RD Saúde",
+     "title": "Head Marketing de Produtos Loyalty & Soluções",
+     "from": "2023-08",
+     "to": "2025-04"
+    },
+    {
+     "org": "RD",
+     "title": "Gerente Executiva de Loyalty/Negócios",
+     "from": "2022-08",
+     "to": "2023-08"
+    },
+    {
+     "org": "RD",
+     "title": "Gerente de Loyalty Senior/Negócios",
+     "from": "2020-04",
+     "to": "2022-08"
+    },
+    {
+     "org": "Serasa Experian",
+     "title": "Gerente de Parcerias Estratégicas Pl",
+     "from": "2019-06",
+     "to": "2020-04"
+    },
+    {
+     "org": "Getnet - Brasil",
+     "title": "Gerente de Desenvolvimento de Negócios Relacionamento com Bandeiras",
+     "from": "2018-06",
+     "to": "2019-06"
+    }
+   ]
   },
   {
    "personName": "Lorran Mafra",
@@ -3236,7 +4324,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/cassia-gabrieli-ramos-688b43b9",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "La Moda",
+     "title": "Head CX",
+     "from": "2024-01",
+     "to": null
+    },
+    {
+     "org": "La Moda",
+     "title": "Head CX & Loyalty",
+     "from": "2023-07",
+     "to": "2024-01"
+    },
+    {
+     "org": "La Moda",
+     "title": "Coordenadora de CX e Inside Sales",
+     "from": "2021-08",
+     "to": "2023-07"
+    },
+    {
+     "org": "Arezzo",
+     "title": "Analista de Inovação Sênior",
+     "from": "2020-12",
+     "to": "2021-07"
+    },
+    {
+     "org": "Arezzo",
+     "title": "Supervisor de Atendimento",
+     "from": "2019-10",
+     "to": "2020-12"
+    },
+    {
+     "org": "Dardo Produtora",
+     "title": "Coordenadora Comercial",
+     "from": "2017-02",
+     "to": "2019-10"
+    }
+   ]
   },
   {
    "personName": "Nicolas Kim",
@@ -3245,7 +4370,50 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/nicolaschk",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Leroy Merlin",
+     "title": "Growth Marketing & Loyalty Director",
+     "from": "2026-02",
+     "to": null
+    },
+    {
+     "org": "Leroy Merlin",
+     "title": "Marketing Performance Senior Manager",
+     "from": "2022-10",
+     "to": "2026-01"
+    },
+    {
+     "org": "Cognitive",
+     "title": "Head of Sales and New Business",
+     "from": "2020-12",
+     "to": "2022-10"
+    },
+    {
+     "org": "Cognitive Consultoria",
+     "title": "Gerente de Mídia e BI",
+     "from": "2016-10",
+     "to": "2022-10"
+    },
+    {
+     "org": "Leo Burnett Tailor Made",
+     "title": "Media Planner",
+     "from": "2016-04",
+     "to": "2016-10"
+    },
+    {
+     "org": "Leo Burnett Tailor Made",
+     "title": "Media Coordinator",
+     "from": "2015-09",
+     "to": "2016-03"
+    },
+    {
+     "org": "Samsung Electronics America",
+     "title": "Media Corporate Marketing",
+     "from": "2013-11",
+     "to": "2015-06"
+    }
+   ]
   },
   {
    "personName": "SAMUEL MOLINA",
@@ -3254,7 +4422,38 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/samuelcmolina",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Obramax",
+     "title": "Senior Director/Payments CRM Loyalty Customer Care & Pro Education",
+     "from": "2026-06",
+     "to": null
+    },
+    {
+     "org": "Obramax",
+     "title": "Director/Crm Loyalty Customer Care & Pro Education",
+     "from": "2025-04",
+     "to": "2026-06"
+    },
+    {
+     "org": "99",
+     "title": "B2B Country Leader/Mobility & Delivery",
+     "from": "2023-12",
+     "to": "2025-04"
+    },
+    {
+     "org": "99",
+     "title": "Head of Partnerships & Driver Lab Innovation Center",
+     "from": "2023-01",
+     "to": "2024-01"
+    },
+    {
+     "org": "Didi",
+     "title": "Brazil Business To Business Leader",
+     "from": "2022-02",
+     "to": "2023-12"
+    }
+   ]
   },
   {
    "personName": "Natan Gomes de Oliveira",
@@ -3263,7 +4462,38 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/natan-gomes",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Raízen",
+     "title": "Head de Produto Digital Shell Box",
+     "from": "2026-04",
+     "to": null
+    },
+    {
+     "org": "Vivo",
+     "title": "Gerente de Inovação e Transformação Digital",
+     "from": "2022-06",
+     "to": "2026-04"
+    },
+    {
+     "org": "Compass",
+     "title": "Digital Product Strategist",
+     "from": "2021-08",
+     "to": "2022-06"
+    },
+    {
+     "org": "Sulamérica",
+     "title": "Coordenador de Inovação e Inovação Aberta",
+     "from": "2019-09",
+     "to": "2021-08"
+    },
+    {
+     "org": "Sulamérica",
+     "title": "Gerente de Produtos",
+     "from": "2017-09",
+     "to": "2019-09"
+    }
+   ]
   },
   {
    "personName": "Bruna Engler",
@@ -3272,7 +4502,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/brunaengler",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Riachuelo",
+     "title": "Director of Data Product CRM & Loyalty",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Riachuelo",
+     "title": "Director of CRM and Loyalty",
+     "from": "2024-01",
+     "to": "2026-07"
+    },
+    {
+     "org": "Wildlife Studios",
+     "title": "Director of Product Marketing",
+     "from": "2022-01",
+     "to": "2024-01"
+    },
+    {
+     "org": "Mckinsey & Company",
+     "title": "Junior Engagement Manager",
+     "from": "2021-10",
+     "to": "2022-01"
+    },
+    {
+     "org": "Mckinsey & Company",
+     "title": "Associate",
+     "from": "2020-06",
+     "to": "2021-05"
+    },
+    {
+     "org": "Paypal",
+     "title": "MBA Summer Intern",
+     "from": "2019-06",
+     "to": "2019-08"
+    }
+   ]
   },
   {
    "personName": "Luiz Fernando Polido",
@@ -3281,7 +4548,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/luiz-polido",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Riachuelo",
+     "title": "Gerente Head de Tecnologia Fidelização e Atendimento",
+     "from": "2025-07",
+     "to": null
+    },
+    {
+     "org": "Riachuelo",
+     "title": "Gerente de Tecnologia/Crm & Loyalty",
+     "from": "2024-03",
+     "to": "2025-07"
+    },
+    {
+     "org": "Riachuelo",
+     "title": "Gerente de Tecnologia/Tribe Lead E-commerce",
+     "from": "2022-08",
+     "to": "2024-03"
+    },
+    {
+     "org": "Lojas Riachuelo",
+     "title": "Coordenador de Tecnologia/Squad Leader E-commerce",
+     "from": "2021-11",
+     "to": "2022-08"
+    },
+    {
+     "org": "Santander Tecnologia Brasil",
+     "title": "Squad Leader Canais de Investimentos",
+     "from": "2021-07",
+     "to": "2021-11"
+    },
+    {
+     "org": "Cognizant",
+     "title": "Associado Senior/Agile Coach",
+     "from": "2020-10",
+     "to": "2021-07"
+    }
+   ]
   },
   {
    "personName": "Daniella Perazzo",
@@ -3290,7 +4594,44 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/daniella-perazzo-89164193",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Zé Delivery",
+     "title": "Head de Growth & Loyalty",
+     "from": "2023-01",
+     "to": null
+    },
+    {
+     "org": "Zé Delivery",
+     "title": "Gerente de Relacionamento Sênior",
+     "from": "2021-10",
+     "to": "2023-01"
+    },
+    {
+     "org": "Ambev",
+     "title": "E-commerce Brand Integration Manager",
+     "from": "2020-10",
+     "to": "2021-10"
+    },
+    {
+     "org": "Ambev",
+     "title": "Gerente Comercial",
+     "from": "2019-07",
+     "to": "2020-10"
+    },
+    {
+     "org": "Ambev",
+     "title": "Coordenador Comercial",
+     "from": "2018-03",
+     "to": "2019-07"
+    },
+    {
+     "org": "Ambev",
+     "title": "Analista de Suprimentos Procurement",
+     "from": "2017-08",
+     "to": "2018-03"
+    }
+   ]
   },
   {
    "personName": "Bartolomeu Cavalcanti",
@@ -3299,7 +4640,50 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/bartocavalcanti",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "iFood",
+     "title": "Head of Loyalty",
+     "from": "2025-09",
+     "to": null
+    },
+    {
+     "org": "Solfácil",
+     "title": "Staff Product Manager and General Manager",
+     "from": "2025-06",
+     "to": "2025-09"
+    },
+    {
+     "org": "Printi",
+     "title": "Director of Growth",
+     "from": "2024-03",
+     "to": "2024-08"
+    },
+    {
+     "org": "Loft",
+     "title": "Director of Business To Business Operations",
+     "from": "2021-05",
+     "to": "2022-10"
+    },
+    {
+     "org": "Loft",
+     "title": "General Manager",
+     "from": "2019-06",
+     "to": "2021-05"
+    },
+    {
+     "org": "Uber",
+     "title": "Launcher Jump Bikes and Scooters",
+     "from": "2019-02",
+     "to": "2019-06"
+    },
+    {
+     "org": "Uber",
+     "title": "Senior Regional Operations Manager LATAM Rider Engagement and Experience",
+     "from": "2018-03",
+     "to": "2019-01"
+    }
+   ]
   },
   {
    "personName": "João Marcos Pellarin Alves",
@@ -3308,7 +4692,50 @@
    "segment": "Varejo",
    "publicProfileUrl": "https://www.linkedin.com/in/joão-marcos-pellarin-alves-a4ba08140",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "iFood",
+     "title": "Director of Loyalty/Growth",
+     "from": "2024-05",
+     "to": null
+    },
+    {
+     "org": "iFood",
+     "title": "Head of Loyalty",
+     "from": "2022-04",
+     "to": "2024-05"
+    },
+    {
+     "org": "iFood",
+     "title": "Loyalty Manager",
+     "from": "2021-03",
+     "to": "2022-04"
+    },
+    {
+     "org": "iFood",
+     "title": "Business Development Manager",
+     "from": "2021-01",
+     "to": "2021-03"
+    },
+    {
+     "org": "iFood",
+     "title": "Business Development Coordinator",
+     "from": "2019-11",
+     "to": "2021-01"
+    },
+    {
+     "org": "iFood",
+     "title": "Senior Business Development Analyst",
+     "from": "2019-07",
+     "to": "2019-10"
+    },
+    {
+     "org": "Peers Consulting & Technology",
+     "title": "Analista de Negócios",
+     "from": "2017-10",
+     "to": "2019-07"
+    }
+   ]
   },
   {
    "personName": "Pedro Diniz",
@@ -3317,7 +4744,44 @@
    "segment": "Outros",
    "publicProfileUrl": "https://www.linkedin.com/in/pedrolannadiniz",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "3C Gaming",
+     "title": "Head of CX VIP & Loyalty Ops",
+     "from": "2025-10",
+     "to": null
+    },
+    {
+     "org": "Confiax Seguros",
+     "title": "Head of Sales and Business Development",
+     "from": "2025-05",
+     "to": "2025-11"
+    },
+    {
+     "org": "Atomos Official",
+     "title": "Head de Operações",
+     "from": "2024-04",
+     "to": "2025-05"
+    },
+    {
+     "org": "Estrelabet",
+     "title": "Expansion Coordinator",
+     "from": "2023-03",
+     "to": "2024-07"
+    },
+    {
+     "org": "Runrun.it",
+     "title": "Sales Leader",
+     "from": "2022-09",
+     "to": "2023-01"
+    },
+    {
+     "org": "RD Station",
+     "title": "Inside Sales Account Executive",
+     "from": "2021-07",
+     "to": "2023-01"
+    }
+   ]
   },
   {
    "personName": "Karen Inoue",
@@ -3326,7 +4790,44 @@
    "segment": "Outros",
    "publicProfileUrl": "https://www.linkedin.com/in/karen-inoue-51391b60",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Cogna Educação",
+     "title": "Head de Martech e CRM Fidelização",
+     "from": "2022-02",
+     "to": null
+    },
+    {
+     "org": "Claro Brasil",
+     "title": "Martech Leader",
+     "from": "2019-08",
+     "to": "2022-02"
+    },
+    {
+     "org": "Claro Brasil",
+     "title": "Business Analytics Team Coordinator",
+     "from": "2017-03",
+     "to": "2020-01"
+    },
+    {
+     "org": "SAS",
+     "title": "Risk and Fraud Consultant",
+     "from": "2016-01",
+     "to": "2017-01"
+    },
+    {
+     "org": "SAS",
+     "title": "Business Development Manager",
+     "from": "2014-10",
+     "to": "2015-12"
+    },
+    {
+     "org": "SAS",
+     "title": "Business Analytics and Data Management Consultant",
+     "from": "2009-07",
+     "to": "2014-10"
+    }
+   ]
   },
   {
    "personName": "Pedro Nanni",
@@ -3335,7 +4836,44 @@
    "segment": "Outros",
    "publicProfileUrl": "https://www.linkedin.com/in/pedro-nanni-bb253387",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Consumidor Positivo",
+     "title": "Vice President de Fidelização",
+     "from": "2023-06",
+     "to": null
+    },
+    {
+     "org": "Acordo Certo",
+     "title": "Head de Plataformas e Inovação/Business Director",
+     "from": "2023-06",
+     "to": "2024-03"
+    },
+    {
+     "org": "Cartão Elo",
+     "title": "Gerente Executivo de Desenvolvimento de Negócios",
+     "from": "2021-11",
+     "to": "2023-07"
+    },
+    {
+     "org": "Cartão Elo",
+     "title": "Gerente de Desenvolvimento de Negócios",
+     "from": "2019-09",
+     "to": "2021-11"
+    },
+    {
+     "org": "Tempo Assist",
+     "title": "Gerente de Produtos e Implantação",
+     "from": "2018-03",
+     "to": "2019-08"
+    },
+    {
+     "org": "Acesso Soluções de Pagamentos",
+     "title": "Product Manager",
+     "from": "2017-09",
+     "to": "2018-03"
+    }
+   ]
   },
   {
    "personName": "Jake Leahy",
@@ -3353,7 +4891,44 @@
    "segment": "Outros",
    "publicProfileUrl": "https://www.linkedin.com/in/miscmorais",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "Grupo OLX",
+     "title": "Head de Product Marketing e Fidelidade",
+     "from": "2026-10",
+     "to": null
+    },
+    {
+     "org": "Grupo OLX",
+     "title": "Head de Product Marketing e CRM",
+     "from": "2024-05",
+     "to": "2024-11"
+    },
+    {
+     "org": "Banco Pan",
+     "title": "Gerente de Retail Marketing",
+     "from": "2023-05",
+     "to": "2023-09"
+    },
+    {
+     "org": "Unico IDtech",
+     "title": "Senior Product Marketing Manager",
+     "from": "2021-07",
+     "to": "2023-02"
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Product Manager",
+     "from": "2018-11",
+     "to": "2021-06"
+    },
+    {
+     "org": "Affinion Group",
+     "title": "Gerente de Produtos e Marketing",
+     "from": "2017-03",
+     "to": "2018-10"
+    }
+   ]
   },
   {
    "personName": "Luiz Guilherme Petrachi",
@@ -3362,7 +4937,14 @@
    "segment": "Outros",
    "publicProfileUrl": "https://www.linkedin.com/in/luiz-guilherme-petrachi-8320141",
    "photo": null,
-   "career": []
+   "career": [
+    {
+     "org": "TIM Brazil",
+     "title": "General Manager Retention and Loyalty Programs",
+     "from": null,
+     "to": null
+    }
+   ]
   }
  ]
 }
