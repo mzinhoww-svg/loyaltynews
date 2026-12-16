@@ -50,3 +50,12 @@
 @media (min-width: 1024px) {
   .pt-layout:has(> .pt-col > .pt-article) > .pt-side { position: sticky; top: var(--ln-space-4); align-self: start; max-height: calc(100vh - 2 * var(--ln-space-4)); overflow: auto; }
 }
+
+/* Etapa 3, editorias e listagens: manchete acima da grade; editoria atual marcada nos chips */
+.pt-manchete { margin-bottom: var(--ln-space-5); padding-bottom: var(--ln-space-5); border-bottom: 1px solid var(--ln-color-border); }
+.pt-chips .pt-chip[aria-current='page'] { background: var(--ln-color-primary); color: var(--ln-color-white, #fff); border-color: var(--ln-color-primary); }
+@media (max-width: 767px) {
+  /* Chips de editoria numa linha que rola no celular, em vez de ocupar meia tela */
+  .pt-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--ln-space-4)); padding-inline: var(--ln-space-4); scroll-padding-inline: var(--ln-space-4); }
+  .pt-chips > li { flex: none; }
+}
