@@ -479,7 +479,11 @@ export async function lerProgramasPublicos(db: Db, agora: Date): Promise<ListaPu
 }
 
 export interface MudancaPublica { data: string; categoria: string; resumo: string; fonte: { url: string; titulo: string } | null; noticiaId: string | null }
-export interface DetalhePublico { programa: ProgramaPublico; mudancas: MudancaPublica[]; noticias: string[] }
+export interface DetalhePublico {
+  programa: ProgramaPublico; mudancas: MudancaPublica[]; noticias: string[];
+  /** LN 2027, Fase 2: id do programa no motor do Intelligence, para os blocos de campanhas. */
+  motorId?: string | null;
+}
 
 export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalhePublico | null> {
   const [r] = await db.select().from(P).where(and(eq(P.slug, slug), isNotNull(P.published), eq(P.example, false), sql`${P.status} <> 'despublicado'`));
@@ -490,6 +494,7 @@ export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalheP
     programa: r.published as ProgramaPublico,
     mudancas: mud.map(({ m, s }) => ({ data: m.date, categoria: m.category, resumo: m.summary, fonte: s ? { url: s.url, titulo: s.title } : null, noticiaId: m.newsId })),
     noticias: noticias.map((n) => n.id),
+    motorId: r.motorProgramId,
   };
 }
 

@@ -32,6 +32,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/assinante/:token': 'no-store', // área do assinante (link com token): nunca em cache
   '/anuncie': 'padrao-next',
   '/busca': 'padrao-next',
+  '/campanhas': 'padrao-next', // LN 2027 (flag lnCampanhas): force-dynamic, sem dado de pessoa
+  '/campanhas/:slug': 'padrao-next',
   '/busca/sugestoes': 'padrao-next', // JSON de sugestões da busca do cabeçalho; o handler define o próprio Cache-Control (60 s na resposta boa, no-store no 400 e no indisponível)
   '/news-sitemap.xml': 'padrao-next', // sitemap do Google Notícias; o handler define o próprio Cache-Control (60 s indexável; no-store bloqueado)
   '/em-alta': 'cacheavel',

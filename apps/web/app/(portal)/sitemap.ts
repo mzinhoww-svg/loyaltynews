@@ -8,6 +8,7 @@ import { SITE_URL } from './_lib/site';
 import { getSource } from './_lib/source';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerListaProgramas, programasLigados } from './_lib/programas';
+import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from './_lib/campanhas-ln';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
@@ -76,6 +77,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (programas) {
       entries.push({ url: abs('/programas'), changeFrequency: 'daily', priority: 0.8 });
       for (const p of programas.programas) entries.push({ url: abs(`/programas/${p.slug}`), lastModified: p.verificadoEm, changeFrequency: 'weekly', priority: 0.7 });
+    }
+  }
+  // LN 2027 (flag lnCampanhas): calendário e cada campanha; encerradas continuam (o histórico tem valor de busca). Exemplos nunca.
+  if (campanhasLigadas() && !campanhasDeExemplo()) {
+    const campanhas = await lerListaCampanhas();
+    if (campanhas) {
+      entries.push({ url: abs('/campanhas'), changeFrequency: 'daily', priority: 0.8 });
+      for (const c of campanhas.campanhas) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: c.verificadaEm ?? c.vistaEm, changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
     }
   }
   return entries;

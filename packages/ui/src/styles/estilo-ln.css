@@ -588,7 +588,7 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 .lnk-grade-prog { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 
 /* ---------------------------------------------------------------------------------------------------------------------------
-   Parte 7. Fase 2 (campanhas): lista de dados, detalhes recolhíveis, item de campanha, medidor de previsão e grade do mês.
+   Parte 7. Fase 2 (campanhas): lista de dados, detalhes recolhíveis, lista de campanhas, bloco de previsão e grade do mês.
    --------------------------------------------------------------------------------------------------------------------------- */
 .lnk-dados { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 0 0 16px; }
 .lnk-dados > div { display: grid; gap: 2px; }
@@ -597,13 +597,6 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 .lnk-detalhes > summary { list-style: none; }
 .lnk-detalhes > summary::-webkit-details-marker { display: none; }
 .lnk-detalhes[open] > summary { margin-bottom: 12px; }
-.lnk-camp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; border-radius: var(--raio-20);
-  background: var(--superficie); border: 1px solid var(--linha); color: inherit; text-decoration: none; }
-a.lnk-camp:hover { border-color: var(--linha-forte); }
-.lnk-camp__corpo { display: grid; gap: 6px; min-width: 0; }
-.lnk-camp__titulo { margin: 0; font-size: 1rem; font-weight: 600; color: var(--tinta-1); }
-.lnk-camp__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 0.8125rem; color: var(--tinta-2); }
-.lnk-camp__bonus { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--tinta-1); }
 .lnk-lista-camp { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .lnk-previsao { display: grid; gap: 10px; padding: 16px; border-radius: var(--raio-20); background: var(--rebaixo); }
 .lnk-previsao__linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
@@ -618,3 +611,12 @@ a.lnk-camp:hover { border-color: var(--linha-forte); }
 [data-estilo='ln'] a.lnk-cal__item { color: var(--tinta-1); }
 .lnk-cal__mais { font-size: 0.75rem; color: var(--tinta-2); }
 @media (max-width: 767px) { .lnk-cal-bloco { display: none; } }
+.lnk-cal__item.is-prevista { background: var(--info-suave); }
+.lnk-cal__item.is-encerrada { background: var(--rebaixo); }
+[data-estilo='ln'] a.lnk-cal__item.is-encerrada { color: var(--tinta-3); }
+.lnk-so-celular { display: none; }
+@media (max-width: 767px) { .lnk-so-celular { display: block; } }
+@media (min-width: 768px) { .lnk-gaveta-filtros > summary { display: none; } }
+@media (max-width: 767px) { .lnk-gaveta-filtros[open] > summary { margin-bottom: 12px; } }
+.lnk-grade-2 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1024px) { .lnk-grade-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }

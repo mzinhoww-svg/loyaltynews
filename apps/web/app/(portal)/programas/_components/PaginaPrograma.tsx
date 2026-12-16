@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 import { BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
 import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
+import type { ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
+import { ListaCampanhas, PrevisaoCampanha } from '../../campanhas/_components/Campanhas';
 import { ROTULO_CATEGORIA, ROTULO_TIPO, dataCurta, type Bloco, type CategoriaMudanca, type ProgramaPublico } from '@/lib/ln/programas';
 
 function Fontes({ p, bloco }: { p: ProgramaPublico; bloco: Bloco }) {
@@ -29,14 +31,16 @@ function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: Programa
 
 const ou = (v: string | null) => (v && v.trim() ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{v}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>);
 
-export function PaginaPrograma({ p, mudancas, noticias, exemplo, linkPrograma = (slug) => `/programas/${slug}` }: {
+export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, linkPrograma = (slug) => `/programas/${slug}` }: {
   p: ProgramaPublico;
+  /** Campanhas ativas e previsões do programa (só com /campanhas ligado). */
+  campanhas?: (ResumoDoPrograma & { calendario: string }) | null;
   mudancas: MudancaPublica[];
   noticias: { titulo: string; href: string; data?: string }[];
   exemplo?: boolean;
   linkPrograma?: (slug: string) => string;
 }) {
-  const ancoras = [['visao', 'Visão geral'], ['regras', 'Regras'], ['parceiros', 'Parceiros'], ['historico', 'Histórico'], ['noticias', 'Notícias']] as const;
+  const ancoras: [string, string][] = [['visao', 'Visão geral'], ...(campanhas ? [['campanhas', 'Campanhas'] as [string, string]] : []), ['regras', 'Regras'], ['parceiros', 'Parceiros'], ['historico', 'Histórico'], ['noticias', 'Notícias']];
   return (
     <div className="lnk-tela">
       <header className="lnk-linha" style={{ alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
@@ -67,6 +71,15 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, linkPrograma = 
           </Bloco>
         </div>
       </Painel>
+
+      {campanhas ? (
+        <Painel titulo="Campanhas ativas" id="campanhas" icone="calendar-days" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
+          <div className="lnk-pilha" style={{ gap: 12 }}>
+            {campanhas.ativas.length ? <ListaCampanhas campanhas={campanhas.ativas.slice(0, 4)} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma campanha ativa deste programa agora.</p>}
+            {campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}
+          </div>
+        </Painel>
+      ) : null}
 
       <Painel titulo="Regras" id="regras">
         <div className="lnk-pilha">

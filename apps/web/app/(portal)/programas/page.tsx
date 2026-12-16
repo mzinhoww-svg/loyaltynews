@@ -7,6 +7,7 @@ import { breadcrumbLd } from '../_lib/seo';
 import { SITE_URL } from '../_lib/site';
 import { lerListaProgramas, programasDeExemplo, programasLigados } from '../_lib/programas';
 import { EventosLn } from './_components/EventosLn';
+import { lerListaCampanhas } from '../_lib/campanhas-ln';
 import { ORDENS, ROTULO_ORDEM, ROTULO_TIPO, TIPOS_PROGRAMA, filtrarProgramas, lerFiltros, urlFiltros, type ProgramaPublico } from '@/lib/ln/programas';
 import { SelecaoComparar } from './_components/SelecaoComparar';
 
@@ -50,6 +51,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
     );
   }
   const exemplo = programasDeExemplo();
+  const campanhas = await lerListaCampanhas();
   const lista = filtrarProgramas(d.programas, f);
   const nomes = Object.fromEntries(d.programas.map((p) => [p.slug, p.nome]));
   const ld = [
@@ -68,6 +70,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
       <LinhaDeIndicadores rotulo="Números da base">
         <Indicador rotulo="Programas monitorados" valor={String(d.programas.length)} />
         <Indicador rotulo="Mudaram em 30 dias" valor={String(d.mudaram30d)} contexto="regras, parceiros, clube ou validade" />
+        {campanhas ? <Indicador rotulo="Campanhas ativas" valor={String(campanhas.contagens.ativas)} contexto={<a href="/campanhas">ver o calendário</a>} /> : null}
       </LinhaDeIndicadores>
 
       <section aria-labelledby="filtros-titulo" className="lnk-pilha" style={{ gap: 12 }}>

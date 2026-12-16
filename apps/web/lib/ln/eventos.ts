@@ -4,11 +4,13 @@
 
 export const EVENTOS_LN = [
   'programas_lista_vista', 'programas_filtro_aplicado', 'programa_aberto', 'comparar_adicionado', 'comparacao_vista', 'so_diferencas_alternado', 'fonte_clicada',
+  'campanhas_lista_vista', 'campanha_aberta', 'campanhas_filtro_aplicado',
 ] as const;
 export type EventoLn = (typeof EVENTOS_LN)[number];
 
 const CHAVES = new Set([
   'filtros_ativos', 'ordenacao', 'n_resultados', 'filtro', 'valor', 'program_slug', 'origem', 'n_selecionados', 'program_slugs', 'n', 'ativo', 'entidade', 'bloco',
+  'aba', 'visao', 'campaign_slug', 'status', 'tipo', 'patrocinado',
 ]);
 
 export type Props = Record<string, string | number | boolean | null | undefined>;
