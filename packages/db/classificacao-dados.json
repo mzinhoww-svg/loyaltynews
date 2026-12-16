@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 113,
+    "tabelas": 114,
     "views": 2,
-    "objetos": 115,
-    "campos": 1001,
+    "objetos": 116,
+    "campos": 1016,
     "porClasse": {
       "publico": 13,
-      "interno": 66,
+      "interno": 67,
       "restrito": 36
     }
   },
@@ -2117,7 +2117,8 @@
         "updated_at": "interno",
         "verified_at": "interno",
         "example": "interno",
-        "published": "interno"
+        "published": "interno",
+        "motor_program_id": "interno"
       }
     },
     "public.ln_sources": {
@@ -2220,6 +2221,30 @@
         "status": "restrito",
         "reviewed_by": "restrito",
         "reviewed_at": "restrito"
+      }
+    },
+    "public.ln_campaign_curation": {
+      "schema": "public",
+      "tabela": "ln_campaign_curation",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Curadoria editorial das campanhas do motor (conferência, condições, patrocínio). O site lê só campanha não descartada, sem quem conferiu.",
+      "fonte": "LN 2027, Fase 2 (DP-139): Studio > Promoções dos programas",
+      "campos": {
+        "campaign_id": "interno",
+        "slug": "interno",
+        "state": "interno",
+        "verified_at": "interno",
+        "verified_by": "interno",
+        "conditions": "interno",
+        "how_to_url": "interno",
+        "segments": "interno",
+        "sponsored": "interno",
+        "sponsor_brand_id": "interno",
+        "sponsor_status": "interno",
+        "note": "interno",
+        "updated_at": "interno",
+        "updated_by": "interno"
       }
     }
   }

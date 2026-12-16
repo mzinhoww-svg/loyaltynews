@@ -51,3 +51,13 @@ test('LN 2027: comercial não edita programas; só admin e editor_chefe publicam
   assert.equal(can('editor', 'programas', 'transition'), true);
   assert.equal(can('comercial', 'marcas', 'create'), true);
 });
+
+test('LN 2027, Fase 2: promoções dos programas; só a chefia aprova patrocínio, comercial só marca', () => {
+  for (const role of ROLES) assert.equal(can(role, 'promocoes', 'read'), true, `promocoes/read ${role}`);
+  for (const role of ROLES) assert.equal(can(role, 'promocoes', 'publish'), role === 'admin' || role === 'editor_chefe', `promocoes/publish ${role}`);
+  assert.equal(can('editor', 'promocoes', 'transition'), true);
+  assert.equal(can('comercial', 'promocoes', 'update'), true);
+  assert.equal(can('comercial', 'promocoes', 'transition'), false);
+  assert.equal(can('comercial', 'promocoes', 'create'), false);
+  assert.equal(can('revisor', 'promocoes', 'update'), false);
+});

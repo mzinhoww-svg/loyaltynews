@@ -9,6 +9,7 @@
 import { programById } from './programs';
 import type { CampaignKind } from './types';
 import { pairKey } from './score';
+import { previsao, type CampanhaParaPrevisao, type Previsao } from './previsao';
 
 export const PRODUCTS_VERSION = 'produtos-v1';
 const DAY = 86_400_000;
@@ -66,6 +67,8 @@ export interface PairSummary {
   /** Campanha vigente agora (se houver), com a posição diante da média. */
   current: { id: string; bonusPct: number | null; vsMean: 'acima' | 'na_media' | 'abaixo' | null; score: number | null; until?: string | null } | null;
   next30d: NextBonus;
+  /** Cálculo único do próximo bônus (previsao-v2, LN 2027). Ausente em fotos antigas. */
+  previsao?: Previsao;
   retroactiveShare: number;
 }
 
@@ -110,7 +113,12 @@ export function typicalGap(year: readonly StoredCampaign[]): number | null {
   return Math.max(1, Math.round(median(gaps)!));
 }
 
-export function pairSummaries(all: readonly StoredCampaign[], now: string): PairSummary[] {
+/** Campanha do motor no formato do cálculo único; descartadas pela redação não contam. */
+export const paraPrevisao = (descartadas?: ReadonlySet<string>) => (c: StoredCampaign): CampanhaParaPrevisao => ({
+  id: c.id, inicio: c.firstSeenAt, fim: c.validTo, encerrada: c.status === 'encerrada', conta: !descartadas?.has(c.id),
+});
+
+export function pairSummaries(all: readonly StoredCampaign[], now: string, descartadas?: ReadonlySet<string>): PairSummary[] {
   const t = Date.parse(now);
   const byPair = new Map<string, StoredCampaign[]>();
   // Agrupa pela chave recalculada (não pela gravada): uma campanha consolidada antes de a regra da chave mudar não abre par duplicado.
@@ -133,6 +141,7 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string): Pair
         vsMean: cur.bonusPct === null || mean === null ? null : cur.bonusPct > mean * 1.05 ? 'acima' : cur.bonusPct < mean * 0.95 ? 'abaixo' : 'na_media',
       } : null,
       next30d: nextBonus(cs, now),
+      previsao: previsao(cs.map(paraPrevisao(descartadas)), now),
       retroactiveShare: round1(cs.filter((c) => c.retroactive).length / cs.length),
     });
   }

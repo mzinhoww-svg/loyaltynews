@@ -10,6 +10,8 @@ export const RESOURCES = [
   'titular',
   /** LN 2027 (DP-139): base de programas de fidelidade (conteúdo editorial) e marcas/logos. Comercial não edita programas. */
   'programas', 'marcas',
+  /** LN 2027, Fase 2: curadoria das campanhas dos programas ("Promoções dos programas"); patrocínio: comercial marca, chefia aprova. */
+  'promocoes',
 ] as const;
 export type Resource = (typeof RESOURCES)[number];
 
@@ -25,7 +27,7 @@ const MATRIX: Record<Role, Grant> = {
     editorias: CRUD, materias: [...CRUD, 'transition', 'publish'], fontes: CRUD, midia: CRUD, agenda: [...CRUD, 'transition'],
     entidades: CRUD, inventario: ['read'], campanhas: ['read'], social: ['read', 'create', 'publish'], site: ['read', 'create', 'update', 'transition', 'publish'], orcamento: ['read'], auditoria: ['read'],
     titular: ['read', 'update', 'transition'],
-    programas: [...CRUD, 'transition', 'publish'], marcas: [...CRUD, 'publish'],
+    programas: [...CRUD, 'transition', 'publish'], marcas: [...CRUD, 'publish'], promocoes: [...CRUD, 'transition', 'publish'],
   },
   editor: {
     editorias: ['read'], materias: ['read', 'create', 'update', 'transition'], fontes: ['read', 'create', 'update'],
@@ -33,19 +35,23 @@ const MATRIX: Record<Role, Grant> = {
     social: ['read', 'create'], site: ['read', 'create', 'update'],
     // Redator do fluxo LN 2027: cria e edita rascunho e envia para revisão (transition); publicar é do editor-chefe.
     programas: ['read', 'create', 'update', 'transition'], marcas: ['read', 'create', 'update'],
+    // Confere ou descarta campanha e registra a que o motor não leu; aprovar patrocínio é da chefia.
+    promocoes: ['read', 'create', 'update', 'transition'],
   },
   revisor: {
     editorias: ['read'], materias: ['read', 'transition'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'], social: ['read'], site: ['read'],
-    programas: ['read'], marcas: ['read'],
+    programas: ['read'], marcas: ['read'], promocoes: ['read'],
   },
   comercial: {
     midia: ['read'], agenda: ['read'], inventario: CRUD, campanhas: [...CRUD, 'transition'], entidades: ['read'],
     // Comercial cadastra marca/logo como pendente (anunciantes), mas não aprova e não edita programas.
     programas: ['read'], marcas: ['read', 'create', 'update'],
+    // Comercial só marca o patrocínio (a API limita os campos); a chefia aprova o selo.
+    promocoes: ['read', 'update'],
   },
   leitor: {
     editorias: ['read'], materias: ['read'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'],
-    inventario: ['read'], campanhas: ['read'], programas: ['read'], marcas: ['read'],
+    inventario: ['read'], campanhas: ['read'], programas: ['read'], marcas: ['read'], promocoes: ['read'],
   },
 };
 

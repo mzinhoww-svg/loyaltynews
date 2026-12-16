@@ -407,6 +407,13 @@
       "when": 1797461888168,
       "tag": "0057_ln_programas",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797462821882,
+      "tag": "0058_ln_campanhas",
+      "breakpoints": true
     }
   ]
 }
