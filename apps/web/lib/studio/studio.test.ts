@@ -10,9 +10,9 @@ const sess = (roles: Session['roles'], mfa = true): Session => ({ userId: 'u', e
 
 
 describe('módulos do Studio', () => {
-  it('cobre os 29 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2, + Radar de campanhas + Executivos, DP-138) pedidos, com slugs únicos', () => {
-    expect(MODULES).toHaveLength(29);
-    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(29);
+  it('cobre os 29 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2, + Radar de campanhas + Executivos, DP-138 + Catálogo de componentes) pedidos, com slugs únicos', () => {
+    expect(MODULES).toHaveLength(30);
+    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(30);
     for (const slug of ['cms', 'fontes', 'publicacoes', 'agenda', 'editorias', 'home-menus', 'seo', 'midia', 'social', 'creative', 'entidades', 'organogramas', 'executivos', 'watchlists', 'radar', 'crm', 'inventario', 'campanhas', 'analytics', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria', 'configuracoes', 'permissoes']) {
       expect(findModule(slug), slug).toBeDefined();
     }
@@ -32,11 +32,11 @@ describe('módulos do Studio', () => {
     expect(com).toContain('crm');
     expect(com).not.toContain('cms');
     expect(com).not.toContain('finops');
-    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(26); // 29 menos os 3 retirados (editorias, configurações, permissões)
+    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(27); // 30 menos os 3 retirados (editorias, configurações, permissões)
   });
   it('diretório do Intelligence (entidades, organogramas, watchlists) some sem a flag; radar e pedidos do titular ficam', () => {
     const sem = visibleModules(sess(['admin'])).map((m) => m.slug);
-    expect(sem).toHaveLength(17);
+    expect(sem).toHaveLength(18);
     for (const s of ['entidades', 'organogramas', 'executivos', 'watchlists']) expect(sem).not.toContain(s);
     expect(sem).toContain('radar');
     expect(sem).toContain('correcoes-titular');
