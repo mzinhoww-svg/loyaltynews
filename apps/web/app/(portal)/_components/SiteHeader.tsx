@@ -13,6 +13,8 @@ export interface NavFlags {
   podcast: boolean;
   /** Diretório do Intelligence (Moves, Empresas, Pessoas): flag `intelligenceDiretorio`. */
   intelligence: boolean;
+  /** Executivos do setor (/executivos): flag `intelligencePessoas`. Opcional para não quebrar quem monta o cabeçalho sem ela. */
+  executivos?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function SiteHeader({
 
   const optional = [
     ...(flags.marketData ? [L('/indicadores', 'Market Data')] : []),
+    ...(flags.executivos ? [L('/executivos', 'Executivos')] : []),
     ...(flags.podcast ? [L('/podcast', 'Podcast')] : []),
   ];
 
