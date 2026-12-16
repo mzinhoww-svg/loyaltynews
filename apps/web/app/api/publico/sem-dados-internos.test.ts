@@ -5,7 +5,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { addEvidence, addOrgRelation, ingestBatch, INGEST_SCHEMA_VERSION, reviewMove, upsertOrganization } from '@ln/intelligence';
+import { addEvidence, addOrgRelation, DEFAULT_CONFIG, ingestBatch, loadExecutiveCards, INGEST_SCHEMA_VERSION, reviewMove, upsertOrganization } from '@ln/intelligence';
 import { schema } from '@ln/db';
 import { call, makeApp, MemoryBlobStore, type Actor } from '../_lib/testkit';
 import { intelDb } from '../_lib/intelligence';
@@ -30,6 +30,8 @@ import * as correcoes from './correcoes/route';
 import * as theLoyal from './the-loyal/route';
 import * as theLoyalCancelar from './the-loyal/cancelar/route';
 import * as alertas from './alertas/route';
+import * as executivos from './executivos/route';
+import * as executivo from './executivos/[id]/route';
 import * as alertasCancelar from './alertas/cancelar/route';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
@@ -145,6 +147,13 @@ beforeAll(async () => {
   expect((await call(programaFontes.POST, 'POST', { params: { id: pid }, body: { bloco: 'geral', url: 'https://programa.example/regulamento', titulo: 'Regulamento' }, as: chefe })).status).toBe(201);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
+  // card de executivo (DP-138): a evidência leva hash de conteúdo; a rota pública não pode devolvê-lo
+  await loadExecutiveCards(db, {
+    schemaVersion: 'executive-cards/1', datasetId: 'teste', collectedAt: T, collectedVia: FONTE_INTERNA, decision: 'DP-138',
+    people: [{ personName: 'Ana Executiva', orgName: 'Alfa Programa S.A.', title: 'Head de Loyalty', segment: 'Programa de fidelidade',
+      publicProfileUrl: 'https://www.linkedin.com/in/ana-executiva', photo: null, career: [{ org: 'Alfa Programa S.A.', title: 'Head de Loyalty', from: '2024-01', to: null }] }],
+  } as any, { ...DEFAULT_CONFIG, personIngestion: true });
+  ids.executivo = (await db.query<{ id: string }>(`SELECT id FROM intelligence.person WHERE public_profile_url = 'https://www.linkedin.com/in/ana-executiva'`)).rows[0]!.id;
 }, 180_000);
 afterAll(async () => {
   __forcarCampanhasPublicas(null);
@@ -190,6 +199,8 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
     prova: (b) => b,
   },
+  'executivos': { chamar: () => get(executivos, 'executivos'), prova: (b) => b.data.items[0]?.trajetoria[0] },
+  'executivos/[id]': { chamar: () => get(executivo, `executivos/${ids.executivo}`, { params: { id: ids.executivo! } }), prova: (b) => b.data.noticias[0] ?? b.data.trajetoria[0] },
   'editorias': { chamar: () => get(editorias, 'editorias'), prova: (b) => b.data[0] },
   'intelligence/empresas': { chamar: () => get(empresas, 'intelligence/empresas'), prova: (b) => b.data[0] },
   'intelligence/empresas/[id]': { chamar: () => get(empresa, `intelligence/empresas/${ids.alfa}`, { params: { id: ids.alfa! } }), prova: (b) => b.data.relacoes[0] },
