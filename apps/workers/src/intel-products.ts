@@ -46,11 +46,25 @@ export async function motorDays(db: Db, now: Date): Promise<number> {
   return r ? (now.getTime() - r.at.getTime()) / DAY : 0;
 }
 
+/**
+ * Campanhas que a redação descartou em "Promoções dos programas" (LN 2027, Fase 2): não contam para o cálculo único da previsão.
+ * Sem a tabela (migração 0058 ainda não aplicada) ou com erro de leitura, segue sem descarte: a tarefa nunca para por isso.
+ */
+async function descartadasPelaRedacao(db: Db): Promise<Set<string>> {
+  try {
+    const t = schema.lnCampaignCuration;
+    const rows = await db.select({ id: t.campaignId }).from(t).where(eq(t.state, 'descartada'));
+    return new Set(rows.map((r) => r.id));
+  } catch {
+    return new Set();
+  }
+}
+
 /** Tarefa do motor: recalcula e grava as fotos dos produtos da Fase 1. */
 export async function intelProductsTask(db: Db, now: Date): Promise<Record<string, number>> {
   const iso = now.toISOString();
   const all = await loadStoredCampaigns(db, now);
-  const pairs = pairSummaries(all, iso);
+  const pairs = pairSummaries(all, iso, await descartadasPelaRedacao(db));
   const index = aggressivenessIndex(all, iso);
   const map = partnershipMap(all, iso, await loadParities(db));
   const gates = qualityGates({ index, pairs });
