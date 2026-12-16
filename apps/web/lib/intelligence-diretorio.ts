@@ -6,3 +6,8 @@ import { runtimeFlags } from './runtime-flags';
 export function diretorioIntelligenceAtivo(): boolean {
   return runtimeFlags().intelligenceDiretorio === true;
 }
+
+/** Página pública de executivos (/executivos): liga com a flag de pessoas (intelligencePessoas), independente do diretório (dono, 16/12). */
+export function executivosPublicosAtivos(): boolean {
+  return runtimeFlags().intelligencePessoas === true;
+}
