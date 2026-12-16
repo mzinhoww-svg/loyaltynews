@@ -19,6 +19,8 @@ import {
   hashtagsFor, maxDailyFrom, MLABS_MCP_DEFAULT_URL, saoPauloDay, summaryLines, type AutoPostArticle,
 } from './instagram-autopost';
 import { MediaUploadError, type PutBytes, type RasterizerPort, type UploadLedger } from './raster-upload';
+import { createImagePost, LinkedInApiError, linkedinDirectFromEnv, tokenDaysLeft, uploadCardImage, type LinkedInDirectConfig } from '../linkedin-api/client';
+import { buildCommentary } from '../linkedin-api/mentions';
 
 // Auto-post na página LinkedIn "Loyalty News" via mLabs quando uma matéria é PUBLICADA no portal (gancho `onPublished` da Fábrica), SEM
 // aprovação humana (DP-115; canal social = LinkedIn por decisão do Founder em 05/12/2026).
@@ -82,6 +84,14 @@ export type LinkedInAutoPostResult =
       photo?: 'fonte' | 'ilustracao';
       /** Por que o card não saiu como pedido (foto trocada pela ilustração, ou imagem trocada pelo preview de link). Código curto, sem segredo. */
       imageFallback?: string;
+      /** Caminho do post: `api` = direto pela API do LinkedIn (com menções); `mlabs` = agendado pela mLabs (sem menções). */
+      via?: 'api' | 'mlabs';
+      /** Quantas páginas de empresa foram marcadas (só `via: 'api'`). */
+      mentions?: number;
+      /** Por que a API direta não foi usada e o post caiu na mLabs. Código curto. */
+      directFallback?: string;
+      /** Dias até o token da API vencer, quando faltam 7 ou menos. */
+      tokenDaysLeft?: number;
     }
   | { status: 'skipped'; articleId: string; reason: LinkedInAutoPostSkip; detail?: string[] }
   | { status: 'failed'; articleId: string; reason: string; attempts: number };
@@ -116,6 +126,11 @@ export interface LinkedInAutoPostDeps {
   scheduleDelayMs?: number;
   /** Observador do resultado (log estruturado). Erro nele é ignorado. */
   onResult?: (r: LinkedInAutoPostResult) => void;
+  /**
+   * Publicação direta pela API do LinkedIn (com menções a empresas). Sem ela, ou se falhar ANTES de publicar, o post segue pela mLabs
+   * como antes. Falha incerta no envio do post (rede/5xx) NÃO cai na mLabs, para não sair duplicado.
+   */
+  direct?: LinkedInDirectConfig | null;
 }
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -372,6 +387,35 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
     return skip('sem_imagem', [imageFallback ?? (plan ? `foto:${plan.photo}` : 'sem_card')]);
   }
 
+  // API direta do LinkedIn (menções a empresas). Só com o card T01 pronto. Recusa ou falha ANTES de publicar: segue pela mLabs (abaixo).
+  let directFallback: string | undefined;
+  const daysLeft = deps.direct ? tokenDaysLeft(env, now()) : null;
+  const tokenWarn = daysLeft !== null && daysLeft <= 7 ? { tokenDaysLeft: daysLeft } : {};
+  if (deps.direct && plan && live.rasterizer && env.LN_SOCIAL_PAUSED?.trim() !== '1') {
+    try {
+      const { commentary, mentioned } = buildCommentary(plan.text);
+      if (forbiddenTermsIn(commentary).length) throw new LinkedInApiError('post', null, true);
+      const png = (await live.rasterizer.rasterize(plan.card)).png;
+      const imageUrn = await uploadCardImage(deps.direct, png);
+      const postUrn = await createImagePost(deps.direct, commentary, imageUrn, `Card da matéria: ${prep.value.headline}`);
+      const at2 = now().toISOString();
+      await ledger.putIfAbsent(`${claimKey}:ok`, { imageId: postUrn.slice(0, 200), at: at2 });
+      await ledger.putIfAbsent(`${claimKey}:formato`, { imageId: `imagem:${plan.photo}:api`, at: at2 }).catch(() => undefined);
+      const receipt: PublishReceipt = { id: postUrn, channel: 'linkedin', mode: 'live', simulated: false, createdAt: at2, status: 'published', idempotencyKey };
+      return {
+        status: 'posted', articleId, receipt, scheduledAt: at2, attempts: 1, text: commentary, idempotencyKey, format: 'imagem', photo: plan.photo,
+        via: 'api', mentions: mentioned.length, ...(imageFallback ? { imageFallback } : {}), ...tokenWarn,
+      };
+    } catch (e) {
+      if (e instanceof LinkedInApiError && !e.certainNotPublished) {
+        // pode ter sido publicado: não repetir pela mLabs (post duplicado é pior que um post a menos)
+        await ledger.putIfAbsent(`${claimKey}:falha`, { imageId: `api_incerto:${e.reason}`.slice(0, 200), at: now().toISOString() }).catch(() => undefined);
+        return { status: 'failed', articleId, reason: `api_incerto:${e.reason}`, attempts: 1 };
+      }
+      directFallback = e instanceof LinkedInApiError ? e.reason : codeOf(e);
+    }
+  } else if (deps.direct && !plan) directFallback = 'sem_card';
+
   // Publicador SÓ com o canal linkedin: a flag `linkedin` (DP-115) é a única que liga a escrita aqui; Instagram/The Loyal desligados.
   const growthFlags = (): GrowthFlags => ({ growth_linkedin_live: flagState().linkedin === true, growth_instagram_enabled: false, growth_the_loyal_enabled: false });
   const uploads: Record<string, UploadedMedia> = {};
@@ -426,6 +470,7 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
       return {
         status: 'posted', articleId, receipt, scheduledAt, attempts, text: req.text, idempotencyKey: key,
         format: plan ? 'imagem' : 'link', ...(plan ? { photo: plan.photo } : {}), ...(imageFallback ? { imageFallback } : {}),
+        via: 'mlabs', ...(directFallback ? { directFallback } : {}), ...tokenWarn,
       };
     } catch (e) {
       if (plan && imagePostRefused(e) && strictPhoto) {
@@ -493,5 +538,6 @@ export function createLinkedInAutoPostFromEnv(env: Record<string, string | undef
       live = undefined; // configuração inválida (URL não HTTPS etc.): não envia
     }
   }
-  return createLinkedInAutoPostHook({ ledger: opts.ledger, live, env, onResult: opts.onResult });
+  const direct = live ? linkedinDirectFromEnv(env, opts.fetchImpl) : null;
+  return createLinkedInAutoPostHook({ ledger: opts.ledger, live, env, onResult: opts.onResult, direct });
 }
