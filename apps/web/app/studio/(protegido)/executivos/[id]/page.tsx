@@ -61,7 +61,6 @@ export default async function ExecutivoCardPage({ params, searchParams }: { para
           {summary ? <p className="lx-resumo">{summary}</p> : null}
           <div className="lx-acoes">
             {card.profileUrl ? <a className="lx-botao lx-botao--leve" href={card.profileUrl} target="_blank" rel="noopener noreferrer">Perfil no LinkedIn</a> : null}
-            <Link className="lx-botao lx-botao--leve" href={`/studio/entidades/pessoa/${card.id}`}>Cargos e evidências</Link>
           </div>
           {card.collectedAt ? <p className="lx-nota">Dados do perfil coletados em {data(card.collectedAt)}.</p> : null}
         </aside>
