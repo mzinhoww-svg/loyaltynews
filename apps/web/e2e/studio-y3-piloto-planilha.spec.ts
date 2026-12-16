@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 // Exportação da planilha do piloto (Studio 2; PM-2026-11-23-F). Roda DEPOIS de studio-y-piloto (a1 mapeada e lida pelo leitor 1: 1 alta, bloqueada)
 // e de studio-y2-piloto-importacao (leitura do leitor 2 de a1 importada: aprovada). Linhas MOCK da trilha vêm da seed ?seed=piloto.
 test.describe.configure({ mode: 'serial' });
+
+// o módulo Piloto só existe com a flag openbotDispatch (ocultoSem; só no staging, DP-41)
+comFlags('openbotDispatch');
 
 const COLUNAS_AGENTOPS = [
   'task_id', 'kind', 'article_id', 'source_id', 'stage', 'account', 'declared_model', 'prompt_version', 'started_at', 'ended_at', 'attempt',
@@ -39,8 +42,9 @@ test('conteúdo: colunas do AgentOps na ordem, uma linha por tarefa, unsupported
   // O CSV começa com a linha de metadados "# amostra_desde=..." (composição int/032/033); ela não é coluna.
   const linhas = (await r.text()).replace(/^\uFEFF/, '').split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#'));
   const cab = linhas[0]!.split(',');
-  expect(cab.slice(0, 31)).toEqual(COLUNAS_AGENTOPS);
-  expect(cab.slice(31)).toEqual(['materia', 'leitor1_veredito', 'leitor2_veredito', 'leitor2_unsupported_high', 'leitor2_unsupported_medium', 'leitor2_unsupported_low', 'leitor2_origem']);
+  // as colunas do kit (packages/openbot/src/pilot.ts) vêm primeiro; worker_id (DP-71) entrou como 32ª
+  expect(cab.slice(0, COLUNAS_AGENTOPS.length)).toEqual(COLUNAS_AGENTOPS);
+  expect(cab.slice(COLUNAS_AGENTOPS.length)).toEqual(['materia', 'leitor1_veredito', 'leitor2_veredito', 'leitor2_unsupported_high', 'leitor2_unsupported_medium', 'leitor2_unsupported_low', 'leitor2_origem']);
   const porTarefa = (id: string) => {
     const l = linhas.find((x) => x.startsWith(`${id},`));
     expect(l, `linha ${id}`).toBeTruthy();

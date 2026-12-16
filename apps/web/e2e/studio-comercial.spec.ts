@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { entrar, enviar } from './helpers';
+import { comFlags, entrar, enviar } from './helpers';
 
 const erro = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
 const sucesso = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 
 test.describe('Comercial (@ln/commercial)', () => {
   test.describe.configure({ mode: 'serial' });
+  // "Registrar lead" usa a rota pública do pedido de proposta, que só existe com a flag portalFormularios (ligada em produção, DP-57)
+  comFlags('portalFormularios');
 
   test('papéis: só comercial e admin; editor é negado', async ({ page, context }) => {
     await entrar(context, 'ed', 'editor');

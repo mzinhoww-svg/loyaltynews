@@ -1,11 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Watchlists (Studio 2) pelas rotas reais /api/studio/intelligence/watchlists|alerts, com sessão real.
 // Roda DEPOIS de studio-intelligence, studio-j-entidades e studio-k-pedidos-titular (nome do arquivo): usa as entidades MOCK
 // do seed de Intelligence e usuários próprios (wl-*), para não tocar nas listas dos outros specs.
 test.describe.configure({ mode: 'serial' });
+
+// Entidades, Organogramas e Acompanhamento só existem com a flag intelligenceDiretorio (ocultoSem; desligada em produção desde 07/12/2026).
+comFlags('intelligenceDiretorio');
 
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
