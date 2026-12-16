@@ -38,6 +38,8 @@ const PAGINAS: readonly (readonly [RegExp, string])[] = [
   [/^piloto\/importar$/, 'Importar folha do leitor 2'],
   [/^piloto\/violacoes$/, 'Violações do piloto'],
   [/^piloto\/[^/]+$/, 'Matéria do piloto'],
+  [/^programas\/[^/]+$/, 'Programa'],
+  [/^programas\/[^/]+\/previa$/, 'Prévia da página'],
 ];
 
 /** Níveis do caminho que existem só como agrupador (não há página para linkar). */

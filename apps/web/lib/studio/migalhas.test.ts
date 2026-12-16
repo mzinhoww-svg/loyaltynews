@@ -47,3 +47,11 @@ describe('migalhasDe (Studio › Seção › Página)', () => {
     for (const m of MODULES) expect(rotulos(`/studio/${m.slug}`)).toEqual(['Studio', m.nome]);
   });
 });
+
+describe('migalhas das telas do LN 2027', () => {
+  it('programa e prévia têm nome legível, sem o id cru', () => {
+    expect(rotulos('/studio/programas/abc-123')).toEqual(['Studio', 'Programas', 'Programa']);
+    expect(rotulos('/studio/programas/abc-123/previa')).toEqual(['Studio', 'Programas', 'Programa', 'Prévia da página']);
+    expect(links('/studio/programas/abc-123/previa')).toEqual(['/studio', '/studio/programas', '/studio/programas/abc-123', null]);
+  });
+});
