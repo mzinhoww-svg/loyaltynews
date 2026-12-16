@@ -1710,5 +1710,19 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "migração 0056: intel_settings.extended_personal_data = true e CHECK em intelligence.person_extended limitando attributes às chaves foto, trajetoria, segmento e coletado_em; carga packages/intelligence/data/executivos-fidelidade.v1.json na subida do worker; tela /studio/executivos; tarefa mensal executivos.mudancas (sinal para revisão, nunca Move automático).",
     "vinculo": ["DP-11", "DP-118"]
+  },
+  {
+    "id": "DP-139",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) pediu, em 16/12/2026, o plano 'LoyaltyNews 2027' em seis fases (0 fundação visual e componentes; 1 base de programas e marcas; 2 calendário de campanhas com previsão; 3 conta do leitor e newsletters; 4 e 5 fora do repositório público) e autorizou a execução de todas as fases sem novas autorizações: 'ja esta tudo aprovado, apenas aplique todas as fases do inicio ao fim sem pedir novas autorizacoes ... me mostrar telas antes de subir pra prod e entao libero a prod'. Ajustes do mesmo dia: verde LN no Studio inteiro, mesclado só depois das capturas antes e depois; repositório público só com design, tokens, componentes e especificações técnicas das fases 0 a 3; lint, tipos e testes obrigatórios nos PRs das fases e job de acessibilidade que só comenta; um único cálculo de 'próximo bônus provável'; módulo novo do Studio chamado 'Promoções dos programas'. Efeito: as flags novas (lnProgramas, lnCampanhas, lnConta, lnNewsletterPro, lnPatrocinio, lnPro) entram desligadas, liberadas só em staging; produção só depois que ele vir as telas. Preços, texto jurídico, parcerias, envio de e-mail e cobrança continuam com ele e desligados. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'LoyaltyNews 2027', 16/12/2026",
+    "data": "2026-12-16",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: seis flags LN 2027 com FLAG_RELEASES staging DP-139 e production null; docs/ln-2027/ (especificações públicas, planos e relatórios).",
+    "vinculo": [
+      "DP-132",
+      "DP-135",
+      "DP-137"
+    ]
   }
 ]
