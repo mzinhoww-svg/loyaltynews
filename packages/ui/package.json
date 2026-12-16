@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./styles.css": "./src/styles/index.css",
     "./tokens.css": "./src/tokens/tokens.css",
-    "./tokens": "./src/tokens/tokens.ts"
+    "./tokens": "./src/tokens/tokens.ts",
+    "./estilo-ln.css": "./src/styles/estilo-ln.css"
   },
   "types": "./src/index.ts",
   "sideEffects": [
