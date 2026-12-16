@@ -7,6 +7,7 @@ import {
   getWatchlistHandler, graphNeighborsHandler, graphPathHandler, listAlertsHandler, listMovesHandler, listWatchlistsHandler,
   openSubjectRequestHandler, rectifySubjectHandler, reviewAlertHandler, reviewMoveHandler, searchCompaniesHandler,
   searchExecutivesHandler, suppressSubjectHandler, type ApiResult, type Db as IntelDb,
+  careerSummary, getExecutiveCard, listChangeSignals, listExecutiveCards, relatedArticles, reviewChangeSignal,
 } from '@ln/intelligence';
 import type { Action, Db, Resource } from '@ln/auth';
 import { carregarEfeitos, filtrarPortal } from './titular-publico';
@@ -60,6 +61,11 @@ export const INTELLIGENCE_ROUTES: readonly IRoute[] = [
   stu('GET', '/roles', READ, listRolesHandler),
   stu('POST', '/roles/:id/confirm', WRITE, confirmRoleHandler),
   stu('POST', '/roles/:id/discard', WRITE, discardRoleHandler),
+  // cards de executivos (DP-138): foto e trajetória do perfil profissional público; sinais mensais de troca de empresa ficam "pendentes" até revisão humana
+  stu('GET', '/executive-cards', READ, executiveCards),
+  stu('GET', '/executive-cards/:id', READ, executiveCard),
+  stu('GET', '/executive-signals', READ, executiveSignals),
+  stu('POST', '/executive-signals/:id/review', WRITE, reviewExecutiveSignal),
   stu('POST', '/moves/:id/review', REVIEW, (db, a, i) => reviewMoveHandler(db, a, i)),
   // watchlists são PRIVADAS: o dono é quem criou (`actor`); quem não é o dono recebe 404 (nunca revela que a lista existe), como manda o WATCHLISTS_API.md
   stu('GET', '/watchlists', READ, (db, a, i) => listWatchlistsHandler(db, { ...(isObj(i) ? i : {}), ownerRef: a })),
@@ -82,6 +88,37 @@ const BOOLEAN_KEYS = ['includeInferred', 'includeClosed'];
 export function normalizeBooleans(input: unknown): unknown {
   if (!isObj(input)) return input;
   return Object.fromEntries(Object.entries(input).map(([k, v]) => (BOOLEAN_KEYS.includes(k) && (v === 'true' || v === 'false') ? [k, v === 'true'] : [k, v])));
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const str = (i: unknown, k: string): string | undefined => (isObj(i) && typeof i[k] === 'string' && i[k] !== '' ? (i[k] as string) : undefined);
+const naoAchado = (m: string): ApiResult => ({ status: 404, body: { error: { code: 'not_found', message: m } } });
+
+async function executiveCards(db: IntelDb, _a: string, i: unknown): Promise<ApiResult> {
+  const items = await listExecutiveCards(db, { segment: str(i, 'segment'), q: str(i, 'q')?.slice(0, 120) });
+  return { status: 200, body: { items: items.map((c) => ({ ...c, summary: careerSummary(c.career) })) } };
+}
+async function executiveCard(db: IntelDb, _a: string, i: unknown): Promise<ApiResult> {
+  const id = str(i, 'id') ?? '';
+  if (!UUID.test(id)) return naoAchado('executivo não encontrado');
+  const card = await getExecutiveCard(db, id);
+  if (!card) return naoAchado('executivo não encontrado');
+  const [signals, news] = await Promise.all([listChangeSignals(db, { personId: id }), relatedArticles(db, card.name, card.organization)]);
+  return { status: 200, body: { card, summary: careerSummary(card.career), signals, news } };
+}
+async function executiveSignals(db: IntelDb, _a: string, i: unknown): Promise<ApiResult> {
+  const s = str(i, 'status');
+  const status = s === 'pendente' || s === 'confirmado' || s === 'descartado' ? s : undefined;
+  const personId = str(i, 'personId');
+  return { status: 200, body: { items: await listChangeSignals(db, { status, personId: personId && UUID.test(personId) ? personId : undefined }) } };
+}
+async function reviewExecutiveSignal(db: IntelDb, actor: string, i: unknown): Promise<ApiResult> {
+  const id = str(i, 'id') ?? '';
+  const status = str(i, 'status');
+  if (status !== 'confirmado' && status !== 'descartado') return { status: 400, body: { error: { code: 'validation', message: 'status deve ser confirmado ou descartado' } } };
+  if (!UUID.test(id)) return naoAchado('sinal não encontrado');
+  const ok = await reviewChangeSignal(db, id, status, actor);
+  return ok ? { status: 200, body: { id, status } } : { status: 409, body: { error: { code: 'conflict', message: 'sinal já revisado ou inexistente' } } };
 }
 
 /** Alertas só das watchlists do próprio `actor` (o dono); watchlistId de outro dono = 404, como nas demais rotas de watchlist. */

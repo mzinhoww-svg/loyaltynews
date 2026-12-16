@@ -46,7 +46,7 @@ describe('roteiro de carga: ensaio em PGlite com os arquivos reais (v2 → v7)',
       expect(done.manifest!.relationsStaleRestored).toHaveLength(1);
       expect(await checkSeedState(db)).toMatchObject({
         organizations: 29, org_relations: 36, org_relations_not_declared: 0, persons: 39, role_assignments: 39, role_assignments_inferred: 7,
-        role_assignments_without_evidence: 0, moves: 0, evidence: 325, evidence_mock: 0, extended_personal_data_enabled: false,
+        role_assignments_without_evidence: 0, moves: 0, evidence: 325, evidence_mock: 0, extended_personal_data_enabled: true,
       });
       // idempotente: repetir mostra tudo como existente
       const again = await runSeedCli(db, { ...ds(7), withPersons: true });

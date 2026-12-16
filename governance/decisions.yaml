@@ -1700,5 +1700,15 @@
     "fonte": "proprietario (no projeto do Claude)",
     "efeito": "packages/contracts/src/flags.ts: analytics com FLAG_RELEASES staging e production DP-137 e em PRODUCTION_FLAGS_ON. Política de privacidade (seção 8) descreve a contagem própria.",
     "vinculo": ["DP-136"]
+  },
+  {
+    "id": "DP-138",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) escolheu, em 16/12/2026, no cartão de decisão 'Liberar foto e trajetória do LinkedIn nos cards dos executivos?', a opção 'Liberar LinkedIn por completo': os executivos do setor de fidelidade entram no Intelligence com foto do perfil público padronizada (recorte, fundo e enquadramento do LN, sem IA generativa no rosto) e resumo da trajetória profissional do perfil público. Amplia o DP-11 P4 SÓ para estes dois atributos (foto e trajetória) mais o segmento. Continua proibido: e-mail, telefone, endereço, documento, idade, família, redes pessoais. Cargo de LinkedIn segue fonte secundária ('a confirmar', nunca Move nem fato no portal). Supressão e direitos do titular continuam valendo. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Colocar executivos de fidelidade no Intelligence', 16/12/2026",
+    "data": "2026-12-16",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "migração 0056: intel_settings.extended_personal_data = true e CHECK em intelligence.person_extended limitando attributes às chaves foto, trajetoria, segmento e coletado_em; carga packages/intelligence/data/executivos-fidelidade.v1.json na subida do worker; tela /studio/executivos; tarefa mensal executivos.mudancas (sinal para revisão, nunca Move automático).",
+    "vinculo": ["DP-11", "DP-118"]
   }
 ]

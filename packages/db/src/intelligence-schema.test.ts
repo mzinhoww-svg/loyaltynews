@@ -31,13 +31,23 @@ describe('Entity Intelligence (0006_intelligence)', () => {
     expect(r.rows.map((x) => x.table_schema)).toEqual(['public']);
   });
 
-  it('dado pessoal ampliado é recusado com a chave desligada (P4)', async () => {
+  it('dado pessoal ampliado (DP-138): ligado só para foto, trajetória, segmento e data de coleta; qualquer outra chave é recusada', async () => {
     const flag = await q<{ v: boolean }>("SELECT bool_value v FROM intelligence.intel_settings WHERE key = 'extended_personal_data'");
-    expect(flag.rows[0]!.v).toBe(false);
+    expect(flag.rows[0]!.v).toBe(true);
     const p = await person('Ana Teste');
     await expect(
-      q("INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, '{}'::jsonb, $2, now())", [p, ev]),
+      q(`INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, '{"email":"a@b.c"}'::jsonb, $2, now())`, [p, ev]),
+    ).rejects.toThrow(/person_extended_chaves_dp138/);
+    await expect(
+      q(`INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, '{"foto":"/x.webp","telefone":"1"}'::jsonb, $2, now())`, [p, ev]),
+    ).rejects.toThrow(/person_extended_chaves_dp138/);
+    await q(`INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, '{"foto":"/x.webp","segmento":"Banco","trajetoria":[]}'::jsonb, $2, now())`, [p, ev]);
+    // a chave desligada continua barrando tudo (o gatilho P4 segue de pé)
+    await q("UPDATE intelligence.intel_settings SET bool_value = false WHERE key = 'extended_personal_data'");
+    await expect(
+      q("UPDATE intelligence.person_extended SET attributes = '{}'::jsonb WHERE person_id = $1", [p]),
     ).rejects.toThrow(/extended_personal_data_disabled/);
+    await q("UPDATE intelligence.intel_settings SET bool_value = true WHERE key = 'extended_personal_data'");
   });
 
   it('evidência só de fonte pública', async () => {

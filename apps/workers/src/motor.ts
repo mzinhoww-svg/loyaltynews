@@ -272,4 +272,6 @@ export const MOTOR_SCHEDULE = [
   { name: 'regras.detectar', everyMs: 60 * MIN },
   { name: 'clientes.relatorios', everyMs: 60 * MIN },
   { name: 'regulatorio.monitorar', everyMs: 60 * MIN },
+  // DP-138: sinais de troca de empresa dos executivos com card (uma busca por pessoa, crédito gratuito do Exa)
+  { name: 'executivos.mudancas', everyMs: 30 * 24 * 60 * MIN },
 ] as const satisfies ReadonlyArray<Pick<MotorTask, 'name' | 'everyMs'>>;

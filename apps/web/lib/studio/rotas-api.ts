@@ -19,7 +19,7 @@ import * as radarClienteRoute from '@/app/api/studio/radar/clientes/[id]/route';
 import * as radarClienteAcessoRoute from '@/app/api/studio/radar/clientes/[id]/acesso/route';
 import type { AcessoResumo } from '@/app/api/_lib/radar-clientes';
 import type { ClienteResumo } from '@/app/api/_lib/radar-clientes';
-import type { ClientBriefing, QuarterPanel, Yearbook } from '@ln/intelligence';
+import type { ChangeSignal, ClientBriefing, ExecutiveCard, QuarterPanel, RelatedArticle, Yearbook } from '@ln/intelligence';
 import type { ProdutosDados } from '@/app/api/_lib/radar-produtos';
 import type { RadarDados } from '@/lib/studio/radar-view';
 import * as publicacaoRoute from '@/app/api/studio/publicacoes/[id]/route';
@@ -351,6 +351,15 @@ export const api = {
     retificarPedido: (requestId: string, fullName: string) => chamar(dispatchIntelligence, `${I}/subject-requests/${encodeURIComponent(requestId)}/rectify`, { metodo: 'POST', corpo: { fullName } }),
     suprimirPedido: (requestId: string) => chamar(dispatchIntelligence, `${I}/subject-requests/${encodeURIComponent(requestId)}/suppress`, { metodo: 'POST', corpo: {} }),
     revisarMove: (id: string, status: 'confirmed' | 'rejected') => chamar(dispatchIntelligence, `${I}/moves/${encodeURIComponent(id)}/review`, { metodo: 'POST', corpo: { id, status } }),
+    // ---- Cards de executivos (DP-138): foto e trajetória do perfil público; sinais mensais de troca de empresa, sempre revisados ----
+    cardsExecutivos: (query: { segment?: string; q?: string } = {}) =>
+      chamar<{ items: (ExecutiveCard & { summary: string | null })[] }>(dispatchIntelligence, `${I}/executive-cards`, { query: Object.fromEntries(Object.entries(query).filter(([, v]) => !!v)) as Record<string, string> }),
+    cardExecutivo: (id: string) =>
+      chamar<{ card: ExecutiveCard; summary: string | null; signals: ChangeSignal[]; news: RelatedArticle[] }>(dispatchIntelligence, `${I}/executive-cards/${encodeURIComponent(id)}`),
+    sinaisExecutivos: (query: { status?: 'pendente' | 'confirmado' | 'descartado'; personId?: string } = {}) =>
+      chamar<{ items: ChangeSignal[] }>(dispatchIntelligence, `${I}/executive-signals`, { query: Object.fromEntries(Object.entries(query).filter(([, v]) => !!v)) as Record<string, string> }),
+    revisarSinalExecutivo: (id: string, status: 'confirmado' | 'descartado') =>
+      chamar<{ id: string; status: string }>(dispatchIntelligence, `${I}/executive-signals/${encodeURIComponent(id)}/review`, { metodo: 'POST', corpo: { id, status } }),
     // ---- Watchlists e alertas (Studio 2; WATCHLISTS_API.md). Privadas: o dono é a sessão; lista de outro dono = 404. ----
     watchlists: () => chamar<{ items: WatchlistLinha[] }>(dispatchIntelligence, `${I}/watchlists`),
     watchlist: (id: string) => chamar<{ watchlist: WatchlistLinha; items: WatchlistItem[] }>(dispatchIntelligence, `${I}/watchlists/${encodeURIComponent(id)}`),

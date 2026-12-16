@@ -1,0 +1,68 @@
+/* Cards de executivos (DP-138): o layout do Studio novo (mongarde.css) com as cores e a identidade da Loyalty News.
+ * O .studio troca os tokens --ln-* pelo preto e branco do Mongarde; aqui, só dentro de .ln-exec, voltam as cores do Brandkit
+ * (packages/ui/src/tokens/tokens.css: primária #153C3C, secundária #34877A, menta #DDEFE8, sinal #A7DDC9). */
+.studio .ln-exec {
+  --lx-primaria: #153c3c;
+  --lx-secundaria: #34877a;
+  --lx-menta: #ddefe8;
+  --lx-sinal: #a7ddc9;
+  --lx-tinta: #101c1c;
+  --lx-cinza: #4a5f5f;
+  --lx-linha: #b9d3ca;
+  --lx-painel: #ffffff;
+  --lx-fundo: #f4f8f6;
+}
+[data-studio-tema='dark'] .studio .ln-exec {
+  --lx-primaria: #a7ddc9;
+  --lx-secundaria: #5fb3a5;
+  --lx-menta: #17302c;
+  --lx-tinta: #e8f2ef;
+  --lx-cinza: #a9bdb8;
+  --lx-linha: #2a4440;
+  --lx-painel: #14211f;
+  --lx-fundo: #0f1918;
+}
+.studio .ln-exec { color: var(--lx-tinta); }
+.studio .ln-exec a { color: var(--lx-secundaria); }
+.studio .ln-exec .lx-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.studio .ln-exec .lx-topo h1 { color: var(--lx-primaria); margin: 0; }
+.studio .ln-exec .lx-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+.studio .ln-exec .lx-kpi { background: var(--lx-painel); border: 1px solid var(--lx-linha); border-radius: 18px; padding: 10px 16px; min-width: 120px; box-shadow: var(--mg-sombra-leve); }
+.studio .ln-exec .lx-kpi strong { display: block; font-size: 24px; font-weight: 500; color: var(--lx-primaria); font-variant-numeric: tabular-nums; }
+.studio .ln-exec .lx-kpi span { font-size: 12.5px; color: var(--lx-cinza); }
+.studio .ln-exec .lx-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 18px; }
+.studio .ln-exec .lx-pilula { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--lx-linha); background: var(--lx-painel); color: var(--lx-tinta); text-decoration: none; font-size: 13.5px; font-weight: 500; }
+.studio .ln-exec .lx-pilula[aria-current='page'] { background: var(--lx-primaria); border-color: var(--lx-primaria); color: var(--lx-painel); }
+.studio .ln-exec .lx-busca { display: flex; gap: 8px; margin-left: auto; }
+.studio .ln-exec .lx-busca input { border-radius: 999px; border: 1px solid var(--lx-linha); padding: 7px 14px; min-width: 220px; background: var(--lx-painel); color: var(--lx-tinta); }
+.studio .ln-exec .lx-busca button, .studio .ln-exec .lx-botao { border-radius: 999px; border: 0; padding: 8px 16px; background: var(--lx-primaria); color: var(--lx-painel); font-weight: 600; cursor: pointer; }
+.studio .ln-exec .lx-botao--leve { background: var(--lx-menta); color: var(--lx-primaria); }
+.studio .ln-exec .lx-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+.studio .ln-exec .lx-card { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; background: var(--lx-painel); border: 1px solid var(--lx-linha); border-radius: 22px; padding: 22px 18px 18px; box-shadow: var(--mg-sombra); text-decoration: none; color: inherit; height: 100%; transition: transform 140ms ease, box-shadow 140ms ease; }
+.studio .ln-exec a.lx-card:hover { transform: translateY(-2px); border-color: var(--lx-secundaria); }
+.studio .ln-exec .lx-card h3 { margin: 0; font-size: 16.5px; color: var(--lx-primaria); }
+.studio .ln-exec .lx-cargo { font-size: 13.5px; color: var(--lx-tinta); line-height: 1.35; }
+.studio .ln-exec .lx-empresa { font-size: 13px; font-weight: 600; color: var(--lx-secundaria); }
+.studio .ln-exec .lx-resumo { font-size: 12.5px; color: var(--lx-cinza); line-height: 1.4; }
+.studio .ln-exec .lx-foto { width: 112px; height: 112px; border-radius: 999px; object-fit: cover; background: var(--lx-menta); box-shadow: 0 0 0 3px var(--lx-painel), 0 0 0 5px var(--lx-primaria); }
+.studio .ln-exec .lx-foto--grande { width: 168px; height: 168px; }
+.studio .ln-exec .lx-iniciais { display: grid; place-items: center; font-size: 34px; font-weight: 600; color: var(--lx-primaria); letter-spacing: -0.02em; }
+.studio .ln-exec .lx-foto--grande.lx-iniciais { font-size: 52px; }
+.studio .ln-exec .lx-selos { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.studio .ln-exec .lx-selo { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--lx-menta); color: var(--lx-primaria); }
+.studio .ln-exec .lx-selo--aviso { background: var(--lx-sinal); color: var(--lx-tinta); }
+.studio .ln-exec .lx-segmento { margin: 28px 0 12px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--lx-secundaria); }
+.studio .ln-exec .lx-perfil { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .studio .ln-exec .lx-perfil { grid-template-columns: 1fr; } }
+.studio .ln-exec .lx-painel { background: var(--lx-painel); border: 1px solid var(--lx-linha); border-radius: 22px; padding: 20px 22px; box-shadow: var(--mg-sombra); }
+.studio .ln-exec .lx-painel + .lx-painel { margin-top: 16px; }
+.studio .ln-exec .lx-painel h2 { margin: 0 0 12px; font-size: 17px; color: var(--lx-primaria); }
+.studio .ln-exec .lx-linha-tempo { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--lx-menta); display: grid; gap: 14px; }
+.studio .ln-exec .lx-linha-tempo li { position: relative; }
+.studio .ln-exec .lx-linha-tempo li::before { content: ''; position: absolute; left: -25px; top: 5px; width: 12px; height: 12px; border-radius: 999px; background: var(--lx-painel); border: 2px solid var(--lx-secundaria); }
+.studio .ln-exec .lx-linha-tempo li[data-atual='true']::before { background: var(--lx-primaria); border-color: var(--lx-primaria); }
+.studio .ln-exec .lx-periodo { font-size: 12.5px; color: var(--lx-cinza); }
+.studio .ln-exec .lx-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.studio .ln-exec .lx-lista li { padding: 10px 12px; border-radius: 14px; background: var(--lx-fundo); }
+.studio .ln-exec .lx-acoes { display: flex; gap: 8px; margin-top: 8px; }
+.studio .ln-exec .lx-nota { font-size: 12.5px; color: var(--lx-cinza); }

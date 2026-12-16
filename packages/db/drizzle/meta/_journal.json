@@ -393,6 +393,13 @@
       "when": 1797349166840,
       "tag": "0055_analytics_page_views",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797460000000,
+      "tag": "0056_executivos_cards",
+      "breakpoints": true
     }
   ]
 }

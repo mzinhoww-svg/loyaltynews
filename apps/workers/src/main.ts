@@ -30,6 +30,7 @@ import { workerFlagResolver } from './worker-flags';
 import { startIntelligenceReread } from './intelligence-reread';
 import { startIntelligenceDiscovery } from './intelligence-discovery';
 import { bootIntelligenceSeed } from './intelligence-seed-boot';
+import { bootExecutiveCards, executiveChangesTask } from './executivos';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -116,7 +117,7 @@ async function main() {
   }
   const pool = new Pool(poolConfig);
   pool.on('error', onClientError('[workers] pg (conexão ociosa)')); // C1: sem ouvinte o Node imprime o erro inteiro, com o objeto do TLS
-  // Incidente de 08/12: cada trava consultiva (Fábrica e 9 tarefas do motor, 11 com as 2 do GA4) segura uma conexão dedicada enquanto o trabalho usa o pool.
+  // Incidente de 08/12: cada trava consultiva (Fábrica e 10 tarefas do motor, 12 com as 2 do GA4) segura uma conexão dedicada enquanto o trabalho usa o pool.
   // No mesmo pool (max 8), 8 travas tomavam todas as conexões e o trabalho esperava para sempre: tudo parou sem erro.
   // As travas ficam num pool PRÓPRIO, com folga para todas ao mesmo tempo; o pool de trabalho nunca é consumido por elas.
   const lockPool = new Pool({ ...poolConfig, max: 14 });
@@ -189,6 +190,14 @@ async function main() {
       return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
     },
   }).catch((e) => { console.error(errLine('[workers] carga do conjunto do Intelligence falhou', e)); });
+  // DP-138: cards de executivos (foto, trajetória, segmento) depois do conjunto público; mesmo padrão de marcador e trava
+  void seedBoot.then(() => (!intel ? undefined : bootExecutiveCards({
+    flags,
+    connect: async () => {
+      const c = await pool.connect();
+      return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
+    },
+  }))).catch((e) => { console.error(errLine('[workers] carga dos cards de executivos falhou', e)); });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
@@ -280,6 +289,7 @@ async function main() {
     (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
     { ...MOTOR_SCHEDULE[7], run: (at) => clientReportsTask(db, at) },
     { ...MOTOR_SCHEDULE[8], run: (at) => regulatoryTask(db, at) },
+    executiveChangesTask({ db: intelDbPort }),
     ...ga4.tasks,
     motorHealthTask({
       db, bootAt, onAlert: (l) => console.error(`[workers] ${l}`),
