@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
+import { AlternarTema, Button, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
@@ -13,6 +13,10 @@ export interface NavFlags {
   podcast: boolean;
   /** Diretório do Intelligence (Moves, Empresas, Pessoas): flag `intelligenceDiretorio`. */
   intelligence: boolean;
+  /** LN 2027: base de programas (/programas), flag `lnProgramas`. */
+  programas?: boolean;
+  /** LN 2027: calendário de campanhas (/campanhas), flag `lnCampanhas`. */
+  campanhas?: boolean;
 }
 
 /**
@@ -41,15 +45,20 @@ export function SiteHeader({
     ...(flags.podcast ? [L('/podcast', 'Podcast')] : []),
   ];
 
+  // LN 2027: Programas e Campanhas entram na barra quando as flags ligarem, também por cima de um menu publicado no Studio.
+  const novos = [...(flags.programas ? [L('/programas', 'Programas')] : []), ...(flags.campanhas ? [L('/campanhas', 'Campanhas')] : [])];
+
   // Menu publicado: cada item de topo vira um link da barra (os `filhos` não cabem na barra única; ficam no rodapé se este os publicar).
-  const links: HeaderLink[] = mainMenu?.length
+  const base: HeaderLink[] = mainMenu?.length
     ? mainMenu.filter((i) => flags.intelligence || !ehLinkDoDiretorio(i.href)).map((i) => L(i.href, i.label))
     : [L('/agenda', 'Agenda'), L('/entrevistas', 'Entrevistas'), ...optional, ...(flags.intelligence ? [L('/moves', 'Moves'), L('/intelligence', 'Intelligence')] : [])];
+  const links: HeaderLink[] = [...novos.filter((n) => !base.some((b) => b.href === n.href)), ...base];
   const menu: HeaderMenu = {
     label: 'Notícias',
     position: 0,
     contentTitle: 'Conteúdo',
-    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises')],
+    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
+    // LN 2027: abaixo de 400 px a pílula "The Loyal" sai da barra (estilo-ln.css); o link fica aqui no menu.
   };
 
   return (
@@ -72,6 +81,7 @@ export function SiteHeader({
             </Button>
           )}
           <HeaderSearch />
+          <AlternarTema />
         </>
       }
     />

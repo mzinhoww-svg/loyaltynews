@@ -3,6 +3,9 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@ln/ui/styles.css';
 import './portal.css';
+// Estilo LN (LoyaltyNews 2027): formato Mongarde com as cores da LN, carregado DEPOIS do CSS do portal. Só vale dentro de data-estilo="ln".
+import '@ln/ui/estilo-ln.css';
+import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';
 import { MedicaoPropria } from './_medicao/MedicaoPropria';
@@ -57,10 +60,12 @@ export const viewport: Viewport = { themeColor: '#153c3c', width: 'device-width'
 export default async function PortalLayout({ children }: { children: ReactNode }) {
   const site = await getSource().getSiteConfig();
   return (
-    <div className="ln-root pt">
+    <div className="ln-root pt" data-estilo="ln">
+      {/* Tema claro/escuro aplicado antes da pintura (escolha salva; sem ela, o sistema). Sem piscar a tela (LN-0.08). */}
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       {/* Faixa fina e fixa quando o conteúdo é de demonstração (fonte MOCK). Nunca em produção real. */}
       {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PORTAL_DEMO === '1') && isMockSource() && <DemoBanner />}
-      <SiteHeader flags={{ theLoyal: theLoyalInscricaoAberta(), marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
+      <SiteHeader flags={{ theLoyal: theLoyalInscricaoAberta(), marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo(), programas: runtimeFlags().lnProgramas === true, campanhas: runtimeFlags().lnCampanhas === true }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
       <main id="conteudo" className="pt-main">
         <div className="pt-wrap">{children}</div>
       </main>
