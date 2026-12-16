@@ -21,3 +21,15 @@
   [data-estilo='ln'] .pt-consent__acoes { flex: 1 1 100%; }
   [data-estilo='ln'] .pt-consent__acoes .ln-btn { flex: 1 1 0; }
 }
+
+/* ---------- Cartão de matéria: reserva de imagem com o logo oficial (arquivo do brandkit em public/brand) ---------- */
+[data-estilo='ln'] .ln-card__reserva-marca {
+  display: block;
+  width: 96px;
+  height: 21px;
+  background: url('/brand/logo-sobre-escuro.svg') left center / contain no-repeat;
+  color: transparent;
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-estilo='ln'] .ln-card__reserva-marca span { color: transparent; }
