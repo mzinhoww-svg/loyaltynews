@@ -20,6 +20,7 @@ A Fábrica editorial roda sozinha em produção (`apps/workers/src/editorial-aut
 | [permissoes.md](permissoes.md) | Papéis, permissões do Studio e variáveis de ambiente (só os nomes) de que o OpenBot precisa |
 | [lacunas.md](lacunas.md) | O que ainda não está pronto, em forma de tarefas de engenharia |
 | [estado-e-transferencia.md](estado-e-transferencia.md) | Estado em 11/12/2026, o que mudou desde 06/12, acessos a transferir, deploy e como ler o log da Fábrica |
+| [rede-e-dominios.md](rede-e-dominios.md) | Acesso de rede que a operação precisa (aberto) e a lista de domínios usados ([dominios-usados.txt](dominios-usados.txt)) |
 
 ## Quem faz o quê
 
