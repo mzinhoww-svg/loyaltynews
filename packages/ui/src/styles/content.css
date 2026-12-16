@@ -36,6 +36,13 @@
 .ln-card__media { overflow: hidden; border-radius: var(--ln-radius-md); background: var(--ln-color-mint); aspect-ratio: 16 / 9; }
 .ln-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ln-card__media { position: relative; }
+/* Reserva tipográfica: por baixo da foto; aparece quando não há foto ou quando ela não carrega (o texto alternativo fica invisível). */
+.ln-card__media--reserva img { position: relative; z-index: 1; color: transparent; font-size: 0; }
+.ln-card__reserva { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px;
+  background: #153c3c; color: #fff; } /* fixo nos dois temas: é a marca */
+.ln-card__reserva-marca { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+.ln-card__reserva-marca span { color: #7fd1c7; }
+.ln-card__reserva-texto { font-size: 13px; font-weight: 600; line-height: 1.3; color: #e7efee; }
 .ln-card__imglabel { position: absolute; left: var(--ln-space-2); bottom: var(--ln-space-2); padding: 1px var(--ln-space-2); font-size: 0.6875rem; line-height: 1rem; font-weight: var(--ln-weight-bold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ln-color-white); background: var(--ln-color-black); border-radius: var(--ln-radius-sm); }
 .ln-card__body { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .ln-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ln-space-2); min-width: 0; }

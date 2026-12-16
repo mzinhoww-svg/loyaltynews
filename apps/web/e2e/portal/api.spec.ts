@@ -102,18 +102,15 @@ test.describe('matéria via API pública', () => {
     await expect(page.getByText('Não encontramos o que você procurava')).toBeVisible();
   });
 
-  test('V-07: na listagem a grade usa uma única variante: ou todos os cards têm imagem ou nenhum tem (e rótulo só onde há imagem)', async ({ page }) => {
+  test('V-07 (redesenho 16/12): na listagem todos os cards têm a área de imagem (foto ou reserva) e rótulo só onde há foto', async ({ page }) => {
     await page.goto('/noticias');
     const grid = page.locator('#conteudo .pt-grid');
     await expect(grid.locator('article.ln-card').first()).toBeVisible();
     const cards = await grid.locator('article.ln-card').count();
     expect(cards).toBeGreaterThanOrEqual(3);
-    const midias = await grid.locator('.ln-card__media').count();
-    // A listagem mistura tipos (entrevista e opinião nunca recebem a ilustração padrão): com 1 inelegível sem imagem, a grade inteira fica só texto.
-    expect([0, cards]).toContain(midias);
-    const rotulos = await grid.locator('.ln-card__imglabel').count();
-    if (midias === 0) expect(rotulos).toBe(0);
-    else await expect(grid.locator('article', { hasText: 'foto de terceiro' }).locator('.ln-card__imglabel')).toHaveCount(0);
+    await expect(grid.locator('.ln-card__media')).toHaveCount(cards);
+    await expect(grid.locator('.ln-card__media:not(:has(img)) .ln-card__imglabel')).toHaveCount(0);
+    await expect(grid.locator('article', { hasText: 'foto de terceiro' }).locator('.ln-card__imglabel')).toHaveCount(0);
   });
 
   test('N-01: a matéria vinda da API (sem lateral) começa pelo menos 16 px abaixo do cabeçalho', async ({ page }) => {

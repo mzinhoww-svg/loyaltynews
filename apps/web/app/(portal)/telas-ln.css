@@ -1,0 +1,23 @@
+/* Redesenho das telas restantes (LN 2027, PR 215). Regras do portal no estilo LN; tokens de packages/ui/src/styles/estilo-ln.css.
+   Carregado depois do estilo LN. Tudo dentro de [data-estilo='ln'] para não vazar para o Studio. */
+
+/* ---------- Aviso de cookies compacto ---------- */
+[data-estilo='ln'] .pt-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--superficie);
+  color: var(--tinta-1);
+  border-top: 1px solid var(--linha);
+  box-shadow: var(--sombra-elevada);
+  padding-block: 10px;
+}
+[data-estilo='ln'] .pt-consent__miolo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+[data-estilo='ln'] .pt-consent__texto { margin: 0; flex: 1 1 420px; font-size: 14px; line-height: 1.45; color: var(--tinta-2); }
+[data-estilo='ln'] .pt-consent__texto a { color: var(--acao); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+[data-estilo='ln'] .pt-consent__acoes { display: flex; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 560px) {
+  [data-estilo='ln'] .pt-consent__acoes { flex: 1 1 100%; }
+  [data-estilo='ln'] .pt-consent__acoes .ln-btn { flex: 1 1 0; }
+}

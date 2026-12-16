@@ -508,12 +508,15 @@ test.describe('conteúdo MOCK', () => {
     await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-card-rotulo.png`) });
   });
 
-  test('V-07: grade com item sem imagem não mostra imagem nem rótulo (todos ou nenhum)', async ({ page }) => {
+  test('V-07 (redesenho 16/12): grade com item sem imagem mantém a área de imagem em todos os cards, com a reserva tipográfica', async ({ page }) => {
     await page.goto('/editoria/mercado');
     const grid = page.locator('#conteudo .pt-grid');
-    await expect(grid.locator('article.ln-card')).not.toHaveCount(0);
-    await expect(grid.locator('.ln-card__media')).toHaveCount(0);
-    await expect(grid.locator('.ln-card__imglabel')).toHaveCount(0);
+    const cards = await grid.locator('article.ln-card').count();
+    expect(cards).toBeGreaterThan(0);
+    await expect(grid.locator('.ln-card__media')).toHaveCount(cards);
+    // sem foto: reserva com a marca e a editoria, sem rótulo de ilustração
+    const semFoto = grid.locator('.ln-card__media--reserva:not(:has(img))');
+    if (await semFoto.count()) await expect(semFoto.first().locator('.ln-card__imglabel')).toHaveCount(0);
   });
 
   test('editoria mostra somente matérias da editoria', async ({ page }) => {
