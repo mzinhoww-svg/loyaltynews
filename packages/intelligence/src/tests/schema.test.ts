@@ -68,11 +68,11 @@ describe('ADR-009: evidência e data obrigatórias (teste de migração)', () =>
   });
 });
 
-describe('DP-11 P4: dado de pessoa limitado a nome, cargo e empresa; flag ampliada desligada', () => {
-  it('flag nasce desligada no código e no banco', async () => {
+describe('DP-11 P4 (+ DP-138): dado de pessoa limitado a nome, cargo e empresa; ampliado só foto/trajetória/segmento', () => {
+  it('código nasce desligado; banco ligado pela 0056 (DP-138) só para as chaves foto, trajetoria, segmento e coletado_em', async () => {
     expect(DEFAULT_CONFIG.extendedPersonalData).toBe(false);
     const r = await db.query<{ bool_value: boolean }>(`SELECT bool_value FROM intelligence.intel_settings WHERE key='extended_personal_data'`);
-    expect(r.rows[0]!.bool_value).toBe(false);
+    expect(r.rows[0]!.bool_value).toBe(true);
   });
 
   it('pessoa só com fonte pública (nome + cargo + empresa) é aceita', async () => {
@@ -92,10 +92,14 @@ describe('DP-11 P4: dado de pessoa limitado a nome, cargo e empresa; flag amplia
     );
   });
 
-  it('atributo ampliado é recusado pelo banco mesmo se a aplicação for contornada (gatilho)', async () => {
+  it('atributo ampliado é recusado pelo banco mesmo se a aplicação for contornada (gatilho e trava de chaves DP-138)', async () => {
     const { e, ana } = await seedRoles();
     await expect(
       db.query(`INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1,'{"a":1}',$2,now())`, [ana, e]),
+    ).rejects.toThrow(/person_extended_chaves_dp138/);
+    await db.query(`UPDATE intelligence.intel_settings SET bool_value = false WHERE key='extended_personal_data'`);
+    await expect(
+      db.query(`INSERT INTO intelligence.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1,'{"foto":null}',$2,now())`, [ana, e]),
     ).rejects.toThrow(/extended_personal_data_disabled/);
   });
 

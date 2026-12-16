@@ -26,3 +26,4 @@ export * from './readers/editorial-adapter';
 export * from './readers/exa';
 export * from './readers/robots-gate';
 export * from './campaigns';
+export * from './executives';

@@ -5,6 +5,7 @@ import '@ln/ui/styles.css';
 import './studio.css';
 import './entrada.css';
 import './mongarde.css';
+import './executivos.css';
 import { TEMA_INICIAL } from './_components/TemaStudio';
 
 // O Studio nunca é indexado nem aparece em sitemap.

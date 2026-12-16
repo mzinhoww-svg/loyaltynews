@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 105,
+    "tabelas": 106,
     "views": 2,
-    "objetos": 107,
-    "campos": 920,
+    "objetos": 108,
+    "campos": 929,
     "porClasse": {
       "publico": 13,
       "interno": 59,
-      "restrito": 35
+      "restrito": 36
     }
   },
   "tabelas": {
@@ -290,7 +290,7 @@
       "tabela": "person_extended",
       "tipo": "BASE TABLE",
       "classificacao": "restrito",
-      "motivo": "Atributos pessoais estendidos, bloqueados por padrão (extended_personal_data desligado).",
+      "motivo": "Atributos pessoais estendidos; desde a DP-138 só foto padronizada, trajetória, segmento e data de coleta (CHECK no banco), uso só no Studio.",
       "fonte": "LGPD art. 5, I e II (dado pessoal) e art. 7, §3º (dados tornados manifestamente públicos pelo titular); base registrada no piloto",
       "campos": {
         "person_id": "restrito",
@@ -2059,6 +2059,25 @@
         "ref": "interno",
         "device": "interno",
         "views": "interno"
+      }
+    },
+    "intelligence.executive_change_signal": {
+      "schema": "intelligence",
+      "tabela": "executive_change_signal",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Sinal mensal de possível troca de empresa de executivo com card (DP-138): liga a pessoa a uma notícia pública; só Studio, revisão humana.",
+      "fonte": "LGPD art. 7, §3º (dados tornados manifestamente públicos pelo titular) e art. 7, IX (legítimo interesse jornalístico); DP-138",
+      "campos": {
+        "id": "restrito",
+        "person_id": "restrito",
+        "source_url": "restrito",
+        "source_title": "restrito",
+        "excerpt": "restrito",
+        "detected_at": "restrito",
+        "status": "restrito",
+        "reviewed_by": "restrito",
+        "reviewed_at": "restrito"
       }
     }
   }
