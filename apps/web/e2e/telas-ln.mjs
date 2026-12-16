@@ -37,7 +37,7 @@ try {
   for (const caminho of caminhos) for (const w of larguras) for (const tema of temas) {
     const ctx = await navegador.newContext({ viewport: { width: w, height: 900 }, colorScheme: tema === 'dark' ? 'dark' : 'light' });
     const pagina = await ctx.newPage();
-    await pagina.addInitScript((t) => { try { localStorage.setItem('ln-tema', t); } catch {} }, tema);
+    await pagina.addInitScript((t) => { try { localStorage.setItem('ln-tema', t); localStorage.setItem('ln-studio-tema', t); } catch { /* sem armazenamento */ } }, tema);
     const r = await pagina.goto(base + caminho, { waitUntil: 'networkidle', timeout: 120_000 }).catch(() => null);
     const nome = `${saida}/${caminho.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}-${w}-${tema}.png`;
     await pagina.screenshot({ path: nome, fullPage: process.env.FULL !== '0' });
