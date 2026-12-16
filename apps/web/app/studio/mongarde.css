@@ -323,6 +323,7 @@
 .studio .st-bento__meta dt { font-weight: 500; }
 .studio .st-bento__meta dd { margin: 0; color: var(--mg-tinta); }
 .studio .st-bento__cartao.is-escuro { background: var(--mg-acao); color: var(--mg-acao-tinta); border-color: var(--mg-acao); }
+[data-studio-tema='dark'] .studio .st-bento__cartao.is-escuro { --mg-acao-tinta: #f4f6f5; background: #12302f; color: #f4f6f5; border-color: #1f4645; } /* no escuro, o cartão de destaque é petróleo escuro; a menta fica só nos botões e no item ativo (acento pontual) */
 .studio .st-bento__cartao.is-escuro :is(.st-bento__titulo, .st-bento__meta dd) { color: var(--mg-acao-tinta); }
 .studio .st-bento__cartao.is-escuro :is(.st-bento__sub, .st-bento__meta) { color: color-mix(in srgb, var(--mg-acao-tinta) 72%, transparent); }
 .studio .st-bento__cartao.is-escuro .st-bento__meta { border-top-color: color-mix(in srgb, var(--mg-acao-tinta) 20%, transparent); }
