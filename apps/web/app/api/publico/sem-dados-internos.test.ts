@@ -19,6 +19,9 @@ import * as milheiroPub from './milheiro/route';
 import * as cartoesPub from './cartoes/route';
 import * as programasPub from './programas/route';
 import * as programaPub from './programas/[slug]/route';
+import * as promocoesPub from './promocoes/route';
+import * as promocaoPub from './promocoes/[slug]/route';
+import * as promocoesPrograma from './promocoes/programa/[programa]/route';
 import * as programasStudio from '../studio/programas/route';
 import * as programaFontes from '../studio/programas/[id]/fontes/route';
 import * as programaTransicao from '../studio/programas/[id]/transicao/route';
@@ -71,7 +74,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -169,6 +172,13 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   'milheiro': { chamar: () => get(milheiroPub, 'milheiro'), prova: (b) => b.data.programas[0] },
   'cartoes': { chamar: () => get(cartoesPub, 'cartoes'), prova: (b) => b.data.cartoes[0] },
   'programas': { chamar: () => get(programasPub, 'programas'), prova: (b) => b.data.programas[0] },
+  // LN 2027, Fase 2: a campanha do motor cuja primeira fonte é o identificador interno marcado (camp-1) não pode vazar
+  'promocoes': { chamar: () => get(promocoesPub, 'promocoes'), prova: (b) => b.data.campanhas[0] },
+  'promocoes/[slug]': {
+    chamar: () => get(promocaoPub, 'promocoes/livelo-smiles-transferencia-2026-10-20', { params: { slug: 'livelo-smiles-transferencia-2026-10-20' } }),
+    prova: (b) => b.data.campanha,
+  },
+  'promocoes/programa/[programa]': { chamar: () => get(promocoesPrograma, 'promocoes/programa/smiles', { params: { programa: 'smiles' } }), prova: (b) => Array.isArray(b.data.ativas) },
   'programas/[slug]': { chamar: () => get(programaPub, 'programas/programa-publico', { params: { slug: 'programa-publico' } }), prova: (b) => b.data },
   'the-loyal': {
     chamar: () => call(theLoyal.POST, 'POST', { path: '/api/publico/the-loyal', body: { email: 'leitor@example.org', consentimento: true } }),
