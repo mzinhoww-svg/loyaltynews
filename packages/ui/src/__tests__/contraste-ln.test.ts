@@ -14,7 +14,7 @@ function bloco(inicio: string): Record<string, string> {
   return out;
 }
 const claro = bloco("/* ============================== 1. Tokens");
-const escuro = { ...claro, ...bloco(":root[data-theme='dark'] [data-estilo='ln'],\n[data-estilo='ln'][data-theme='dark'] {\n  --fundo") };
+const escuro = { ...claro, ...bloco("[data-estilo='ln'][data-theme='dark'] {\n  --fundo") };
 
 function lum(hex: string): number {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));

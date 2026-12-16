@@ -10,6 +10,7 @@ import { Email } from './Email';
 import type { SiteMenuItem } from '../_lib/types';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
+import { runtimeFlags } from '@/lib/runtime-flags';
 
 /**
  * Footer do design system (logo, frase institucional, editorias) + grupos de links.
@@ -46,6 +47,9 @@ export async function SiteFooter() {
             { label: 'Análises', href: '/analises' },
             { label: 'Entrevistas', href: '/entrevistas' },
             { label: 'Agenda', href: '/agenda' },
+            // LN 2027: programas e campanhas no rodapé quando as flags ligarem.
+            ...(runtimeFlags().lnProgramas ? [{ label: 'Programas', href: '/programas' }] : []),
+            ...(runtimeFlags().lnCampanhas ? [{ label: 'Campanhas', href: '/campanhas' }] : []),
             ...(diretorio ? [{ label: 'Moves', href: '/moves' }, { label: 'Loyalty Intelligence', href: '/intelligence' }] : []),
             ...(theLoyalInscricaoAberta() ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),
           ],

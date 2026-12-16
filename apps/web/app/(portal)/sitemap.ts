@@ -7,6 +7,7 @@ import { INFO_SLUGS } from './_lib/institutional';
 import { SITE_URL } from './_lib/site';
 import { getSource } from './_lib/source';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
+import { lerListaProgramas, programasLigados } from './_lib/programas';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
@@ -67,6 +68,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const m of moves.items) {
         entries.push({ url: abs(`/moves/${m.id}`), changeFrequency: 'monthly', priority: 0.4 });
       }
+    }
+  }
+  // LN 2027 (flag lnProgramas): lista e cada programa publicado, lido da base a cada geração (atualiza ao publicar). Comparação fica fora (noindex).
+  if (programasLigados()) {
+    const programas = await lerListaProgramas();
+    if (programas) {
+      entries.push({ url: abs('/programas'), changeFrequency: 'daily', priority: 0.8 });
+      for (const p of programas.programas) entries.push({ url: abs(`/programas/${p.slug}`), lastModified: p.verificadoEm, changeFrequency: 'weekly', priority: 0.7 });
     }
   }
   return entries;
