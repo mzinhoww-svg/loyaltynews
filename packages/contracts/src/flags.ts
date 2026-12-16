@@ -48,6 +48,18 @@ export const FLAG_DEFAULTS = {
   portalPodcast: false,
   /** Portal: formulários públicos (contato, mídia kit, newsletter). */
   portalFormularios: false,
+  /** LN 2027 Fase 1: base comparativa de programas no portal (/programas) e no menu. Studio Programas e Marcas não dependem dela. */
+  lnProgramas: false,
+  /** LN 2027 Fase 2: calendário de campanhas no portal (/campanhas), blocos na home e na página do programa. */
+  lnCampanhas: false,
+  /** LN 2027 Fase 3: Conta LN do leitor (cadastro, favoritos, alertas, consentimentos). Sem envio de e-mail. */
+  lnConta: false,
+  /** LN 2027 Fase 3: The Loyal Pro (semanal, profissionais): inscrição e montagem no Studio. Envio segue desligado. */
+  lnNewsletterPro: false,
+  /** LN 2027 Fase 4: espaços patrocinados, links de afiliado e webinars no portal. */
+  lnPatrocinio: false,
+  /** LN 2027 Fase 5: LN Pro (/pro): estudos, fornecedores, base completa para membros. Sem preço nem cobrança. */
+  lnPro: false,
   /** Fábrica editorial: coletor determinístico de fontes (ADR-007). */
   editorialCollector: false,
   /** Agenda de eventos: semente curada + Panrotas (página de cada evento), gravada aprovada pelo serviço com fonte (DP-126). */
@@ -81,6 +93,13 @@ export type FlagRelease = { staging: string | null; production: string | null };
  * governance/decisions.yaml (N6, teste do contrato).
  */
 export const FLAG_RELEASES = {
+  // DP-138, LN 2027 (16/12/2026): o dono aprovou as fases 0 a 5 e libera a produção depois de ver as telas; até lá, só staging.
+  lnProgramas: { staging: 'DP-138', production: null },
+  lnCampanhas: { staging: 'DP-138', production: null },
+  lnConta: { staging: 'DP-138', production: null },
+  lnNewsletterPro: { staging: 'DP-138', production: null },
+  lnPatrocinio: { staging: 'DP-138', production: null },
+  lnPro: { staging: 'DP-138', production: null },
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
   intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
