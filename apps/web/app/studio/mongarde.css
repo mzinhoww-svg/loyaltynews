@@ -256,6 +256,8 @@
   border: 1px solid var(--mg-linha-forte); border-radius: 12px; padding: 9px 12px; background: var(--mg-painel); color: var(--mg-tinta);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
+/* campo travado (matéria aprovada, fieldset desabilitado, só leitura) continua parecendo travado sobre o painel branco (P2-01) */
+.studio fieldset:disabled .st-field :is(input, select, textarea), .studio .st-field :is(input[readonly], textarea[readonly]) { background: var(--mg-suave); color: var(--mg-cinza); cursor: not-allowed; }
 .studio .st-field :is(input, select, textarea):focus { border-color: var(--mg-tinta); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mg-tinta) 12%, transparent); outline: none; }
 .studio .st-field :is(input, select, textarea):focus-visible { outline: 2px solid var(--ln-color-focus); outline-offset: 1px; }
 .studio .st-field label, .studio .st-field legend { font-weight: 500; }

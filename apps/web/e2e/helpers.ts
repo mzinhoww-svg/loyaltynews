@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 /**
  * Login REAL de teste (Better Auth + TOTP) contra o backend de e2e em PGlite: a rota /api/e2e/login só existe no build de e2e
@@ -54,6 +54,26 @@ export async function semearFabricaAprovada(context: BrowserContext): Promise<{ 
 export async function definirFlag(context: BrowserContext, nome: string, ligada: boolean): Promise<void> {
   const r = await context.request.get(`/api/e2e/login?flag=${encodeURIComponent(nome)}&on=${ligada ? 1 : 0}`);
   expect(r.ok(), `flag ${nome}: ${r.status()}`).toBe(true);
+}
+
+/**
+ * Liga flags de produto para os testes do bloco (arquivo ou describe) e as desliga ao fim dele. O servidor de e2e sobe sem APP_ENV, com
+ * as flags de produto desligadas, e os módulos com `ocultoSem` (Piloto, Entidades, Organogramas, Acompanhamento, Analytics, Organização,
+ * Reuniões, Decisões) somem do menu e respondem 404; os specs desses módulos testam o módulo LIGADO. O estado de flags do backend de e2e
+ * é global ao servidor, por isso o afterAll desliga: os specs seguintes voltam a ver tudo desligado.
+ */
+export function comFlags(...nomes: string[]): void {
+  test.beforeEach(async ({ context }) => {
+    for (const nome of nomes) await definirFlag(context, nome, true);
+  });
+  test.afterAll(async ({ playwright }, testInfo) => {
+    const api = await playwright.request.newContext({ baseURL: testInfo.project.use.baseURL });
+    for (const nome of nomes) {
+      const r = await api.get(`/api/e2e/login?flag=${encodeURIComponent(nome)}&on=0`);
+      expect(r.ok(), `desligar flag ${nome}: ${r.status()}`).toBe(true);
+    }
+    await api.dispose();
+  });
 }
 
 /** Abre todos os grupos recolhíveis do menu lateral do Studio (só o grupo da tela atual abre sozinho). */

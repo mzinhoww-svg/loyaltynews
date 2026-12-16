@@ -51,12 +51,13 @@ test('densidade única e selos com tokens: células com o mesmo espaçamento, es
   await entrar(context, 'tab1', 'admin');
   await listaComLinhas(page, 'Matéria da tabela para a densidade e os selos');
   const ritmo = async (sel: string) => page.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return `${c.paddingTop} ${c.paddingRight}`; });
-  // cabeçalho e células de corpo: o mesmo respiro (8 px vertical, 12 px horizontal)
-  expect(await ritmo('main table thead th')).toBe('8px 12px');
-  expect(await ritmo('main table tbody td')).toBe('8px 12px');
+  // cabeçalho e células de corpo: o mesmo respiro (12 px nos dois eixos desde o estilo Mongarde, app/studio/mongarde.css)
+  expect(await ritmo('main table thead th')).toBe('12px 12px');
+  expect(await ritmo('main table tbody td')).toBe('12px 12px');
   // cada tom de selo vem do par de tokens: confere com uma sonda que resolve o token no navegador
   const ok = await page.evaluate(() => {
-    const sonda = (v: string) => { const t = document.createElement('span'); t.style.color = `var(${v})`; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; };
+    // a sonda fica dentro de main: o Studio redefine os tokens dentro de .studio (mongarde.css), não na raiz
+    const sonda = (v: string) => { const t = document.createElement('span'); t.style.color = `var(${v})`; document.querySelector('main')!.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; };
     const casos: [string, string][] = [['rascunho', 'neutral'], ['em_checagem', 'warning'], ['bloqueado', 'danger'], ['aprovado', 'success'], ['publicado', 'info']];
     return casos.map(([cls, tom]) => {
       const el = document.createElement('span');

@@ -319,7 +319,7 @@ test.describe('Correções e direito de resposta (/api/studio/editorial/correcti
 
     await enviar(page, page.getByRole('button', { name: 'Dar ciência do caso jurídico' }));
     await sucesso(page, 'Passo registrado.');
-    await expect(page.getByText(/ciência do responsável: [0-9]{4}-[0-9]{2}-[0-9]{2}/)).toBeVisible();
+    await expect(page.getByText(/ciência do responsável: [0-9]{2}\/[0-9]{2}\/[0-9]{4}/)).toBeVisible(); // data e hora de Brasília (dataHoraBrasilia)
     await expect(page.getByRole('button', { name: 'Dar ciência do caso jurídico' })).toHaveCount(0);
 
     await enviar(page, page.getByRole('button', { name: 'Publicar aviso' }));

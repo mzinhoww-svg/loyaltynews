@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { api, entrar } from './helpers';
+import { api, comFlags, entrar } from './helpers';
 
 // Revisão visual da UI/UX (revisao-visual-staging-int012.md), telas da frente Studio 2. Celular (390 px), onde as tabelas viram blocos com rolagem.
 test.use({ viewport: { width: 390, height: 844 } });
+// Organização, Reuniões e Decisões (rituais) e Acompanhamento e Organogramas (intelligenceDiretorio) só existem com a flag ligada (ocultoSem).
+comFlags('rituais', 'intelligenceDiretorio');
 
 // P2-1: tabela com rolagem precisa ser alcançável por teclado (axe scrollable-region-focusable, grave).
 for (const rota of ['/studio/modelops', '/studio/organizacao', '/studio/reunioes', '/studio/finops', '/studio/social']) {

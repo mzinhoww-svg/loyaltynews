@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Leitura do piloto (Studio 2; PM-2026-11-23-C) sobre as rotas da Editorial (/api/studio/editorial/piloto, ft/editorial ccfb23c).
 // Dados: dois artigos MOCK (sampleArticle) semeados; o mapa a1/a2 é fixado pela tela. Mapa e leitura são imutáveis: o spec roda em série e uma vez.
 test.describe.configure({ mode: 'serial' });
+
+// o módulo Piloto só existe com a flag openbotDispatch (ocultoSem; só no staging, DP-41)
+comFlags('openbotDispatch');
 
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();

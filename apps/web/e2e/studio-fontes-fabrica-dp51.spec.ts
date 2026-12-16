@@ -126,10 +126,8 @@ test('"Habilitar todas desta página" habilita as desabilitadas sem aviso e deix
 test('fonte via provedor (coleta tarifada, DP-31/DP-32) é exceção visível: aviso no card, fora do lote, só com confirmação, e toda recusa aparece no card com o que fazer', async ({ page, context }) => {
   await entrar(context, 'adm51', 'admin');
   const VIA = '[data-fabrica-fonte][data-habilitada="nao"]:has([data-acesso="via-provedor"])';
-  let url = '';
   for (let pg = 1; pg <= 8; pg++) {
-    url = `/studio/fontes/fabrica?estado=desabilitadas&pagina=${pg}`;
-    await page.goto(url);
+    await page.goto(`/studio/fontes/fabrica?estado=desabilitadas&pagina=${pg}`);
     if ((await page.locator(VIA).count()) > 0) break;
   }
   const via = page.locator(VIA).first();
@@ -149,10 +147,13 @@ test('fonte via provedor (coleta tarifada, DP-31/DP-32) é exceção visível: a
   await expect(aqui.locator('[data-cartao-msg]')).toContainText(/O que fazer: marque/);
   await expect(aqui).toHaveAttribute('data-habilitada', 'nao');
 
-  // revisão formal sem citar a DP-31/DP-32: a recusa do Backend aparece no card, com a orientação (antes a tela "travava" sem mostrar nada)
+  // revisão formal sem citar a DP-31/DP-32: a recusa do Backend aparece no card, com a orientação (antes a tela "travava" sem mostrar nada).
+  // A exigência da citação vale para fonte via provedor que a pesquisa achou INACESSÍVEL (source-handlers.ts); desde a DP-127 parte das fontes
+  // via provedor é "parcial" (ex.: livelo-imprensa), então a revisão usa uma inacessível conhecida do cadastro: Aeroflap (seed-blogs.ts).
   await entrar(context, 'rev51', 'revisor');
-  await page.goto(url);
-  const doRevisor = page.locator(`[data-fabrica-fonte="${id}"]`);
+  await page.goto('/studio/fontes/fabrica?estado=desabilitadas&q=Aeroflap');
+  const doRevisor = page.locator('[data-fabrica-fonte="aeroflap"]');
+  await expect(doRevisor.locator('[data-acesso="via-provedor"]')).toBeVisible();
   await doRevisor.getByText('Registrar revisão dos termos').click();
   await doRevisor.getByLabel(/O que foi conferido/).fill('Termos oficiais lidos e conferidos hoje no site.');
   await doRevisor.getByLabel('URL verificada').check();

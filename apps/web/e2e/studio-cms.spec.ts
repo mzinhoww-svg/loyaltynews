@@ -208,7 +208,8 @@ test.describe('CMS editorial (/api/materias)', () => {
     }, longo);
     expect(m.largura, `largura da célula do título: ${m.largura}`).toBeGreaterThanOrEqual(220); // 14 rem
     expect(m.linhasDoTitulo, `linhas do título: ${m.linhasDoTitulo}`).toBeLessThanOrEqual(4);
-    expect(m.alturaDaLinha, `altura da linha: ${m.alturaDaLinha}`).toBeLessThan(200);
+    // 200 px + 8 px do respiro maior das células no estilo Mongarde (12 px em cima e embaixo, eram 8 px)
+    expect(m.alturaDaLinha, `altura da linha: ${m.alturaDaLinha}`).toBeLessThan(208);
     // a tabela continua rolando dentro do quadro, não a página
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
