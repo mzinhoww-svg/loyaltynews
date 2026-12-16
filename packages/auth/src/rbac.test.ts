@@ -41,3 +41,13 @@ test('toda concessão usa recursos e ações conhecidos; isRole', () => {
   assert.equal(isRole('editor'), true);
   assert.equal(isRole('x'), false);
 });
+
+test('LN 2027: comercial não edita programas; só admin e editor_chefe publicam programa e aprovam marca', () => {
+  for (const a of ['create', 'update', 'delete', 'transition', 'publish'] as const) assert.equal(can('comercial', 'programas', a), false);
+  for (const role of ROLES) {
+    assert.equal(can(role, 'programas', 'publish'), role === 'admin' || role === 'editor_chefe', `programas/publish ${role}`);
+    assert.equal(can(role, 'marcas', 'publish'), role === 'admin' || role === 'editor_chefe', `marcas/publish ${role}`);
+  }
+  assert.equal(can('editor', 'programas', 'transition'), true);
+  assert.equal(can('comercial', 'marcas', 'create'), true);
+});

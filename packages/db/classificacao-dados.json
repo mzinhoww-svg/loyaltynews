@@ -60,13 +60,13 @@
     ]
   },
   "totais": {
-    "tabelas": 106,
+    "tabelas": 113,
     "views": 2,
-    "objetos": 108,
-    "campos": 929,
+    "objetos": 115,
+    "campos": 1001,
     "porClasse": {
       "publico": 13,
-      "interno": 59,
+      "interno": 66,
       "restrito": 36
     }
   },
@@ -2059,6 +2059,148 @@
         "ref": "interno",
         "device": "interno",
         "views": "interno"
+      }
+    },
+    "public.ln_brands": {
+      "schema": "public",
+      "tabela": "ln_brands",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Marcas e logos de programas: nome oficial, arquivo e origem do logo. Só a marca aprovada aparece no site; quem baixou é id de usuário do Studio.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "id": "interno",
+        "slug": "interno",
+        "official_name": "interno",
+        "website": "interno",
+        "logo_path": "interno",
+        "logo_dark_path": "interno",
+        "logo_mono_path": "interno",
+        "logo_origin_url": "interno",
+        "downloaded_at": "interno",
+        "downloaded_by": "interno",
+        "manual_rules": "interno",
+        "min_size_px": "interno",
+        "where_to_look": "interno",
+        "status": "interno",
+        "created_at": "interno",
+        "updated_at": "interno"
+      }
+    },
+    "public.ln_programs": {
+      "schema": "public",
+      "tabela": "ln_programs",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Programas de fidelidade (conteúdo editorial). Colunas de trabalho são internas; o site lê só a foto publicada de registro não exemplo.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "id": "interno",
+        "slug": "interno",
+        "name": "interno",
+        "brand_id": "interno",
+        "company": "interno",
+        "kind": "interno",
+        "website": "interno",
+        "summary": "interno",
+        "has_club": "interno",
+        "club_name": "interno",
+        "tiers": "interno",
+        "transfer_partners": "interno",
+        "earn_rules": "interno",
+        "redeem_rules": "interno",
+        "points_validity": "interno",
+        "notes": "interno",
+        "status": "interno",
+        "owner_id": "interno",
+        "published_at": "interno",
+        "updated_at": "interno",
+        "verified_at": "interno",
+        "example": "interno",
+        "published": "interno"
+      }
+    },
+    "public.ln_sources": {
+      "schema": "public",
+      "tabela": "ln_sources",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Fontes oficiais usadas nos dados de programas (URL, título, data de verificação, id de quem verificou).",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "id": "interno",
+        "url": "interno",
+        "title": "interno",
+        "verified_at": "interno",
+        "verified_by": "interno",
+        "note": "interno"
+      }
+    },
+    "public.ln_source_links": {
+      "schema": "public",
+      "tabela": "ln_source_links",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Liga cada fonte a um bloco de dados de programa, campanha ou mudança.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "source_id": "interno",
+        "entity": "interno",
+        "entity_id": "interno",
+        "block": "interno"
+      }
+    },
+    "public.ln_program_changes": {
+      "schema": "public",
+      "tabela": "ln_program_changes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Mudanças de regra de programas com data, categoria, resumo e fonte obrigatória.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "id": "interno",
+        "program_id": "interno",
+        "date": "interno",
+        "category": "interno",
+        "summary": "interno",
+        "source_id": "interno",
+        "news_id": "interno",
+        "status": "interno",
+        "example": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.ln_revisions": {
+      "schema": "public",
+      "tabela": "ln_revisions",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Histórico do fluxo editorial (quem, quando, de/para, comentário, diff). Autor é id de usuário do Studio.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "id": "interno",
+        "entity": "interno",
+        "entity_id": "interno",
+        "author_id": "interno",
+        "from_status": "interno",
+        "to_status": "interno",
+        "comment": "interno",
+        "diff": "interno",
+        "created_at": "interno"
+      }
+    },
+    "public.ln_program_news": {
+      "schema": "public",
+      "tabela": "ln_program_news",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Notícias da LN ligadas a um programa, confirmadas pela redação.",
+      "fonte": "LN 2027, Fase 1 (DP-139): Studio > Programas e Marcas",
+      "campos": {
+        "program_id": "interno",
+        "news_id": "interno",
+        "confirmed_by": "interno",
+        "confirmed_at": "interno"
       }
     },
     "intelligence.executive_change_signal": {

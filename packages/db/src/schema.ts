@@ -193,3 +193,5 @@ export * from './schema/newsletter-subscribers';
 export * from './schema/market-alerts';
 // Medição própria do portal (flag analytics): contagem agregada sem cookie.
 export * from './schema/analytics';
+// LN 2027, Fase 1 (DP-139): base de programas e marcas.
+export * from './schema/ln-programas';
