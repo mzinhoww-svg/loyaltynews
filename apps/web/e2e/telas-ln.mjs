@@ -18,6 +18,7 @@ if (!base) {
   base = 'http://localhost:3120';
   servidor = spawn('node', ['e2e/portal-server.mjs', '3120', 'vitrine'], {
     stdio: 'inherit',
+    detached: true, // grupo próprio: no fim derruba o next start que o portal-server cria (senão o script não termina)
     env: { ...process.env, PORTAL_SOURCE: 'mock', APP_ENV: 'staging', NEXT_PUBLIC_SITE_URL: 'https://portal.example.test', NEXT_TELEMETRY_DISABLED: '1' },
   });
   const limite = Date.now() + 20 * 60_000;
@@ -47,6 +48,6 @@ try {
   }
 } finally {
   await navegador.close();
-  servidor?.kill('SIGTERM');
+  if (servidor?.pid) { try { process.kill(-servidor.pid, 'SIGTERM'); } catch { servidor.kill('SIGTERM'); } }
 }
 if (falhas) { console.error(`${falhas} captura(s) sem status 200`); process.exitCode = 1; }

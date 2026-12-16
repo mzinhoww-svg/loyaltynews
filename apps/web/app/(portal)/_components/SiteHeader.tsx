@@ -1,6 +1,6 @@
 'use client';
 
-import { AlternarTema, Button, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
+import { AlternarTema, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
@@ -58,7 +58,6 @@ export function SiteHeader({
     position: 0,
     contentTitle: 'Conteúdo',
     contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
-    // LN 2027: abaixo de 400 px a pílula "The Loyal" sai da barra (estilo-ln.css); o link fica aqui no menu.
   };
 
   return (
@@ -72,14 +71,11 @@ export function SiteHeader({
       links={links}
       menu={menu}
       entrar={{ href: '/studio/entrar', label: 'Entrar' }}
-      cta={{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
+      // LN 2027 (ajuste do dono, 16/12): o botão preenchido é "Assinar The Loyal"; "Anuncie" vira link de texto ao lado de Entrar.
+      cta={flags.theLoyal ? { href: '/the-loyal', label: 'Assinar The Loyal', current: on('/the-loyal') } : { href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
+      textLinks={flags.theLoyal ? [{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }] : []}
       actions={
         <>
-          {flags.theLoyal && (
-            <Button href="/the-loyal" linkAs={Link} variant="secondary">
-              The Loyal
-            </Button>
-          )}
           <HeaderSearch />
           <AlternarTema />
         </>

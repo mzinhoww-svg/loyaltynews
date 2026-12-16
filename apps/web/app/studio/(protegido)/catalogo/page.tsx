@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import '@ln/ui/estilo-ln.css';
 import {
   ArticleCard, BlocoNewsletter, Botao, BotaoLink, Caixa, CampoTexto, CartaoBento, CartaoPrograma, ChipLink, EstadoErro, EstadoVazio, FormularioEtapas,
-  Icone, Indicador, ItemCalendario, LinhaDeIndicadores, Medidor, Painel, Paginacao, Radio, Selecao, Selo, SeloExemplo, SeloLogo, SegmentadoLinks,
+  Icone, Indicador, ItemCalendario, LinhaDeIndicadores, Medidor, Painel, Paginacao, Radio, Selecao, Selo, SeloExemplo, SeloLogo,
   Skeleton, StatusCampanha, TabelaComparativa, TituloTela, AvisoAfiliado,
 } from '@ln/ui';
 import { findModule } from '@/lib/studio/modules';
@@ -24,17 +24,16 @@ function Bloco({ titulo, uso, children }: { titulo: string; uso: string; childre
   );
 }
 
-export default async function CatalogoPage({ searchParams }: { searchParams: Promise<{ tema?: string }> }) {
+export default async function CatalogoPage() {
   await requireModule(findModule('catalogo')!);
-  const escuro = (await searchParams).tema === 'escuro';
-  const p = escuro ? 'e' : 'c';
+  // O catálogo segue o tema do Studio inteiro (sol e lua no topo): no escuro escurecem também o menu lateral e a barra de cima.
+  const p = 'c';
   return (
-    <div data-estilo="ln" data-theme={escuro ? 'dark' : 'light'} style={{ padding: 20, borderRadius: 26, margin: '-8px -8px 0' }}>
+    <div data-estilo="ln" style={{ padding: 20, borderRadius: 26, margin: '-8px -8px 0' }}>
       <div className="lnk-pilha" style={{ gap: 20 }}>
         <TituloTela
           titulo="Catálogo de componentes"
-          subtitulo="Estilo LN: formato do estilo Mongarde (Matheus Mongarde, ZapFlow OS, MIT) com as cores da LoyaltyNews. Todos os dados desta página são exemplos."
-          acao={<SegmentadoLinks rotulo="Tema" ativa={escuro ? 'escuro' : 'claro'} abas={[{ id: 'claro', rotulo: 'Claro', icone: 'sun' }, { id: 'escuro', rotulo: 'Escuro', icone: 'moon' }]} hrefs={{ claro: '/studio/catalogo', escuro: '/studio/catalogo?tema=escuro' }} />}
+          subtitulo="Estilo LN: formato do estilo Mongarde (Matheus Mongarde, ZapFlow OS, MIT) com as cores da LoyaltyNews. Todos os dados desta página são exemplos. Para ver o tema escuro, use a lua no topo do Studio."
         />
 
         <Bloco titulo="Botões" uso={'<Botao variante="acao|quieto|perigo" icone soIcone carregando disabled>'}>

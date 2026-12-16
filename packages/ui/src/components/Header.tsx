@@ -48,6 +48,8 @@ export interface HeaderProps {
   entrar?: { href: string; label: string };
   /** Chamada principal (ex.: Anuncie): botão na barra a partir de 768px; no mobile entra no menu. */
   cta?: HeaderLink;
+  /** Links de texto ao lado de Entrar (ex.: Anuncie), quando o botão preenchido é outra ação. */
+  textLinks?: HeaderLink[];
   /** id do <main> para o link "Pular para o conteúdo". */
   mainId?: string;
   className?: string;
@@ -65,6 +67,7 @@ export function Header({
   actions,
   entrar,
   cta,
+  textLinks = [],
   mainId = "conteudo",
   className,
 }: HeaderProps) {
@@ -189,6 +192,11 @@ export function Header({
             </nav>
           ) : null}
           {actions ? <div className="ln-header__actions">{actions}</div> : null}
+          {textLinks.map((t) => (
+            <Link key={t.href} href={t.href} className="ln-header__entrar" aria-current={t.current ? "page" : undefined}>
+              {t.label}
+            </Link>
+          ))}
           {entrar ? (
             <Link href={entrar.href} className="ln-header__entrar">
               {entrar.label}
@@ -237,13 +245,20 @@ export function Header({
               {editoriasList("ln-header__panel-list ln-header__panel-list--cols")}
             </>
           ) : null}
-          {entrar ? (
+          {entrar || textLinks.length ? (
             <ul className="ln-header__panel-list ln-header__panel-entrar">
-              <li>
+              {textLinks.map((t) => (
+                <li key={t.href}>
+                  <Link href={t.href} onClick={close}>
+                    {t.label}
+                  </Link>
+                </li>
+              ))}
+              {entrar ? <li>
                 <Link href={entrar.href} onClick={close}>
                   {entrar.label}
                 </Link>
-              </li>
+              </li> : null}
             </ul>
           ) : null}
           {cta ? (
