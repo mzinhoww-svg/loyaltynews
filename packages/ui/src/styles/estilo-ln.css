@@ -183,6 +183,11 @@
 .lnk-btn--perigo { background: var(--erro-suave); color: var(--erro); border-color: transparent; }
 .lnk-btn--perigo:hover:not(:disabled) { border-color: var(--erro); }
 .lnk-btn--icone { width: 44px; padding: 0; }
+/* Botão como link (BotaoLink): as regras de link do portal e do Studio (.ln-root a, .studio a) pintariam o texto da cor do fundo. */
+[data-estilo='ln'] a.lnk-btn { text-decoration: none; }
+[data-estilo='ln'] a.lnk-btn--acao, [data-estilo='ln'] a.lnk-btn--acao:hover { color: var(--acao-texto); }
+[data-estilo='ln'] a.lnk-btn--quieto, [data-estilo='ln'] a.lnk-btn--quieto:hover { color: var(--tinta-1); }
+[data-estilo='ln'] a.lnk-btn--perigo, [data-estilo='ln'] a.lnk-btn--perigo:hover { color: var(--erro); }
 .lnk-btn:disabled, .lnk-btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .lnk-btn[aria-busy='true'] { cursor: progress; }
 .lnk-giro { animation: lnk-giro 0.9s linear infinite; }
