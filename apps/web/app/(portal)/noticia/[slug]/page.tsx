@@ -1,10 +1,13 @@
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
-import { Breadcrumb } from '@ln/ui';
+import { BlocoNewsletter, Breadcrumb } from '@ln/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment, cache } from 'react';
+import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
+import { NestaMateria } from '../../_components/NestaMateria';
+import { TheLoyalForm } from '../../the-loyal/TheLoyalForm';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { comEmails } from '../../_components/Email';
@@ -90,7 +93,8 @@ export default async function ArticlePage({ params }: Props) {
     // Rich results de matéria exigem imagem: a da matéria ou, sem ela, a da editoria.
     image: [new URL(a.image ? a.image.src : ogImagemDaEditoria(a.editoriaSlug).url, SITE_URL).toString()],
   };
-  const primeiroParagrafo = a.body.findIndex((b) => b.type === 'paragraph');
+  const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
+  const loyalAberta = theLoyalInscricaoAberta();
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 
   return (
@@ -98,7 +102,7 @@ export default async function ArticlePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(crumbs) }} />
       <AdSlot slot="topo" />
-      <WithSidebar>
+      <WithSidebar topo={<NestaMateria texto={textoCompleto} />} semTheLoyal={loyalAberta}>
         <article className="pt-article">
           <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: editoriaName(a.editoriaSlug), href: `/editoria/${a.editoriaSlug}` }, { label: a.title }]} />
           <div className="pt-kicker">
@@ -125,6 +129,14 @@ export default async function ArticlePage({ params }: Props) {
             )}
             <span>{a.readingMinutes} min de leitura</span>
           </div>
+          <Compartilhar url={`${SITE_URL}/noticia/${a.slug}`} titulo={a.title} />
+          {/* "Em resumo" logo abaixo do título (redesenho 16/12): quem só quer o essencial lê antes da imagem. */}
+          {a.summary && (
+            <aside className="pt-resumo" aria-labelledby="em-resumo">
+              <h2 id="em-resumo">Em resumo</h2>
+              <p>{a.summary}</p>
+            </aside>
+          )}
           {a.corrections.length > 0 && (
             <aside className="pt-correction" role="note" aria-labelledby="aviso-correcao" data-testid="correction-notice">
               <h2 id="aviso-correcao">Matéria corrigida</h2>
@@ -175,13 +187,6 @@ export default async function ArticlePage({ params }: Props) {
                     )}
                   </p>
                 )}
-                {/* "Em resumo": o campo resumo, uma vez, depois do 1º parágrafo (não empurra o texto nem repete a linha fina logo abaixo). */}
-                {i === primeiroParagrafo && a.summary && (
-                  <aside className="pt-resumo" aria-labelledby="em-resumo">
-                    <h2 id="em-resumo">Em resumo</h2>
-                    <p>{a.summary}</p>
-                  </aside>
-                )}
               </Fragment>
             ))}
           </div>
@@ -202,14 +207,22 @@ export default async function ArticlePage({ params }: Props) {
               <p className="pt-meta">Nenhuma correção registrada. Veja a <Link href="/correcoes" style={{ textDecoration: 'underline' }}>política de correções</Link>.</p>
             )}
           </section>
-          {theLoyalInscricaoAberta() && (
-            <p>
-              <Link className="ln-btn ln-btn--primary" href="/the-loyal">Receber notícias no The Loyal</Link>
-            </p>
+          {loyalAberta && (
+            <div className="pt-loyal-materia">
+              <BlocoNewsletter
+                titulo="Receba a The Loyal"
+                descricao="O mercado de fidelidade, direto na sua caixa de entrada."
+                frequencia="Por e-mail"
+                formulario={<TheLoyalForm compacto />}
+              />
+            </div>
           )}
           {related.length > 0 && (
-            <Section title="Leia também">
+            <Section title="Continue lendo">
               <ArticleGrid items={related} cols={3} />
+              <p>
+                <Link className="pt-more" href={`/editoria/${a.editoriaSlug}`}>Mais de {editoriaName(a.editoriaSlug)} →</Link>
+              </p>
             </Section>
           )}
         </article>

@@ -33,3 +33,20 @@
   white-space: nowrap;
 }
 [data-estilo='ln'] .ln-card__reserva-marca span { color: transparent; }
+
+/* Etapa 2, página da matéria (redesenho 16/12) */
+.pt-compartilhar { display: flex; flex-wrap: wrap; gap: var(--ln-space-2); margin: 0 0 var(--ln-space-4); }
+.pt-compartilhar .ln-btn { min-height: 44px; padding-inline: var(--ln-space-3); font-size: var(--ln-text-sm); }
+.pt-article .pt-resumo { margin: 0 0 var(--ln-space-5); }
+/* Plus Jakarta também no corpo e na linha fina (decisão do dono, 16/12) */
+.pt .pt-article :is(.pt-body, .pt-body blockquote, .pt-article-sub) { font-family: var(--fonte-ln, var(--ln-font-ui)); }
+.pt .pt-article .pt-body { font-size: 18px; line-height: 1.6; }
+.pt .pt-article .pt-body p { margin: 0 0 1.1em; }
+.pt-loyal-materia { margin: var(--ln-space-6) 0; }
+.pt-loyal-compacto { display: grid; gap: 12px; }
+.pt-nesta ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ln-space-2); }
+.pt-nesta a { display: flex; align-items: center; gap: var(--ln-space-3); min-height: 44px; text-decoration: none; color: inherit; font-weight: 600; }
+.pt-nesta a:hover span, .pt-nesta a:focus-visible span { text-decoration: underline; }
+@media (min-width: 1024px) {
+  .pt-layout:has(> .pt-col > .pt-article) > .pt-side { position: sticky; top: var(--ln-space-4); align-self: start; max-height: calc(100vh - 2 * var(--ln-space-4)); overflow: auto; }
+}

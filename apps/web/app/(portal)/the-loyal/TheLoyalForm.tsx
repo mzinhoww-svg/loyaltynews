@@ -12,7 +12,8 @@ type Estado = 'idle' | 'enviando' | 'recebido' | 'muitos' | 'falha';
  * Inscrição na The Loyal (DP-132). Envia do navegador para a rota pública (mesma origem, limite por IP do Backend). Nada é enviado ao
  * leitor por enquanto: quando a primeira edição sair, ele recebe antes um e-mail para confirmar. Honeypot `site`, sem CAPTCHA de terceiros.
  */
-export function TheLoyalForm() {
+/** `compacto`: versão do bloco da matéria (só e-mail e consentimento, sem moldura própria). */
+export function TheLoyalForm({ compacto = false }: { compacto?: boolean } = {}) {
   const [estado, setEstado] = useState<Estado>('idle');
   const [erro, setErro] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
@@ -44,7 +45,7 @@ export function TheLoyalForm() {
 
   if (estado === 'recebido') {
     return (
-      <div className="pt-panel" role="status" tabIndex={-1} ref={avisoRef} data-testid="the-loyal-recebido">
+      <div className={compacto ? 'pt-loyal-compacto' : 'pt-panel'} role="status" tabIndex={-1} ref={avisoRef} data-testid="the-loyal-recebido">
         <h3 style={{ marginTop: 0 }}>Inscrição recebida</h3>
         <p>Obrigado. A The Loyal ainda não começou a circular: quando a primeira edição sair, você recebe antes um e-mail para confirmar a inscrição.</p>
       </div>
@@ -52,13 +53,13 @@ export function TheLoyalForm() {
   }
   const enviando = estado === 'enviando';
   return (
-    <form onSubmit={enviar} noValidate className="pt-panel" data-testid="the-loyal-form" data-pronto={pronto ? '1' : undefined} style={{ maxWidth: 520, display: 'grid', gap: 12 }}>
+    <form onSubmit={enviar} noValidate className={compacto ? 'pt-loyal-compacto' : 'pt-panel'} data-testid="the-loyal-form" data-pronto={pronto ? '1' : undefined} style={{ maxWidth: 520, display: 'grid', gap: 12 }}>
       {(estado === 'muitos' || estado === 'falha') && (
         <div role="alert" tabIndex={-1} ref={avisoRef}>
           {estado === 'muitos' ? 'Muitas tentativas desta rede em pouco tempo. Tente novamente mais tarde.' : 'Não conseguimos registrar agora. Tente de novo em instantes.'}
         </div>
       )}
-      <Input label="Nome (opcional)" name="nome" autoComplete="name" maxLength={120} />
+      {!compacto && <Input label="Nome (opcional)" name="nome" autoComplete="name" maxLength={120} />}
       <Input label="E-mail" name="email" type="email" required autoComplete="email" maxLength={320} error={erro ?? undefined} />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
         <label>Site (deixe em branco)<input type="text" name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
@@ -68,7 +69,9 @@ export function TheLoyalForm() {
         <span>Quero receber a The Loyal no e-mail informado e li a <Link href="/privacidade" style={{ textDecoration: 'underline' }}>política de privacidade</Link>.</span>
       </label>
       <div><Button type="submit" variant="primary" disabled={enviando || !pronto} aria-busy={enviando || undefined}>{enviando ? 'Enviando…' : 'Assinar gratuitamente'}</Button></div>
-      <p className="pt-meta" style={{ margin: 0 }}>Guardamos só o e-mail, o nome se você informar e a data do consentimento. Nada é enviado por enquanto; a primeira mensagem será um pedido de confirmação. Para sair a qualquer momento, use o descadastro abaixo.</p>
+      {compacto ? (
+        <p className="pt-meta" style={{ margin: 0 }}>Guardamos só o e-mail e a data do consentimento. A primeira mensagem será um pedido de confirmação.</p>
+      ) : <p className="pt-meta" style={{ margin: 0 }}>Guardamos só o e-mail, o nome se você informar e a data do consentimento. Nada é enviado por enquanto; a primeira mensagem será um pedido de confirmação. Para sair a qualquer momento, use o descadastro abaixo.</p>}
     </form>
   );
 }
