@@ -5,6 +5,7 @@ import { contaLigada } from '../_lib/conta-ln';
 import { CriarAlerta } from '../conta/_components/AcoesConta';
 import { diaSP } from '@ln/intelligence';
 import { PageHead } from '../_components/ui';
+import { SubmenuCampanhas } from './_components/SubmenuCampanhas';
 import { jsonLdString } from '../_lib/jsonld';
 import { breadcrumbLd } from '../_lib/seo';
 import { SITE_URL } from '../_lib/site';
@@ -77,6 +78,7 @@ export default async function CampanhasPage({ searchParams }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <EventosLn evento="campanhas_lista_vista" props={{ aba: f.aba, visao: f.vista, filtros_ativos: [f.programa && 'programa', f.tipo && `tipo:${f.tipo}`, f.segmento && 'segmento'].filter(Boolean).join(',') || 'nenhum', n_resultados: daAba.length }} />
       <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Campanhas' }]} />
+      <SubmenuCampanhas ativo="calendario" />
       <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
         <Selo tipo="atualizado" data={d.atualizadoEm} />
         {acesso.premium ? (

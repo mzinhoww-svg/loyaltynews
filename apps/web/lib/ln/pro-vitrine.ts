@@ -74,11 +74,11 @@ export function produtosDaVitrine(ctx: ContextoVitrine): ProdutoVitrine[] {
       paraQuem: 'Quem planeja compras e transferências, e quem acompanha a concorrência entre programas.',
       entrega: [
         { texto: 'Calendário do mês com as campanhas na cor de cada marca', recurso: 'campanhas' },
-        { texto: 'Histórico mês a mês desde 2022', recurso: 'campanhas_pro', emBreve: true },
-        { texto: 'Contra-ataques entre programas marcados no calendário', emBreve: true },
+        { texto: 'Histórico mês a mês desde 2022 (Campanhas Pro)', recurso: 'campanhas_pro' },
+        { texto: 'Contra-ataques entre programas marcados no calendário', recurso: 'campanhas_pro' },
       ],
       estado: ctx.campanhas ? 'aberto' : 'em_breve',
-      link: ctx.campanhas ? { href: '/campanhas', rotulo: 'Abrir o calendário' } : null,
+      link: ctx.campanhas ? { href: '/campanhas/pro', rotulo: 'Abrir o Campanhas Pro' } : null,
     },
     {
       id: 'newsletter',
