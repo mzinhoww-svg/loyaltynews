@@ -6,6 +6,7 @@ import { EstadoErro, EstadoVazio, Selo, SeloLogo } from '@ln/ui';
 import { PageHead } from '../../_components/ui';
 import { logoDe } from '../../indicadores/_proposta/logos';
 import { dataPorExtenso, estudosLigados, lerEstudos } from './_lib/dados';
+import { robotsDaLista } from '../../_lib/lista-vazia';
 import './estudos.css';
 
 export const dynamic = 'force-dynamic';
@@ -13,9 +14,11 @@ export const dynamic = 'force-dynamic';
 const TITULO = 'Estudos';
 const LEAD = 'Pesquisas e relatórios sobre fidelidade no Brasil, em PDF. Preencha um formulário curto e baixe na hora.';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   if (!estudosLigados()) return { title: 'Página não encontrada' };
-  return { title: 'Estudos sobre fidelidade', description: LEAD, alternates: { canonical: '/pro/estudos' } };
+  // Sem estudo publicado: fora do índice até a redação publicar o primeiro.
+  const robots = robotsDaLista((await lerEstudos())?.length);
+  return { title: 'Estudos sobre fidelidade', description: LEAD, alternates: { canonical: '/pro/estudos' }, ...robots };
 }
 
 export default async function EstudosPage() {

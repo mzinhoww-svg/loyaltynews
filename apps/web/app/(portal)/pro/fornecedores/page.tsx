@@ -6,6 +6,7 @@ import { ChipLink, EstadoErro, EstadoVazio, Selo, SeloLogo } from '@ln/ui';
 import { PageHead } from '../../_components/ui';
 import { ROTULO_SOLUCAO, SOLUCOES_FORNECEDOR, ehSolucao } from '@/app/api/_lib/ln-fornecedores';
 import { fornecedoresLigados, lerFornecedores } from './_dados';
+import { ROBOTS_LISTA_VAZIA, robotsDaLista } from '../../_lib/lista-vazia';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: solucao ? `${ROTULO_SOLUCAO[solucao]}: fornecedores do mercado de fidelidade` : TITULO,
     description: LEAD,
     alternates: { canonical: '/pro/fornecedores' },
-    ...(solucao ? { robots: { index: false, follow: true } } : {}),
+    // Filtro por solução: sempre noindex. Lista completa sem fornecedor publicado: noindex até o primeiro.
+    ...(solucao ? { robots: { ...ROBOTS_LISTA_VAZIA } } : robotsDaLista((await lerFornecedores(null))?.length)),
   };
 }
 

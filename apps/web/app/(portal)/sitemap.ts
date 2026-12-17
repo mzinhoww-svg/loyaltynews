@@ -11,6 +11,10 @@ import { lerListaProgramas, programasLigados } from './_lib/programas';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from './_lib/campanhas-ln';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 import { runtimeFlags } from '@/lib/runtime-flags';
+import { temPublicado } from './_lib/lista-vazia';
+import { totalWebinarsPublicos, webinarsLigados } from './webinars/_components/dados';
+import { estudosLigados, lerEstudos } from './pro/estudos/_lib/dados';
+import { fornecedoresLigados, lerFornecedores } from './pro/fornecedores/_dados';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
 export const dynamic = 'force-dynamic';
@@ -90,5 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro.
   if (runtimeFlags().lnPro === true) entries.push({ url: abs('/pro'), changeFrequency: 'weekly', priority: 0.6 });
+  // Listas que nascem vazias (webinars, estudos, fornecedores): só entram com 1 item publicado; vazias são noindex (_lib/lista-vazia).
+  if (webinarsLigados() && temPublicado(await totalWebinarsPublicos())) entries.push({ url: abs('/webinars'), changeFrequency: 'weekly', priority: 0.6 });
+  if (estudosLigados() && temPublicado((await lerEstudos())?.length)) entries.push({ url: abs('/pro/estudos'), changeFrequency: 'weekly', priority: 0.6 });
+  if (fornecedoresLigados() && temPublicado((await lerFornecedores(null))?.length)) entries.push({ url: abs('/pro/fornecedores'), changeFrequency: 'weekly', priority: 0.6 });
   return entries;
 }

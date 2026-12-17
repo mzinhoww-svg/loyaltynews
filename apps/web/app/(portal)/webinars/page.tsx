@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { EstadoErro, EstadoVazio } from '@ln/ui';
 import { PageHead } from '../_components/ui';
 import { CartaoWebinar } from './_components/CartaoWebinar';
-import { lerWebinars, webinarsLigados } from './_components/dados';
+import { lerWebinars, totalWebinarsPublicos, webinarsLigados } from './_components/dados';
+import { robotsDaLista } from '../_lib/lista-vazia';
 import './webinars.css';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: 'Webinars sobre fidelidade e programas de pontos',
     description: 'Webinars gratuitos da LoyaltyNews sobre programas de fidelidade, pontos e milhas: próximas transmissões e gravações.',
     alternates: { canonical: '/webinars' },
+    // Sem webinar publicado: fora do índice até a redação publicar o primeiro.
+    ...robotsDaLista(await totalWebinarsPublicos()),
   };
 }
 

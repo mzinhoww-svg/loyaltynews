@@ -11,6 +11,9 @@ import { metadadosPagina } from '../_seo/paginas';
 import { campanhasLigadas } from '../_lib/campanhas-ln';
 import { EventosLn } from '../programas/_components/EventosLn';
 import { ProInteresse } from './_components/ProInteresse';
+import { temPublicado } from '../_lib/lista-vazia';
+import { lerEstudos } from './estudos/_lib/dados';
+import { lerFornecedores } from './fornecedores/_dados';
 import './pro-ln.css';
 
 // Vitrine LoyaltyNews Pro (flag lnPro, DP-142): reúne e explica os produtos Pro. Tudo aberto por enquanto, sem preço nem cobrança.
@@ -77,11 +80,16 @@ function CartaoProduto({ p }: { p: ProdutoVitrine }) {
   );
 }
 
-export default function ProPage() {
+export default async function ProPage() {
   if (!proLigado()) notFound();
   const theLoyal = theLoyalInscricaoAberta();
   const marketData = marketDataAtivo();
-  const produtos = produtosDaVitrine({ marketData, campanhas: campanhasLigadas(), theLoyal, estudos: true, fornecedores: true });
+  // Estudos e fornecedores só viram link com 1 item publicado; vazios ficam "Em breve" (a página segue no ar, com noindex).
+  const [estudos, fornecedores] = await Promise.all([lerEstudos(), lerFornecedores(null)]);
+  const produtos = produtosDaVitrine({
+    marketData, campanhas: campanhasLigadas(), theLoyal,
+    estudos: temPublicado(estudos?.length), fornecedores: temPublicado(fornecedores?.length),
+  });
 
   return (
     <div data-estilo="ln" className="lnk-tela lnpro-vitrine">
