@@ -20,6 +20,7 @@ import {
 } from './instagram-autopost';
 import { MediaUploadError, type PutBytes, type RasterizerPort, type UploadLedger } from './raster-upload';
 import { createImagePost, LinkedInApiError, linkedinDirectFromEnv, tokenDaysLeft, uploadCardImage, type LinkedInDirectConfig } from '../linkedin-api/client';
+import { buildPostizContent, createPostizPost, PostizError, postizFromEnv, resolvePostizChannel, uploadPostizImage, type PostizConfig } from '../linkedin-api/postiz';
 import { buildCommentary } from '../linkedin-api/mentions';
 
 // Auto-post na página LinkedIn "Loyalty News" via mLabs quando uma matéria é PUBLICADA no portal (gancho `onPublished` da Fábrica), SEM
@@ -84,9 +85,9 @@ export type LinkedInAutoPostResult =
       photo?: 'fonte' | 'ilustracao';
       /** Por que o card não saiu como pedido (foto trocada pela ilustração, ou imagem trocada pelo preview de link). Código curto, sem segredo. */
       imageFallback?: string;
-      /** Caminho do post: `api` = direto pela API do LinkedIn (com menções); `mlabs` = agendado pela mLabs (sem menções). */
-      via?: 'api' | 'mlabs';
-      /** Quantas páginas de empresa foram marcadas (só `via: 'api'`). */
+      /** Caminho do post: `api` = direto pela API do LinkedIn (com menções); `postiz` = Postiz Cloud (com menções); `mlabs` = agendado pela mLabs (sem menções). */
+      via?: 'api' | 'postiz' | 'mlabs';
+      /** Quantas páginas de empresa foram marcadas (só `via: 'api'` ou `'postiz'`). */
       mentions?: number;
       /** Por que a API direta não foi usada e o post caiu na mLabs. Código curto. */
       directFallback?: string;
@@ -131,6 +132,11 @@ export interface LinkedInAutoPostDeps {
    * como antes. Falha incerta no envio do post (rede/5xx) NÃO cai na mLabs, para não sair duplicado.
    */
   direct?: LinkedInDirectConfig | null;
+  /**
+   * Postiz Cloud (menções a empresas pelo app aprovado do Postiz), tentado quando a API direta não está configurada ou recusou antes de
+   * publicar. Mesma regra: falha antes de publicar cai na mLabs; falha incerta no post NÃO cai (sem duplicar).
+   */
+  postiz?: PostizConfig | null;
 }
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -416,6 +422,33 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
     }
   } else if (deps.direct && !plan) directFallback = 'sem_card';
 
+  // Postiz Cloud (pedido do proprietário, 17/12/2026): menções enquanto o app próprio não tem a API aprovada. Mesmas regras da API direta.
+  if (deps.postiz && plan && live.rasterizer && env.LN_SOCIAL_PAUSED?.trim() !== '1') {
+    try {
+      const { html, mentioned } = buildPostizContent(plan.text);
+      if (forbiddenTermsIn(html).length) throw new PostizError('post', null, true, 'termo_proibido');
+      const channelId = await resolvePostizChannel(deps.postiz);
+      const png = (await live.rasterizer.rasterize(plan.card)).png;
+      const image = await uploadPostizImage(deps.postiz, png);
+      const postId = await createPostizPost(deps.postiz, channelId, html, image, now());
+      const at2 = now().toISOString();
+      await ledger.putIfAbsent(`${claimKey}:ok`, { imageId: postId.slice(0, 200), at: at2 });
+      await ledger.putIfAbsent(`${claimKey}:formato`, { imageId: `imagem:${plan.photo}:postiz`, at: at2 }).catch(() => undefined);
+      const receipt: PublishReceipt = { id: postId, channel: 'linkedin', mode: 'live', simulated: false, createdAt: at2, status: 'published', idempotencyKey };
+      return {
+        status: 'posted', articleId, receipt, scheduledAt: at2, attempts: 1, text: plan.text, idempotencyKey, format: 'imagem', photo: plan.photo,
+        via: 'postiz', mentions: mentioned.length, ...(imageFallback ? { imageFallback } : {}), ...(directFallback ? { directFallback } : {}),
+      };
+    } catch (e) {
+      if (e instanceof PostizError && !e.certainNotPublished) {
+        await ledger.putIfAbsent(`${claimKey}:falha`, { imageId: `postiz_incerto:${e.reason}`.slice(0, 200), at: now().toISOString() }).catch(() => undefined);
+        return { status: 'failed', articleId, reason: `postiz_incerto:${e.reason}`, attempts: 1 };
+      }
+      const why = e instanceof PostizError ? e.reason : `postiz:${codeOf(e)}`;
+      directFallback = directFallback ? `${directFallback};${why}` : why;
+    }
+  } else if (deps.postiz && !plan) directFallback = directFallback ?? 'sem_card';
+
   // Publicador SÓ com o canal linkedin: a flag `linkedin` (DP-115) é a única que liga a escrita aqui; Instagram/The Loyal desligados.
   const growthFlags = (): GrowthFlags => ({ growth_linkedin_live: flagState().linkedin === true, growth_instagram_enabled: false, growth_the_loyal_enabled: false });
   const uploads: Record<string, UploadedMedia> = {};
@@ -539,5 +572,6 @@ export function createLinkedInAutoPostFromEnv(env: Record<string, string | undef
     }
   }
   const direct = live ? linkedinDirectFromEnv(env, opts.fetchImpl) : null;
-  return createLinkedInAutoPostHook({ ledger: opts.ledger, live, env, onResult: opts.onResult, direct });
+  const postiz = live ? postizFromEnv(env, opts.fetchImpl) : null;
+  return createLinkedInAutoPostHook({ ledger: opts.ledger, live, env, onResult: opts.onResult, direct, postiz });
 }
