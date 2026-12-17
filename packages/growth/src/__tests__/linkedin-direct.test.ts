@@ -123,7 +123,7 @@ describe('auto-post: API direta com a mLabs de reserva', () => {
     assert.equal(r.via, 'api');
     assert.equal(r.receipt.id, 'urn:li:share:7300000000000000000');
     assert.equal(transport.calls.length, 0);
-    const body = calls.find((c) => c.url.endsWith('/rest/posts'))!.body as Record<string, any>;
+    const body = calls.find((c) => c.url.endsWith('/rest/posts'))!.body as { author: string; visibility: string; commentary: string; content: { media: { id: string } } };
     assert.equal(body.author, 'urn:li:organization:145482856');
     assert.deepEqual(body.content.media.id, 'urn:li:image:C4E10AQ');
     assert.equal(body.visibility, 'PUBLIC');
