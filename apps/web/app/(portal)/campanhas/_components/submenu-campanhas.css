@@ -1,0 +1,5 @@
+.lnp-sub { display: flex; gap: 4px; padding: 4px; border-radius: var(--raio-pilula); background: var(--rebaixo); width: fit-content; max-width: 100%; }
+.lnp-sub a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: var(--raio-pilula); color: var(--tinta-2); text-decoration: none; font-weight: 600; }
+.lnp-sub a:hover { color: var(--tinta-1); }
+.lnp-sub a[aria-current='page'] { background: var(--acao); color: var(--acao-texto); }
+.lnp-sub__desde { font-size: 0.72rem; font-weight: 500; opacity: 0.8; }
