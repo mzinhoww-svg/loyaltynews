@@ -33,6 +33,7 @@ import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { bootExecutiveCards, executiveChangesTask } from './executivos';
 import { bootProgramas } from './programas-boot';
 import { bootHistoricoProgramas } from './programas-historico-boot';
+import { bootReclassificacaoEditorias } from './editorias-reclassificacao';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -211,6 +212,9 @@ async function main() {
     .catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); })
     .then(() => bootHistoricoProgramas({ flags, connect: conectarProgramas }))
     .catch((e) => { console.error(errLine('[workers] carga do histórico dos programas falhou', e)); });
+  // 17/12/2026: reclassificação de editorias das matérias já publicadas (só articles.editoria; recibo intacto; idempotente)
+  void bootReclassificacaoEditorias({ connect: conectarProgramas })
+    .catch((e) => { console.error(errLine('[workers] reclassificação de editorias falhou', e)); });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
