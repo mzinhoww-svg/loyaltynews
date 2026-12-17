@@ -21,7 +21,7 @@ const q = <R>(sql: string, p?: unknown[]) => conn.db.query<R>(sql, p);
 describe('arquivo de programas (DP-141)', () => {
   it('o arquivo do pacote passa na validação: todo bloco preenchido tem fonte e os textos cabem nos limites do banco', () => {
     expect(validarArquivoProgramas(ARQ)).toEqual([]);
-    expect(ARQ.programas.length).toBeGreaterThanOrEqual(8);
+    expect(ARQ.programas.length).toBeGreaterThanOrEqual(30);
   });
   it('recusa bloco preenchido sem fonte e resumo acima de 280 caracteres', () => {
     const ruim = structuredClone(ARQ);
