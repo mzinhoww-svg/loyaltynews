@@ -62,6 +62,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/the-loyal': 'padrao-next',
   '/the-loyal/exemplo': 'padrao-next',
   '/:doc': 'padrao-next',
+  '/webinars': 'padrao-next', // LN 2027 (flag lnPatrocinio): force-dynamic, lista sem dado de pessoa
+  '/webinars/:slug': 'no-store', // formulário de inscrição
 };
 
 /** O Studio leva também `no-transform` (F-CSP-STUDIO). */
@@ -113,7 +115,7 @@ describe('política de cache do portal: páginas com pessoas e matéria ficam em
   ];
   it('lista fechada: todas saem com no-store, por regra explícita', () => {
     for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(semCacheDe(p));
-    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*']);
+    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*', '/webinars/:slug']);
   });
   it('nenhuma regra de cache público alcança uma página com pessoas', () => {
     for (const p of COM_PESSOAS) {

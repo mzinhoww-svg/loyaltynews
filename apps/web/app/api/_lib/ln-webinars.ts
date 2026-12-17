@@ -102,7 +102,7 @@ export const detalharWebinarPublico: RouteFn = async (_req, c) => {
 };
 
 /**
- * POST /api/publico/webinars/[slug]/inscricao — inscreve (ou atualiza a inscrição). 202 { status: 'inscrito', url_transmissao?, url_gravacao? }.
+ * POST /api/publico/webinars/[slug]/inscricao: inscreve (ou atualiza a inscrição). 202 { status: 'inscrito', url_transmissao?, url_gravacao? }.
  * O link volta só para quem acabou de se inscrever: nunca está em GET. Rascunho, cancelado ou slug inexistente = 404.
  */
 export const inscreverWebinar: RouteFn = async (req, c) => {
@@ -116,8 +116,7 @@ export const inscreverWebinar: RouteFn = async (req, c) => {
   if (b.site) return json({ status: 'inscrito' }, 202, SEM_CACHE);
   await limiteFormulario(c, 'webinar-email', b.email);
   const leitor = await leitorOpcional(req, c);
-  const { site: _armadilha, ...campos } = b;
-  await registrarLead(c.deps.db, { ...campos, origem: 'webinar', alvoId: w.id, leitorId: leitor?.id ?? null, patrocinadorBrandId: w.patrocinadorBrandId }, c.deps.now());
+  await registrarLead(c.deps.db, { ...b, origem: 'webinar', alvoId: w.id, leitorId: leitor?.id ?? null, patrocinadorBrandId: w.patrocinadorBrandId }, c.deps.now());
   const corpo: Record<string, string> = { status: 'inscrito' };
   if (w.status === 'gravado') { if (w.urlGravacao) corpo.url_gravacao = w.urlGravacao; } else if (w.urlTransmissao) corpo.url_transmissao = w.urlTransmissao;
   return json(corpo, 202, SEM_CACHE);

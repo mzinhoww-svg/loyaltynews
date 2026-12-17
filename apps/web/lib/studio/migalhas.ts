@@ -43,6 +43,8 @@ const PAGINAS: readonly (readonly [RegExp, string])[] = [
   [/^promocoes\/[^/]+$/, 'Campanha'],
   [/^programas\/[^/]+$/, 'Programa'],
   [/^programas\/[^/]+\/previa$/, 'Prévia da página'],
+  [/^webinars\/novo$/, 'Novo webinar'],
+  [/^webinars\/[^/]+$/, 'Webinar'],
 ];
 
 /** Níveis do caminho que existem só como agrupador (não há página para linkar). */
