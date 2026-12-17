@@ -66,20 +66,29 @@ describe('marcação das empresas citadas', () => {
 describe('mapa de empresas (empresas.ts)', () => {
   test('ids numéricos, nomes únicos, sem veículo de imprensa', () => {
     const ids = new Set<string>();
-    for (const e of LINKEDIN_COMPANY_PAGES) {
+    for (const e of LINKEDIN_COMPANY_PAGES.filter((p) => !p.manterTexto)) {
       assert.match(e.orgId, /^\d{1,20}$/);
       assert.ok(!ids.has(e.orgId), e.name);
       ids.add(e.orgId);
+    }
+    // programa sem página própria aponta para uma empresa do mapa, com o mesmo nome de página
+    for (const e of LINKEDIN_COMPANY_PAGES.filter((p) => p.manterTexto)) {
+      assert.ok(LINKEDIN_COMPANY_PAGES.some((p) => !p.manterTexto && p.orgId === e.orgId && p.name === e.name), e.aliases.join(', '));
     }
   });
   test('palavras comuns e produtos não viram marcação', () => {
     const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
     assert.deepEqual(t('O céu azul e a esfera do gol.'), []);
-    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), ['TudoAzul']);
+    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), ['Azul Linhas Aéreas Brasileiras', 'TudoAzul']);
     assert.deepEqual(t('Ele visa a caixa, o elo, a pedra (stone), a rede, o delta e a natura do tim.'), []);
-    assert.deepEqual(t('O Shell Box e a United States Navy.'), []);
+    assert.deepEqual(t('O Shell Box e a United States Navy.'), ['Raizen']);
     assert.deepEqual(t('A Gol e a Azul anunciam; Livelo e Esfera também.'), ['GOL Linhas Aéreas', 'Azul Linhas Aéreas Brasileiras', 'Livelo Brasil', 'Esfera']);
     assert.deepEqual(t('Clientes do Km de Vantagens, da Ipiranga.'), ['Km de Vantagens', 'Ipiranga']);
+  });
+  test('programa sem página: citação fica e a empresa dona entra entre parênteses, uma vez só', () => {
+    assert.equal(buildCommentary('M\nO LATAM Pass e a Latam mudam.').commentary, 'M\nO LATAM Pass \\(@[LATAM Airlines](urn:li:organization:10116844)\\) e a Latam mudam.');
+    assert.equal(buildCommentary('M\nO Marriott Bonvoy dá pontos.').commentary, 'M\nO Marriott Bonvoy \\(@[Marriott International](urn:li:organization:2311)\\) dá pontos.');
+    assert.equal(buildCommentary('M\nA Azul e o Azul Fidelidade.').commentary, 'M\nA @[Azul Linhas Aéreas Brasileiras](urn:li:organization:391974) e o Azul Fidelidade.');
   });
   test('empresas estrangeiras e de pagamento também marcam (Air France, KLM, Mastercard...)', () => {
     const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
