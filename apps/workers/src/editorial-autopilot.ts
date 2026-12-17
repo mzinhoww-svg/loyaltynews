@@ -299,7 +299,7 @@ export function providerReading(env: NodeJS.ProcessEnv, injected?: ReaderPort): 
   return reader ? { reader, collectorOptions } : {};
 }
 
-export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; stop(): void }
+export interface EditorialAutopilot { tick(): Promise<AutopilotTickReport>; /** Só o lote do acervo, fora da rodada (subida do worker). */ acervoAgora(): Promise<boolean>; stop(): void }
 
 type Composition = { anthropic?: AnthropicTransportOptions; problem?: string; skip?: 'no_provider' | 'bad_model_config' | 'no_independent_provider' };
 
@@ -605,18 +605,48 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     return report;
   };
 
+  /**
+   * Lote do acervo sozinho, sem coleta nem notícias novas (pedido do dono 17/12 "rode agora"): roda logo depois da subida, antes da
+   * primeira rodada da Fábrica, com as mesmas guardas (pausa, flag do portal, configuração, trava entre instâncias) e a mesma verba.
+   */
+  const acervoAgora = async (): Promise<boolean> => {
+    if (running || stopped) return false;
+    running = true;
+    try {
+      const cfg = autopilotConfig(env);
+      if (cfg.paused || !o.flags('publicacaoPortal')) return false;
+      if (!cfg.siteBaseUrl || (!o.port && (!cfg.apiUrl || !cfg.serviceToken))) return false;
+      const release = o.lock ? await o.lock.tryAcquire() : async () => {};
+      if (!release) return false;
+      try { await acervo(cfg); return true; } finally { await release(); }
+    } catch (e) {
+      log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
+    } finally {
+      running = false;
+    }
+  };
+
+  let acervoFirst: ReturnType<typeof setTimeout> | null = null;
   if (schedule) {
     const cfg = autopilotConfig(env); // valida os números já na subida
     first = setTimeout(() => {
       void tick();
       interval = setInterval(() => void tick(), cfg.intervalMs);
     }, cfg.firstDelayMs);
+    // LN_ACERVO_NA_SUBIDA=off desliga; LN_ACERVO_SUBIDA_MIN (padrão 1) é a espera depois da subida
+    if (env['LN_ACERVO_NA_SUBIDA'] !== 'off' && acervoConfig(env, monthKey(now())).ligado) {
+      const espera = Math.max(0, Number(env['LN_ACERVO_SUBIDA_MIN'] ?? 1) || 0) * 60_000;
+      if (espera < cfg.firstDelayMs) acervoFirst = setTimeout(() => { log('[workers] acervo retroativo: lote da subida'); void acervoAgora(); }, espera);
+    }
   }
   return {
     tick,
+    acervoAgora,
     stop() {
       stopped = true;
       if (first) clearTimeout(first);
+      if (acervoFirst) clearTimeout(acervoFirst);
       if (interval) clearInterval(interval);
     },
   };

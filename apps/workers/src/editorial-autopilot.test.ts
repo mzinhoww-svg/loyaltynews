@@ -536,6 +536,16 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     await s.client.close();
   });
 
+  it('acervoAgora: roda só o lote do acervo, sem coleta nem notícia nova', async () => {
+    const { s, id } = await barradaAntiga({});
+    const ap = ligado(s, 0.5);
+    expect(await ap.acervoAgora()).toBe(true);
+    expect((await s.store.getArticle(id))!.status).toBe('publicado');
+    expect(s.published).toEqual([]);
+    expect(s.lines.some((l) => /acervo retroativo: lote 1, publicadas 1/.test(l))).toBe(true);
+    await s.client.close();
+  });
+
   it('para no limite de uso do orçamento: nada redigido', async () => {
     const { s, id } = await barradaAntiga({});
     const antes = s.llm.calls.length;
