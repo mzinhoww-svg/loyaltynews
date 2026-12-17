@@ -39,7 +39,8 @@ test.describe('agenda do Studio', () => {
     await page.goto('/agenda?cidade=S%C3%A3o%20Paulo');
     await expect(page.getByTestId('event-row')).toHaveCount(1);
     await expect(page.getByTestId('event-row')).toContainText('Congresso publicado');
-    await expect(page.getByRole('link', { name: 'São Paulo', exact: true })).toHaveAttribute('aria-current', 'true');
+    // Muitas cidades (17/12): a cidade é uma lista de seleção agrupada por país, não uma fileira de botões.
+    await expect(page.getByLabel('Cidade')).toHaveValue('São Paulo');
 
     // Segmento: editoria publicada no evento.
     await page.goto('/agenda?segmento=bancos');

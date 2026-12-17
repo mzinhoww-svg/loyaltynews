@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Db } from '../db';
 import {
   DEFAULT_CONFIG, careerSummary, getExecutiveCard, listChangeSignals, listExecutiveCards, loadExecutiveCards, looksLikeMove, reviewChangeSignal,
-  relatedArticles, scanExecutiveChanges, validateExecutiveCards, type ExecutiveCardsDataset,
+  relatedArticles, scanExecutiveChanges, ingestBatch, INGEST_SCHEMA_VERSION, validateExecutiveCards, type ExecutiveCardsDataset,
 } from '../index';
 import { newDb } from './helpers';
 
@@ -54,6 +54,19 @@ describe('cards de executivos (DP-138)', () => {
     expect(await getExecutiveCard(db, c.id)).toMatchObject({ id: c.id });
     const moves = await db.query(`SELECT count(*)::int n FROM intelligence.move`);
     expect((moves.rows[0] as { n: number }).n).toBe(0);
+  });
+
+  it('pessoa que já existia sem perfil (ex.: citada em matéria) também ganha card e o link do perfil', async () => {
+    await ingestBatch(db, {
+      schemaVersion: INGEST_SCHEMA_VERSION,
+      evidence: { sourceUrl: 'https://exemplo.test/materia', sourceName: 'Matéria', retrievedAt: '2026-11-01T00:00:00Z', contentHash: 'sha256:' + 'a'.repeat(64), excerpt: 'Ana Teste Silva, da Empresa Alfa' },
+      observations: [{ personName: 'Ana Teste Silva', orgName: 'Empresa Alfa', title: 'Head de Loyalty', kind: 'present', observedAt: '2026-11-01T00:00:00Z', sourceLevel: 'secundaria' }],
+    }, ON);
+    const r = await loadExecutiveCards(db, ds(), ON);
+    expect(r).toMatchObject({ attributes: 1, skipped: 0 });
+    const cards = await listExecutiveCards(db);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.profileUrl).toBe('https://www.linkedin.com/in/ana-teste');
   });
 
   it('resumo da trajetória sai só de dados estruturados', () => {

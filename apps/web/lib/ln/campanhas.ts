@@ -170,6 +170,52 @@ export function gradeDoMes(mes: string, lista: CampanhaPublica[], agora: Date | 
   return semanas;
 }
 
+/** Barra de uma campanha numa semana da grade: colunas de 0 a 6 e faixa (linha) dentro da semana. */
+export interface BarraSemana {
+  campanha: CampanhaPublica;
+  de: number;
+  ate: number;
+  faixa: number;
+  /** A campanha vem da semana anterior / segue na próxima (borda reta na barra). */
+  continuaAntes: boolean;
+  continuaDepois: boolean;
+}
+
+/**
+ * Barras contínuas de uma semana (estilo agenda com eventos de vários dias): cada campanha ocupa os dias em que está no ar, numa faixa
+ * fixa da semana. Ativas primeiro, depois as que começam antes e as mais longas. Até `maxFaixas` faixas; o resto vira "+n" por dia.
+ */
+export function barrasDaSemana(
+  semana: { dia: string | null; campanhas: CampanhaPublica[] }[],
+  maxFaixas = 4,
+): { barras: BarraSemana[]; ocultas: number[]; faixas: number } {
+  const pos = new Map<string, { c: CampanhaPublica; de: number; ate: number }>();
+  semana.forEach((cel, i) => {
+    for (const c of cel.campanhas) {
+      const p = pos.get(c.slug);
+      if (p) p.ate = i; else pos.set(c.slug, { c, de: i, ate: i });
+    }
+  });
+  const peso = (s: CampanhaPublica['status']) => (s === 'ativa' ? 0 : s === 'proxima' ? 1 : 2);
+  const ordem = [...pos.values()].sort((a, b) => peso(a.c.status) - peso(b.c.status) || a.de - b.de || (b.ate - b.de) - (a.ate - a.de) || a.c.titulo.localeCompare(b.c.titulo));
+  const ocupado: boolean[][] = [];
+  const barras: BarraSemana[] = [];
+  for (const p of ordem) {
+    let f = 0;
+    while (f < maxFaixas && ocupado[f]?.slice(p.de, p.ate + 1).some(Boolean)) f++;
+    if (f >= maxFaixas) continue;
+    ocupado[f] ??= Array(7).fill(false);
+    for (let i = p.de; i <= p.ate; i++) ocupado[f]![i] = true;
+    const antes = p.de > 0 ? false : diaSP(p.c.inicio) < (semana[0]?.dia ?? '');
+    const ultimo = semana[6]?.dia;
+    const depois = p.ate < 6 ? false : Boolean(ultimo) && semana[p.ate]!.dia !== null && (p.c.fim ? diaSP(p.c.fim) > ultimo! : p.c.status !== 'encerrada');
+    barras.push({ campanha: p.c, de: p.de, ate: p.ate, faixa: f, continuaAntes: antes, continuaDepois: depois });
+  }
+  const mostradas = new Set(barras.map((b) => b.campanha.slug));
+  const ocultas = semana.map((cel) => cel.campanhas.filter((c) => !mostradas.has(c.slug)).length);
+  return { barras, ocultas, faixas: ocupado.length };
+}
+
 /** Previsão pronta para a tela pública: só a faixa, nunca o número. */
 export interface PrevisaoPublica {
   existe: boolean;

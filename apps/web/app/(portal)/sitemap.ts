@@ -10,6 +10,7 @@ import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerListaProgramas, programasLigados } from './_lib/programas';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from './_lib/campanhas-ln';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
+import { runtimeFlags } from '@/lib/runtime-flags';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
 export const dynamic = 'force-dynamic';
@@ -87,5 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const c of campanhas.campanhas) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: c.verificadaEm ?? c.vistaEm, changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
     }
   }
+  // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro.
+  if (runtimeFlags().lnPro === true) entries.push({ url: abs('/pro'), changeFrequency: 'weekly', priority: 0.6 });
   return entries;
 }

@@ -71,3 +71,16 @@
 /* "Todos/Todas" ativo (nenhum filtro) com destaque suave: o forte fica para o que o leitor escolheu. tinta-1 sobre acao-suave: 16:1 / 14:1. */
 [data-estilo='ln'] a.lnf-chip[aria-current][data-padrao] { background: var(--acao-suave); border-color: var(--acao); color: var(--tinta-1); }
 [data-estilo='ln'] a.lnf-chip[aria-current][data-padrao]:hover { background: var(--hover); color: var(--tinta-1); }
+
+/* Lista de seleção para filtros com muitas opções (cidades): mesmo contorno, altura e foco dos chips. */
+[data-estilo='ln'] .lnf-select__linha { display: flex; gap: 8px; max-width: 420px; }
+[data-estilo='ln'] .lnf-select select {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 40px 0 16px; border-radius: 999px; font: inherit; font-size: 1rem; font-weight: 500;
+  color: var(--tinta-1); background-color: var(--superficie); border: 1px solid var(--linha-forte); cursor: pointer; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat;
+}
+[data-estilo='ln'] .lnf-select select:focus-visible { outline: 3px solid var(--ln-foco); outline-offset: 2px; }
+[data-estilo='ln'] .lnf-select button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: var(--acao); color: var(--acao-texto); cursor: pointer; }
+/* Cidade escolhida: a lista fica com o mesmo destaque do chip ativo. */
+[data-estilo='ln'] .lnf-select.is-ativo select { background-color: var(--acao-suave); border: 2px solid var(--acao); color: var(--tinta-1); font-weight: 700; }

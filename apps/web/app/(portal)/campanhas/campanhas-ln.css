@@ -1,0 +1,132 @@
+/*
+ * /campanhas: card de campanha, calendário do mês com barras contínuas e selo Premium (pedidos do dono, 17/12/2026).
+ * CSS próprio (classes lnc-*): só usa os tokens do estilo LN, não redefine lnk-* nem tokens. Filtros seguem em filtros-ln.css.
+ */
+
+/* ------------------------------ Card ------------------------------ */
+.lnc-lista { gap: 12px; }
+.lnc-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'marcas corpo bonus';
+  align-items: center;
+  column-gap: 18px;
+  padding: 18px 20px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-card);
+  box-shadow: var(--sombra-card);
+  transition: border-color 0.15s ease;
+}
+.lnc-card:hover { border-color: var(--linha-forte); }
+.lnc-card:focus-within { outline: 2px solid var(--ln-foco); outline-offset: 2px; }
+
+.lnc-card__marcas { grid-area: marcas; display: inline-flex; align-items: center; }
+.lnc-card__marcas { width: 152px; justify-content: center; gap: 6px; }
+/* Os arquivos padronizados (public/brands/<slug>/padrao.png) são quadrados com a marca na faixa central: o selo é largo (2:1) e o
+   recorte "cover" mostra só essa faixa, então a marca aparece grande sem distorcer. Monograma segue quadrado. */
+.lnc-card__marcas .lnc-logo { --lnk-logo-tam: 56px; display: block; width: 112px; padding: 0; border-radius: 14px; }
+.lnc-card__marcas .lnc-logo img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.lnc-card__marcas.is-par .lnc-logo { --lnk-logo-tam: 40px; width: 72px; }
+.lnc-card__marcas .lnc-logo.is-monograma { display: inline-grid; width: var(--lnk-logo-tam); font-size: 1rem; }
+
+.lnc-card__corpo { grid-area: corpo; display: grid; gap: 6px; min-width: 0; }
+.lnc-card__programas {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.01em; color: var(--tinta-2);
+}
+.lnc-card__tipo {
+  padding: 2px 10px; border-radius: var(--raio-pilula); background: var(--rebaixo);
+  font-weight: 500; color: var(--tinta-2);
+}
+.lnc-card__titulo { margin: 0; font-size: 1.0625rem; line-height: 1.35; font-weight: 600; }
+.lnc-card__titulo a { color: var(--tinta-1); text-decoration: none; }
+.lnc-card__titulo a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lnc-card__titulo a:hover { text-decoration: underline; }
+.lnc-card__titulo a:focus-visible { outline: none; }
+
+.lnc-card__info {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 2px;
+  font-size: 0.875rem; color: var(--tinta-3);
+}
+.lnc-card__periodo { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.lnc-card__prazo { font-weight: 600; color: var(--tinta-1); }
+.lnc-card.is-encerrada .lnc-card__prazo { font-weight: 400; color: var(--tinta-3); }
+.lnc-card__info > .lnk-selo-dica, .lnc-card__info > .lnk-selo { position: relative; z-index: 1; }
+
+.lnc-card__bonus {
+  grid-area: bonus; margin: 0; display: grid; justify-items: center; align-content: center;
+  min-width: 92px; padding: 10px 12px; border-radius: 16px; background: var(--acao-suave); color: var(--tinta-1); line-height: 1.05;
+}
+.lnc-card__bonus-ate, .lnc-card__bonus-rot { font-size: 0.75rem; font-weight: 500; color: var(--tinta-2); }
+.lnc-card__bonus-num { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0; }
+.lnc-card.is-encerrada .lnc-card__bonus { background: var(--rebaixo); }
+
+@media (max-width: 640px) {
+  .lnc-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'marcas bonus' 'corpo corpo';
+    row-gap: 12px; padding: 16px;
+  }
+  .lnc-card__marcas { width: auto; justify-content: flex-start; }
+  .lnc-card__marcas .lnc-logo { --lnk-logo-tam: 48px; width: 96px; }
+  .lnc-card__marcas.is-par .lnc-logo { --lnk-logo-tam: 40px; width: 72px; }
+  .lnc-card__bonus { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 6px 12px; }
+  .lnc-card__bonus-num { font-size: 1.25rem; margin: 0; }
+}
+
+/* ------------------------- Calendário do mês ------------------------- */
+.lnc-mes { display: grid; gap: 6px; }
+.lnc-mes__cab, .lnc-mes__semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 6px; }
+.lnc-mes__cab span {
+  padding: 0 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tinta-2);
+}
+.lnc-mes__semana {
+  grid-template-rows: 30px repeat(var(--faixas, 0), 26px) minmax(22px, auto);
+  row-gap: 4px; min-height: 112px; position: relative;
+}
+.lnc-mes__dia {
+  grid-row: 1 / -1; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linha);
+}
+.lnc-mes__dia.is-fora { background: transparent; border: 1px dashed var(--linha); }
+.lnc-mes__dia.is-hoje { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
+.lnc-mes__num {
+  grid-row: 1; align-self: center; padding: 0 10px; z-index: 1;
+  font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums;
+}
+.lnc-mes__num.is-hoje { color: var(--tinta-1); }
+.lnc-mes__num.is-hoje span {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 999px;
+  background: var(--acao); color: var(--acao-texto);
+}
+.lnc-barra {
+  z-index: 1; margin: 0 4px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px;
+  border-radius: 8px; font-size: 0.75rem; font-weight: 600; line-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--cor-fundo, var(--rebaixo)); color: var(--cor-texto, var(--tinta-1)); text-decoration: none;
+}
+[data-estilo='ln'] a.lnc-barra { color: var(--cor-texto, var(--tinta-1)); }
+.lnc-barra:hover { filter: brightness(1.08); text-decoration: underline; }
+.lnc-barra:focus-visible { outline: 2px solid var(--ln-foco); outline-offset: 2px; }
+/* Continua da semana anterior / na próxima: borda reta e encosta na beira do dia. */
+.lnc-barra.is-antes { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.lnc-barra.is-depois { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.lnc-barra__texto { overflow: hidden; text-overflow: ellipsis; }
+.lnc-barra__bonus { flex: none; font-variant-numeric: tabular-nums; opacity: 0.95; }
+/* Encerradas: mesma cor da marca, mais apagada pela listra, sem perder o contraste do texto. */
+.lnc-barra.is-encerrada { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 6px, transparent 6px 12px); }
+.lnc-mes__mais { z-index: 1; align-self: start; padding: 0 10px 6px; font-size: 0.75rem; font-weight: 600; color: var(--tinta-2); }
+
+.lnc-legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--tinta-2); }
+.lnc-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.lnc-legenda i { width: 12px; height: 12px; border-radius: 4px; background: var(--cor-fundo); }
+
+@media (max-width: 767px) { .lnc-mes-bloco { display: none; } }
+
+/* ------------------------------ Premium ------------------------------ */
+.lnc-premium {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--raio-pilula);
+  background: var(--rebaixo); border: 1px solid var(--ci-acento); color: var(--tinta-1); font-size: 0.8125rem; font-weight: 600;
+}
+.lnc-premium .lnk-ico { color: var(--ci-acento); }
+.lnc-premium small { font-weight: 500; color: var(--tinta-2); font-size: inherit; }

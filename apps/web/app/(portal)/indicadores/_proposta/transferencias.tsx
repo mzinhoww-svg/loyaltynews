@@ -4,6 +4,8 @@ import { logoDe } from './logos';
 import { ChipLink, EstadoVazio, Icone, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
+import { SeloPremium } from '../../_components/SeloPremium';
+import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, FaixaProposta, Secao, dataCurta, pct, programasDosPares } from './pecas';
 import { LinhaPar, RetornoProvavel, cicloDe } from './hub';
@@ -194,8 +196,8 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
           </Secao>
         ) : null}
         {voltam.length ? (
-          <Secao id="g-voltam" titulo="Quando costuma voltar" sub={<>Barra: quanto do intervalo típico do par já passou desde o último bônus. <Selo tipo="estimativa" dica={false} /></>}>
-            <RetornoProvavel pares={voltam} p={p} />
+          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Barra: quanto do intervalo típico do par já passou desde o último bônus. <Selo tipo="estimativa" dica={false} /></>}>
+            <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
           </Secao>
         ) : null}
         {outros.length ? (

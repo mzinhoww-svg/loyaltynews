@@ -29,6 +29,14 @@ test.describe('matéria: leitura', () => {
       // "Em resumo": uma vez, logo abaixo do título e das ações de compartilhar (redesenho 16/12), antes do corpo.
       await expect(page.locator('.pt-resumo')).toHaveCount(1);
       await expect(page.locator('.pt-article > .pt-compartilhar + aside.pt-resumo')).toHaveCount(1);
+      // Compartilhar (dono, 17/12): ícones com nome acessível e alvo de 44 px.
+      for (const nome of ['Compartilhar no LinkedIn (abre em nova aba)', 'Compartilhar no WhatsApp (abre em nova aba)']) {
+        const icone = page.getByRole('link', { name: nome });
+        await expect(icone).toBeVisible();
+        const caixa = (await icone.boundingBox())!;
+        expect(Math.min(caixa.width, caixa.height)).toBeGreaterThanOrEqual(43.5);
+      }
+      await expect(page.getByRole('button', { name: 'Copiar link' })).toBeVisible();
       await expect(corpo.locator('aside.pt-resumo')).toHaveCount(0);
       await expect(page.getByRole('complementary', { name: 'Em resumo' }).locator('p')).toHaveText(
         'Resumo de teste (MOCK): o que a matéria de exemplo diz, em duas frases. Nada aqui é fato.',

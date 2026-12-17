@@ -1,0 +1,11 @@
+/* Selo do LN Pro. Usa só tokens existentes da camada LN (não redefine nada de estilo-ln.css). */
+.lnpro-selo {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 12px; border-radius: var(--raio-pilula);
+  background: var(--rebaixo); border: 1px solid var(--ci-acento); color: var(--tinta-1); font-size: 0.8125rem; font-weight: 600;
+  text-decoration: none; vertical-align: middle; white-space: nowrap;
+}
+.lnpro-selo:hover { border-color: var(--tinta-1); }
+.lnpro-selo:focus-visible { outline: 2px solid var(--ci-acento); outline-offset: 2px; }
+.lnpro-selo .lnk-ico { color: var(--ci-acento); }
+.lnpro-selo small { font-weight: 500; color: var(--tinta-2); font-size: inherit; }
+.lnpro-selo.is-compacto { padding: 2px 8px; min-height: 24px; }

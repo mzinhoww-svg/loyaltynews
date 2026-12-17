@@ -6,7 +6,10 @@ import Link from 'next/link';
 import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
 import type { CartoesPublicos, MilheiroPublico, ParDetalhe } from '../../_lib/campanhas';
 import { PageHead } from '../../_components/ui';
+import { SeloPremium } from '../../_components/SeloPremium';
+import { BlocoPro, hrefPlanilhaPar } from './pro';
 import { AlertaPar, CalculadoraMilhas } from '../../_components/market-client';
+import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { comP, type Proposta } from './ativa';
 import { BarraFaixa, CartaoParLn, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, dataBr, dataCurta, num, pct } from './pecas';
 
@@ -19,6 +22,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
   const par = { origem: { id: 'o', nome: origemNome }, destino: { id: 'd', nome: destinoNome } };
   const hist = d.campanhas.filter((c) => c.bonus !== null).slice(0, 12).reverse();
   const maxH = Math.max(1, ...hist.map((c) => c.bonus ?? 0));
+  const exportacao = acessoPremium('md_exportacao');
   return (
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho={`/indicadores/transferencias/${d.slug ?? ''}`} />
@@ -72,7 +76,19 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
         </aside>
       </div>
 
-      <Painel titulo="Campanhas registradas" subtitulo={`${d.campanhas.length} campanhas, cada uma com o link da fonte`} icone="file-text" justo>
+      <Painel
+        titulo="Campanhas registradas"
+        subtitulo={<>{`${d.campanhas.length} campanhas, cada uma com o link da fonte`} <SeloPremium recurso="md_historico" compacto /></>}
+        icone="file-text"
+        justo
+        acoes={exportacao.liberado && d.campanhas.length ? (
+          <span className="lnk-linha" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <a className="mkp-link" href={hrefPlanilhaPar(d.slug ?? d.chave)} download><Icone nome="download" tamanho={16} /> Baixar planilha (CSV)</a>
+            <SeloPremium recurso="md_exportacao" compacto />
+          </span>
+        ) : null}
+      >
+        <BlocoPro recurso="md_historico">
         <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label="Campanhas registradas (role para o lado)">
           <table className="lnk-tabela">
             <thead><tr><th scope="col" className="is-fixa">Vista em</th><th scope="col">Bônus</th><th scope="col">Até</th><th scope="col">Situação</th><th scope="col">Fonte</th></tr></thead>
@@ -89,6 +105,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
             </tbody>
           </table>
         </div>
+        </BlocoPro>
       </Painel>
     </div>
   );
@@ -106,7 +123,8 @@ export function MilheiroProposta({ p, d }: { p: Proposta; d: MilheiroPublico | n
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho="/indicadores/milheiro" />
       <PageHead title="Termômetro do milheiro" lead="Valor por mil milhas citado nas ofertas do mercado, por programa. Não é cotação nem preço de venda." crumbs={[{ label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Milheiro' }]} />
-      {d ? <div className="lnk-linha" style={{ gap: 8, marginTop: -12 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div> : null}
+      <div className="lnk-linha" style={{ gap: 8, marginTop: -12 }}>{d ? <Selo tipo="atualizado" data={d.atualizadoEm} /> : null}<SeloPremium recurso="md_milheiro" /></div>
+      <BlocoPro recurso="md_milheiro">
       {!progs.length ? <EstadoVazio titulo="Ainda sem citações suficientes">Cada programa aparece quando tiver 5 ou mais citações em 30 dias.</EstadoVazio> : (
         <>
           <ul className="mkp-mil">
@@ -138,6 +156,7 @@ export function MilheiroProposta({ p, d }: { p: Proposta; d: MilheiroPublico | n
           <p className="mkp-ajuda">A barra de cada programa usa a mesma escala (de {brl(lo)} a {brl(hi)}), para comparar entre programas. Só entram programas com 5 ou mais citações em 30 dias.</p>
         </>
       )}
+      </BlocoPro>
     </div>
   );
 }
@@ -200,9 +219,11 @@ export function ProgramaProposta({ p, d, id, nome }: { p: Proposta; d: Campanhas
         <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: comP(`/indicadores`, p) }, { label: nome }]} />
       </div>
       <header className="mkp-par-cab"><SeloLogo nome={nome} src={logoDe(nome)} tamanho="grande" /><h1>{nome}</h1></header>
-      <div className="lnk-linha" style={{ gap: 8 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div>
-      {lista(`Para ${nome}`, como('destino'), `Nenhuma campanha para ${nome} como destino em 12 meses.`, 'para')}
-      {lista(`De ${nome}`, como('origem'), `Nenhuma campanha saindo de ${nome} em 12 meses.`, 'de')}
+      <div className="lnk-linha" style={{ gap: 8 }}><Selo tipo="atualizado" data={d.atualizadoEm} /><SeloPremium recurso="md_programa" /></div>
+      <BlocoPro recurso="md_programa">
+        {lista(`Para ${nome}`, como('destino'), `Nenhuma campanha para ${nome} como destino em 12 meses.`, 'para')}
+        {lista(`De ${nome}`, como('origem'), `Nenhuma campanha saindo de ${nome} em 12 meses.`, 'de')}
+      </BlocoPro>
     </div>
   );
 }

@@ -98,7 +98,7 @@ export async function collectToInbox(deps: InboxDeps, opts: { limitPerSource?: n
   requireFlag(deps.flags, 'editorialCollector');
   const now = deps.now ?? (() => new Date());
   const startedAt = now().toISOString();
-  const collected = await collectFromSources({ store: deps.store, registry: deps.registry, collector: deps.collector }, opts);
+  const collected = await collectFromSources({ store: deps.store, registry: deps.registry, collector: deps.collector, now }, opts);
   const saved: string[] = [];
   let existing = 0;
   const savedBySource = new Map<string, number>();

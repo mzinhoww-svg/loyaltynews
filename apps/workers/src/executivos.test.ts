@@ -43,14 +43,14 @@ describe('cards de executivos no worker (DP-138)', () => {
     expect(MOTOR_SCHEDULE[9].name).toBe('executivos.mudancas');
     expect(await executiveChangesTask({ db, env: {} }).run(new Date())).toEqual({ semChave: 1 });
     expect(await executiveChangesTask({ db, env: { LN_EXA_API_KEY: 'k', LN_EXECUTIVOS_MUDANCAS: 'off' } }).run(new Date())).toEqual({ desligada: 1 });
-    const alvo = (await db.query<{ full_name: string }>(
-      `SELECT p.full_name FROM intelligence.person p JOIN intelligence.person_extended x ON x.person_id = p.id WHERE p.full_name ~ '^\\S+ \\S{2,}' ORDER BY p.full_name LIMIT 1`,
-    )).rows[0]!.full_name;
+    // Com mais pessoas que o teto mensal a varredura gira; o alvo é a primeira pessoa buscada nesta passada.
+    let alvo: string | null = null;
     let chamadas = 0;
     const fetchOk = (async (_u: string, init: { body: string }) => {
       chamadas++;
       const q = JSON.parse(init.body).query as string;
-      const results = q.includes(alvo) ? [{ url: 'https://exemplo.com.br/n1', title: `${alvo} assume diretoria em nova empresa`, highlights: ['trecho'] }, { url: 'https://exemplo.com.br/n2', title: `${alvo} fala em evento` }] : [];
+      alvo ??= /"([^"]+)"/.exec(q)?.[1] ?? null;
+      const results = alvo && q.includes(`"${alvo}"`) ? [{ url: 'https://exemplo.com.br/n1', title: `${alvo} assume diretoria em nova empresa`, highlights: ['trecho'] }, { url: 'https://exemplo.com.br/n2', title: `${alvo} fala em evento` }] : [];
       return new Response(JSON.stringify({ results }), { status: 200 });
     }) as unknown as typeof fetch;
     const r = await executiveChangesTask({ db, env: { LN_EXA_API_KEY: 'k' }, fetchImpl: fetchOk }).run(new Date());

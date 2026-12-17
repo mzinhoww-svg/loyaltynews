@@ -60,7 +60,10 @@ export const FLAG_DEFAULTS = {
   lnNewsletterPro: false,
   /** LN 2027 Fase 4: espaços patrocinados, links de afiliado e webinars no portal. */
   lnPatrocinio: false,
-  /** LN 2027 Fase 5: LN Pro (/pro): estudos, fornecedores, base completa para membros. Sem preço nem cobrança. */
+  /**
+   * LN 2027 Fase 5: LN Pro. Hoje liga a vitrine /pro (produtos Pro explicados, abertos) e o item "Pro" no menu do portal; depois, estudos,
+   * fornecedores e base completa para membros. Sem preço nem cobrança (o corte premium segue desligado em acesso-premium.ts).
+   */
   lnPro: false,
   /** Fábrica editorial: coletor determinístico de fontes (ADR-007). */
   editorialCollector: false,
@@ -102,7 +105,7 @@ export const FLAG_RELEASES = {
   lnConta: { staging: 'DP-139', production: null },
   lnNewsletterPro: { staging: 'DP-139', production: null },
   lnPatrocinio: { staging: 'DP-139', production: null },
-  lnPro: { staging: 'DP-139', production: null },
+  lnPro: { staging: 'DP-139', production: 'DP-142' }, // DP-142 (17/12/2026): o Founder pediu a vitrine Pro no menu, aberta, sem cobrança
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
   intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
   openbotDispatch: { staging: 'DP-41', production: null },
@@ -160,6 +163,8 @@ export const PRODUCTION_FLAGS_ON = [
   // DP-141: /programas (Fase 1) e /campanhas (Fase 2) do LN 2027, ligados pelo Founder em 17/12/2026
   'lnProgramas',
   'lnCampanhas',
+  // DP-142: vitrine /pro e item "Pro" no menu, abertos e sem cobrança (corte premium desligado), pedido do Founder em 17/12/2026
+  'lnPro',
 ] as const satisfies readonly FlagName[];
 
 /**
