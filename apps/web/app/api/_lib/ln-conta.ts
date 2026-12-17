@@ -258,6 +258,14 @@ export async function programasPublicados(db: Db, slugs?: string[]) {
   return db.select({ id: P.id, slug: P.slug, nome: P.name }).from(P).where(cond).orderBy(asc(P.name));
 }
 
+/** Programas publicados com o logo da marca aprovada (null sem marca aprovada), para os cards da etapa 4. */
+export async function programasComLogo(db: Db) {
+  const cond = and(isNotNull(P.published), eq(P.example, false));
+  const M = schema.lnBrands;
+  const rows = await db.select({ slug: P.slug, nome: P.name, status: M.status, logo: M.logoPath }).from(P).leftJoin(M, eq(M.id, P.brandId)).where(cond).orderBy(asc(P.name));
+  return rows.map((r) => ({ slug: r.slug, nome: r.nome, logo: r.status === 'aprovado' ? r.logo : null }));
+}
+
 export async function resumoDaConta(db: Db, l: Leitor) {
   const [favs, alertas, consent] = await Promise.all([
     db.select({ slug: P.slug, nome: P.name }).from(F).innerJoin(P, eq(P.id, F.programId)).where(eq(F.leitorId, l.id)).orderBy(asc(P.name)),

@@ -15,7 +15,7 @@ export function logoDe(chave: string | null | undefined): string | null {
   if (!chave) return null;
   const k = chave.trim().toLowerCase();
   if (cache.has(k)) return cache.get(k)!;
-  const slug = SLUG[k] ?? null;
+  const slug = SLUG[k] ?? (Object.values(SLUG).includes(k) ? k : null);
   let src: string | null = null;
   if (slug) {
     for (const arq of ['padrao.png', 'logo.svg', 'logo.png', 'logo.webp']) {

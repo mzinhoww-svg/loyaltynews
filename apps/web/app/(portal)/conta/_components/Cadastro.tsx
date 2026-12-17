@@ -2,16 +2,16 @@
 // Cadastro em etapas (W6, LN-3.03). O progresso fica salvo no servidor a cada "Continuar"; "Voltar" não perde nada.
 // Entrada pelo celular (WhatsApp); o e-mail só é pedido para quem marca uma newsletter (etapa 4).
 // Consumidor pula a etapa 3. Consentimentos: cada um separado e NENHUM pré-marcado (o estado inicial é sempre desmarcado).
-import { useEffect, useMemo, useState } from 'react';
-import { Botao, Caixa, CampoTexto, FormularioEtapas, GrupoDeChips, Radio, Selecao } from '@ln/ui';
+import { useEffect, useState } from 'react';
+import { Botao, Caixa, CampoTexto, FormularioEtapas, Icone, Radio, Selecao, SeloLogo } from '@ln/ui';
 import { AREAS, NOMES_AREA, RITMO_NEWSLETTER, TEXTOS_CONSENTIMENTO, etapaAnterior, proximaEtapa, type Perfil } from '@/lib/ln/conta';
 import { enviarEvento } from '@/lib/ln/eventos';
-import type { ResumoConta } from '../../_lib/conta-ln';
+import type { ProgramaParaSeguir, ResumoConta } from '../../_lib/conta-ln';
 import { EMAIL_INVALIDO, chamarConta, emailValido, mensagemDeErro } from './api';
 
 const TOTAL = 4;
 
-export function Cadastro({ inicial, programas, destino, comPro }: { inicial: ResumoConta; programas: { slug: string; nome: string }[]; destino: string | null; comPro: boolean }) {
+export function Cadastro({ inicial, programas, destino, comPro }: { inicial: ResumoConta; programas: ProgramaParaSeguir[]; destino: string | null; comPro: boolean }) {
   const [etapa, setEtapa] = useState(Math.min(4, Math.max(1, inicial.perfil.etapa)));
   const [nome, setNome] = useState(inicial.perfil.nome ?? '');
   const [email, setEmail] = useState(inicial.perfil.email ?? '');
@@ -19,7 +19,6 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
   const [cargo, setCargo] = useState(inicial.perfil.cargo ?? '');
   const [empresa, setEmpresa] = useState(inicial.perfil.empresa ?? '');
   const [area, setArea] = useState(inicial.perfil.area ?? '');
-  const [busca, setBusca] = useState('');
   const [seguidos, setSeguidos] = useState<string[]>(inicial.favoritos.map((f) => f.slug));
   const [theLoyal, setTheLoyal] = useState(false);
   const [pro, setPro] = useState(false);
@@ -29,10 +28,7 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
 
   useEffect(() => { enviarEvento('cadastro_etapa_vista', { etapa, perfil: perfil ?? undefined }); }, [etapa]);
 
-  const visiveis = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return programas.filter((p) => !q || p.nome.toLowerCase().includes(q) || seguidos.includes(p.slug));
-  }, [busca, programas, seguidos]);
+  const alternar = (slug: string) => setSeguidos((s) => (s.includes(slug) ? s.filter((x) => x !== slug) : [...s, slug]));
 
   async function salvar(corpo: Record<string, unknown>): Promise<number | null> {
     setSalvando(true);
@@ -125,14 +121,26 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
     );
   }
   return (
-    <FormularioEtapas etapa={4} total={TOTAL} titulo="Quais programas você quer acompanhar?" beneficio="Escolha quantos quiser. Você muda isso quando quiser na sua conta." acoes={acoes}>
-      <CampoTexto id="cad-busca" rotulo="Buscar programa" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
-      <div className="lnk-conta-programas">
-        {programas.length ? (
-          <GrupoDeChips legenda="Programas" opcoes={visiveis.map((p) => ({ valor: p.slug, rotulo: p.nome }))} ativos={seguidos}
-            aoAlternar={(v) => setSeguidos((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]))} aoLimpar={() => setSeguidos([])} />
-        ) : <p className="lnk-campo__ajuda">Nenhum programa publicado ainda.</p>}
-      </div>
+    <FormularioEtapas etapa={4} total={TOTAL} titulo="Quais programas você quer acompanhar?" beneficio="Toque nos programas que você usa. Você muda isso quando quiser na sua conta." acoes={acoes}>
+      {programas.length ? (
+        <fieldset className="lnk-conta-opcoes">
+          <legend>Programas <span className="lnk-conta-contagem">{seguidos.length ? `${seguidos.length} escolhido${seguidos.length > 1 ? 's' : ''}` : 'nenhum escolhido'}</span></legend>
+          <ul className="lnk-programa-cards">
+            {programas.map((p) => {
+              const ativo = seguidos.includes(p.slug);
+              return (
+                <li key={p.slug}>
+                  <button type="button" className={`lnk-programa-card${ativo ? ' is-ativo' : ''}`} aria-pressed={ativo} onClick={() => alternar(p.slug)}>
+                    <SeloLogo nome={p.nome} src={p.logo} tamanho="grande" />
+                    <span className="lnk-programa-card__nome">{p.nome}</span>
+                    <span className="lnk-programa-card__marca" aria-hidden="true">{ativo ? <Icone nome="check" tamanho={16} /> : null}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      ) : <p className="lnk-campo__ajuda">Nenhum programa publicado ainda.</p>}
       <fieldset className="lnk-conta-opcoes">
         <legend>Newsletters e alertas</legend>
         <Caixa checked={theLoyal} onChange={(e) => setTheLoyal(e.target.checked)} rotulo={TEXTOS_CONSENTIMENTO.newsletter_the_loyal.texto} ajuda={RITMO_NEWSLETTER.the_loyal} />
