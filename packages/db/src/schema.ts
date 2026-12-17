@@ -196,3 +196,4 @@ export * from './schema/analytics';
 // LN 2027, Fase 1 (DP-139): base de programas e marcas.
 export * from './schema/ln-programas';
 export * from './schema/ln-campanhas';
+export * from './schema/ln-conta';

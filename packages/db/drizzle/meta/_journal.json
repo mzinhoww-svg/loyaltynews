@@ -414,6 +414,13 @@
       "when": 1797462821882,
       "tag": "0058_ln_campanhas",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797469389226,
+      "tag": "0059_ln_conta",
+      "breakpoints": true
     }
   ]
 }
