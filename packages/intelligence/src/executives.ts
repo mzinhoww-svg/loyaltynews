@@ -101,7 +101,7 @@ export async function loadExecutiveCards(db: Db, ds: ExecutiveCardsDataset, cfg:
     if (item.result.outcome === 'ignored' && item.result.reason === 'subject_suppressed') { rep.skipped++; bump('subject_suppressed'); continue; }
     rep.ingested++;
     // A pessoa pode já existir por outra via (ex.: citada em matéria) sem o perfil gravado: usa o id que a ingestão resolveu.
-    const resolvedId = 'personId' in item.result ? item.result.personId : null;
+    const resolvedId = 'personId' in item.result ? (item.result.personId ?? null) : null;
     const row = (await db.query<{ id: string; ev: string }>(
       resolvedId
         ? `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.id = $1 AND p.suppressed_at IS NULL`
