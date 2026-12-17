@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { EmptyState, PageHead } from '../../_components/ui';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { brlTxt, diaTxt, lerMilheiro } from '../../_lib/campanhas';
+import { propostaDe } from '../_proposta/ativa';
+import { MilheiroProposta } from '../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 const baseMeta: Metadata = {
@@ -17,9 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return d && d.programas.length > 0 ? baseMeta : { ...baseMeta, robots: { index: false, follow: true } };
 }
 
-export default async function MilheiroPage() {
+export default async function MilheiroPage({ searchParams }: { searchParams?: Promise<{ proposta?: string }> } = {}) {
   if (!campanhasPublicasAtivas()) notFound();
   const d = await lerMilheiro();
+  const proposta = propostaDe((await searchParams)?.proposta);
+  if (proposta) return <MilheiroProposta p={proposta} d={d} />;
   return (
     <>
       <PageHead

@@ -1724,5 +1724,18 @@
       "DP-135",
       "DP-137"
     ]
+  },
+  {
+    "id": "DP-140",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) escolheu, em 17/12/2026, a variação C ('Decisão primeiro') do Market Data no visual LN 2027, depois de ver as capturas atual x proposta em 360 e 1440 px, claro e escuro, e liberou a produção com a palavra 'liberado'. Logos: ele pediu busca de imagens na internet; os arquivos não oficiais ficam marcados no registro das marcas para troca pelo kit de imprensa. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Redesenhar telas do Market Data', 17/12/2026",
+    "data": "2026-12-17",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnMarketData com production DP-140 e em PRODUCTION_FLAGS_ON; /indicadores e subtelas no visual da variação C.",
+    "vinculo": [
+      "DP-132",
+      "DP-139"
+    ]
   }
 ]

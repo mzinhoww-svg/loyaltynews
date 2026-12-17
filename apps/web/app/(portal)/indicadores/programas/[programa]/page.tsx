@@ -5,10 +5,12 @@ import { PageHead } from '../../../_components/ui';
 import { CartaoPar, EstadoEspera, SeloFonte } from '../../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { lerCampanhas } from '../../../_lib/campanhas';
+import { propostaDe } from '../../_proposta/ativa';
+import { ProgramaProposta } from '../../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ programa: string }> };
+type Props = { params: Promise<{ programa: string }>; searchParams?: Promise<{ proposta?: string }> };
 const ID = /^[a-z0-9]{2,30}$/;
 
 async function carregar(id: string) {
@@ -28,10 +30,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: 'Página não encontrada' };
 }
 
-export default async function ProgramaPage({ params }: Props) {
+export default async function ProgramaPage({ params, searchParams }: Props) {
   const id = (await params).programa;
   const c = await carregar(id);
   if (!c) notFound();
+  const proposta = propostaDe((await searchParams)?.proposta);
+  if (proposta) return <ProgramaProposta p={proposta} d={c.d} id={id} nome={c.nome} />;
   const agora = c.d.atualizadoEm.slice(0, 10);
   const lista = (titulo: string, ps: typeof c.comoDestino, vazio: string) => (
     <section className="mk-grupo" aria-label={titulo}>

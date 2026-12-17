@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { EmptyState, PageHead } from '../../_components/ui';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { diaTxt, lerCartoes, reaisTxt } from '../../_lib/campanhas';
+import { propostaDe } from '../_proposta/ativa';
+import { CartoesProposta } from '../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 const baseMeta: Metadata = {
@@ -17,9 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return d && d.cartoes.length > 0 ? baseMeta : { ...baseMeta, robots: { index: false, follow: true } };
 }
 
-export default async function CartoesPage() {
+export default async function CartoesPage({ searchParams }: { searchParams?: Promise<{ proposta?: string; programa?: string }> } = {}) {
   if (!campanhasPublicasAtivas()) notFound();
   const d = await lerCartoes();
+  const sp = (await searchParams) ?? {};
+  const proposta = propostaDe(sp.proposta);
+  if (proposta) return <CartoesProposta p={proposta} d={d} programa={String(sp.programa ?? '').slice(0, 60)} />;
   return (
     <>
       <PageHead

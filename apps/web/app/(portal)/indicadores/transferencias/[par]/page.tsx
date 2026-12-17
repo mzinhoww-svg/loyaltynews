@@ -7,10 +7,12 @@ import { ReguaFaixa, SeloFonte, Veredito, numTxt } from '../../../_components/ma
 import { AlertaPar, CalculadoraMilhas } from '../../../_components/market-client';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
+import { propostaDe } from '../../_proposta/ativa';
+import { ParProposta } from '../../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ par: string }> };
+type Props = { params: Promise<{ par: string }>; searchParams?: Promise<{ proposta?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const chave = decodeURIComponent((await params).par);
@@ -26,13 +28,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const SITUACAO = { vigente: 'vigente', vigente_estimada: 'vigente (prazo não informado)', encerrada: 'encerrada' } as const;
 
-export default async function ParPage({ params }: Props) {
+export default async function ParPage({ params, searchParams }: Props) {
   if (!campanhasPublicasAtivas()) notFound();
   const dado = decodeURIComponent((await params).par);
   const d = await lerPar(dado);
   if (!d) notFound();
   // endereço legível é o canônico: a chave técnica antiga leva para ele
   if (d.slug && dado !== d.slug) permanentRedirect(`/indicadores/transferencias/${d.slug}`);
+  const proposta = propostaDe((await searchParams)?.proposta);
+  if (proposta) return <ParProposta p={proposta} d={d} />;
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const agoraIso = new Date().toISOString();

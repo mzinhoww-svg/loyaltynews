@@ -52,6 +52,8 @@ export const FLAG_DEFAULTS = {
   lnProgramas: false,
   /** LN 2027 Fase 2: calendário de campanhas no portal (/campanhas), blocos na home e na página do programa. */
   lnCampanhas: false,
+  /** LN 2027: Market Data (/indicadores) no visual novo, variação C "Decisão primeiro" escolhida pelo dono em 17/12/2026. */
+  lnMarketData: false,
   /** LN 2027 Fase 3: Conta LN do leitor (cadastro, favoritos, alertas, consentimentos). Sem envio de e-mail. */
   lnConta: false,
   /** LN 2027 Fase 3: The Loyal Pro (semanal, profissionais): inscrição e montagem no Studio. Envio segue desligado. */
@@ -96,6 +98,7 @@ export const FLAG_RELEASES = {
   // DP-139, LN 2027 (16/12/2026): o dono aprovou as fases 0 a 5 e libera a produção depois de ver as telas; até lá, só staging.
   lnProgramas: { staging: 'DP-139', production: null },
   lnCampanhas: { staging: 'DP-139', production: null },
+  lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
   lnConta: { staging: 'DP-139', production: null },
   lnNewsletterPro: { staging: 'DP-139', production: null },
   lnPatrocinio: { staging: 'DP-139', production: null },
@@ -152,6 +155,8 @@ export const PRODUCTION_FLAGS_ON = [
   'intelligenceAssinantes',
   // DP-137: medição própria do portal, agregada e sem cookie (Studio > Analytics)
   'analytics',
+  // DP-140: Market Data no visual LN 2027 (variação C), liberado pelo Founder em 17/12/2026
+  'lnMarketData',
 ] as const satisfies readonly FlagName[];
 
 /**

@@ -4,6 +4,8 @@ import { EmptyState, PageHead } from '../_components/ui';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerCampanhas, lerCartoes, lerMilheiro } from '../_lib/campanhas';
 import { CartaoPar, SeloFonte } from '../_components/market';
+import { propostaDe } from './_proposta/ativa';
+import { HubA, HubB, HubC } from './_proposta/hub';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,10 +18,17 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default async function IndicadoresPage() {
+type Props = { searchParams?: Promise<{ proposta?: string }> };
+
+export default async function IndicadoresPage({ searchParams }: Props) {
   const ativo = marketDataAtivo();
   // produto sem dado publicável não aparece na lista: o leitor não clica em tela vazia
   const [mil, car, camp] = ativo ? await Promise.all([lerMilheiro(), lerCartoes(), lerCampanhas()]) : [null, null, null];
+  const proposta = ativo ? propostaDe((await searchParams)?.proposta) : null;
+  if (proposta) {
+    const H = { a: HubA, b: HubB, c: HubC }[proposta];
+    return <H camp={camp} mil={mil} car={car} />;
+  }
   const noAr = (camp?.pares ?? []).filter((p) => p.vigente).sort((a, b) => (b.vigente?.bonus ?? 0) - (a.vigente?.bonus ?? 0)).slice(0, 6);
   const programas = [...new Map((camp?.pares ?? []).flatMap((p) => [p.origem, p.destino]).filter((x): x is { id: string; nome: string } => !!x).map((x) => [x.id, x.nome])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
   return (
