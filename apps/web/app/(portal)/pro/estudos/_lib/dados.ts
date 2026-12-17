@@ -41,7 +41,7 @@ export async function leitorDoEstudo(): Promise<{ nome: string; email: string; e
   const l = await leitorAtual();
   const deps = getDeps();
   if (!l || !deps) return null;
-  let pro = false;
+  let pro: boolean;
   try {
     pro = await temAcessoPro(deps.db, l, deps.now(), runtimeFlags().planosPagos === true);
   } catch {
