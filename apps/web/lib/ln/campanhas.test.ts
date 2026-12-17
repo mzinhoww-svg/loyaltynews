@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abaDe, contaNoSite, filtrar, gradeDoMes, hrefCampanhas, lerFiltros, ordenar, paraPublica, slugCampanha, statusDe, type CampanhaBase } from './campanhas';
+import { abaDe, barrasDaSemana, contaNoSite, filtrar, gradeDoMes, hrefCampanhas, lerFiltros, ordenar, paraPublica, slugCampanha, statusDe, type CampanhaBase } from './campanhas';
 
 const nomes = (id: string) => ({ nome: { livelo: 'Livelo', smiles: 'Smiles', esfera: 'Esfera' }[id] ?? id, slug: null });
 const base = (extra: Partial<CampanhaBase> = {}): CampanhaBase => ({
@@ -56,5 +56,27 @@ describe('campanhas: ordem, filtros e URL', () => {
     const dias = g.flat().filter((c) => c.campanhas.length).map((c) => c.dia);
     expect(dias[0]).toBe('2027-05-10');
     expect(dias[dias.length - 1]).toBe('2027-05-29');
+  });
+});
+
+describe('barrasDaSemana (calendário do mês com barras contínuas)', () => {
+  const agora = '2027-05-15T12:00:00Z';
+  it('uma campanha de vários dias vira uma barra só por semana, com as bordas de continuação', () => {
+    const a = paraPublica(base(), agora, nomes); // 10 a 19/5/2027 (segunda a quarta da semana seguinte)
+    const g = gradeDoMes('2027-05', [a], agora);
+    const s2 = barrasDaSemana(g[2]!); // semana de 9 a 15
+    expect(s2.barras).toHaveLength(1);
+    expect(s2.barras[0]).toMatchObject({ de: 1, ate: 6, faixa: 0, continuaAntes: false, continuaDepois: true });
+    const s3 = barrasDaSemana(g[3]!); // semana de 16 a 22
+    expect(s3.barras[0]).toMatchObject({ de: 0, ate: 3, continuaAntes: true, continuaDepois: false });
+  });
+  it('campanhas sobrepostas ganham faixas diferentes e o excesso vira contagem por dia', () => {
+    const lista = [0, 1, 2].map((i) => paraPublica(base({ id: `c${i}`, chave: `k${i}`, destino: ['smiles', 'livelo', 'esfera'][i]! }), agora, nomes));
+    const g = gradeDoMes('2027-05', lista, agora);
+    const r = barrasDaSemana(g[2]!, 2);
+    expect(r.barras.map((b) => b.faixa).sort()).toEqual([0, 1]);
+    expect(r.faixas).toBe(2);
+    expect(r.ocultas[1]).toBe(1);
+    expect(r.ocultas[0]).toBe(0);
   });
 });

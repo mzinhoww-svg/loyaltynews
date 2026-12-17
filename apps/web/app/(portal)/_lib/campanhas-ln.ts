@@ -23,8 +23,23 @@ export function campanhasDeExemplo(): boolean {
   return isMockSource() && foraDaProducao();
 }
 
+/**
+ * Só para revisar telas fora de produção (mesmo recurso de executivos.ts): com LN_DADOS_PUBLICOS_URL, lê a lista da rota pública do
+ * site no ar por GET, sem sessão. Em produção a variável é ignorada.
+ */
+async function listaRemota(): Promise<ListaCampanhas | null | undefined> {
+  const base = process.env.LN_DADOS_PUBLICOS_URL?.replace(/\/$/, '');
+  if (!base || process.env.APP_ENV === 'production') return undefined;
+  try {
+    const r = await fetch(`${base}/api/publico/promocoes`, { cache: 'no-store', headers: { accept: 'application/json' } });
+    return r.ok ? ((await r.json()) as { data: ListaCampanhas }).data : null;
+  } catch { return null; }
+}
+
 export async function lerListaCampanhas(): Promise<ListaCampanhas | null> {
   if (!campanhasLigadas()) return null;
+  const remota = await listaRemota();
+  if (remota !== undefined) return remota;
   if (campanhasDeExemplo()) return (await exemplos()).listaExemplo();
   try {
     const r = await lista.GET(new Request('http://127.0.0.1/api/publico/promocoes'));
