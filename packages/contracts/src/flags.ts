@@ -104,7 +104,7 @@ export const FLAG_RELEASES = {
   lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
   lnConta: { staging: 'DP-139', production: null },
   lnNewsletterPro: { staging: 'DP-139', production: null },
-  lnPatrocinio: { staging: 'DP-139', production: null },
+  lnPatrocinio: { staging: 'DP-139', production: 'DP-143' }, // DP-143 (17/12/2026): o Founder mandou publicar as Fases 4 e 5 sem cobrança; webinars no ar
   lnPro: { staging: 'DP-139', production: 'DP-142' }, // DP-142 (17/12/2026): o Founder pediu a vitrine Pro no menu, aberta, sem cobrança
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
   intelligenceDiretorio: { staging: 'DP-118', production: null }, // 07/12/2026: o dono tira Empresas, Pessoas e Moves de produção e deixa só o radar // DP-118 (06/12/2026): o Founder liga pessoas em produção (só dado público e declarado; nada inferido)
@@ -165,6 +165,8 @@ export const PRODUCTION_FLAGS_ON = [
   'lnCampanhas',
   // DP-142: vitrine /pro e item "Pro" no menu, abertos e sem cobrança (corte premium desligado), pedido do Founder em 17/12/2026
   'lnPro',
+  // DP-143: webinars da Fase 4 (inscrição sem conta, patrocinador com consentimento separado), sem cobrança
+  'lnPatrocinio',
 ] as const satisfies readonly FlagName[];
 
 /**

@@ -38,10 +38,11 @@ export const TEXTOS_CONSENTIMENTO: Record<Exclude<Finalidade, 'compartilhar_com_
   alertas_campanhas: { versao: 'consent-alertas-v2-pendente-juridico', texto: 'Quero receber pelo WhatsApp alertas de campanhas dos programas que sigo.' },
 };
 
+/** Texto do consentimento ao patrocinador (webinars, estudos e fornecedores). Neutro quanto ao tipo de conteúdo; segue pendente de revisão jurídica. */
 export function textoPatrocinador(patrocinador: string): { versao: string; texto: string } {
   return {
-    versao: 'consent-patrocinador-v1-pendente-juridico',
-    texto: `Autorizo compartilhar meu nome, e-mail, cargo e empresa com ${patrocinador}, que patrocina este webinar.`,
+    versao: 'consent-patrocinador-v2-pendente-juridico',
+    texto: `Autorizo compartilhar meu nome, e-mail, cargo e empresa com ${patrocinador}.`,
   };
 }
 

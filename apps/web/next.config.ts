@@ -38,7 +38,14 @@ export const PAGINAS_CACHEAVEIS = ['/', '/editoria/:slug', '/noticias', '/flash'
 /** Páginas COM pessoas, matéria/evento ou lista de URLs sensível: no-store explícito. */
 // /sitemap.xml: lista URLs de pessoas quando a flag do Intelligence está ligada (achado do DevOps); sem regra saía "public, max-age=0, must-revalidate".
 // /agenda/:slug (evento) e o .ics: como a matéria, só ganham cache com purge automático em correção/despublicação (DevOps, §5).
-export const PAGINAS_NO_STORE = ['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*'] as const;
+export const PAGINAS_NO_STORE = ['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*',
+  // LN 2027, Fase 5 (flag lnPro): estudos com formulário de download e a sessão do leitor
+  '/pro/estudos/:path*',
+  // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores com formulário de pedido de apresentação
+  '/pro/fornecedores/:path*',
+  // LN 2027, Fase 4 (flag lnPatrocinio): página do webinar com formulário de inscrição
+  '/webinars/:slug',
+] as const;
 
 export interface PortalHeaderRule {
   source: string;

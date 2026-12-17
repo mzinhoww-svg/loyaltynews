@@ -1762,5 +1762,18 @@
     "vinculo": [
       "DP-139"
     ]
+  },
+  {
+    "id": "DP-143",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) mandou, em 17/12/2026, aplicar as Fases 4 e 5 do LN 2027 do início ao fim e publicar direto, com o código de cobrança pronto mas desligado ('código fica pronto, publicado, no ar mas sem cobrar'). Liga em produção os webinars (inscrição sem conta, patrocinador opcional com consentimento separado). Estudos e fornecedores seguem na flag lnPro (DP-142); planosPagos continua desligada. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'LoyaltyNews 2027', 17/12/2026",
+    "data": "2026-12-17",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnPatrocinio com production DP-143 e em PRODUCTION_FLAGS_ON; /webinars e o módulo Webinars do Studio. Textos de consentimento seguem com a versão pendente-juridico.",
+    "vinculo": [
+      "DP-139",
+      "DP-142"
+    ]
   }
 ]

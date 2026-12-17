@@ -39,6 +39,10 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/conta/descadastro': 'no-store',
   '/conta/entrar': 'no-store',
   '/conta/entrar/link': 'no-store',
+  '/pro/estudos': 'no-store', // LN 2027 (flag lnPro): formulário de download e sessão do leitor
+  '/pro/estudos/:slug': 'no-store',
+  '/pro/fornecedores': 'no-store', // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores; o detalhe tem o formulário de pedido de apresentação
+  '/pro/fornecedores/:slug': 'no-store',
   '/campanhas': 'padrao-next', // LN 2027 (flag lnCampanhas): force-dynamic, sem dado de pessoa
   '/campanhas/:slug': 'padrao-next',
   '/campanhas/pro': 'padrao-next', // Campanhas Pro (flag lnCampanhas + acessoPremium): force-dynamic, histórico curado em JSON + ao vivo
@@ -57,6 +61,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/midia-kit': 'padrao-next',
   '/podcast': 'padrao-next',
   '/pro': 'padrao-next', // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro, force-dynamic, sem dado de pessoa
+  '/pro/conteudo-pro': 'padrao-next', // LN 2027 (flag lnPro): force-dynamic, sem cookie nem dado de pessoa
   '/programas': 'padrao-next', // LN 2027 (flag lnProgramas): force-dynamic, sem dado de pessoa
   '/programas/:slug': 'padrao-next',
   '/programas/comparar': 'padrao-next',
@@ -65,6 +70,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/the-loyal': 'padrao-next',
   '/the-loyal/exemplo': 'padrao-next',
   '/:doc': 'padrao-next',
+  '/webinars': 'padrao-next', // LN 2027 (flag lnPatrocinio): force-dynamic, lista sem dado de pessoa
+  '/webinars/:slug': 'no-store', // formulário de inscrição
 };
 
 /** O Studio leva também `no-transform` (F-CSP-STUDIO). */
@@ -113,10 +120,12 @@ describe('política de cache do portal: páginas com pessoas e matéria ficam em
   const COM_PESSOAS = [
     '/intelligence', '/intelligence/empresas', '/intelligence/empresas/123', '/intelligence/pessoas', '/intelligence/pessoas/abc',
     '/moves', '/moves/1', '/executivos', '/executivos/abc', '/noticia/qualquer-slug', '/studio', '/studio/cms/materia', '/sitemap.xml', '/agenda/evento-x', '/agenda/evento-x/ics', '/assinante/um-token', '/conta', '/conta/cadastro', '/conta/entrar/link',
+    '/pro/estudos', '/pro/estudos/um-estudo',
+    '/pro/fornecedores', '/pro/fornecedores/x',
   ];
   it('lista fechada: todas saem com no-store, por regra explícita', () => {
     for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(semCacheDe(p));
-    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*']);
+    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*', '/pro/estudos/:path*', '/pro/fornecedores/:path*', '/webinars/:slug']);
   });
   it('nenhuma regra de cache público alcança uma página com pessoas', () => {
     for (const p of COM_PESSOAS) {

@@ -51,7 +51,20 @@ import * as contaProgramas from './conta/programas/route';
 import * as contaAlertas from './conta/alertas/route';
 import * as contaAlerta from './conta/alertas/[id]/route';
 import * as contaDescadastro from './conta/descadastro/route';
+import * as estudosPub from './estudos/route';
+import * as estudoPub from './estudos/[slug]/route';
+import * as estudoBaixar from './estudos/[slug]/baixar/route';
+import * as fornecedoresPub from './fornecedores/route';
+import * as fornecedorPub from './fornecedores/[slug]/route';
+import * as fornecedorApresentacao from './fornecedores/[slug]/apresentacao/route';
 import { tokenDescadastro } from '@/lib/ln/conta-segredos';
+import * as proInteresse from './pro/interesse/route';
+import * as proPlanos from './pro/planos/route';
+import * as proPedido from './pro/pedido/route';
+import * as programasExportar from './programas/exportar/route';
+import * as webinarsPub from './webinars/route';
+import * as webinarPub from './webinars/[slug]/route';
+import * as webinarInscricao from './webinars/[slug]/inscricao/route';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
@@ -92,7 +105,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true, lnConta: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true, lnConta: true, lnPro: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -173,7 +186,21 @@ beforeAll(async () => {
   expect((await call(programaFontes.POST, 'POST', { params: { id: pid }, body: { bloco: 'geral', url: 'https://programa.example/regulamento', titulo: 'Regulamento' }, as: chefe })).status).toBe(201);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
+
+  // LN 2027, Fase 5: um fornecedor publicado no diretório (ligado a uma marca)
+  await app.db.insert(schema.lnBrands).values({ id: 'marca-fornecedor', slug: 'fornecedor-publico', officialName: 'Fornecedor Público', status: 'pendente', createdAt: new Date(T), updatedAt: new Date(T) });
+  await app.db.insert(schema.lnFornecedores).values({
+    id: 'forn-1', slug: 'fornecedor-publico', brandId: 'marca-fornecedor', descricao: 'Plataforma de fidelidade.', solucoes: ['cashback'], cases: [{ titulo: 'Case', resumo: 'Resumo.' }],
+    status: 'publicado', criadoPor: 'teste', criadoEm: new Date(T), atualizadoEm: new Date(T),
+  });
 }, 180_000);
+// LN 2027, Fase 5 (flag lnPro): um estudo publicado com o PDF (o hash do arquivo nunca sai em rota pública)
+beforeAll(async () => {
+  app.deps.flags.lnPro = true;
+  const agora = new Date(T);
+  await app.db.insert(schema.lnEstudos).values({ id: 'est-1', slug: 'estudo-publico', titulo: 'Estudo público', resumo: 'Resumo do estudo de exemplo.', acesso: 'aberto_com_cadastro', status: 'publicado', publicadoEm: agora, criadoPor: 'u-1', criadoEm: agora, atualizadoEm: agora });
+  await app.db.insert(schema.lnEstudoArquivos).values({ estudoId: 'est-1', nomeArquivo: 'estudo.pdf', tipo: 'application/pdf', tamanho: 9, sha256: HASH_EVIDENCIA, conteudo: Buffer.from('%PDF-1.7\n'), enviadoEm: agora });
+});
 afterAll(async () => {
   __forcarCampanhasPublicas(null);
   await app?.close();
@@ -191,9 +218,31 @@ const leitorDeTeste = () => (sessaoLeitor ??= (async () => {
   return { cookie: (u.headers.get('set-cookie') ?? '').split(';')[0]!, id: l!.id };
 })());
 const comoLeitor = async () => ({ cookie: (await leitorDeTeste()).cookie }) as unknown as Actor;
+// LN 2027, Fase 5 (flag lnPro): liga a flag (e, no pedido, a cobrança) só para estes casos, com um plano ativo e com preço
+const comPro = async (cobranca = false) => {
+  app.deps.flags.lnPro = true;
+  app.deps.flags.planosPagos = cobranca;
+  const plano = { nome: 'LN Pro', descricao: 'Plano', beneficios: ['Estudos'], precoCentavos: 1000, periodicidade: 'mensal', ativo: true, atualizadoEm: new Date(T) };
+  await app.db.insert(schema.lnPlanos).values({ slug: 'pro', ...plano }).onConflictDoUpdate({ target: schema.lnPlanos.slug, set: plano });
+};
 const get = (h: any, path: string, extra: { params?: Record<string, string> } = {}) => call(h.GET, 'GET', { path: `/api/publico/${path}`, ...extra });
 /** Um caso por arquivo de rota: chama e devolve a resposta mais a prova de que ela veio com conteúdo (senão o teste não provaria nada). */
+// LN 2027, Fase 4 (flag lnPatrocinio): um webinar agendado com patrocinador; o link da transmissão só volta na inscrição
+let webinarPronto: Promise<void> | null = null;
+const webinarDeTeste = () => (webinarPronto ??= (async () => {
+  app.deps.flags = { ...app.deps.flags, lnPatrocinio: true };
+  await app.db.insert(schema.lnWebinars).values({
+    id: 'web-1', slug: 'webinar-publico', titulo: 'Webinar público', descricao: 'Conversa sobre fidelidade.', inicio: new Date('2099-01-10T17:00:00Z'), duracaoMin: 60,
+    status: 'agendado', urlTransmissao: 'https://transmissao.example/sala', criadoPor: 'teste', criadoEm: new Date(T), atualizadoEm: new Date(T),
+  });
+})());
 const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) => unknown }> = {
+  'webinars': { chamar: async () => { await webinarDeTeste(); return get(webinarsPub, 'webinars'); }, prova: (b) => b.data.proximos[0] },
+  'webinars/[slug]': { chamar: async () => { await webinarDeTeste(); return get(webinarPub, 'webinars/webinar-publico', { params: { slug: 'webinar-publico' } }); }, prova: (b) => b.data },
+  'webinars/[slug]/inscricao': {
+    chamar: async () => { await webinarDeTeste(); return call(webinarInscricao.POST, 'POST', { path: '/api/publico/webinars/webinar-publico/inscricao', params: { slug: 'webinar-publico' }, body: { nome: 'Pessoa Teste', email: 'pessoa@example.org' } }); },
+    prova: (b) => b.status,
+  },
   'agenda': { chamar: () => get(agenda, 'agenda'), prova: (b) => b.data[0]?.fontes[0] },
   'agenda/[id]': { chamar: () => get(agendaUm, 'agenda/evt-1', { params: { id: 'evt-1' } }), prova: (b) => b.data.fontes[0] },
   'agenda/sugestoes': {
@@ -295,6 +344,44 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
       const r = await contaDescadastro.POST(new Request(`http://localhost:3000/api/publico/conta/descadastro?t=${t}`, { method: 'POST', headers: { 'x-forwarded-for': '10.9.0.3' } }), { params: Promise.resolve({}) });
       return { status: r.status, body: await r.json(), headers: r.headers };
     },
+    prova: (b) => b.status,
+  },
+  'pro/interesse': {
+    chamar: async () => { await comPro(); return call(proInteresse.POST, 'POST', { path: '/api/publico/pro/interesse', body: { nome: 'Leitor Pro', email: 'pro@example.org', interesses: ['estudos'] } }); },
+    prova: (b) => b.status,
+  },
+  'pro/planos': { chamar: async () => { await comPro(); return get(proPlanos, 'pro/planos'); }, prova: (b) => b.data.planos[0] },
+  'pro/pedido': {
+    chamar: async () => {
+      await comPro(true);
+      try { return await call(proPedido.POST, 'POST', { path: '/api/publico/pro/pedido', as: await comoLeitor(), body: { plano: 'pro' } }); } finally { app.deps.flags.planosPagos = false; }
+    },
+    prova: (b) => b.data.id,
+  },
+  'programas/exportar': {
+    chamar: async () => {
+      await comPro();
+      const r = await programasExportar.GET(new Request('http://localhost:3000/api/publico/programas/exportar', { headers: { cookie: (await leitorDeTeste()).cookie, 'x-forwarded-for': '10.9.0.4' } }), { params: Promise.resolve({}) });
+      return { status: r.status, body: await r.text(), headers: r.headers };
+    },
+    prova: (b) => (b as string).includes('programa-publico'),
+  },
+  'estudos': { chamar: () => get(estudosPub, 'estudos'), prova: (b) => b.data.estudos[0] },
+  'estudos/[slug]': { chamar: () => get(estudoPub, 'estudos/estudo-publico', { params: { slug: 'estudo-publico' } }), prova: (b) => b.data },
+  'estudos/[slug]/baixar': {
+    chamar: async () => {
+      const r = await estudoBaixar.POST(new Request('http://localhost:3000/api/publico/estudos/estudo-publico/baixar', {
+        method: 'POST', body: JSON.stringify({ nome: 'Leitor Exemplo', email: 'leitor@example.org' }),
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', host: 'localhost:3000', 'x-forwarded-for': '10.9.0.4' },
+      }), { params: Promise.resolve({ slug: 'estudo-publico' }) });
+      return { status: r.status, body: Buffer.from(await r.arrayBuffer()).toString('latin1'), headers: r.headers };
+    },
+    prova: (b) => (b as string).startsWith('%PDF-'),
+  },
+  'fornecedores': { chamar: () => get(fornecedoresPub, 'fornecedores'), prova: (b) => b.data.fornecedores[0] },
+  'fornecedores/[slug]': { chamar: () => get(fornecedorPub, 'fornecedores/fornecedor-publico', { params: { slug: 'fornecedor-publico' } }), prova: (b) => b.data.cases[0] },
+  'fornecedores/[slug]/apresentacao': {
+    chamar: () => call(fornecedorApresentacao.POST, 'POST', { path: '/api/publico/fornecedores/fornecedor-publico/apresentacao', params: { slug: 'fornecedor-publico' }, body: { nome: 'Pessoa Exemplo', email: 'pessoa@example.org', mensagem: 'Quero uma apresentação.' } }),
     prova: (b) => b.status,
   },
   'correcoes': {

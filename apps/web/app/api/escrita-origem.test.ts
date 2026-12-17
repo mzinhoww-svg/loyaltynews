@@ -51,7 +51,10 @@ const SEM_SESSAO: readonly string[] = [
   'POST /api/servico/openbot/fila', 'POST /api/servico/openbot/despublicacao', 'POST /api/servico/openbot/metricas',
 ];
 /** Envio de arquivo: o tipo esperado é multipart. */
-const MULTIPART: readonly string[] = ['POST /api/midia/arquivo', 'POST /api/commercial/studio/creatives/upload', 'POST /api/studio/marcas/[id]/logo'];
+const MULTIPART: readonly string[] = ['POST /api/midia/arquivo', 'POST /api/commercial/studio/creatives/upload', 'POST /api/studio/marcas/[id]/logo',
+  // Estudos (flag lnPro): cadastro e troca do PDF
+  'POST /api/studio/estudos', 'PUT /api/studio/estudos/[id]/arquivo',
+];
 
 type Modulo = Record<string, unknown>;
 const ROTAS = import.meta.glob<Modulo>('./**/route.ts');
