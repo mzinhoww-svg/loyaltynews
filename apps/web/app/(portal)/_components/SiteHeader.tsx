@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
 import { HeaderSearch } from './HeaderSearch';
+import { AcessoConta } from './AcessoConta';
 import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
 import { FORA_DO_MENU, ROTAS_INTELLIGENCE } from '../_lib/menu';
 
@@ -22,6 +23,11 @@ export interface NavFlags {
   executivos?: boolean;
   /** LoyaltyNews Pro (/pro, vitrine dos produtos Pro): flag `lnPro` (DP-142). */
   pro?: boolean;
+  /**
+   * Conta LN no cabeçalho ("Entrar" para /conta/entrar; "Minha conta" com sessão do leitor): flags `lnContaCabecalho` E `lnConta`.
+   * Desligada (ou ausente), o cabeçalho fica exatamente como antes: "Entrar" só no rodapé, indo ao Studio (decisão do dono, 16/12).
+   */
+  contaCabecalho?: boolean;
 }
 
 /** Item "Pro" logo depois de Market Data/Intelligence (o último dos dois que estiver na barra); sem nenhum deles, no fim. */
@@ -106,16 +112,27 @@ export function SiteHeader({
       links={links}
       menu={menu}
       // Decisão do dono (16/12): "Entrar" (login do Studio) fica só no rodapé; o leitor não tem conta ainda (Conta LN é da Fase 3).
+      // Alternativa (17/12, flag lnContaCabecalho): o acesso à Conta LN do leitor entra em `actions` e no painel; o rodapé segue com o Studio.
       // LN 2027 (ajuste do dono, 16/12): o botão preenchido é "Assinar The Loyal"; "Anuncie" vira link de texto ao lado de Entrar.
       cta={flags.theLoyal ? { href: '/the-loyal', label: 'Assinar The Loyal', current: on('/the-loyal') } : { href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
       textLinks={flags.theLoyal ? [{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }] : []}
       // Pedido do dono (17/12): trocar entre claro e escuro pelo menu. No celular o botão da barra some (sem espaço), então
       // a escolha fica no painel do Menu, com "Automático" para voltar a seguir o aparelho.
-      panelExtra={<EscolhaTema />}
+      panelExtra={
+        flags.contaCabecalho ? (
+          <>
+            <div className="pt-conta-painel"><AcessoConta noPainel /></div>
+            <EscolhaTema />
+          </>
+        ) : (
+          <EscolhaTema />
+        )
+      }
       actions={
         <>
           <HeaderSearch />
           <AlternarTema />
+          {flags.contaCabecalho ? <AcessoConta /> : null}
         </>
       }
     />
