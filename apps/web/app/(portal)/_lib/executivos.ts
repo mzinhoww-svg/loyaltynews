@@ -36,6 +36,15 @@ export async function lerExecutivos(q?: string): Promise<{ items: ExecutivoPubli
 }
 
 export async function lerExecutivo(id: string): Promise<ExecutivoDetalhePublico | null> {
+  const base = process.env.LN_DADOS_PUBLICOS_URL?.replace(/\/$/, '');
+  if (base && process.env.APP_ENV !== 'production') {
+    try {
+      const r = await fetch(`${base}/api/publico/executivos/${encodeURIComponent(id)}`, { cache: 'no-store', headers: { accept: 'application/json' } });
+      if (!r.ok) return null;
+      const d = ((await r.json()) as { data: ExecutivoDetalhePublico }).data;
+      return { ...d, foto: d.foto?.startsWith('/') ? base + d.foto : d.foto };
+    } catch { return null; }
+  }
   try {
     const r = await um.GET(new Request(`http://127.0.0.1/api/publico/executivos/${encodeURIComponent(id)}`), { params: Promise.resolve({ id }) });
     return r.ok ? ((await r.json()) as { data: ExecutivoDetalhePublico }).data : null;
