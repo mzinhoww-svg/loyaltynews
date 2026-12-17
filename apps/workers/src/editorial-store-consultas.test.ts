@@ -56,6 +56,11 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
     expect(k.length).toBe(4 + EVIDENCE_KEYS_BATCH + 5);
     expect(new Set(k.map((x) => x.canonicalUrl)).size).toBe(k.length);
   });
+  it('NUL (\\u0000) vindo do modelo sai antes de gravar: ->> na tabela segue funcionando (22P05 em produção 17/12)', async () => {
+    await store.putArticle({ ...(await store.getArticle('b'))!, articleId: 'nul', draft: { slug: 'slug-nul', headline: 'a\u0000b' } } as unknown as ArticleRecord);
+    expect(await store.slugTaken('slug-nul')).toBe(true);
+    expect(((await store.getArticle('nul'))!.draft as unknown as { headline: string }).headline).toBe('ab');
+  });
   it('slugTaken', async () => {
     expect(await store.slugTaken('slug-b')).toBe(true);
     expect(await store.slugTaken('nada')).toBe(false);

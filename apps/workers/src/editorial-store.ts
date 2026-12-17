@@ -12,7 +12,9 @@ import {
 } from '@ln/editorial';
 
 /** JSON puro: descarta undefined e garante que nada compartilhe referência com o chamador. */
-const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+// O Postgres aceita "\u0000" num campo json, mas qualquer ->> sobre a linha falha depois (22P05, "unsupported Unicode escape sequence")
+// e derruba consultas da tabela inteira (slugTaken). Modelo que devolve NUL no texto (DeepSeek, 17/12/2026): o caractere sai antes de gravar.
+const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v).replace(/(?<!\\)\\u0000/g, '')) as T;
 
 type Writer = Pick<Db, 'insert'>;
 
