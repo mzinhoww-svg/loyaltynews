@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 // Refino do lançamento, pacote C, item 5: estados vazio, indisponível e erro com o EmptyState do design system (role certo, título honesto, sem caixa improvisada).
 
 const caixa = (page: Page) => page.locator('main .ln-empty');
+
+// Entidades (intelligenceDiretorio) e Analytics (analytics) só existem com a flag ligada (ocultoSem; o servidor de e2e sobe com as flags desligadas).
+comFlags('intelligenceDiretorio', 'analytics');
 
 test('estado vazio: EmptyState com título, texto e status (role=status), sem a caixa improvisada antiga', async ({ page, context }) => {
   await entrar(context, 'est1', 'admin');

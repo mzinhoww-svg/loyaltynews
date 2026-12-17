@@ -19,7 +19,6 @@ export function EventosLn({ evento, props, comOrigem }: { evento: EventoLn; prop
     };
     document.addEventListener('click', clique);
     return () => { window.clearTimeout(t); document.removeEventListener('click', clique); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- um envio por página
   }, []);
   return null;
 }

@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 const UUID_INEXISTENTE = '11111111-1111-4111-8111-111111111111';
 
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
 
 test.describe('Entidades (@ln/intelligence)', () => {
+  comFlags('intelligenceDiretorio');
   test('entidades: banco temporário declarado, flag desligada, busca sem inventar resultado, fila vazia', async ({ page, context }) => {
     await entrar(context, 'ana', 'editor');
     await page.goto('/studio/entidades');
