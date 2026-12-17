@@ -1,0 +1,50 @@
+# LN-0.00: bateria e2e do LN Studio (Playwright, e2e/studio-*.spec.ts) no build de e2e (.next-e2e) com o backend de teste em PGlite.
+# NÃO bloqueia merge: não entra nas checagens obrigatórias do ruleset (como telas-ln). Serve para ter o run verde registrado no GitHub.
+# Roda como a bateria local (corpo do PR #211): build com LN_E2E_BUILD=1 APP_ENV=production e o Playwright sobe `next start` sem APP_ENV,
+# com as variáveis do webServer de apps/web/playwright.config.ts (LN_STUDIO_DEV_DB=pglite, sessão de teste). Um worker, ~7 min.
+# Para desligar sem mexer no arquivo: variável de repositório LN_ACTIONS_ENABLED=false.
+name: e2e-studio
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-studio:
+    if: ${{ vars.LN_ACTIONS_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: "26.13.1", cache: npm}
+      - run: npm ci
+      - name: Chromium do Playwright
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Build de e2e (.next-e2e, backend de teste em PGlite)
+        working-directory: apps/web
+        env:
+          LN_E2E_BUILD: "1"
+          APP_ENV: production
+          NEXT_PUBLIC_SITE_URL: https://portal.example.test
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npx next build
+      - name: Bateria e2e do Studio
+        working-directory: apps/web
+        run: npx playwright test --trace retain-on-failure --reporter=list,html e2e/studio
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: e2e-studio-relatorio
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 14
+          if-no-files-found: ignore

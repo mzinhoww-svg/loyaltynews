@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { entrar } from './helpers';
+// Teto do mês com o acréscimo aprovado pelo proprietário (dez/2026 160, jan/2027 180): a diferença soma na verba anthropic e em todos os degraus.
+import { capForMonth } from '../../../packages/modelops/src/budget-steps';
+import { monthKey } from '../../../packages/modelops/src/month';
 
 test.describe('ModelOps e FinOps (@ln/modelops)', () => {
   test('só admin acessa', async ({ page, context }) => {
@@ -47,13 +50,16 @@ test.describe('ModelOps e FinOps (@ln/modelops)', () => {
     await entrar(context, 'ana', 'admin');
     await page.goto('/studio/finops');
     await expect(page.getByRole('heading', { level: 1, name: 'FinOps' })).toBeVisible();
-    // teto e verbas da política de produção (packages/modelops/fixtures/model.policy.producao-fabrica-v1.json)
-    await expect(page.locator('[data-teto]')).toHaveText('US$ 150.00');
+    // teto e verbas da política de produção (packages/modelops/fixtures/model.policy.producao-fabrica-v1.json), mais o acréscimo do mês
+    // (MONTHLY_CAP_OVERRIDES_USD): a política diz 150 e a verba anthropic 126; o acréscimo soma nos dois e no degrau de 84%.
+    const extra = capForMonth(150, monthKey(new Date())) - 150;
+    const usd = (v: number) => `US$ ${v.toFixed(2)}`;
+    await expect(page.locator('[data-teto]')).toHaveText(usd(150 + extra));
     // sem banco no e2e: o consumo é "indisponível" (nunca um zero inventado); com banco e sem chamadas: "Sem consumo"
     await expect(page.locator('[data-consumo]')).toHaveText(/indisponível|US\$ 0\.00/);
     await expect(page.locator('tr[data-provedor="openai"]')).toContainText('US$ 0.00');
-    await expect(page.locator('tr[data-provedor="anthropic"]')).toContainText('US$ 126.00');
-    await expect(page.getByRole('list', { name: 'Degraus de gasto' })).toContainText('US$ 126.00');
+    await expect(page.locator('tr[data-provedor="anthropic"]')).toContainText(usd(126 + extra));
+    await expect(page.getByRole('list', { name: 'Degraus de gasto' })).toContainText(usd(126 + extra));
     await expect(page.getByText('Chamadas de modelo: desabilitadas')).toBeVisible();
     // com banco e consumo zero, a projeção do mês também é zero (nada inventado a partir de consumo que não houve)
     if ((await page.locator('[data-consumo]').innerText()).includes('US$ 0.00')) {
