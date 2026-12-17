@@ -16,8 +16,8 @@ para povoar o site e os históricos, usando o modelo mais barato (Haiku). Decidi
   publicada ou outra do lote, mesma regra de `mesmoAssunto`) recebe "recusar" do sistema, com o motivo.
 - **Regras mantidas:** triagem, gate determinístico, anti-cópia, todos os claims "pass", termo proibido, DP-128 e recibo. Imagem pelo mesmo
   gancho, que nunca trava a publicação.
-- **Orçamento:** o lote só roda com o uso do mês abaixo de 82% (o degrau das tarefas essenciais é 84%) e com o gasto do acervo no mês abaixo
-  de US$ 2 (`LN_ACERVO_TETO_MES_USD`). Subir isso é decisão do proprietário.
+- **Orçamento:** o lote só roda com o uso do mês abaixo de 82% (o degrau das tarefas essenciais é 84%; teto agregado atual US$ 150) e com o gasto do acervo no mês abaixo
+  da verba do mês: US$ 30 em janeiro de 2027 (decisão do proprietário, card de 17/12) e US$ 2 nos demais (`tetoDoMes`).
 
 ## Operação
 - Roda no fim de cada rodada da Fábrica, com a mesma trava, sem coletar fontes (`semColeta`). Lote: `LN_ACERVO_POR_RODADA` (padrão 5).

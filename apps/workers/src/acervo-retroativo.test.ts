@@ -50,6 +50,11 @@ describe('acervo retroativo', () => {
     expect(acervoConfig({ LN_ACERVO_POR_RODADA: '0' }).ligado).toBe(false);
     expect(acervoConfig({ LN_ACERVO_POR_RODADA: '99' }).porRodada).toBe(20);
     expect(acervoConfig({ LN_ACERVO_TETO_MES_USD: '7.5' }).tetoMesMicro).toBe(7_500_000);
+    // decisão do proprietário: US$ 30 só em janeiro de 2027
+    expect(acervoConfig({}, '2026-12').tetoMesMicro).toBe(2_000_000);
+    expect(acervoConfig({}, '2027-01').tetoMesMicro).toBe(30_000_000);
+    expect(acervoConfig({}, '2027-02').tetoMesMicro).toBe(2_000_000);
+    expect(acervoConfig({ LN_ACERVO_TETO_MES_USD_2027_01: '10' }, '2027-01').tetoMesMicro).toBe(10_000_000);
   });
   it('orçamento: para no limite e quando não dá para ler o uso', async () => {
     const cfg = acervoConfig({});
@@ -67,6 +72,12 @@ describe('acervo retroativo', () => {
     const base = [{ title: 'Smiles amplia parceria com Gol e muda regras do Clube Smiles', publishedAt: '2026-11-20T10:00:00Z' }];
     expect(repetida({ title: 'Smiles amplia parceria com a Gol e muda regras do Clube', publishedAt: '2026-11-21T00:00:00Z' }, base)).not.toBeNull();
     expect(repetida({ title: 'Smiles amplia parceria com a Gol e muda regras do Clube', publishedAt: '2026-08-01T00:00:00Z' }, base)).toBeNull();
+  });
+  it('registro publicado sem lista de evidências não derruba a leitura dos assuntos', async () => {
+    await q(`INSERT INTO editorial_article (article_id, status, editoria, updated_at, record) VALUES ('p2', 'publicado', 'pontos', now(), $1::json)`,
+      [JSON.stringify({ articleId: 'p2', status: 'publicado', evidences: null, draft: { headline: 'Manchete sem evidências' } })]);
+    const lote = await montarLoteAcervo({ db: t.db as never, cfg: acervoConfig({}), getEvidences: async (id) => registros[id] ?? null });
+    expect(lote.retomar.map((x) => x.articleId)).toEqual(['a1']);
   });
   it('lote: tira a repetida (de publicada e do próprio lote) e a fonte sem âncora', async () => {
     const lote = await montarLoteAcervo({ db: t.db as never, cfg: acervoConfig({}), getEvidences: async (id) => registros[id] ?? null });
