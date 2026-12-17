@@ -58,6 +58,12 @@ export async function seedKnown(dedupe: Deduper, known: readonly ArticleRecord[]
   return knownUrls;
 }
 
+/** Registros recentes só dentro desta função: saem da memória antes da coleta, que dura a rodada inteira. */
+async function seedRecent(store: EditorialStore, dedupe: Deduper, now: Date): Promise<Set<string>> {
+  const recentes = await articlesWhere(store, { updatedSinceIso: new Date(now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000).toISOString() });
+  return seedKnown(dedupe, recentes, now);
+}
+
 export async function collectFromSources(
   deps: { store: EditorialStore; registry: SourceRegistry; collector: Collector; now?: () => Date },
   opts: { limitPerSource?: number; onlySourceIds?: readonly string[] } = {},
@@ -67,9 +73,8 @@ export async function collectFromSources(
   // entram no índice de semelhança. Antes a tabela inteira, com o texto de cada evidência, ficava na memória.
   const now = deps.now?.() ?? new Date();
   const keys = await evidenceKeys(deps.store);
-  const recentes = await articlesWhere(deps.store, { updatedSinceIso: new Date(now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000).toISOString() });
   const dedupe = new Deduper();
-  const knownUrls = await seedKnown(dedupe, recentes, now);
+  const knownUrls = await seedRecent(deps.store, dedupe, now);
   for (const k of keys) knownUrls.add(k.canonicalUrl);
   const out: CollectOutcome = { items: [], duplicates: [], sources: [], effective };
   const seenIds = new Set<string>(keys.map((k) => k.articleId));

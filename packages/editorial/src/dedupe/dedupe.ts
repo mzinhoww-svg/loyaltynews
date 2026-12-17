@@ -30,6 +30,39 @@ export function shingles(text: string, k = 3): Set<string> {
   return out;
 }
 
+/**
+ * Os mesmos shingles de `shingles`, guardados como hash FNV-1a de 32 bits num vetor ordenado e sem repetição. É o que o Deduper
+ * guarda: ~16x menos memória que um Set de strings (incidente de 17/12/2026, a rodada da Fábrica levava o worker ao vigia de 819 MB).
+ * Colisão de hash só pode aumentar a semelhança em ~1 shingle em bilhões: irrelevante para o limiar de 0,6.
+ */
+export function shingleKeys(text: string, k = 3): Uint32Array {
+  const w = normalizeText(text).split(' ').filter(Boolean);
+  if (w.length < k) return w.length ? Uint32Array.of(fnv1a(w.join(' '))) : new Uint32Array(0);
+  const a = new Uint32Array(w.length - k + 1);
+  for (let i = 0; i <= w.length - k; i++) a[i] = fnv1a(w.slice(i, i + k).join(' '));
+  a.sort();
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (i === 0 || a[i] !== a[i - 1]) a[n++] = a[i]!;
+  return a.slice(0, n);
+}
+
+function fnv1a(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+
+/** Jaccard entre dois vetores ordenados sem repetição (saída de `shingleKeys`). */
+export function jaccardKeys(a: Uint32Array, b: Uint32Array): number {
+  if (!a.length && !b.length) return 1;
+  let i = 0, j = 0, inter = 0;
+  while (i < a.length && j < b.length) {
+    const x = a[i]!, y = b[j]!;
+    if (x === y) { inter++; i++; j++; } else if (x < y) i++; else j++;
+  }
+  return inter / (a.length + b.length - inter);
+}
+
 export function jaccard(a: Set<string>, b: Set<string>): number {
   if (!a.size && !b.size) return 1;
   let inter = 0;
@@ -50,7 +83,7 @@ export const DEFAULT_SIMILARITY = 0.6;
 export class Deduper {
   private readonly urls = new Map<string, string>();
   private readonly hashes = new Map<string, string>();
-  private readonly sh: Array<{ id: string; s: Set<string> }> = [];
+  private readonly sh: Array<{ id: string; s: Uint32Array }> = [];
   private readonly threshold: number;
   constructor(threshold = DEFAULT_SIMILARITY) { this.threshold = threshold; }
 
@@ -61,10 +94,10 @@ export class Deduper {
     const h = contentHash(`${item.title}\n${item.text}`);
     const hh = this.hashes.get(h);
     if (hh) return { id: item.id, of: hh, reason: 'same_hash', similarity: 1 };
-    const s = shingles(`${item.title} ${item.text}`);
+    const s = shingleKeys(`${item.title} ${item.text}`);
     let best: { id: string; sim: number } | null = null;
     for (const o of this.sh) {
-      const sim = jaccard(s, o.s);
+      const sim = jaccardKeys(s, o.s);
       if (sim >= this.threshold && (!best || sim > best.sim)) best = { id: o.id, sim };
     }
     if (best) return { id: item.id, of: best.id, reason: 'similar', similarity: best.sim };
@@ -81,7 +114,7 @@ export class Deduper {
     if (!this.urls.has(cu)) this.urls.set(cu, item.id);
     const h = contentHash(`${item.title}\n${item.text}`);
     if (!this.hashes.has(h)) this.hashes.set(h, item.id);
-    if (opts.similarity !== false) this.sh.push({ id: item.id, s: shingles(`${item.title} ${item.text}`) });
+    if (opts.similarity !== false) this.sh.push({ id: item.id, s: shingleKeys(`${item.title} ${item.text}`) });
   }
 
   /** Verifica e, se for novo, registra. */
@@ -90,7 +123,7 @@ export class Deduper {
     if (m) return m;
     this.urls.set(canonicalUrl(item.url), item.id);
     this.hashes.set(contentHash(`${item.title}\n${item.text}`), item.id);
-    this.sh.push({ id: item.id, s: shingles(`${item.title} ${item.text}`) });
+    this.sh.push({ id: item.id, s: shingleKeys(`${item.title} ${item.text}`) });
     return null;
   }
 }
