@@ -136,7 +136,7 @@ async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest,
   if (!res.ok) return { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
   const j = await res.json().catch(() => null) as { model?: string; choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } } | null;
   // \u0000 na saída vira registro que o Postgres não lê com -> (22P05, 17/12 15:55Z): sai aqui, antes do hash do rascunho.
-  const text = (j?.choices?.[0]?.message?.content ?? '').replace(/\u0000/g, '');
+  const text = (j?.choices?.[0]?.message?.content ?? '').replaceAll(String.fromCharCode(0), '');
   return {
     ok: true, provider: OPENCODE_PROVIDER, model: j?.model ?? model, text,
     usage: { inputTokens: j?.usage?.prompt_tokens ?? 0, outputTokens: j?.usage?.completion_tokens ?? 0, costMicrosUsd: Math.round((j?.usage?.cost ?? 0) * 1_000_000) },
