@@ -102,7 +102,7 @@ export const FLAG_RELEASES = {
   lnProgramas: { staging: 'DP-139', production: 'DP-141' }, // DP-141 (17/12/2026): o Founder ligou /programas em produção
   lnCampanhas: { staging: 'DP-139', production: 'DP-141' }, // DP-141 (17/12/2026): o Founder ligou /campanhas em produção
   lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
-  lnConta: { staging: 'DP-139', production: null },
+  lnConta: { staging: 'DP-139', production: 'DP-144' }, // DP-144 (17/12/2026): o Founder ligou a Conta LN (entrada por WhatsApp, número do Revela)
   lnNewsletterPro: { staging: 'DP-139', production: null },
   lnPatrocinio: { staging: 'DP-139', production: 'DP-143' }, // DP-143 (17/12/2026): o Founder mandou publicar as Fases 4 e 5 sem cobrança; webinars no ar
   lnPro: { staging: 'DP-139', production: 'DP-142' }, // DP-142 (17/12/2026): o Founder pediu a vitrine Pro no menu, aberta, sem cobrança
@@ -167,6 +167,8 @@ export const PRODUCTION_FLAGS_ON = [
   'lnPro',
   // DP-143: webinars da Fase 4 (inscrição sem conta, patrocinador com consentimento separado), sem cobrança
   'lnPatrocinio',
+  // DP-144: Conta LN com entrada por celular e código no WhatsApp (wa-gateway, número do Revela)
+  'lnConta',
 ] as const satisfies readonly FlagName[];
 
 /**
