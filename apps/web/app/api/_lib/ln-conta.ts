@@ -161,7 +161,7 @@ export const sair: RouteFn = async (req, c) => {
 
 // ---------------------------------------------------------------- conta
 
-async function programasPublicados(db: Db, slugs?: string[]) {
+export async function programasPublicados(db: Db, slugs?: string[]) {
   const cond = and(isNotNull(P.published), eq(P.example, false), slugs ? inArray(P.slug, slugs) : undefined);
   return db.select({ id: P.id, slug: P.slug, nome: P.name }).from(P).where(cond).orderBy(asc(P.name));
 }

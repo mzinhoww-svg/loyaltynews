@@ -10,6 +10,7 @@ import { getSource } from '../../_lib/source';
 import { lerDetalhePrograma, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
 import { lerCampanhasDoPrograma } from '../../_lib/campanhas-ln';
+import { contaLigada } from '../../_lib/conta-ln';
 import { hrefCampanhas } from '@/lib/ln/campanhas';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,7 @@ export default async function ProgramaPage({ params }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: p.nome }]} />
       <EventosLn evento="programa_aberto" props={{ program_slug: p.slug }} comOrigem />
-      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} />
+      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} conta={contaLigada()} />
     </div>
   );
 }

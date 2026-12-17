@@ -1,7 +1,8 @@
 // Página de um programa (wireframe W3). Usada no portal (/programas/<slug>) e na pré-visualização do Studio: o mesmo componente
 // garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
 import type { ReactNode } from 'react';
-import { BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
+import { AvisosFlutuantes, BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
+import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta';
 import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
 import type { ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
 import { ListaCampanhas, PrevisaoCampanha } from '../../campanhas/_components/Campanhas';
@@ -31,8 +32,10 @@ function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: Programa
 
 const ou = (v: string | null) => (v && v.trim() ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{v}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>);
 
-export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, linkPrograma = (slug) => `/programas/${slug}` }: {
+export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, conta, linkPrograma = (slug) => `/programas/${slug}` }: {
   p: ProgramaPublico;
+  /** Conta LN ligada (flag lnConta): mostra "Seguir programa" e "Criar alerta". */
+  conta?: boolean;
   /** Campanhas ativas e previsões do programa (só com /campanhas ligado). */
   campanhas?: (ResumoDoPrograma & { calendario: string }) | null;
   mudancas: MudancaPublica[];
@@ -53,6 +56,14 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, link
             {exemplo ? <SeloExemplo /> : null}
           </div>
         </div>
+        {conta ? (
+          <AvisosFlutuantes>
+            <div className="lnk-linha" style={{ gap: 8 }}>
+              <SeguirPrograma programa={p.slug} nome={p.nome} />
+              <CriarAlerta programa={p.slug} nomePrograma={p.nome} />
+            </div>
+          </AvisosFlutuantes>
+        ) : null}
         {p.site ? <BotaoLink href={p.site} variante="quieto" icone="external-link">Site oficial</BotaoLink> : null}
       </header>
       {p.resumo ? <p style={{ fontSize: '1.0625rem', maxWidth: 720, margin: 0 }}>{p.resumo}</p> : null}

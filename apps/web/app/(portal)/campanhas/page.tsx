@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ChipLink, EstadoErro, EstadoVazio, Icone, Selo, SeloExemplo, SegmentadoLinks } from '@ln/ui';
+import { AvisosFlutuantes, ChipLink, EstadoErro, EstadoVazio, Icone, Selo, SeloExemplo, SegmentadoLinks } from '@ln/ui';
+import { contaLigada } from '../_lib/conta-ln';
+import { CriarAlerta } from '../conta/_components/AcoesConta';
 import { diaSP } from '@ln/intelligence';
 import { PageHead } from '../_components/ui';
 import { jsonLdString } from '../_lib/jsonld';
@@ -73,9 +75,12 @@ export default async function CampanhasPage({ searchParams }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <EventosLn evento="campanhas_lista_vista" props={{ aba: f.aba, visao: f.vista, filtros_ativos: [f.programa && 'programa', f.tipo && `tipo:${f.tipo}`, f.segmento && 'segmento'].filter(Boolean).join(',') || 'nenhum', n_resultados: daAba.length }} />
       <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Campanhas' }]} />
-      <div className="lnk-linha" style={{ gap: 8 }}>
+      <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
         <Selo tipo="atualizado" data={d.atualizadoEm} />
         {exemplo ? <SeloExemplo /> : null}
+        {contaLigada() ? (f.tipo
+          ? <AvisosFlutuantes><CriarAlerta tipo={f.tipo} /></AvisosFlutuantes>
+          : <a className="lnk-btn lnk-btn--quieto" href="/conta#alertas"><Icone nome="bell-ring" tamanho={16} />Criar alerta</a>) : null}
       </div>
 
       <div className="lnk-linha" style={{ gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
