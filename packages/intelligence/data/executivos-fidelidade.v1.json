@@ -2,7 +2,7 @@
  "schemaVersion": "executive-cards/1",
  "datasetId": "executivos-fidelidade-v1",
  "collectedAt": "2026-12-16T20:45:00Z",
- "collectedVia": "Crustdata e Monid/Data Legion (bases de perfis profissionais públicos do LinkedIn)",
+ "collectedVia": "Crustdata, Monid/Data Legion e Exa (bases de perfis profissionais públicos do LinkedIn)",
  "decision": "DP-138",
  "people": [
   {
@@ -4942,6 +4942,2971 @@
      "org": "TIM Brazil",
      "title": "General Manager Retention and Loyalty Programs",
      "from": null,
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Jerome Cadier",
+   "orgName": "LATAM Airlines Brasil",
+   "title": "CEO LATAM Airlines Brasil",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/jerome-cadier",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "CEO LATAM Airlines Brasil",
+     "from": "2017-05",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Senior VP Marketing and Services",
+     "from": "2013-03",
+     "to": "2017-04"
+    },
+    {
+     "org": "Whirlpool Corporation",
+     "title": "Senior Vice President Marketing",
+     "from": "2003-02",
+     "to": "2013-02"
+    },
+    {
+     "org": "McKinsey & Company",
+     "title": "Engagement Manager",
+     "from": "1995-01",
+     "to": "2002-12"
+    }
+   ]
+  },
+  {
+   "personName": "Cristian Ortiz",
+   "orgName": "LATAM Pass",
+   "title": "CEO LATAM Pass & Executive Vice President",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/cristian-ortiz-latam",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "CEO LATAM Pass & Executive Vice President",
+     "from": "2022-07",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "VP Network & Strategy",
+     "from": "2020-11",
+     "to": "2022-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "VP Ancillary Revenue | CEO LATAM Travel",
+     "from": "2020-04",
+     "to": "2020-11"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "VP Ancillary Revenue & Distribution",
+     "from": "2018-11",
+     "to": "2020-04"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "VP Ancillary Revenue",
+     "from": "2016-05",
+     "to": "2018-10"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "VP Commercial",
+     "from": "2013-07",
+     "to": "2016-04"
+    }
+   ]
+  },
+  {
+   "personName": "Gregório Meireles",
+   "orgName": "LATAM Airlines Brasil",
+   "title": "Head of Digital & Growth Marketing, Brazil – E-commerce & Performance Channels",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/gregoriomeireles",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Head of Digital & Growth Marketing, Brazil – E-commerce & Performance Channels",
+     "from": "2022-02",
+     "to": null
+    },
+    {
+     "org": "VTEX",
+     "title": "Senior E-commerce Growth Manager – Strategic Clients (SaaS)",
+     "from": "2021-03",
+     "to": "2022-02"
+    },
+    {
+     "org": "Lojas Renner S.A.",
+     "title": "Ecommerce Manager",
+     "from": "2015-09",
+     "to": "2021-03"
+    },
+    {
+     "org": "Solutech Sistemas",
+     "title": "Marketing & Business Development Manager – EdTech",
+     "from": "2013-02",
+     "to": "2015-07"
+    }
+   ]
+  },
+  {
+   "personName": "Gabriel Alves",
+   "orgName": "LATAM Pass",
+   "title": "Digital Product Lead",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/alvesg",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Pass (Loyalty and Financial Alliances) - [LATAM Airlines](https://www.linkedin.com/company/latam_airlines)",
+     "title": "Digital Product Lead",
+     "from": "2025-10",
+     "to": null
+    },
+    {
+     "org": "Nubank",
+     "title": "General Manager - Upmarket Credit Card / Ultravioleta (Mastercard Black)",
+     "from": "2020-02",
+     "to": "2021-01"
+    },
+    {
+     "org": "Nubank",
+     "title": "Head Of Business Development - NuConta (Digital Account)",
+     "from": "2018-03",
+     "to": "2020-02"
+    }
+   ]
+  },
+  {
+   "personName": "Bruno Macarenco Alessio",
+   "orgName": "LATAM Airlines Brasil",
+   "title": "Chief Financial Officer",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/bruno-macarenco-alessio-2876656a",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Chief Financial Officer",
+     "from": "2024-01",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Diretor Tributário e Tesouraria",
+     "from": "2020-09",
+     "to": "2024-01"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Diretor de Planejamento Tributário e Tax Compliance",
+     "from": "2013-11",
+     "to": "2020-09"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Gerente jurídico",
+     "from": "2010-10",
+     "to": "2013-11"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Coordenador jurídico tributário",
+     "from": "2009-04",
+     "to": "2010-09"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Advogado",
+     "from": "2005-01",
+     "to": "2009-03"
+    }
+   ]
+  },
+  {
+   "personName": "Mario Meirelles",
+   "orgName": "LATAM Airlines",
+   "title": "Managing Director",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/mariomgm",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Managing Director | LATAM Ventures",
+     "from": "2026-08",
+     "to": null
+    },
+    {
+     "org": "Mercado Libre",
+     "title": "Senior Director @Mercado Ads",
+     "from": "2023-12",
+     "to": "2026-08"
+    },
+    {
+     "org": "Amazon",
+     "title": "GM | Country Manager - Amazon Advertising Brazil",
+     "from": "2020-01",
+     "to": "2021-01"
+    }
+   ]
+  },
+  {
+   "personName": "Andre Fehlauer",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "Chief Executive Officer",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/andre-fehlauer-2241268",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Chief Executive Officer",
+     "from": "2026-09",
+     "to": null
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Chief Executive Officer",
+     "from": "2021-12",
+     "to": "2026-08"
+    },
+    {
+     "org": "Smiles",
+     "title": "Chief Executive Officer",
+     "from": "2019-05",
+     "to": "2021-12"
+    },
+    {
+     "org": "Smiles",
+     "title": "Head of Smiles Fidelidade Argentina",
+     "from": "2018-05",
+     "to": "2019-04"
+    },
+    {
+     "org": "Smiles",
+     "title": "CEO Smiles Argentina",
+     "from": "2018-05",
+     "to": "2019-04"
+    },
+    {
+     "org": "Smiles",
+     "title": "Product & CRM Executive Director",
+     "from": "2017-11",
+     "to": "2018-04"
+    }
+   ]
+  },
+  {
+   "personName": "Bruno F Tonon",
+   "orgName": "Smiles",
+   "title": "Diretor Executivo de Negócios e Produtos",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/bftonon",
+   "photo": null,
+   "career": [
+    {
+     "org": "Smiles",
+     "title": "Diretor Executivo de Negócios e Produtos",
+     "from": "2023-09",
+     "to": null
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Diretor Executivo de Negócios e Produtos",
+     "from": "2023-09",
+     "to": null
+    },
+    {
+     "org": "Smiles",
+     "title": "Diretor Comercial e Produtos | Bancos | Cartões Co-brand | Marketplace",
+     "from": "2021-05",
+     "to": "2023-09"
+    },
+    {
+     "org": "Smiles",
+     "title": "Gerente Comercial",
+     "from": "2019-02",
+     "to": "2021-05"
+    },
+    {
+     "org": "Smiles",
+     "title": "Executivo Comercial",
+     "from": "2013-12",
+     "to": "2017-09"
+    }
+   ]
+  },
+  {
+   "personName": "Luiz Borrego",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "CIO e Inovação",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/luizborrego",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "CIO e Inovação",
+     "from": "2021-06",
+     "to": null
+    },
+    {
+     "org": "Smiles",
+     "title": "CIO e Inovação",
+     "from": "2018-05",
+     "to": "2021-06"
+    },
+    {
+     "org": "Smiles",
+     "title": "IT Manager",
+     "from": "2017-01",
+     "to": "2018-04"
+    },
+    {
+     "org": "Smiles",
+     "title": "IT Manager",
+     "from": "2015-03",
+     "to": "2016-12"
+    }
+   ]
+  },
+  {
+   "personName": "Renato Mendonça",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "Diretor Executivo de Pricing e Revenue Management",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/renatolfmendonca",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Diretor Executivo de Pricing e Revenue Management",
+     "from": "2023-12",
+     "to": null
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Director of Revenue Management & Pricing",
+     "from": "2019-03",
+     "to": "2023-11"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Revenue Management | Pricing Manager",
+     "from": "2014-03",
+     "to": "2019-02"
+    }
+   ]
+  },
+  {
+   "personName": "Nelson Teixeira",
+   "orgName": "Smiles",
+   "title": "Gerente de negócios Smiles",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/nelsongtj",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Gerente de negócios Smiles",
+     "from": "2025-12",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Lider Sênior de Produtos Cartões",
+     "from": "2021-07",
+     "to": "2024-12"
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Gerente de Coligadas",
+     "from": "2014-01",
+     "to": "2021-07"
+    },
+    {
+     "org": "Santander",
+     "title": "Gerente de Parcerias",
+     "from": "2010-03",
+     "to": "2014-07"
+    }
+   ]
+  },
+  {
+   "personName": "André Gaspar",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "Head of Alliances & Distribution",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/andr%C3%A9-gaspar-a7bab7116",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Head of Alliances & Distribution",
+     "from": "2023-09",
+     "to": null
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Corporate Finance & Investor Relations Manager",
+     "from": "2022-06",
+     "to": "2023-09"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Corporate Finance & Investor Relations Coordinator",
+     "from": "2020-11",
+     "to": "2022-06"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Fleet & Supply Chain Management",
+     "from": "2019-01",
+     "to": "2020-11"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Aircraft & Asset Management Analyst",
+     "from": "2015-05",
+     "to": "2018-08"
+    }
+   ]
+  },
+  {
+   "personName": "Danillo Barbizan",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "Diretor de vendas",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/danillo-barbizan-723a3138",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Diretor de vendas",
+     "from": "2024-07",
+     "to": null
+    },
+    {
+     "org": "Delta Air Lines",
+     "title": "District Sales Manager",
+     "from": "2022-05",
+     "to": "2024-07"
+    },
+    {
+     "org": "Delta Air Lines",
+     "title": "Sales Manager",
+     "from": "2015-01",
+     "to": "2022-11"
+    }
+   ]
+  },
+  {
+   "personName": "Edgard Salles Lopes Neto",
+   "orgName": "GOL Linhas Aéreas",
+   "title": "Diretor Executivo de Planejamento e Gestão",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/edgard-salles-lopes-neto-79717722",
+   "photo": null,
+   "career": [
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Diretor Executivo de Planejamento e Gestão",
+     "from": "2025-01",
+     "to": null
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Dir. Executivo Riscos Compliance e Controles Internos",
+     "from": "2022-01",
+     "to": "2026-01"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Diretor de Gestão Corporativa",
+     "from": "2016-12",
+     "to": "2022-01"
+    },
+    {
+     "org": "Global Aviation",
+     "title": "Diretor financeiro",
+     "from": "2015-09",
+     "to": "2016-12"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Gerente Controles Internos",
+     "from": "2005-01",
+     "to": "2012-09"
+    }
+   ]
+  },
+  {
+   "personName": "Abhi Shah",
+   "orgName": "Azul",
+   "title": "President",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/abhishah-",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "President",
+     "from": "2022-10",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Chief Revenue Officer",
+     "from": "2014-07",
+     "to": "2024-12"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Director Marketing and Revenue Management",
+     "from": "2012-09",
+     "to": "2014-06"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Director Network Planning, Revenue Management and Airline Partnerships",
+     "from": "2012-03",
+     "to": "2012-09"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Senior Manager Network Planning and Revenue Management",
+     "from": "2008-10",
+     "to": "2012-03"
+    },
+    {
+     "org": "JetBlue",
+     "title": "Manager Revenue Analysis",
+     "from": "2006-01",
+     "to": "2008-09"
+    },
+    {
+     "org": "JetBlue",
+     "title": "Senior Analyst, Network Planning",
+     "from": "2005-01",
+     "to": "2006-01"
+    },
+    {
+     "org": "Boeing",
+     "title": "Analyst Aerodynamics",
+     "from": "2000-01",
+     "to": "2003-01"
+    }
+   ]
+  },
+  {
+   "personName": "Daniel Marino Bicudo",
+   "orgName": "Azul",
+   "title": "VP Comercial e de Negócios",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/daniel-marino-bicudo",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "VP Comercial e de Negócios",
+     "from": "2025-05",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Diretor comercial",
+     "from": "2025-01",
+     "to": "2025-04"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Diretor de marketing e negócios",
+     "from": "2020-07",
+     "to": "2024-12"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Head of Azul Airline Loyalty Program",
+     "from": "2018-05",
+     "to": "2020-06"
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Financial Planning at Santander loyalty program",
+     "from": "2017-03",
+     "to": "2018-05"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Head of Strategic Planning, M&A (Corporate Venture) and Business Inteligence",
+     "from": "2014-09",
+     "to": "2016-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Head of Liabilitie Management, Pricing and Strategic Planning",
+     "from": "2012-06",
+     "to": "2014-09"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Controller, Financial and Administrative SR Manager",
+     "from": "2009-07",
+     "to": "2012-06"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Corporate Plannning Manager",
+     "from": "2009-03",
+     "to": "2009-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Director of Corporate Planning (integrated planning)",
+     "from": "2008-01",
+     "to": "2009-03"
+    }
+   ]
+  },
+  {
+   "personName": "Cláudio Albigiante Santos",
+   "orgName": "Azul Fidelidade",
+   "title": "Gerente CRM & Loyalty",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/cl%C3%A1udio-albejante-santos",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente CRM & Loyalty",
+     "from": "2013-05",
+     "to": null
+    },
+    {
+     "org": "TRIP Linhas Aereas S/A",
+     "title": "Gerente CRM & Internet",
+     "from": "2007-07",
+     "to": "2013-01"
+    },
+    {
+     "org": "TRIP Linhas Aéreas S/A",
+     "title": "Analista",
+     "from": "1999-04",
+     "to": "2006-09"
+    }
+   ]
+  },
+  {
+   "personName": "Giulia Allevato",
+   "orgName": "Azul Fidelidade",
+   "title": "Gerente Sr de Produtos & Loyalty",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/giulia-allevato",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente Sr de Produtos & Loyalty",
+     "from": "2026-05",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente de Produtos de Loyalty",
+     "from": "2023-11",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Coordenadora de Produtos de Loyalty",
+     "from": "2021-10",
+     "to": "2024-01"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Trainee",
+     "from": "2020-01",
+     "to": "2021-10"
+    }
+   ]
+  },
+  {
+   "personName": "Raffael Fappiano Neto",
+   "orgName": "Azul Fidelidade",
+   "title": "Gerente Sênior de Fidelidade, Produtos e Projetos",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/raffael-fappiano-neto-33b175106",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente Sênior de Fidelidade, Produtos e Projetos | Sênior Loyalty, Products and Projects Manager",
+     "from": "2025-05",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente de Produtos, Projetos e Fidelidade | Products, Projects and Loyalty Manager",
+     "from": "2023-04",
+     "to": "2025-05"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Coordenador de Produtos, Projetos e Fidelidade | Product, Projects and Loyalty Coordinator",
+     "from": "2020-07",
+     "to": "2023-05"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Analista Sênior de Produtos | Senior Loyalty Analyst (Product Owner)",
+     "from": "2018-11",
+     "to": "2020-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Analista Sênior de Produtos de Fidelidade | Senior Loyalty Product Analyst",
+     "from": "2018-03",
+     "to": "2018-11"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Analista Pl de Trade Marketing | Trade Marketing Analyst",
+     "from": "2016-01",
+     "to": "2018-03"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Analista Jr de Produtos de Fidelidade | Loyalty Analyst",
+     "from": "2014-08",
+     "to": "2016-01"
+    }
+   ]
+  },
+  {
+   "personName": "Karina Barbosa",
+   "orgName": "Azul Fidelidade",
+   "title": "Gerente Desenvolvimento de Negócios Sênior",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/karinabarbosa-produtos",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente Desenvolvimento de Negócios Sênior",
+     "from": "2023-11",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente de Produto",
+     "from": "2020-01",
+     "to": "2023-11"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Coordenadora de Planejamento Estratégico",
+     "from": "2018-11",
+     "to": "2020-01"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Especialista de Planejamento Financeiro",
+     "from": "2018-03",
+     "to": "2018-11"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Analista de Marketing",
+     "from": "2008-05",
+     "to": "2018-03"
+    }
+   ]
+  },
+  {
+   "personName": "Kayo Haufe",
+   "orgName": "Azul",
+   "title": "Gerente Geral de Estratégia e Performance CCO",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/kayohaufe",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente Geral de Estratégia e Performance CCO",
+     "from": "2026-02",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente Geral de Estratégia e Inovação CCO",
+     "from": "2025-02",
+     "to": "2026-02"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente de Estratégia e Inovação CCO",
+     "from": "2024-02",
+     "to": "2025-02"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Gerente de Execução de Escalas",
+     "from": "2021-12",
+     "to": "2024-02"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Coordenador de Inteligência Operacional",
+     "from": "2021-09",
+     "to": "2021-12"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Especialista CCO",
+     "from": "2021-02",
+     "to": "2021-09"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Analista de Negócios CCO SR",
+     "from": "2020-02",
+     "to": "2021-02"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Analista de Negócios CCO PL",
+     "from": "2019-10",
+     "to": "2020-02"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Analista de Negócios CCO JR",
+     "from": "2019-04",
+     "to": "2019-10"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Assistente de Execução de Escalas",
+     "from": "2018-09",
+     "to": "2019-04"
+    }
+   ]
+  },
+  {
+   "personName": "Willian Guimarães",
+   "orgName": "Azul Fidelidade",
+   "title": "Partnerships Loyalty Lead – Coordenador de Parcerias Estratégicas e Internacionais",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/willianribas",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Partnerships Loyalty Lead – Coordenador de Parcerias Estratégicas e Internacionais",
+     "from": "2025-06",
+     "to": null
+    },
+    {
+     "org": "Banco Bradesco",
+     "title": "Marketing",
+     "from": "2022-02",
+     "to": "2025-07"
+    }
+   ]
+  },
+  {
+   "personName": "Tatiana Lelis",
+   "orgName": "Azul",
+   "title": "Head / Gerente Geral de Marketing",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/tatilelis",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Head / Gerente Geral de Marketing",
+     "from": "2026-11",
+     "to": null
+    },
+    {
+     "org": "C&A Brasil",
+     "title": "Head/ Divisional de Brand, Growth e In-store experience | ACE",
+     "from": "2026-03",
+     "to": "2026-10"
+    },
+    {
+     "org": "Grupo MOVE3 | Sequoia",
+     "title": "Head of Marketing /Customer Experience/Control Tower",
+     "from": "2022-04",
+     "to": "2026-01"
+    }
+   ]
+  },
+  {
+   "personName": "André Américo",
+   "orgName": "Azul",
+   "title": "Director of Network & Strategic Planning and Revenue Management",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/andremamerico",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Director of Network & Strategic Planning and Revenue Management | Azul Linhas Aéreas Brasileiras",
+     "from": "2021-11",
+     "to": null
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "General Manager of Network & Strategic Planning and Revenue Management",
+     "from": "2019-07",
+     "to": "2021-11"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Sr Manager of Analysis & Strategic planning",
+     "from": "2018-04",
+     "to": "2019-07"
+    },
+    {
+     "org": "Movida Aluguel de Carros",
+     "title": "Head of Pricing",
+     "from": "2016-11",
+     "to": "2018-04"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Head of Revenue Management & Pricing",
+     "from": "2015-01",
+     "to": "2016-11"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Revenue Analysis Manager",
+     "from": "2012-08",
+     "to": "2014-12"
+    },
+    {
+     "org": "Azul Linhas Aéreas Brasileiras",
+     "title": "Revenue Analysis Coordinator",
+     "from": "2010-07",
+     "to": "2012-08"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Senior Analyst - Strategic Planning",
+     "from": "2008-09",
+     "to": "2010-07"
+    },
+    {
+     "org": "GOL Linhas Aéreas",
+     "title": "Revenue Management Analyst",
+     "from": "2006-08",
+     "to": "2008-09"
+    }
+   ]
+  },
+  {
+   "personName": "Carla Nesi",
+   "orgName": "Livelo",
+   "title": "CEO",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/carlanesi",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "CEO",
+     "from": "2026-10",
+     "to": null
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Vice-presidente",
+     "from": "2023-02",
+     "to": "2026-10"
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Diretor",
+     "from": "2018-01",
+     "to": "2022-03"
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Gerente de canal",
+     "from": "2000-09",
+     "to": "2017-12"
+    }
+   ]
+  },
+  {
+   "personName": "Felipe Avila",
+   "orgName": "Livelo",
+   "title": "CPTO - Diretor de Tecnologia, Produtos e Dados",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/felipe-avila",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "CPTO - Diretor de Tecnologia, Produtos e Dados",
+     "from": "2024-12",
+     "to": null
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "CTO & CISO & Fraud Prevention",
+     "from": "2022-07",
+     "to": "2024-12"
+    },
+    {
+     "org": "SulAmérica",
+     "title": "Diretor Tecnologia e Produtos | Integrale Negócios e Serviço",
+     "from": "2021-03",
+     "to": "2022-07"
+    },
+    {
+     "org": "Banco Original",
+     "title": "Head of Open Banking and BaaS",
+     "from": "2019-08",
+     "to": "2021-03"
+    }
+   ]
+  },
+  {
+   "personName": "Marcelino Cruz",
+   "orgName": "Livelo",
+   "title": "Diretor executivo negócios e growth",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/marcelino-cruz",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "Diretor executivo negócios e growth",
+     "from": "2025-01",
+     "to": null
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Diretor Executivo de Desenvolvimento de Negócios B2B",
+     "from": "2018-08",
+     "to": "2025-11"
+    },
+    {
+     "org": "Elo",
+     "title": "Superintendente Desenvolvimento de Negócios (Aceitação e Trade)",
+     "from": "2012-09",
+     "to": "2018-07"
+    },
+    {
+     "org": "Safra",
+     "title": "Superintendente de Produtos de adquirencia",
+     "from": "2011-08",
+     "to": "2012-09"
+    },
+    {
+     "org": "Cielo",
+     "title": "Gerente Regional Novos Mercados",
+     "from": "2000-06",
+     "to": "2011-07"
+    },
+    {
+     "org": "Procter & Gamble",
+     "title": "Sales Supervisor at Procter & Gamble",
+     "from": "1999-01",
+     "to": "2000-05"
+    }
+   ]
+  },
+  {
+   "personName": "Jota Erre",
+   "orgName": "Livelo",
+   "title": "Diretor",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/jota-erre-332501a9",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "Diretor",
+     "from": "2022-12",
+     "to": null
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Superintendente Comercial",
+     "from": "2019-05",
+     "to": "2022-12"
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Gerente Executivo Relacionamento Comercial",
+     "from": "2016-12",
+     "to": "2019-05"
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Gerente executivo",
+     "from": "2008-03",
+     "to": "2016-12"
+    }
+   ]
+  },
+  {
+   "personName": "Yuki Tanaka",
+   "orgName": "Livelo",
+   "title": "Diretor de Produtos Digitais",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/yuki-tanaka-6aa575206",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "Diretor de Produtos Digitais",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Livelo Brasil",
+     "title": "Gerente Senior Novos Negócios",
+     "from": "2024-05",
+     "to": null
+    },
+    {
+     "org": "Nestlé",
+     "title": "Gerente Novos Negócios",
+     "from": "2022-08",
+     "to": "2024-04"
+    },
+    {
+     "org": "Nestlé",
+     "title": "Coordenador de Projetos",
+     "from": "2021-04",
+     "to": "2022-07"
+    },
+    {
+     "org": "Natura",
+     "title": "Coordenador de novos negócios",
+     "from": "2020-02",
+     "to": "2021-03"
+    },
+    {
+     "org": "Bain & Company",
+     "title": "Associado sênior",
+     "from": "2014-02",
+     "to": "2020-03"
+    }
+   ]
+  },
+  {
+   "personName": "Danielle Corgozinho Lopes",
+   "orgName": "Livelo",
+   "title": "Diretora de Pessoas & Transformação",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/danielle-corgozinho-lopes",
+   "photo": null,
+   "career": [
+    {
+     "org": "Livelo Brasil",
+     "title": "Diretora de Pessoas & Transformação",
+     "from": "2015-03",
+     "to": null
+    },
+    {
+     "org": "Falconi",
+     "title": "Gerente de Recursos Humanos",
+     "from": "2013-11",
+     "to": "2015-03"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Gerente de Recursos Humanos",
+     "from": "2009-02",
+     "to": "2013-11"
+    }
+   ]
+  },
+  {
+   "personName": "Rafael Campos",
+   "orgName": "Esfera",
+   "title": "Chief Product Officer (CPO)",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/rafael-campos-b64b2934",
+   "photo": null,
+   "career": [
+    {
+     "org": "Esfera",
+     "title": "Chief Product Officer (CPO)",
+     "from": "2024-11",
+     "to": null
+    },
+    {
+     "org": "Superdigital",
+     "title": "Global Head of Products",
+     "from": "2023-08",
+     "to": "2024-12"
+    },
+    {
+     "org": "Superdigital",
+     "title": "Global head of Product Engineering and UX",
+     "from": "2021-09",
+     "to": "2023-07"
+    },
+    {
+     "org": "Cielo",
+     "title": "Director of Product Engineering",
+     "from": "2019-03",
+     "to": "2021-01"
+    }
+   ]
+  },
+  {
+   "personName": "Raphael Camargo Costa",
+   "orgName": "Esfera",
+   "title": "Head of Revenue & Commerce Media",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/raphaelcamargo",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "Head of Revenue & Commerce Media | Loyalty Commerce",
+     "from": "2024-10",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Head of Product & Customer Operations",
+     "from": "2020-08",
+     "to": "2024-12"
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "CRM and Performance Manager",
+     "from": "2019-08",
+     "to": "2020-08"
+    },
+    {
+     "org": "Accenture",
+     "title": "Manager",
+     "from": "2016-12",
+     "to": "2019-08"
+    }
+   ]
+  },
+  {
+   "personName": "Priscila Vidal",
+   "orgName": "Esfera",
+   "title": "Gerente de Marketing",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/priscila-vidal-09505019",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "Gerente de Marketing | Loyalty Commerce & Esfera",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Esfera",
+     "title": "Gerente de Marketing",
+     "from": "2021-07",
+     "to": "2026-06"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Produtos Digitais de Loyalty",
+     "from": "2014-07",
+     "to": "2019-08"
+    }
+   ]
+  },
+  {
+   "personName": "José Renato Camacho",
+   "orgName": "Esfera",
+   "title": "Gerente Parcerias",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/jos%C3%A9-renato-camacho-a18490172",
+   "photo": null,
+   "career": [
+    {
+     "org": "Esfera",
+     "title": "Gerente Parcerias",
+     "from": "2014-01",
+     "to": null
+    },
+    {
+     "org": "Santander",
+     "title": "Gerente Cartões - Loyalty",
+     "from": "2012-01",
+     "to": "2013-12"
+    },
+    {
+     "org": "Santander",
+     "title": "Gerente Cartões - Faturamento",
+     "from": "2010-10",
+     "to": "2011-12"
+    },
+    {
+     "org": "Santander",
+     "title": "Coordenador Cartões - Financiamento",
+     "from": "2006-09",
+     "to": "2010-09"
+    },
+    {
+     "org": "Produtos - [Unibanco-Uniao De Bancos Brasileiros](https://www.linkedin.com/company/unibanco-uniao-de-bancos-brasileiros)",
+     "title": "Analista",
+     "from": "2004-11",
+     "to": "2006-09"
+    }
+   ]
+  },
+  {
+   "personName": "Tatiana Lassner",
+   "orgName": "Esfera",
+   "title": "Gerente de novos negócios",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/tatiana-lassner-915b7135",
+   "photo": null,
+   "career": [
+    {
+     "org": "Esfera",
+     "title": "Gerente de novos negócios",
+     "from": "2025-09",
+     "to": null
+    },
+    {
+     "org": "Esfera",
+     "title": "Líder de marketing",
+     "from": "2021-12",
+     "to": "2025-08"
+    },
+    {
+     "org": "Esfera",
+     "title": "Consultora de CRM & Campanhas",
+     "from": "2020-06",
+     "to": "2021-11"
+    },
+    {
+     "org": "Esfera",
+     "title": "Consultora de Parcerias",
+     "from": "2019-07",
+     "to": "2020-06"
+    },
+    {
+     "org": "Esfera",
+     "title": "Analista Sênior Loyalty e Benefícios",
+     "from": "2018-02",
+     "to": "2019-07"
+    }
+   ]
+  },
+  {
+   "personName": "Fabio Takabatake",
+   "orgName": "Esfera",
+   "title": "Strategy & Governance Lead",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/fabiotakabatake",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander",
+     "title": "Strategy & Governance Lead | Loyalty Commerce | Banco Santander",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Esfera",
+     "title": "Gerente de Planejamento Estratégico & Pricing",
+     "from": "2023-02",
+     "to": "2026-06"
+    },
+    {
+     "org": "Viva! Experiências",
+     "title": "Gerente de Planejamento Estratégico",
+     "from": "2020-03",
+     "to": "2023-02"
+    }
+   ]
+  },
+  {
+   "personName": "Fabio Almendros",
+   "orgName": "Santander",
+   "title": "CEO Santander Global Cards Brasil",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/fabio-almendros-83856b20",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "CEO Santander Global Cards Brasil",
+     "from": "2025-03",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Flavia Janini",
+   "orgName": "Santander",
+   "title": "Sr Head Cartões - Alavancas e Produtos de Crédito",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/fcjanini",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "Sr Head Cartões - Alavancas e Produtos de Crédito",
+     "from": "2024-11",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Head Alavancas Comerciais - Cartões",
+     "from": "2023-08",
+     "to": "2024-11"
+    },
+    {
+     "org": "Credit Cards and Digital Account - [BTG Pactual](https://www.linkedin.com/company/btgpactual)",
+     "title": "Executive Director of Products",
+     "from": "2020-03",
+     "to": "2023-05"
+    },
+    {
+     "org": "Safra",
+     "title": "Superintendente Geral Cartões e Conta Corrente",
+     "from": "2019-06",
+     "to": "2020-03"
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Superintendent of Cards",
+     "from": "2012-09",
+     "to": "2019-06"
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Gerente de Loyalty",
+     "from": "2009-08",
+     "to": "2012-09"
+    },
+    {
+     "org": "Cards and Retention - Global Insurance Division - [Santander España](https://www.linkedin.com/company/santander-espa-a)",
+     "title": "Product Manager",
+     "from": "2005-03",
+     "to": "2009-08"
+    }
+   ]
+  },
+  {
+   "personName": "Claudio Sako",
+   "orgName": "Santander",
+   "title": "Head Cartões",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/claudiosako",
+   "photo": null,
+   "career": [
+    {
+     "org": "Banco Santander",
+     "title": "Head Cartões",
+     "from": "2024-02",
+     "to": null
+    },
+    {
+     "org": "Santander",
+     "title": "Head Recuperação de Crédito",
+     "from": "2019-05",
+     "to": "2024-01"
+    },
+    {
+     "org": "Santander",
+     "title": "Superintendente CRM PF e Digital",
+     "from": "2018-11",
+     "to": "2019-05"
+    },
+    {
+     "org": "Santander",
+     "title": "Superintendente CRM",
+     "from": "2016-02",
+     "to": "2018-10"
+    },
+    {
+     "org": "Santander",
+     "title": "Superintendente de Marketing Analítico",
+     "from": "2012-01",
+     "to": "2016-01"
+    }
+   ]
+  },
+  {
+   "personName": "Luciana Sias",
+   "orgName": "Santander",
+   "title": "Head of Retail Payments and Cards",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/lusias",
+   "photo": null,
+   "career": [
+    {
+     "org": "Santander Brasil",
+     "title": "Head of Retail Payments and Cards | Digital channels",
+     "from": "2025-11",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Head of Payments Pessoa Fisica",
+     "from": "2024-03",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Superintendente Digital Relationship | E-commerce",
+     "from": "2021-07",
+     "to": null
+    },
+    {
+     "org": "Santander Brasil",
+     "title": "Superintendente CRM Pessoa Física e Digital",
+     "from": "2019-05",
+     "to": "2021-07"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Gerente de CRM Digital",
+     "from": "2017-06",
+     "to": "2019-05"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Coordenadora de CRM",
+     "from": "2015-07",
+     "to": "2017-06"
+    }
+   ]
+  },
+  {
+   "personName": "Ricardo Magalhães Almeida",
+   "orgName": "DOTZ",
+   "title": "Vice-Presidente de Loyalty",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/ricardo-magalh%C3%A3es-almeida-71433052",
+   "photo": null,
+   "career": [
+    {
+     "org": "Dotz",
+     "title": "Vice-Presidente de Loyalty",
+     "from": "2021-01",
+     "to": null
+    },
+    {
+     "org": "Dotz",
+     "title": "Diretor",
+     "from": "2011-07",
+     "to": "2021-01"
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Gerente Executivo",
+     "from": "2006-11",
+     "to": "2011-06"
+    }
+   ]
+  },
+  {
+   "personName": "Alexandre Chade",
+   "orgName": "DOTZ",
+   "title": "Founder, Owner, Executive Chairman",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/alexandre-chade-b29467",
+   "photo": null,
+   "career": [
+    {
+     "org": "Dotz",
+     "title": "Founder, Owner, Executive Chairman",
+     "from": "2000-01",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Fabio Santoro",
+   "orgName": "DOTZ",
+   "title": "Member of the Advisory Board",
+   "segment": "Programa de pontos / coalizão",
+   "publicProfileUrl": "https://www.linkedin.com/in/fabio-f-santoro",
+   "photo": null,
+   "career": [
+    {
+     "org": "Dotz",
+     "title": "Member of the Advisory Board",
+     "from": "2022-09",
+     "to": null
+    },
+    {
+     "org": "Dotz",
+     "title": "Vice President",
+     "from": "2000-08",
+     "to": "2022-08"
+    }
+   ]
+  },
+  {
+   "personName": "Mariana Pieri",
+   "orgName": "Accor",
+   "title": "Diretora de Produtos de Loyalty & Subscription",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/marianapieri",
+   "photo": null,
+   "career": [
+    {
+     "org": "Accor",
+     "title": "Diretora de Produtos de Loyalty & Subscription | Américas",
+     "from": "2026-07",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "Diretora de Vendas Indiretas (Otas, Lazer e Airlines) America Latina",
+     "from": "2018-03",
+     "to": "2026-06"
+    },
+    {
+     "org": "Novotel São Paulo - Jaraguá Convention",
+     "title": "Gerente de Comercial",
+     "from": "2015-02",
+     "to": "2018-02"
+    },
+    {
+     "org": "Meliá Hotels International",
+     "title": "Gerente Regional de Vendas",
+     "from": "2013-09",
+     "to": "2015-02"
+    },
+    {
+     "org": "Novotel Morumbi",
+     "title": "Gerente Comercial",
+     "from": "2009-04",
+     "to": "2013-01"
+    }
+   ]
+  },
+  {
+   "personName": "Ricardo Leite",
+   "orgName": "Accor",
+   "title": "Regional Leader of Loyalty Program Product & CRM",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/leitericardo",
+   "photo": null,
+   "career": [
+    {
+     "org": "Accor",
+     "title": "Regional Leader of Loyalty Program Product & CRM",
+     "from": "2024-06",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "Loyalty Products and Operations Manager for South America",
+     "from": "2019-03",
+     "to": "2024-05"
+    },
+    {
+     "org": "Propz",
+     "title": "Project Manager",
+     "from": "2011-06",
+     "to": "2012-03"
+    }
+   ]
+  },
+  {
+   "personName": "Isa Ferreira",
+   "orgName": "Accor",
+   "title": "Manager of Loyalty, Partnerships & Customer Experience",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/isa-ferreira-932055144",
+   "photo": null,
+   "career": [
+    {
+     "org": "Accor",
+     "title": "Manager of Loyalty, Partnerships & Customer Experience",
+     "from": "2025-04",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "Director of Loyalty, Partnerships & Customer Experience",
+     "from": "2024-01",
+     "to": "2025-04"
+    },
+    {
+     "org": "Accor",
+     "title": "Manager of Loyalty, Partnerships & Customer Experience",
+     "from": "2023-01",
+     "to": "2024-01"
+    },
+    {
+     "org": "Accor",
+     "title": "Subgerente de Loyalty & Customer Experience",
+     "from": "2021-11",
+     "to": "2023-01"
+    },
+    {
+     "org": "Accor",
+     "title": "Revenue Strategist Loyalty Operation Leader",
+     "from": "2019-02",
+     "to": "2022-02"
+    }
+   ]
+  },
+  {
+   "personName": "Roberta Vernaglia",
+   "orgName": "Accor",
+   "title": "SVP Marketing & Digital Strategy",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/roberta-vernaglia",
+   "photo": null,
+   "career": [
+    {
+     "org": "Accor",
+     "title": "SVP Marketing & Digital Strategy",
+     "from": "2020-12",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "VP Marketing AccorHotels - South America",
+     "from": "2016-01",
+     "to": null
+    },
+    {
+     "org": "Accor",
+     "title": "Head of Marketing South America - Luxury, Upscale and Midscale Brands",
+     "from": "2013-12",
+     "to": "2015-12"
+    },
+    {
+     "org": "Accor",
+     "title": "Marketing Manager Latin America",
+     "from": "2010-08",
+     "to": "2013-11"
+    }
+   ]
+  },
+  {
+   "personName": "Patrick Mendes",
+   "orgName": "Accor",
+   "title": "Group Chief Commercial Officer",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/patrick-mendes-live",
+   "photo": null,
+   "career": [
+    {
+     "org": "Accor",
+     "title": "Group Chief Commercial Officer",
+     "from": "2020-10",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Thomas Dubaere",
+   "orgName": "Accor",
+   "title": "CEO Accor Americas",
+   "segment": "Hotelaria",
+   "publicProfileUrl": "https://www.linkedin.com/in/dubaerethomas",
+   "photo": null,
+   "career": [
+    {
+     "org": "Premium, Midscale & Economy Division - [Accor](https://www.linkedin.com/company/accor)",
+     "title": "CEO Accor Americas",
+     "from": "2020-10",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Lucia Chaves",
+   "orgName": "Visa",
+   "title": "Director - Go To Market for Products and Solutions - LAC",
+   "segment": "Bandeira de cartão",
+   "publicProfileUrl": "https://www.linkedin.com/in/lucia-chaves-83859513",
+   "photo": null,
+   "career": [
+    {
+     "org": "Visa",
+     "title": "Director - Go To Market for Products and Solutions - LAC",
+     "from": "2024-07",
+     "to": null
+    },
+    {
+     "org": "Visa",
+     "title": "Director - Loyalty Solutions, Data Products & Value Added Services commercialization",
+     "from": "2016-02",
+     "to": "2024-06"
+    },
+    {
+     "org": "HSBC",
+     "title": "Rewards Sr. Manager",
+     "from": "2014-11",
+     "to": "2016-02"
+    }
+   ]
+  },
+  {
+   "personName": "Willian Seii",
+   "orgName": "Mastercard",
+   "title": "Director of Commercialization (Product Marketing)",
+   "segment": "Bandeira de cartão",
+   "publicProfileUrl": "https://www.linkedin.com/in/willianseii",
+   "photo": null,
+   "career": [
+    {
+     "org": "Mastercard",
+     "title": "Director of Commercialization (Product Marketing) | Consumer Acquisition & Engagement",
+     "from": "2025-03",
+     "to": null
+    },
+    {
+     "org": "Mastercard",
+     "title": "Director of Product Management | Loyalty",
+     "from": "2021-09",
+     "to": "2025-02"
+    }
+   ]
+  },
+  {
+   "personName": "Fabiana Castelo",
+   "orgName": "Visa",
+   "title": "Director Client Incentives & Deal Strategy",
+   "segment": "Bandeira de cartão",
+   "publicProfileUrl": "https://www.linkedin.com/in/fabiana-castelo-61471314",
+   "photo": null,
+   "career": [
+    {
+     "org": "Visa",
+     "title": "Director Client Incentives & Deal Strategy",
+     "from": "2024-08",
+     "to": null
+    },
+    {
+     "org": "Visa",
+     "title": "Director Business Development - Co-brand",
+     "from": "2023-07",
+     "to": "2024-09"
+    },
+    {
+     "org": "Visa",
+     "title": "Sr Manager Co-brand for Brazil",
+     "from": "2022-01",
+     "to": "2023-07"
+    },
+    {
+     "org": "Cetelem",
+     "title": "Gerente Executiva de Produtos",
+     "from": "2020-09",
+     "to": "2022-01"
+    }
+   ]
+  },
+  {
+   "personName": "Nikolas Casanova",
+   "orgName": "Nubank",
+   "title": "Lead Product Manager - Loyalty",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/nikolascasanova",
+   "photo": null,
+   "career": [
+    {
+     "org": "Nubank",
+     "title": "Lead Product Manager - Loyalty",
+     "from": "2025-02",
+     "to": null
+    },
+    {
+     "org": "Nubank",
+     "title": "PM Manager - Loyalty",
+     "from": "2024-05",
+     "to": "2025-02"
+    }
+   ]
+  },
+  {
+   "personName": "Giovana Barroso de Oliveira",
+   "orgName": "Mercado Livre",
+   "title": "Loyalty Manager",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/giovanabarroso",
+   "photo": null,
+   "career": [
+    {
+     "org": "Mercado Livre Brasil",
+     "title": "Loyalty Manager | Meli+ Latam",
+     "from": "2024-07",
+     "to": null
+    },
+    {
+     "org": "Mercado Livre Brasil",
+     "title": "Loyalty Business Strategy Coordinator | Meli+ Latam",
+     "from": "2023-10",
+     "to": "2024-07"
+    },
+    {
+     "org": "Mercado Libre",
+     "title": "Growth and Life Cycle Coordinator | Individuals Mercado Pago",
+     "from": "2022-01",
+     "to": "2023-10"
+    },
+    {
+     "org": "Mercado Libre",
+     "title": "Engagement & Growth | Individuals Mercado Pago",
+     "from": "2021-07",
+     "to": "2022-01"
+    },
+    {
+     "org": "Mercado Libre",
+     "title": "Cards Business Owner - Mercado Pago",
+     "from": "2020-06",
+     "to": "2021-07"
+    }
+   ]
+  },
+  {
+   "personName": "Vinícius Tebcherani Ferreira",
+   "orgName": "XP Inc.",
+   "title": "Head of Operations",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/viniciustbf",
+   "photo": null,
+   "career": [
+    {
+     "org": "BU Cards - [XP Inc.](https://www.linkedin.com/company/xpinc)",
+     "title": "Head of Operations",
+     "from": "2026-03",
+     "to": null
+    },
+    {
+     "org": "Genial Investimentos",
+     "title": "Partner | Head of Cards and Loaylty",
+     "from": "2024-03",
+     "to": "2026-03"
+    },
+    {
+     "org": "Genial Investimentos",
+     "title": "Head of Cards",
+     "from": "2021-01",
+     "to": "2024-03"
+    },
+    {
+     "org": "Banco Original",
+     "title": "Product Manager",
+     "from": "2019-03",
+     "to": "2021-01"
+    }
+   ]
+  },
+  {
+   "personName": "Priscila Spohr",
+   "orgName": "PicPay",
+   "title": "Head BU Shop",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/priscila-spohr",
+   "photo": null,
+   "career": [
+    {
+     "org": "Produtos - [PicPay](https://www.linkedin.com/company/picpay)",
+     "title": "Head BU Shop",
+     "from": "2025-05",
+     "to": null
+    },
+    {
+     "org": "Ame Digital",
+     "title": "Director of Products and Loyalty",
+     "from": "2020-05",
+     "to": "2021-11"
+    },
+    {
+     "org": "Esfera",
+     "title": "Head of Products & Customer Experience",
+     "from": "2019-06",
+     "to": "2020-05"
+    }
+   ]
+  },
+  {
+   "personName": "Leticia Pereira Carvalho",
+   "orgName": "Vibra (Premmia)",
+   "title": "Loyalty, Growth & Performance Lead",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/letcarvalho",
+   "photo": null,
+   "career": [
+    {
+     "org": "Vibra",
+     "title": "Loyalty, Growth & Performance Lead | Premmia",
+     "from": "2025-04",
+     "to": null
+    },
+    {
+     "org": "Raízen",
+     "title": "Product Manager | Shell BOX",
+     "from": "2022-05",
+     "to": "2024-03"
+    }
+   ]
+  },
+  {
+   "personName": "Larissa Lazari",
+   "orgName": "Raízen (Shell Box)",
+   "title": "Loyalty & Partnership Lead",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/larissalazari",
+   "photo": null,
+   "career": [
+    {
+     "org": "Raízen",
+     "title": "Loyalty & Partnership Lead | Shell Box",
+     "from": "2025-02",
+     "to": null
+    },
+    {
+     "org": "Raízen",
+     "title": "Product Manager | Shell Box",
+     "from": "2022-10",
+     "to": "2025-02"
+    }
+   ]
+  },
+  {
+   "personName": "Thaís Alvarez Marchetti Bruno",
+   "orgName": "Vibra (Premmia)",
+   "title": "Gerente de Fidelidade",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/thais-alvarez86",
+   "photo": null,
+   "career": [
+    {
+     "org": "Vibra",
+     "title": "Gerente de Fidelidade",
+     "from": "2022-03",
+     "to": null
+    },
+    {
+     "org": "Vibra",
+     "title": "Coordenadora de Fidelidade",
+     "from": "2021-08",
+     "to": "2022-03"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Consultora Especialista em Administração e Controle",
+     "from": "2020-07",
+     "to": "2020-10"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Coordenadora de Inteligência Digital e Performance do Km de Vantagens",
+     "from": "2018-07",
+     "to": "2020-07"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Analista Sr. de Performance do Programa de Fidelidade Km de Vantagens",
+     "from": "2014-11",
+     "to": "2018-07"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Analista de Desenvolvimento de E-commerce Sr.",
+     "from": "2011-10",
+     "to": "2014-11"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Analista de marketing",
+     "from": "2008-08",
+     "to": "2011-10"
+    }
+   ]
+  },
+  {
+   "personName": "Andre Duarte de Misquita",
+   "orgName": "Vibra (Premmia)",
+   "title": "Senior Manager, Digital Retail Solutions",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/andre-duarte-de-misquita-346a5428",
+   "photo": null,
+   "career": [
+    {
+     "org": "Vibra",
+     "title": "Senior Manager, Digital Retail Solutions | Product, Loyalty & Payments",
+     "from": "2025-10",
+     "to": null
+    },
+    {
+     "org": "Vibra",
+     "title": "GPM | Payments & Digital Solutions Sr Manager",
+     "from": "2024-10",
+     "to": "2025-09"
+    },
+    {
+     "org": "Vibra",
+     "title": "Gerente de Serv. Financeiros e Meios de Pagamento",
+     "from": "2022-03",
+     "to": "2024-09"
+    }
+   ]
+  },
+  {
+   "personName": "Debora Amado",
+   "orgName": "Ipiranga",
+   "title": "Gerente Sênior Desenv. Negócios Digitais",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/deboraamadoo",
+   "photo": null,
+   "career": [
+    {
+     "org": "Ipiranga",
+     "title": "Gerente Sênior Desenv. Negócios Digitais",
+     "from": "2025-02",
+     "to": null
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Gerente de Jornada do Consumidor e Produto",
+     "from": "2021-04",
+     "to": null
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Gerente de Relacionamento com Cliente",
+     "from": "2020-04",
+     "to": "2021-03"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Coordenadora de Relacionamento com Cliente",
+     "from": "2019-08",
+     "to": "2020-03"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Coordenadora de Promoção e Propaganda",
+     "from": "2018-06",
+     "to": "2019-07"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Coordenadora de Desenvolvimento de Programa de Fidelidade",
+     "from": "2012-03",
+     "to": "2018-05"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Analista de Desenvolvimento de Programa de Fidelidade",
+     "from": "2008-11",
+     "to": "2012-02"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Analista de Incentivo e Relacionamento",
+     "from": "2008-04",
+     "to": "2008-10"
+    },
+    {
+     "org": "Ipiranga",
+     "title": "Estagiário de marketing",
+     "from": "2007-07",
+     "to": "2008-03"
+    }
+   ]
+  },
+  {
+   "personName": "Henrique Ramos",
+   "orgName": "Americanas",
+   "title": "Head de Loyalty",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/henriquersoares",
+   "photo": null,
+   "career": [
+    {
+     "org": "americanas s.a.",
+     "title": "Head de Loyalty",
+     "from": "2024-10",
+     "to": null
+    },
+    {
+     "org": "Esfera",
+     "title": "CRM Manager",
+     "from": "2022-05",
+     "to": "2024-10"
+    },
+    {
+     "org": "Esfera",
+     "title": "Coordenador de CRM",
+     "from": "2021-03",
+     "to": "2022-05"
+    }
+   ]
+  },
+  {
+   "personName": "Lucas Turziani",
+   "orgName": "Grupo Boticário",
+   "title": "Gerente Sênior de Loyalty",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/lucas-turziani-3a27b727",
+   "photo": null,
+   "career": [
+    {
+     "org": "Grupo Boticário",
+     "title": "Gerente Sênior de Loyalty",
+     "from": "2025-10",
+     "to": null
+    },
+    {
+     "org": "Grupo Boticário",
+     "title": "Gerente de Loyalty",
+     "from": "2022-06",
+     "to": "2025-10"
+    },
+    {
+     "org": "Magalu",
+     "title": "Gerente CRM & Promocional | Fintech",
+     "from": "2021-11",
+     "to": "2022-05"
+    }
+   ]
+  },
+  {
+   "personName": "Maria Cristina de Amarante Merçon",
+   "orgName": "GPA",
+   "title": "CMO",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/maria-cristina-de-amarante-mer%C3%A7on-a6b28a14",
+   "photo": null,
+   "career": [
+    {
+     "org": "GPA",
+     "title": "CMO | Diretora de Marketing, Fidelidade e Growth - GPA",
+     "from": "2024-02",
+     "to": null
+    },
+    {
+     "org": "GPA",
+     "title": "CMO | Diretora de Marketing, Fidelidade e Growth",
+     "from": "2024-02",
+     "to": "2024-02"
+    },
+    {
+     "org": "Lojas Renner S.A.",
+     "title": "Marketing Director",
+     "from": "2019-08",
+     "to": "2024-02"
+    }
+   ]
+  },
+  {
+   "personName": "Natália Calixto",
+   "orgName": "Grupo Boticário",
+   "title": "Diretora Executiva de Gestão do Consumidor",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/ncalixto",
+   "photo": null,
+   "career": [
+    {
+     "org": "Grupo Boticário",
+     "title": "Diretora Executiva de Gestão do Consumidor",
+     "from": "2025-07",
+     "to": null
+    },
+    {
+     "org": "Grupo Boticário",
+     "title": "Diretora de Gestão de Valor do Consumidor",
+     "from": "2023-07",
+     "to": "2025-08"
+    },
+    {
+     "org": "Grupo Boticário",
+     "title": "Diretora de Mídia, CRM, Loyalty e Insights",
+     "from": "2021-10",
+     "to": "2023-06"
+    },
+    {
+     "org": "Grupo Boticário",
+     "title": "Diretora de mídia",
+     "from": "2021-09",
+     "to": "2021-10"
+    }
+   ]
+  },
+  {
+   "personName": "Bruno Leite",
+   "orgName": "Magalu",
+   "title": "Gerente de CRM e Fidelização (E-commerce + Lojas físicas)",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/bruno-leite-2b687517b",
+   "photo": null,
+   "career": [
+    {
+     "org": "Magalu",
+     "title": "Gerente de CRM e Fidelização (E-commerce + Lojas físicas)",
+     "from": "2025-07",
+     "to": null
+    },
+    {
+     "org": "Magalu",
+     "title": "Gerente de CRM (E-commerce)",
+     "from": "2024-10",
+     "to": "2025-07"
+    }
+   ]
+  },
+  {
+   "personName": "Fabricio Gabaldi",
+   "orgName": "PagBank",
+   "title": "Gerente Geral de CRM",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/fabricio-gabaldi",
+   "photo": null,
+   "career": [
+    {
+     "org": "PagBank",
+     "title": "Gerente Geral de CRM",
+     "from": "2026-09",
+     "to": null
+    },
+    {
+     "org": "C&A Brasil",
+     "title": "Head of CRM & Loyalty",
+     "from": "2026-05",
+     "to": "2026-09"
+    },
+    {
+     "org": "C&A Brasil",
+     "title": "Gerente de CRM",
+     "from": "2025-01",
+     "to": "2026-05"
+    }
+   ]
+  },
+  {
+   "personName": "Thiago T.",
+   "orgName": "Leroy Merlin",
+   "title": "Head of Customer Relations (CRM/Loyalty)",
+   "segment": "Varejo",
+   "publicProfileUrl": "https://www.linkedin.com/in/thiagotorres",
+   "photo": null,
+   "career": [
+    {
+     "org": "Leroy Merlin",
+     "title": "Head of Customer Relations (CRM/Loyalty)",
+     "from": "2022-05",
+     "to": null
+    },
+    {
+     "org": "CSU Digital",
+     "title": "Strategic Planning Head",
+     "from": "2011-06",
+     "to": "2017-10"
+    }
+   ]
+  },
+  {
+   "personName": "Luciano Alves Rego",
+   "orgName": "Caixa",
+   "title": "Superintendente Nacional",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/luciano-alves-rego-a1114a49",
+   "photo": null,
+   "career": [
+    {
+     "org": "CAIXA Cartões",
+     "title": "Superintendente Nacional",
+     "from": "2024-09",
+     "to": null
+    },
+    {
+     "org": "CAIXA Cartões",
+     "title": "Superintendente Nacional",
+     "from": "2024-09",
+     "to": null
+    },
+    {
+     "org": "CAIXA Cartões",
+     "title": "Gerente Nacional",
+     "from": "2020-06",
+     "to": "2024-10"
+    },
+    {
+     "org": "CAIXA Cartões",
+     "title": "Gerente Nacional",
+     "from": "2020-06",
+     "to": "2024-10"
+    },
+    {
+     "org": "CAIXA Cartões",
+     "title": "Consultor De Dirigente",
+     "from": "2020-04",
+     "to": "2020-06"
+    },
+    {
+     "org": "CAIXA Cartões",
+     "title": "Consultor de Dirigente",
+     "from": "2020-04",
+     "to": "2020-06"
+    }
+   ]
+  },
+  {
+   "personName": "Rafael Tavolaro",
+   "orgName": "Itaú Unibanco",
+   "title": "Superintendente de Cartões, Loyalty e Marketplace",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/rafael-tavolaro-6a0a5072",
+   "photo": null,
+   "career": [
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente (Cartões, Loyalty e Marketplace)",
+     "from": "2001-07",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Marina Masotti",
+   "orgName": "Itaú Unibanco",
+   "title": "Superintendente de Cartões Alta Renda e Benefícios",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/marinamasotti",
+   "photo": null,
+   "career": [
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de Cartões Alta Renda e Benefícios",
+     "from": "2025-05",
+     "to": null
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de Negócios Digitais",
+     "from": "2021-09",
+     "to": "2025-04"
+    }
+   ]
+  },
+  {
+   "personName": "Carol Parra",
+   "orgName": "Itaú Unibanco",
+   "title": "Superintendente de CRM e Engajamento",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/carol-parra",
+   "photo": null,
+   "career": [
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de CRM e Engajamento",
+     "from": "2025-12",
+     "to": null
+    },
+    {
+     "org": "Sicredi",
+     "title": "Superintendente de CRM, Loyalty, Design, Marketplace & Parcerias",
+     "from": "2024-02",
+     "to": "2025-11"
+    }
+   ]
+  },
+  {
+   "personName": "Felipe Piccoli Aversa",
+   "orgName": "Itaú Unibanco",
+   "title": "Diretor de Cartões e Contas",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/felipe-piccoli-aversa-41858724",
+   "photo": null,
+   "career": [
+    {
+     "org": "Itaú Unibanco",
+     "title": "Diretor de Cartões e Contas",
+     "from": "2022-12",
+     "to": null
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de Produtos e Planejamento - Cartões",
+     "from": "2017-07",
+     "to": "2022-11"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de Cobrança",
+     "from": "2016-04",
+     "to": "2017-06"
+    }
+   ]
+  },
+  {
+   "personName": "Tatiana Ferreira da Silva",
+   "orgName": "Itaú Unibanco",
+   "title": "Superintendente de Cartões",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/tatiana-ferreira-da-silva-76b16311a",
+   "photo": null,
+   "career": [
+    {
+     "org": "Itaú Unibanco",
+     "title": "Superintendente de Cartões",
+     "from": "2018-03",
+     "to": null
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Gerente de Produtos Cartões Alta Renda",
+     "from": "2016-07",
+     "to": "2018-02"
+    }
+   ]
+  },
+  {
+   "personName": "Carlos R. Formigari",
+   "orgName": "Rock Encantech",
+   "title": "Sócio fundador e CEO",
+   "segment": "Tecnologia / fornecedor",
+   "publicProfileUrl": "https://www.linkedin.com/in/crformigari",
+   "photo": null,
+   "career": [
+    {
+     "org": "Rock Encantech",
+     "title": "Sócio fundador e CEO",
+     "from": "2024-05",
+     "to": null
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "CEO Itaú Shop",
+     "from": "2021-05",
+     "to": "2023-04"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "CEO Banco Itaucard",
+     "from": "2019-11",
+     "to": "2021-04"
+    },
+    {
+     "org": "Itaú Unibanco",
+     "title": "Diretor de Loyalty",
+     "from": "2018-05",
+     "to": "2019-10"
+    }
+   ]
+  },
+  {
+   "personName": "Marcelo Noronha",
+   "orgName": "Bradesco",
+   "title": "CEO",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/marcelo-a-noronha",
+   "photo": null,
+   "career": [
+    {
+     "org": "Bradesco",
+     "title": "CEO",
+     "from": "2023-11",
+     "to": null
+    },
+    {
+     "org": "Livelo",
+     "title": "Vice-presidente do conselho",
+     "from": "2015-04",
+     "to": null
+    },
+    {
+     "org": "Bradesco",
+     "title": "Vice-presidente (cartões e marketing)",
+     "from": "2015-02",
+     "to": "2023-11"
+    },
+    {
+     "org": "Bradesco",
+     "title": "Diretor da Bradesco Cartões",
+     "from": "2003-10",
+     "to": "2010-07"
+    }
+   ]
+  },
+  {
+   "personName": "Ronaldo Ricioli",
+   "orgName": "Bradesco Cartões",
+   "title": "Superintendente Executivo",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/ronaldoricioli",
+   "photo": null,
+   "career": [
+    {
+     "org": "Bradesco Cartões",
+     "title": "Superintendente Executivo",
+     "from": "2018-12",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Mauren Russo",
+   "orgName": "Bradesco",
+   "title": "Superintendente Sênior de Produtos Cartões",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/mauren-russo-15a66554",
+   "photo": null,
+   "career": [
+    {
+     "org": "Bradesco",
+     "title": "Superintendente Sênior de Produtos Cartões",
+     "from": "2026-07",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Leticia Bello",
+   "orgName": "Bradesco",
+   "title": "Head de Cartões Alta Renda",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/leticiabello1979",
+   "photo": null,
+   "career": [
+    {
+     "org": "Bradesco",
+     "title": "Head de Cartões Alta Renda",
+     "from": "2016-10",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Guilherme S. Cler",
+   "orgName": "Bradesco",
+   "title": "Gerente de Produtos e Fidelidade",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/guilherme-s-cler",
+   "photo": null,
+   "career": [
+    {
+     "org": "Bradesco",
+     "title": "Gerente de Produtos e Fidelidade",
+     "from": "2026-01",
+     "to": null
+    },
+    {
+     "org": "Bradesco",
+     "title": "Coordenador de Produtos, Parcerias e Fidelidade",
+     "from": "2024-07",
+     "to": "2025-12"
+    }
+   ]
+  },
+  {
+   "personName": "Larissa Novais",
+   "orgName": "Banco do Brasil",
+   "title": "Diretora de Marketing (CMO)",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/larissanovais",
+   "photo": null,
+   "career": [
+    {
+     "org": "Banco do Brasil",
+     "title": "Diretora (CMO)",
+     "from": "2023-06",
+     "to": null
+    },
+    {
+     "org": "Livelo",
+     "title": "Membro do Conselho de Administração",
+     "from": "2023-06",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Barbara Freitas",
+   "orgName": "Banco do Brasil",
+   "title": "Diretora de Meios de Pagamento",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/barbaralopesfreitas",
+   "photo": null,
+   "career": [
+    {
+     "org": "Banco do Brasil",
+     "title": "Diretora de Meios de Pagamento",
+     "from": "2026-05",
+     "to": null
+    },
+    {
+     "org": "Banco do Brasil",
+     "title": "Gerente Geral UAC",
+     "from": "2023-04",
+     "to": "2026-06"
+    }
+   ]
+  },
+  {
+   "personName": "Thiago Fernandes",
+   "orgName": "Banco do Brasil",
+   "title": "Gerente de Soluções (Programa de Relacionamento Benefícios BB)",
+   "segment": "Banco / emissor",
+   "publicProfileUrl": "https://www.linkedin.com/in/thiagof9",
+   "photo": null,
+   "career": [
+    {
+     "org": "Banco do Brasil",
+     "title": "Gerente de Soluções (Programa de Relacionamento Benefícios BB)",
+     "from": "2024-04",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "John Rodgerson",
+   "orgName": "Azul",
+   "title": "CEO",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/john-rodgerson",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul",
+     "title": "CEO",
+     "from": "2015-07",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Jason Ward",
+   "orgName": "Azul",
+   "title": "Vice-presidente de Marketing e Pessoas",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/jason-ward-",
+   "photo": null,
+   "career": []
+  },
+  {
+   "personName": "Giulliana Mesquita",
+   "orgName": "Azul",
+   "title": "Diretora de Unidade de Negócios Azul Viagens",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/giulliana-mesquita-269ba83b",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul",
+     "title": "Diretora de Unidade de Negócios Azul Viagens",
+     "from": "2026-05",
+     "to": null
+    },
+    {
+     "org": "Azul",
+     "title": "Head de Produtos",
+     "from": "2021-10",
+     "to": "2025-05"
+    }
+   ]
+  },
+  {
+   "personName": "Marco Aurélio Cottet",
+   "orgName": "Azul Fidelidade",
+   "title": "Gerente de Programa (Parcerias Varejo, Co-branded, FFP)",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/marco-aur%C3%A9lio-cottet-36691026",
+   "photo": null,
+   "career": [
+    {
+     "org": "Azul",
+     "title": "Gerente de Programa | Parcerias Varejo, Co-branded e FFP | Azul Fidelidade",
+     "from": "2025-04",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Cristián Carrizo",
+   "orgName": "LATAM Pass",
+   "title": "Head of Strategy & Transformation – LATAM Pass",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/ccarrizov",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Head of Strategy & Transformation – LATAM Pass",
+     "from": "2022-01",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Christopher Jones",
+   "orgName": "LATAM Pass",
+   "title": "Chief Digital Officer - LATAM Pass",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/chrisjonesg",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Chief Digital Officer - LATAM Pass",
+     "from": "2026-08",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Senior Director Digital Channels & Platforms LATAM Pass",
+     "from": "2021-07",
+     "to": "2026-07"
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Director IT Marketing & LATAM Pass",
+     "from": "2019-07",
+     "to": "2021-08"
+    }
+   ]
+  },
+  {
+   "personName": "Fernanda Franco",
+   "orgName": "LATAM Pass",
+   "title": "Digital Products Lead - LATAM Pass Global",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/fernanda-franco-7bb6228",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Digital Products Lead - LATAM Pass Global",
+     "from": "2025-01",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Head Marketing | CRM | Growth - LATAM Pass Global",
+     "from": "2023-10",
+     "to": "2024-12"
+    }
+   ]
+  },
+  {
+   "personName": "Marcela Mejia Tascon",
+   "orgName": "LATAM Pass",
+   "title": "LATAM Pass Financial Alliances Regional Managing Director",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/marcela-mejia-tascon-4b1931105",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "LATAM Pass Financial Alliances Regional Managing Director",
+     "from": "2021-08",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Regional Head of Sales LATAM Travel",
+     "from": "2019-05",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Commercial Senior Manager LATAM Travel",
+     "from": "2018-03",
+     "to": "2019-04"
+    }
+   ]
+  },
+  {
+   "personName": "Caterina Vargas Straube",
+   "orgName": "LATAM Pass",
+   "title": "Gerente Estrategia y Producto LATAM Pass",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/caterina-vargas-straube-80155637",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Gerente Estrategia y Producto LATAM Pass",
+     "from": "2019-12",
+     "to": null
+    },
+    {
+     "org": "LATAM Airlines",
+     "title": "Subgerente de Alianzas y Venta de Millas LATAM Pass",
+     "from": "2017-01",
+     "to": "2019-11"
+    }
+   ]
+  },
+  {
+   "personName": "Paula Greene",
+   "orgName": "LATAM Pass",
+   "title": "Gerente Senior Fidelización y Producto LATAM Pass",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/paula-greene-0b9b2944",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Gerente Senior Fidelización y Producto Frequent Flyer LATAM",
+     "from": "2013-05",
+     "to": null
+    },
+    {
+     "org": "LAN Airlines",
+     "title": "Gerente Fidelización y Producto LANPASS",
+     "from": "2010-05",
+     "to": "2013-04"
+    }
+   ]
+  },
+  {
+   "personName": "Rodrigo Padilla",
+   "orgName": "LATAM Airlines",
+   "title": "Chief Brand Officer",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/rodrigo-padilla83",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Chief Brand Officer",
+     "from": "2024-11",
+     "to": null
+    }
+   ]
+  },
+  {
+   "personName": "Aretha Schiavon",
+   "orgName": "LATAM Pass",
+   "title": "Consultora de Negócios – Marketplace & Engajamento de Clientes",
+   "segment": "Aérea / programa",
+   "publicProfileUrl": "https://www.linkedin.com/in/arethaschiavon",
+   "photo": null,
+   "career": [
+    {
+     "org": "LATAM Airlines",
+     "title": "Consultora de Negócios – Marketplace & Engajamento de Clientes (LATAM Pass)",
+     "from": "2026-01",
      "to": null
     }
    ]
