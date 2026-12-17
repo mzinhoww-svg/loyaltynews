@@ -53,7 +53,8 @@ function isNoSessionError(e: unknown): boolean {
 export async function sessionFromHeaders(auth: Auth, headers: Headers, log: (line: string) => void = (l) => console.error(l)): Promise<FullSession | null> {
   let res;
   try {
-    res = await auth.api.getSession({ headers });
+    // disableRefresh: a leitura no servidor não renova. A renovação fica para o GET /api/auth/get-session do navegador, o único que devolve o cookie novo.
+    res = await auth.api.getSession({ headers, query: { disableRefresh: true } });
   } catch (e) {
     if (isNoSessionError(e)) return null;
     const se = safeErr(e); // só classe e código: a mensagem de driver/rede pode trazer host ou URL

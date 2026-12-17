@@ -9,11 +9,19 @@ import { schema } from '@ln/db';
 import { isRole, type Role } from './rbac';
 import type { Db } from './types';
 
+/**
+ * Sessão do Studio: 30 dias que deslizam com o uso (pedido do dono, 17/12: "o login precisa persistir"). Antes eram 12 h contadas da entrada.
+ * A renovação (no banco e no cookie) acontece no máximo 1 vez por dia, pelo GET /api/auth/get-session do navegador (RenovaSessao no layout do Studio);
+ * a leitura no servidor não renova (guard.ts), senão o Set-Cookie da renovação se perderia. Revogação segue imediata (sem cookie cache).
+ */
+export const SESSAO_SEGUNDOS = 30 * 86_400;
+export const SESSAO_RENOVA_SEGUNDOS = 86_400;
+
 export interface CreateAuthOptions {
   db: Db;
   secret: string;
   baseURL: string;
-  /** Sessão máxima em segundos (padrão 12 h). */
+  /** Sessão em segundos (padrão SESSAO_SEGUNDOS, 30 dias, deslizando com o uso). */
   sessionSeconds?: number;
 }
 
@@ -47,8 +55,8 @@ export function createAuth(opts: CreateAuthOptions) {
       },
     },
     session: {
-      expiresIn: opts.sessionSeconds ?? 12 * 3600,
-      updateAge: 3600,
+      expiresIn: opts.sessionSeconds ?? SESSAO_SEGUNDOS,
+      updateAge: SESSAO_RENOVA_SEGUNDOS,
       cookieCache: { enabled: false }, // revogação vale na próxima requisição (ADR-011: até 1 minuto)
     },
     plugins: [twoFactor({ issuer: 'Loyalty News' })],

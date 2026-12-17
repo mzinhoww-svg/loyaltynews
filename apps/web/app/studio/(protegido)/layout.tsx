@@ -7,6 +7,7 @@ import { visibleModules, GRUPOS, checkAccess } from '@/lib/studio/modules';
 import { StudioSidebar, type NavItem } from '../_components/Sidebar';
 import { MigalhasStudio } from '../_components/MigalhasStudio';
 import { TemaStudio } from '../_components/TemaStudio';
+import { RenovaSessao } from '../_components/RenovaSessao';
 import { Icone } from '../_components/Icone';
 import { currentSession, urlDeEntrada } from '../_lib/guard';
 
@@ -34,6 +35,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const hoje = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', timeZone: 'America/Cuiaba' }).format(new Date());
   return (
     <StudioLayout sidebar={<StudioSidebar itens={itens} />}>
+      <RenovaSessao />
       <header className="st-top st-moldura">
         <div className="st-moldura__esq">
           <span className="st-chip-data">
