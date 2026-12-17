@@ -1,0 +1,183 @@
+/*
+ * Market Data: camada de contraste (pedido do dono em 17/12: "preciso ter vontade de ler").
+ * Carregada depois de proposta.css. Só ajusta peças .mkp-* e, dentro de .mkp-tela, o tamanho dos logos.
+ * Não muda tokens de estilo-ln.css nem regras globais de lnk-*.
+ * Metas: texto AAA (7:1; 4,5:1 em texto grande), nada de texto de leitura abaixo de 14px,
+ * logos legíveis (52 a 72px) e um bloco de destaque que não seja verde sobre verde.
+ */
+
+.mkp-tela {
+  --mkp-t1: var(--tinta-1);
+  --mkp-t2: var(--tinta-2);
+  --mkp-cartao: var(--superficie);
+  --mkp-borda: #c9d3d1;
+  --mkp-dest-fundo: #0e2f2d;
+  --mkp-dest-borda: #0e2f2d;
+  --mkp-dest-t2: #e3eeec;
+  gap: 36px;
+}
+:root[data-theme='dark'] .mkp-tela {
+  --mkp-t1: #ffffff;
+  --mkp-t2: #d6dedc;
+  --mkp-cartao: #1b2322;
+  --mkp-borda: #3c4a48;
+  --mkp-dest-fundo: #071514;
+  --mkp-dest-borda: #7fd1c7;
+  --mkp-dest-t2: #e3eeec;
+}
+
+/* Título e textos de apoio: sem verde no título, apoio em tinta-2 e maior */
+.mkp-tela .lnk-titulo-tela,
+.mkp-tela h1 { color: var(--mkp-t1); font-weight: 700; }
+.mkp-tela .lnk-subtitulo { color: var(--mkp-t2); font-size: 1.0625rem; }
+.mkp-tela h2 { font-size: 1.5rem; color: var(--mkp-t1); }
+.mkp-ajuda { color: var(--mkp-t2); font-size: 1rem; line-height: 1.5; }
+.mkp-secao { gap: 18px; }
+
+/* Veredito: pílula de cor cheia, texto escuro no tema escuro e branco no claro */
+.mkp-vered { min-height: 30px; padding: 3px 12px; font-size: 0.875rem; font-weight: 700; }
+.mkp-vered.is-grande { min-height: 38px; padding: 4px 16px; font-size: 1rem; }
+.mkp-vered.is-ok { background: #145a34; color: #ffffff; }
+.mkp-vered.is-info { background: #1c4d8d; color: #ffffff; }
+.mkp-vered.is-alerta { background: #774600; color: #ffffff; }
+.mkp-vered.is-neutro { background: var(--tinta-2); color: var(--superficie); }
+:root[data-theme='dark'] .mkp-vered.is-ok { background: #74d39c; color: #04210f; }
+:root[data-theme='dark'] .mkp-vered.is-info { background: #a9cbf7; color: #0a1f3d; }
+:root[data-theme='dark'] .mkp-vered.is-alerta { background: #f0b558; color: #2a1700; }
+:root[data-theme='dark'] .mkp-vered.is-neutro { background: #d6dedc; color: #101c1c; }
+
+/* Logos: maiores, lado a lado (sem sobrepor) e com pouca margem interna, porque padrao.png já tem respiro */
+.mkp-tela .mkp-logopar { gap: 6px; align-items: center; }
+.mkp-tela .mkp-logopar__d { margin-left: 0; }
+.mkp-tela .mkp-logopar .lnk-logo { --lnk-logo-tam: 52px; padding: calc(var(--lnk-logo-tam) * 0.04); border-radius: 12px; box-shadow: none; border-color: var(--mkp-borda); }
+.mkp-tela .mkp-logopar.is-grande .lnk-logo { --lnk-logo-tam: 64px; }
+.mkp-tela .mkp-logopar .lnk-logo.is-monograma { background: #ffffff; color: #101c1c; font-weight: 700; padding: 0; }
+.mkp-tela .mkp-chips .lnk-chip .lnk-logo { --lnk-logo-tam: 30px; padding: 1px; }
+.mkp-tela .mkp-progs .lnk-logo { --lnk-logo-tam: 52px; padding: 2px; }
+.mkp-tela .mkp-mil__topo .lnk-logo,
+.mkp-tela .mkp-rank .lnk-logo { --lnk-logo-tam: 52px; padding: 2px; }
+
+/* Destaque: fundo quase preto com borda de acento no escuro, verde-petróleo fundo no claro; tudo em branco cheio */
+.mkp-destaque { background: var(--mkp-dest-fundo); border: 2px solid var(--mkp-dest-borda); color: #ffffff; gap: 22px; }
+:root[data-theme='dark'] .mkp-destaque { background: var(--mkp-dest-fundo); }
+.mkp-destaque__rot { opacity: 1; font-size: 0.875rem; letter-spacing: 0.06em; color: #ffde9e !important; }
+.mkp-destaque__par { font-size: 1.375rem; gap: 16px; }
+.mkp-destaque__par .mkp-linha__nome, .mkp-destaque__par .mkp-linha__nome * { font-size: 1.375rem !important; font-weight: 700; color: #ffffff !important; }
+.mkp-destaque .mkp-logopar .lnk-logo { --lnk-logo-tam: 72px; border-color: transparent; }
+.mkp-destaque__num { font-size: clamp(3.5rem, 12vw, 6rem); }
+.mkp-destaque__frase { opacity: 1; font-size: 1.125rem; color: var(--mkp-dest-t2) !important; }
+.mkp-destaque .mkp-vered.is-ok { background: #74d39c !important; color: #04210f !important; }
+.mkp-destaque .mkp-vered.is-info { background: #a9cbf7 !important; color: #0a1f3d !important; }
+.mkp-destaque .mkp-vered.is-alerta { background: #f0b558 !important; color: #2a1700 !important; }
+.mkp-destaque .mkp-vered.is-neutro { background: #ffffff !important; color: #101c1c !important; }
+.mkp-destaque .mkp-regua__trilho { background: rgba(255, 255, 255, 0.28); height: 10px; }
+.mkp-destaque .mkp-regua__media { background: #ffffff; }
+.mkp-destaque .mkp-regua__agora { border-color: var(--mkp-dest-fundo); width: 20px; height: 20px; }
+.mkp-destaque .mkp-regua__rot { color: #ffffff !important; font-size: 0.9375rem; }
+.mkp-destaque__acao { min-height: 48px; font-size: 1rem; color: #0e2f2d !important; }
+.mkp-destaque__acao * { color: #0e2f2d !important; }
+
+/* Colunas "Vale transferir agora?": cabeçalho com marca de cor */
+.mkp-coluna__cab { gap: 10px; padding-bottom: 6px; border-bottom: 3px solid var(--mkp-borda); }
+.mkp-coluna__cab h3 { font-size: 1.125rem; color: var(--mkp-t1); }
+.mkp-coluna__cab .mkp-chips__n { opacity: 1; font-size: 0.9375rem; color: var(--mkp-t2); }
+.mkp-coluna:nth-child(1) .mkp-coluna__cab { border-bottom-color: #145a34; }
+.mkp-coluna:nth-child(2) .mkp-coluna__cab { border-bottom-color: #1c4d8d; }
+.mkp-coluna:nth-child(3) .mkp-coluna__cab { border-bottom-color: #b8862b; }
+:root[data-theme='dark'] .mkp-coluna:nth-child(1) .mkp-coluna__cab { border-bottom-color: #74d39c; }
+:root[data-theme='dark'] .mkp-coluna:nth-child(2) .mkp-coluna__cab { border-bottom-color: #a9cbf7; }
+:root[data-theme='dark'] .mkp-coluna:nth-child(3) .mkp-coluna__cab { border-bottom-color: #f0b558; }
+.mkp-vazio-mini { color: var(--mkp-t2); font-size: 1rem; }
+
+/* Cartão de par: superfície própria e borda visível nos dois temas, textos de apoio em tinta-2 */
+.mkp-cartao,
+.mkp-cartao:not(.is-noar) { background: var(--mkp-cartao); border: 1px solid var(--mkp-borda); }
+.mkp-cartao:not(.is-noar) { background: var(--mkp-cartao); }
+.mkp-cartao { gap: 16px; padding: 22px; }
+.mkp-cartao__de { color: var(--mkp-t2); font-size: 1rem; font-weight: 600; }
+.mkp-cartao__para { font-size: 1.25rem; color: var(--mkp-t1); }
+.mkp-cartao__para svg { color: var(--mkp-t2); }
+.mkp-cartao__num > strong { font-size: 3.25rem; color: var(--mkp-t1); }
+.mkp-cartao__num > small { color: var(--mkp-t2); font-size: 0.9375rem; }
+.mkp-cartao__sem { color: var(--mkp-t2); }
+.mkp-cartao__pe { color: var(--mkp-t2); font-size: 0.9375rem; border-top-color: var(--mkp-borda); }
+.mkp-cartao__seta { width: 40px; height: 40px; background: var(--mkp-t1); color: var(--mkp-cartao); }
+.mkp-cartao:hover .mkp-cartao__seta { background: var(--acao); color: var(--acao-texto); }
+.mkp-cartao__topo { padding-right: 46px; }
+.mkp-cartao.is-ok.is-noar { border-color: #145a34; border-width: 2px; }
+:root[data-theme='dark'] .mkp-cartao.is-ok.is-noar { border-color: #74d39c; }
+.mkp-ultimo small,
+.mkp-fatos { color: var(--mkp-t2); font-size: 0.9375rem; }
+.mkp-ultimo strong { color: var(--mkp-t1); }
+
+/* Régua e chance */
+.mkp-regua__trilho { height: 10px; background: var(--mkp-borda); box-shadow: none; }
+.mkp-regua__media { background: var(--mkp-t1); }
+.mkp-regua__rot { color: var(--mkp-t2); font-size: 0.875rem; }
+.mkp-chance { color: var(--mkp-t1); font-size: 0.9375rem; font-weight: 600; }
+.mkp-chance__deg i { width: 18px; height: 8px; background: var(--mkp-borda); }
+
+/* Podem voltar em breve */
+.mkp-retorno { gap: 12px; }
+.mkp-retorno li { background: var(--mkp-cartao); border: 1px solid var(--mkp-borda); padding: 16px 18px; gap: 6px 16px; }
+.mkp-retorno a { font-size: 1.125rem; font-weight: 700; color: var(--mkp-t1); }
+.mkp-ciclo { gap: 6px; }
+.mkp-ciclo__trilho { height: 8px; background: var(--mkp-borda); }
+.mkp-ciclo__txt { color: var(--mkp-t2); font-size: 0.9375rem; }
+
+/* Listas, linhas, filtros */
+.mkp-lista { background: var(--mkp-cartao); border: 1px solid var(--mkp-borda); }
+.mkp-lista > li + li { border-top-color: var(--mkp-borda); }
+.mkp-linha__nome { font-size: 1.0625rem; color: var(--mkp-t1); }
+.mkp-linha__nome svg { color: var(--mkp-t2); }
+.mkp-linha__meta { color: var(--mkp-t2); font-size: 0.9375rem; }
+.mkp-linha__bonus { font-size: 1.625rem; color: var(--mkp-t1); }
+.mkp-linha__bonus.is-sem { color: var(--mkp-t2); font-size: 1rem; }
+.mkp-cab-lista { color: var(--mkp-t2) !important; font-size: 0.875rem !important; }
+.mkp-chips__n { opacity: 1; font-size: 0.875rem; }
+.mkp-tela .lnk-chip { font-size: 0.9375rem; }
+
+/* Produtos, programas, milheiro e cartões */
+.mkp-produto h3 { font-size: 1.25rem; color: var(--mkp-t1); }
+.mkp-produto p { color: var(--mkp-t2); font-size: 1rem; }
+.mkp-produto__num { font-size: 2.25rem !important; color: var(--mkp-t1) !important; }
+.mkp-progs a { background: var(--mkp-cartao); border: 1px solid var(--mkp-borda); min-height: 76px; }
+.mkp-progs strong { font-size: 1.0625rem; color: var(--mkp-t1); }
+.mkp-progs small { color: var(--mkp-t2); font-size: 0.9375rem; }
+.mkp-mil__topo h3 { font-size: 1.125rem; color: var(--mkp-t1); }
+.mkp-mil__valor strong { font-size: 2.5rem; color: var(--mkp-t1); }
+.mkp-mil__valor small { color: var(--mkp-t2); font-size: 0.9375rem; }
+.mkp-mil dt { color: var(--mkp-t2); font-size: 0.875rem; }
+.mkp-mil dd { font-size: 1.0625rem; color: var(--mkp-t1); }
+.mkp-tend { font-size: 0.9375rem; }
+.mkp-faixa-barra { background: var(--mkp-borda); }
+.mkp-rank__pos { color: var(--mkp-t1); font-size: 1.75rem; }
+.mkp-rank h3 { font-size: 1.125rem; color: var(--mkp-t1); }
+.mkp-rank__dados dt { color: var(--mkp-t2); font-size: 0.875rem; }
+.mkp-rank__dados dd { font-size: 1.0625rem; color: var(--mkp-t1); }
+.mkp-rank__dest { color: var(--mkp-t1); font-size: 1rem; }
+.mkp-rank__fonte { color: var(--mkp-t2); font-size: 0.9375rem; }
+
+/* Detalhe do par */
+.mkp-par-cab h1 svg { color: var(--mkp-t2); }
+.mkp-veredito__frase { color: var(--mkp-t1); font-size: 1.1875rem; }
+.mkp-hist__v { color: var(--mkp-t1); font-size: 0.8125rem; font-weight: 600; }
+.mkp-hist__d { color: var(--mkp-t2); font-size: 0.875rem; }
+.mkp-hist__barra { background: var(--mkp-borda); box-shadow: none; }
+.mkp-ferr label { color: var(--mkp-t1); font-size: 0.9375rem; }
+.mkp-ferr .mk-fonte, .mkp-ferr p { color: var(--mkp-t2); font-size: 0.9375rem; }
+
+/* Painéis e indicadores da camada LN usados dentro do Market Data: apoio em tinta-2 */
+.mkp-tela .lnk-kpi__contexto,
+.mkp-tela .lnk-subtitulo { color: var(--mkp-t2); }
+.mkp-tela .lnk-tabela th { color: var(--mkp-t2); }
+
+/* Nada de texto de leitura abaixo de 14px dentro do Market Data */
+.mkp-tela .lnk-selo { font-size: 0.875rem; }
+.mkp-tela .lnk-ajuda { font-size: 0.9375rem; color: var(--mkp-t2); }
+.mkp-tela .lnk-kpi__link-texto,
+.mkp-tela .lnk-kpi__topo { font-size: 0.9375rem; color: var(--mkp-t1); }
+.mkp-tela .lnk-tabela th { font-size: 0.875rem; }
+.mkp-tela dt { font-size: 0.875rem; color: var(--mkp-t2); }
+.mkp-hist__v { font-size: 0.875rem; }
+.mkp-tela .lnk-status { font-size: 0.875rem; }
