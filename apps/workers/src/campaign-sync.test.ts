@@ -51,6 +51,21 @@ describe('radar no worker (motor, M0-2)', () => {
     expect((await consolidateCampaignsTask(db, now)).removidas).toBe(1);
   });
 
+  it('campanha registrada pela redação (red-…) não é apagada pela consolidação do motor', async () => {
+    const t = await createTestDb();
+    const db = t.db as unknown as Db;
+    const now = new Date('2026-12-08T12:00:00Z');
+    await t.db.insert(schema.loyaltyCampaigns).values({
+      id: 'red-teste-1', pairKey: 'livelo>smiles', kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: null,
+      bonusPct: 80, allPartners: false, flash: false, firstSeenAt: new Date('2026-12-05T03:00:00Z'), firstSeenPrecision: 'day',
+      lastSeenAt: now, validFrom: new Date('2026-12-05T03:00:00Z'), validTo: null, officialConfirmed: true, retroactive: false,
+      label: 'Livelo → Smiles', signalCount: 0, firstSourceId: 'redacao', firstUrl: 'https://exemplo.test/fonte', status: 'vigente', updatedAt: now,
+    });
+    const r = await consolidateCampaignsTask(db, now);
+    expect(r.removidas).toBe(0);
+    expect((await t.db.select().from(schema.loyaltyCampaigns)).map((x) => x.id)).toContain('red-teste-1');
+  });
+
   it('grava o preço do milheiro citado (M0-5) e não duplica', async () => {
     const t = await createTestDb();
     const db = t.db as unknown as Db;

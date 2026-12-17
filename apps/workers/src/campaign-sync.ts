@@ -1,7 +1,7 @@
 // Radar de campanhas no worker (Motor do Intelligence, Fase 0, M0-2). Leva os itens da caixa de pautas para o histórico do radar
 // (`campaign_signals`, só fatos curtos + título e link) e calcula a foto do radar com as métricas do motor. Antes isto só rodava quando
 // alguém abria /studio/radar; agora o motor do worker roda a cada 15 minutos e a tela só lê. A rota do Studio reaproveita estas funções.
-import { and, desc, gte, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, desc, gte, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
@@ -150,7 +150,10 @@ export async function consolidateCampaignsTask(db: Db, now: Date): Promise<Recor
     });
   }
   const ids = rows.map((r) => r.id);
-  const del = await db.delete(t).where(ids.length ? and(gte(t.firstSeenAt, since), notInArray(t.id, ids)) : gte(t.firstSeenAt, since)).returning({ id: t.id });
+  // Só apaga o que é do motor: campanha registrada pela redação (id red-…, firstSourceId 'redacao') não vem do reagrupamento
+  // e sumia a cada rodada, com a curadoria junto (achado do fechamento LN 2027, 17/12/2026).
+  const doMotor = ne(t.firstSourceId, 'redacao');
+  const del = await db.delete(t).where(ids.length ? and(gte(t.firstSeenAt, since), doMotor, notInArray(t.id, ids)) : and(gte(t.firstSeenAt, since), doMotor)).returning({ id: t.id });
   const alertas = await raiseOfferAlerts(db, rows, now);
   return {
     alertas,
