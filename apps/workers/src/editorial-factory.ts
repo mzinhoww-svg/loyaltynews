@@ -128,7 +128,12 @@ async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest,
       res = await f(`${(o.baseUrl ?? OPENCODE_BASE_URL).replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { authorization: `Bearer ${o.apiKey}`, 'content-type': 'application/json', 'x-opencode-session': o.session ?? 'ln-fabrica' },
-        body: JSON.stringify({ model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: maxTokens }),
+        // o raciocínio do DeepSeek conta no max_tokens: com 16 mil a redação longa acabava em finish_reason "length" e texto vazio (17/12 17:50Z).
+        // Teto folgado (sem custo marginal) e esforço baixo no Flash, que tria e redige; o Pro (checagem) só aceita esforço alto.
+        body: JSON.stringify({
+          model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: Math.max(maxTokens, 96_000),
+          ...(/flash/i.test(model) ? { reasoning_effort: 'low' } : {}),
+        }),
         signal: AbortSignal.timeout(o.timeoutMs ?? 600_000),
       });
     } catch (e) {
