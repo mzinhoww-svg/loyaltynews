@@ -1,5 +1,5 @@
 {
- "versao": "historico-v1",
+ "versao": "historico-v2",
  "mudancas": [
   {
    "slug": "world-of-hyatt",
@@ -7,7 +7,7 @@
    "categoria": "regras",
    "resumo": "O World of Hyatt revisa a tabela de resgate de diárias com pontos, com mudança de categoria de parte dos hotéis.",
    "url": "https://passageirodeprimeira.com/world-of-hyatt-anuncia-mudancas-na-tabela-de-resgate-de-diarias-com-pontos/",
-   "titulo": "Passageiro de Primeira: O World of Hyatt revisa a tabela de resgate de diárias com pontos, com mudança de (fev/2022)"
+   "titulo": "Passageiro de Primeira: World of Hyatt anuncia mudanças na tabela de resgate de diárias com pontos (fev/2022)"
   },
   {
    "slug": "c6-atomos",
@@ -15,7 +15,7 @@
    "categoria": "regras",
    "resumo": "O C6 Bank altera o mínimo de pontos Átomos exigido nas transferências para programas parceiros.",
    "url": "https://passageirodeprimeira.com/c6-bank-modifica-limite-de-transferencia-minima-de-pontos-para-programas-parceiros/",
-   "titulo": "Passageiro de Primeira: O C6 Bank altera o mínimo de pontos Átomos exigido nas transferências para programas (mar/2022)"
+   "titulo": "Passageiro de Primeira: C6 Bank modifica limite de transferência mínima de pontos para programas parceiros (mar/2022)"
   },
   {
    "slug": "latam-pass",
@@ -23,7 +23,7 @@
    "categoria": "parceiros",
    "resumo": "Volta a ser possível transferir pontos LATAM Pass para o ALL Accor, agora com proporção de conversão mais vantajosa.",
    "url": "https://passageirodeprimeira.com/transferencias-do-latam-pass-para-o-all-retornam-com-uma-conversao-melhor/",
-   "titulo": "Passageiro de Primeira: Volta a ser possível transferir pontos LATAM Pass para o ALL Accor, agora com proporção (mar/2022)"
+   "titulo": "Passageiro de Primeira: Transferências do LATAM Pass para o ALL retornam com uma conversão melhor (mar/2022)"
   },
   {
    "slug": "marriott-bonvoy",
@@ -31,7 +31,7 @@
    "categoria": "regras",
    "resumo": "O Marriott Bonvoy deixa a tabela fixa de resgate de diárias e passa a cobrar pontos de forma variável, conforme a data e a demanda.",
    "url": "https://pontospravoar.com/hora-sar-pontos-bonvoy-marriott-abandona-tabela-fixa/",
-   "titulo": "Pontos pra Voar: O Marriott Bonvoy deixa a tabela fixa de resgate de diárias e passa a cobrar pontos de (mar/2022)"
+   "titulo": "Pontos pra Voar: Hora de usar seus pontos Bonvoy – A partir do fim do mês Marriott abandona a tabela fixa para resgate de… (mar/2022)"
   },
   {
    "slug": "latam-pass",
@@ -39,7 +39,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass cria nova modalidade de resgate de passagens, com preços em pontos mais altos em parte dos voos.",
    "url": "https://mestredasmilhas.com/atencao-latam-implementa-novo-tipo-de-resgate-e-desvaloriza-seu-programa-ao-extremo/",
-   "titulo": "Mestre das Milhas: O LATAM Pass cria nova modalidade de resgate de passagens, com preços em pontos mais (mar/2022)"
+   "titulo": "Mestre das Milhas: Latam implementa novo tipo de resgate e desvaloriza seu programa ao extremo (mar/2022)"
   },
   {
    "slug": "smiles",
@@ -47,7 +47,7 @@
    "categoria": "regras",
    "resumo": "A Smiles lança o Smiles & Money Flexível, modalidade em que o cliente escolhe quanto da passagem paga em milhas e quanto em dinheiro.",
    "url": "https://pontospravoar.com/smiles-money-flexivel-nova-modalidade-de-resgate-smiles-vale-pena/",
-   "titulo": "Pontos pra Voar: A Smiles lança o Smiles & Money Flexível, modalidade em que o cliente escolhe quanto da (mar/2022)"
+   "titulo": "Pontos pra Voar: Smiles & Money Flexível: Nova modalidade de resgate da Smiles – Vale a pena? (mar/2022)"
   },
   {
    "slug": "smiles",
@@ -55,7 +55,7 @@
    "categoria": "regras",
    "resumo": "Passagens GOL em todas as classes tarifárias, inclusive Promo e Light, voltam a acumular milhas Smiles.",
    "url": "https://pontospravoar.com/smiles-permitir-acumulo-milhas-classes-tarifarias-voos-gol/",
-   "titulo": "Pontos pra Voar: Passagens GOL em todas as classes tarifárias, inclusive Promo e Light, voltam a acumular (mai/2022)"
+   "titulo": "Pontos pra Voar: Smiles volta a permitir o acúmulo de milhas em todas as classes tarifárias em voos da GOL (mai/2022)"
   },
   {
    "slug": "livelo",
@@ -63,7 +63,7 @@
    "categoria": "regras",
    "resumo": "A Livelo reduz para 15 mil pontos o mínimo exigido nas transferências para o LATAM Pass.",
    "url": "https://passageirodeprimeira.com/livelo-reduz-transferencia-minima-para-o-latam-pass/",
-   "titulo": "Passageiro de Primeira: A Livelo reduz para 15 mil pontos o mínimo exigido nas transferências para o LATAM (jun/2022)"
+   "titulo": "Passageiro de Primeira: Livelo reduz transferência mínima para o LATAM Pass (jun/2022)"
   },
   {
    "slug": "c6-atomos",
@@ -71,7 +71,7 @@
    "categoria": "regras",
    "resumo": "O C6 Bank reduz o mínimo de pontos Átomos exigido nas transferências para o LATAM Pass.",
    "url": "https://passageirodeprimeira.com/c6-bank-reduz-transferencia-minima-de-pontos-para-o-latam-pass/",
-   "titulo": "Passageiro de Primeira: O C6 Bank reduz o mínimo de pontos Átomos exigido nas transferências para o LATAM (jul/2022)"
+   "titulo": "Passageiro de Primeira: C6 Bank reduz transferência mínima de pontos para o LATAM Pass (jul/2022)"
   },
   {
    "slug": "livelo",
@@ -79,7 +79,7 @@
    "categoria": "clube",
    "resumo": "O Clube Livelo passa a oferecer assinatura anual para novos membros, com pontos extras e desconto.",
    "url": "https://passageirodeprimeira.com/novidade-livelo-lanca-assinatura-anual-para-os-novos-membros-do-clube/",
-   "titulo": "Passageiro de Primeira: O Clube Livelo passa a oferecer assinatura anual para novos membros, com pontos extras e (jul/2022)"
+   "titulo": "Passageiro de Primeira: Livelo lança assinatura anual para os novos membros do Clube Livelo (jul/2022)"
   },
   {
    "slug": "latam-pass",
@@ -87,7 +87,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass anuncia reajuste da tabela de resgate de passagens em companhias parceiras.",
    "url": "https://passageirodeprimeira.com/latam-pass-vai-reajustar-tabela-de-resgate-de-parceiros/",
-   "titulo": "Passageiro de Primeira: O LATAM Pass anuncia reajuste da tabela de resgate de passagens em companhias (jul/2022)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela de resgate de parceiros (jul/2022)"
   },
   {
    "slug": "smiles",
@@ -95,7 +95,7 @@
    "categoria": "clube",
    "resumo": "Quem paga o Clube Smiles com o cartão GOL Smiles passa a receber parte da mensalidade de volta em milhas.",
    "url": "https://passageirodeprimeira.com/smiles-agora-oferece-milhas-de-volta-na-assinatura-do-clube-com-o-cartao-gol-smiles/",
-   "titulo": "Passageiro de Primeira: Quem paga o Clube Smiles com o cartão GOL Smiles passa a receber parte da mensalidade de (ago/2022)"
+   "titulo": "Passageiro de Primeira: Smiles agora oferece milhas de volta na assinatura do Clube com o cartão GOL Smiles (ago/2022)"
   },
   {
    "slug": "livelo",
@@ -103,7 +103,7 @@
    "categoria": "parceiros",
    "resumo": "A Livelo piora a proporção de transferência para o MileagePlus, da United, que passa a exigir o dobro de pontos por milha.",
    "url": "https://pontospravoar.com/livelo-altera-proporcao-de-transferencia-de-pontos-mileage-plus/",
-   "titulo": "Pontos pra Voar: A Livelo piora a proporção de transferência para o MileagePlus, da United, que passa a (set/2022)"
+   "titulo": "Pontos pra Voar: Livelo altera para pior proporção de transferência de pontos para o Mileage Plus – Desvalorização de 50% (set/2022)"
   },
   {
    "slug": "flying-blue",
@@ -111,7 +111,7 @@
    "categoria": "regras",
    "resumo": "O Flying Blue reduz o custo em milhas dos resgates entre a América do Norte e a Europa.",
    "url": "https://pontospravoar.com/flying-blue-reduz-tarifas-resgate-voos-entre-america-norte-europa/",
-   "titulo": "Pontos pra Voar: O Flying Blue reduz o custo em milhas dos resgates entre a América do Norte e a (set/2022)"
+   "titulo": "Pontos pra Voar: Flying Blue reduz tarifas para resgate de voos entre América do Norte e Europa (set/2022)"
   },
   {
    "slug": "british-airways-club",
@@ -119,7 +119,7 @@
    "categoria": "clube",
    "resumo": "A British Airways lança no Brasil um clube de assinatura que credita Avios todo mês.",
    "url": "https://pontospravoar.com/british-airways-lanca-clube-pontos-milheiro-partir-52-reais/",
-   "titulo": "Pontos pra Voar: A British Airways lança no Brasil um clube de assinatura que credita Avios todo (out/2022)"
+   "titulo": "Pontos pra Voar: British Airways lança clube de pontos com milheiro a partir de R$ 52 (out/2022)"
   },
   {
    "slug": "tap-miles-go",
@@ -127,7 +127,7 @@
    "categoria": "regras",
    "resumo": "O TAP Miles&Go anuncia nova tabela de resgates, com aumento de quase metade no custo em milhas de parte das rotas.",
    "url": "https://mestredasmilhas.com/urgente-tap-ira-mudar-tabela-de-resgates-desvalorizando-em-quase-50/",
-   "titulo": "Mestre das Milhas: O TAP Miles&Go anuncia nova tabela de resgates, com aumento de quase metade no custo em (out/2022)"
+   "titulo": "Mestre das Milhas: TAP irá mudar tabela de resgates desvalorizando em quase 50% (out/2022)"
   },
   {
    "slug": "all-accor",
@@ -135,7 +135,7 @@
    "categoria": "clube",
    "resumo": "O ALL Accor anuncia o ALL Signature, clube de assinatura que credita pontos todo mês.",
    "url": "https://pontospravoar.com/vem-ai-all-signature-clube-pontos-all-accor/",
-   "titulo": "Pontos pra Voar: O ALL Accor anuncia o ALL Signature, clube de assinatura que credita pontos todo (out/2022)"
+   "titulo": "Pontos pra Voar: Vem aí o ALL Signature – O clube de pontos do ALL Accor (out/2022)"
   },
   {
    "slug": "brb-curtai",
@@ -143,7 +143,7 @@
    "categoria": "regras",
    "resumo": "O cartão BRB DUX Visa Infinite passa a acumular até 7 pontos por dólar gasto.",
    "url": "https://pontospravoar.com/cartao-brb-dux-visa-infinite-passa-a-pontuar-ate-7-pontos-por-dolar-gasto/",
-   "titulo": "Pontos pra Voar: O cartão BRB DUX Visa Infinite passa a acumular até 7 pontos por dólar (out/2022)"
+   "titulo": "Pontos pra Voar: Cartão BRB DUX Visa Infinite passa a pontuar até 7 pontos por dólar gasto (out/2022)"
   },
   {
    "slug": "iberia-club",
@@ -151,7 +151,7 @@
    "categoria": "regras",
    "resumo": "O Iberia Plus troca o acúmulo de Avios por distância voada pelo acúmulo calculado sobre o valor pago na passagem.",
    "url": "https://pontospravoar.com/iberia-plus-altera-forma-acumulo-avios-valor-passagem/",
-   "titulo": "Pontos pra Voar: O Iberia Plus troca o acúmulo de Avios por distância voada pelo acúmulo calculado sobre o (out/2022)"
+   "titulo": "Pontos pra Voar: Iberia Plus altera forma de acúmulo de avios que passa a ser baseado no valor da passagem (out/2022)"
   },
   {
    "slug": "flying-blue",
@@ -159,7 +159,7 @@
    "categoria": "regras",
    "resumo": "O Flying Blue passa a permitir paradas (stopover) em passagens emitidas com milhas.",
    "url": "https://pontospravoar.com/programa-flying-blue-adiciona-stopovers-resgate-passagens-milhas/",
-   "titulo": "Pontos pra Voar: O Flying Blue passa a permitir paradas (stopover) em passagens emitidas com (nov/2022)"
+   "titulo": "Pontos pra Voar: Programa Flying Blue adiciona stopovers no resgate de passagens com milhas (nov/2022)"
   },
   {
    "slug": "all-accor",
@@ -167,7 +167,7 @@
    "categoria": "parceiros",
    "resumo": "O ALL Accor melhora a proporção de conversão de pontos para milhas do Flying Blue.",
    "url": "https://pontospravoar.com/novidade-pontos-all-accor-transferidos-flying-blue/",
-   "titulo": "Pontos pra Voar: O ALL Accor melhora a proporção de conversão de pontos para milhas do Flying (dez/2022)"
+   "titulo": "Pontos pra Voar: Pontos ALL Accor podem ser transferidos para o Flying Blue com melhor paridade (dez/2022)"
   },
   {
    "slug": "aadvantage",
@@ -175,7 +175,7 @@
    "categoria": "regras",
    "resumo": "O AAdvantage anuncia o fim das categorias fixas de resgate AAnytime e MileSAAver em 2023.",
    "url": "https://pontospravoar.com/american-eliminara-os-resgates-aanytime-e-milesaaver-em-2023/",
-   "titulo": "Pontos pra Voar: O AAdvantage anuncia o fim das categorias fixas de resgate AAnytime e MileSAAver em (dez/2022)"
+   "titulo": "Pontos pra Voar: American eliminará os resgates AAnytime e MileSAAver em 2023 (dez/2022)"
   },
   {
    "slug": "latam-pass",
@@ -183,7 +183,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass anuncia quatro mudanças para 2023, entre elas o fim da taxa cobrada no resgate de passagens.",
    "url": "https://pontospravoar.com/novidade-latam-pass-anuncia-4-novos-beneficios-para-2023-incluindo-fim-da-taxa-de-resgate/",
-   "titulo": "Pontos pra Voar: O LATAM Pass anuncia quatro mudanças para 2023, entre elas o fim da taxa cobrada no (dez/2022)"
+   "titulo": "Pontos pra Voar: LATAM Pass anuncia 4 novos benefícios para 2023 – Incluindo fim da taxa de resgate (dez/2022)"
   },
   {
    "slug": "smiles",
@@ -191,7 +191,7 @@
    "categoria": "regras",
    "resumo": "Os cartões GOL Smiles passam a acumular até 5,5 milhas por dólar gasto, conforme a versão do cartão.",
    "url": "https://pontospravoar.com/smiles-anuncia-o-acumulo-milhas-por-dolar-gasto-nos-cartoes-gol-smiles/",
-   "titulo": "Pontos pra Voar: Os cartões GOL Smiles passam a acumular até 5,5 milhas por dólar gasto, conforme a versão (jan/2023)"
+   "titulo": "Pontos pra Voar: Smiles anuncia o acúmulo de até 5,5 milhas por dólar gasto nos Cartões GOL Smiles (jan/2023)"
   },
   {
    "slug": "livelo",
@@ -199,7 +199,7 @@
    "categoria": "clube",
    "resumo": "A Livelo reformula o Clube Livelo e reajusta o preço dos planos de assinatura.",
    "url": "https://passageirodeprimeira.com/reformulacao-clube-livelo/",
-   "titulo": "Passageiro de Primeira: A Livelo reformula o Clube Livelo e reajusta o preço dos planos de (fev/2023)"
+   "titulo": "Passageiro de Primeira: Livelo anuncia a reformulação do Clube Livelo (fev/2023)"
   },
   {
    "slug": "aadvantage",
@@ -207,7 +207,7 @@
    "categoria": "regras",
    "resumo": "O AAdvantage passa a usar nova tabela de resgates de passagens com milhas.",
    "url": "https://passageirodeprimeira.com/american-airlines-introduz-nova-tabela-para-resgates-no-aadvantage/",
-   "titulo": "Passageiro de Primeira: O AAdvantage passa a usar nova tabela de resgates de passagens com (abr/2023)"
+   "titulo": "Passageiro de Primeira: American Airlines introduz nova tabela para resgates no AAdvantage (abr/2023)"
   },
   {
    "slug": "esfera",
@@ -215,7 +215,7 @@
    "categoria": "regras",
    "resumo": "A Esfera atualiza o regulamento e lista transações que deixam de gerar pontos.",
    "url": "https://pontospravoar.com/esfera-atualiza-regulamento-programa-transacoes-deixam-de-acumular-pontos/",
-   "titulo": "Pontos pra Voar: A Esfera atualiza o regulamento e lista transações que deixam de gerar (abr/2023)"
+   "titulo": "Pontos pra Voar: Esfera atualiza regulamento do programa com transações que deixam de acumular pontos (abr/2023)"
   },
   {
    "slug": "latam-pass",
@@ -223,7 +223,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass reajusta a tabela fixa de resgate com companhias parceiras a partir de 22 de maio de 2023.",
    "url": "https://passageirodeprimeira.com/confirmado-latam-pass-vai-reajustar-tabela-de-resgate-com-companhias-parceiras-mas-so-a-partir-de-22-de-maio/",
-   "titulo": "Passageiro de Primeira: O LATAM Pass reajusta a tabela fixa de resgate com companhias parceiras a partir de 22 de (mai/2023)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela de resgate com companhias parceiras – mas só a partir de 22 de maio (mai/2023)"
   },
   {
    "slug": "united-mileageplus",
@@ -231,7 +231,7 @@
    "categoria": "regras",
    "resumo": "O MileagePlus aumenta o custo em milhas dos resgates de passagens, com alta de até 50% em rotas que incluem o Brasil.",
    "url": "https://pontospravoar.com/united-mileageplus-aumenta-valores-resgates-milhas/",
-   "titulo": "Pontos pra Voar: O MileagePlus aumenta o custo em milhas dos resgates de passagens, com alta de até 50% em (mai/2023)"
+   "titulo": "Pontos pra Voar: United MileagePlus aumenta valores de resgates com milhas – Mas o Brasil está isento por enquanto! (mai/2023)"
   },
   {
    "slug": "british-airways-club",
@@ -239,7 +239,7 @@
    "categoria": "clube",
    "resumo": "A British Airways lança acelerador que multiplica os Avios creditados na assinatura do clube.",
    "url": "https://pontospravoar.com/british-airways-lanca-acelerador-pontos-ate-300-porcento-bonus/",
-   "titulo": "Pontos pra Voar: A British Airways lança acelerador que multiplica os Avios creditados na assinatura do (jun/2023)"
+   "titulo": "Pontos pra Voar: British Airways lança acelerador de pontos com até 300% de bônus (jun/2023)"
   },
   {
    "slug": "livelo",
@@ -247,7 +247,7 @@
    "categoria": "parceiros",
    "resumo": "A Livelo mantém a proporção de transferência de pontos para o TAP Miles&Go, que vinha sendo revista.",
    "url": "https://passageirodeprimeira.com/confirmado-livelo-vai-manter-a-paridade-de-transferencia-de-pontos-para-o-tap-milesgo/",
-   "titulo": "Passageiro de Primeira: A Livelo mantém a proporção de transferência de pontos para o TAP Miles&Go, que vinha (jun/2023)"
+   "titulo": "Passageiro de Primeira: Livelo vai manter a paridade de transferência de pontos para o TAP Miles&Go (jun/2023)"
   },
   {
    "slug": "azul-fidelidade",
@@ -255,7 +255,7 @@
    "categoria": "regras",
    "resumo": "O TudoAzul deixa de cobrar taxa de resgate de passagens emitidas com pontos.",
    "url": "https://passageirodeprimeira.com/tudoazul-deixa-de-cobrar-taxa-de-resgate/",
-   "titulo": "Passageiro de Primeira: O TudoAzul deixa de cobrar taxa de resgate de passagens emitidas com (jul/2023)"
+   "titulo": "Passageiro de Primeira: TudoAzul deixa de cobrar Taxa de Resgate de passagens emitidas com pontos (jul/2023)"
   },
   {
    "slug": "british-airways-club",
@@ -263,7 +263,7 @@
    "categoria": "regras",
    "resumo": "O acúmulo de Avios em voos da British Airways deixa de considerar a distância voada e passa a depender do valor pago.",
    "url": "https://pontospravoar.com/ma-noticia-acumulo-pontos-british-airways-passara-ser-baseado-valor-passagem/",
-   "titulo": "Pontos pra Voar: O acúmulo de Avios em voos da British Airways deixa de considerar a distância voada e (jul/2023)"
+   "titulo": "Pontos pra Voar: Acúmulo de pontos na British Airways passará a ser baseado no valor da passagem (jul/2023)"
   },
   {
    "slug": "brb-curtai",
@@ -271,7 +271,7 @@
    "categoria": "parceiros",
    "resumo": "O BRB passa a transferir pontos do cartão para o TAP Miles&Go.",
    "url": "https://passageirodeprimeira.com/novidade-agora-e-possivel-transferir-pontos-do-brb-para-o-tap-milesgo/",
-   "titulo": "Passageiro de Primeira: O BRB passa a transferir pontos do cartão para o TAP (set/2023)"
+   "titulo": "Passageiro de Primeira: Agora é possível transferir pontos do BRB para o TAP Miles&Go (set/2023)"
   },
   {
    "slug": "tap-miles-go",
@@ -279,7 +279,7 @@
    "categoria": "parceiros",
    "resumo": "O TAP Miles&Go passa a receber transferências de pontos dos cartões BRB.",
    "url": "https://passageirodeprimeira.com/novidade-agora-e-possivel-transferir-pontos-do-brb-para-o-tap-milesgo/",
-   "titulo": "Passageiro de Primeira: O TAP Miles&Go passa a receber transferências de pontos dos cartões (set/2023)"
+   "titulo": "Passageiro de Primeira: Agora é possível transferir pontos do BRB para o TAP Miles&Go (set/2023)"
   },
   {
    "slug": "livelo",
@@ -287,7 +287,7 @@
    "categoria": "parceiros",
    "resumo": "A Livelo passa a dar pontos na compra de títulos de capitalização Max Prêmios, do Bradesco Capitalização.",
    "url": "https://passageirodeprimeira.com/livelo-inicia-parceria-com-o-bradesco-capitalizacao-e-permite-acumulo-de-pontos-na-compra-de-titulos-de-capitalizacao-max-premios-livelo/",
-   "titulo": "Passageiro de Primeira: A Livelo passa a dar pontos na compra de títulos de capitalização Max Prêmios, do (set/2023)"
+   "titulo": "Passageiro de Primeira: Livelo inicia parceria com o Bradesco Capitalização e permite acúmulo de pontos na compra de títulos de… (set/2023)"
   },
   {
    "slug": "livelo",
@@ -295,7 +295,7 @@
    "categoria": "parceiros",
    "resumo": "Compras com o cartão Nosso Pay nos supermercados Super Nosso, na Grande BH, passam a render 1 ponto Livelo a cada R$ 5 gastos.",
    "url": "https://passageirodeprimeira.com/livelo-anuncia-parceria-com-o-nosso-pay-para-acumulo-de-pontos-em-compras-nos-supermercados-super-nosso-da-regiao-metropolitana-de-bh/",
-   "titulo": "Passageiro de Primeira: parceria com Nosso Pay (set/2023)"
+   "titulo": "Passageiro de Primeira: Livelo anuncia parceria com o Nosso Pay para acúmulo de pontos em compras nos supermercados Super Nosso da… (set/2023)"
   },
   {
    "slug": "lifemiles",
@@ -303,7 +303,7 @@
    "categoria": "regras",
    "resumo": "O desconto para resgates antecipados em voos operados pela Avianca vira regra fixa do LifeMiles, chegando a até 30% conforme rota e antecedência.",
    "url": "https://passageirodeprimeira.com/avianca-torna-permanente-os-descontos-para-resgates-antecipados-no-lifemiles/",
-   "titulo": "Passageiro de Primeira: desconto permanente em resgates antecipados (set/2023)"
+   "titulo": "Passageiro de Primeira: Avianca torna permanente os descontos para resgates antecipados no LifeMiles (set/2023)"
   },
   {
    "slug": "livelo",
@@ -311,7 +311,7 @@
    "categoria": "regras",
    "resumo": "A Livelo passa a creditar pontos pelo envio de notas fiscais de lojas parceiras no aplicativo, começando pelos postos da rede ALE.",
    "url": "https://passageirodeprimeira.com/livelo-permite-acumulo-de-pontos-com-nota-fiscal/",
-   "titulo": "Passageiro de Primeira: acúmulo com nota fiscal (out/2023)"
+   "titulo": "Passageiro de Primeira: Livelo permite acúmulo de pontos com nota fiscal (out/2023)"
   },
   {
    "slug": "livelo",
@@ -319,7 +319,7 @@
    "categoria": "parceiros",
    "resumo": "Cooperados da Unicred podem transferir pontos do programa Único para a Livelo pelo site ou aplicativo da cooperativa.",
    "url": "https://mestredasmilhas.com/livelo-lanca-parceria-com-unicred-para-transferencia-de-pontos-do-programa-de-fidelidade-unico/",
-   "titulo": "Mestre das Milhas: parceria com Unicred (out/2023)"
+   "titulo": "Mestre das Milhas: Livelo lança parceria com Unicred para transferência de pontos do programa de fidelidade Único (out/2023)"
   },
   {
    "slug": "flying-blue",
@@ -327,7 +327,7 @@
    "categoria": "regras",
    "resumo": "Flying Blue adota novo modelo de precificação que reduz o custo mínimo de alguns bilhetes prêmio em classe econômica.",
    "url": "https://passageirodeprimeira.com/flying-blue-altera-precificacao-e-reduz-valores-de-resgates-de-algumas-passagens-bilhetes-premio/",
-   "titulo": "Passageiro de Primeira: nova precificação de resgates (out/2023)"
+   "titulo": "Passageiro de Primeira: Flying Blue altera precificação e reduz valores de resgates de alguns bilhetes prêmio (out/2023)"
   },
   {
    "slug": "tap-miles-go",
@@ -335,7 +335,7 @@
    "categoria": "regras",
    "resumo": "A tarifa Discount da TAP passa a acumular 20% das milhas voadas no Miles&Go para bilhetes emitidos a partir de 01/11/2023.",
    "url": "https://passageirodeprimeira.com/tap-passa-a-disponibilizar-acumulo-de-milhas-na-tarifa-discount/",
-   "titulo": "Passageiro de Primeira: acúmulo na tarifa Discount (nov/2023)"
+   "titulo": "Passageiro de Primeira: TAP passa a disponibilizar acúmulo de milhas na tarifa Discount (nov/2023)"
   },
   {
    "slug": "c6-atomos",
@@ -343,7 +343,7 @@
    "categoria": "regras",
    "resumo": "A quantidade mínima de Átomos para transferência à Livelo sobe de 5.000 para 20.000 pontos, sem aviso prévio.",
    "url": "https://passageirodeprimeira.com/c6-bank-quadruplica-valor-minimo-de-transferencia-de-pontos-atomos-para-a-livelo/",
-   "titulo": "Passageiro de Primeira: mínimo de transferência para Livelo (nov/2023)"
+   "titulo": "Passageiro de Primeira: C6 Bank quadruplica valor mínimo de transferência de pontos Átomos para a Livelo (nov/2023)"
   },
   {
    "slug": "c6-atomos",
@@ -351,7 +351,7 @@
    "categoria": "parceiros",
    "resumo": "O Passaporte Decolar entra como parceiro de transferência de Átomos, na paridade 1:1 e com mínimo de 1.000 pontos.",
    "url": "https://passageirodeprimeira.com/c6-bank-adiciona-o-passaporte-decolar-na-lista-de-parceiros-de-transferencia-de-atomos/",
-   "titulo": "Passageiro de Primeira: novo parceiro Passaporte Decolar (nov/2023)"
+   "titulo": "Passageiro de Primeira: C6 Bank adiciona o Passaporte Decolar na lista de parceiros de transferência de Átomos (nov/2023)"
   },
   {
    "slug": "livelo",
@@ -359,7 +359,7 @@
    "categoria": "parceiros",
    "resumo": "Pontos do BIB Rewards, dos cartões do Banco Industrial do Brasil, podem ser transferidos para a Livelo na proporção 1:1.",
    "url": "https://passageirodeprimeira.com/livelo-e-banco-industrial-do-brasil-bib-anunciam-parceria-para-transferencia-de-pontos/",
-   "titulo": "Passageiro de Primeira: parceria com Banco Industrial do Brasil (dez/2023)"
+   "titulo": "Passageiro de Primeira: Livelo e Banco Industrial do Brasil (BIB) anunciam parceria para transferência de pontos (dez/2023)"
   },
   {
    "slug": "ihg-one-rewards",
@@ -367,7 +367,7 @@
    "categoria": "parceiros",
    "resumo": "Hotéis Iberostar Beachfront Resorts passam a aceitar reservas pagas com pontos IHG One Rewards.",
    "url": "https://passageirodeprimeira.com/novidade-ihg-rewards-agora-permite-resgate-de-hoteis-iberostar-com-pontos/",
-   "titulo": "Passageiro de Primeira: resgate em hotéis Iberostar (dez/2023)"
+   "titulo": "Passageiro de Primeira: IHG Rewards agora permite resgate de hotéis Iberostar com pontos (dez/2023)"
   },
   {
    "slug": "azul-fidelidade",
@@ -375,7 +375,7 @@
    "categoria": "regras",
    "resumo": "Volta a ser cobrada taxa na emissão com pontos feita com menos de 90 dias (doméstico) ou 120 dias (internacional) do embarque; clientes Diamante ficam isentos nos canais digitais.",
    "url": "https://passageirodeprimeira.com/posicionamento-da-azul-sobre-a-cobranca-de-taxa-de-resgate-em-passagens-com-pontos/",
-   "titulo": "Passageiro de Primeira: retorno da taxa de emissão (dez/2023)"
+   "titulo": "Passageiro de Primeira: Posicionamento da Azul sobre a cobrança de taxa de resgate em passagens com pontos (dez/2023)"
   },
   {
    "slug": "ihg-one-rewards",
@@ -383,7 +383,7 @@
    "categoria": "regras",
    "resumo": "Membros Diamond Elite e Business Rewards deixam de pagar a taxa de US$ 5 por 1.000 pontos nas transferências entre contas.",
    "url": "https://passageirodeprimeira.com/ihg-passa-a-realizar-transferencia-gratuita-de-pontos-para-membros-ihg-diamond-e-ihg-business-reward/",
-   "titulo": "Passageiro de Primeira: transferência gratuita para Diamond (dez/2023)"
+   "titulo": "Passageiro de Primeira: IHG passa a realizar transferência gratuita de pontos para membros IHG Diamond e IHG Business Reward (dez/2023)"
   },
   {
    "slug": "flying-blue",
@@ -391,7 +391,7 @@
    "categoria": "parceiros",
    "resumo": "Voos em parceiras fora da SkyTeam, como GOL, Copa, Japan Airlines e Air Corsica, deixam de render milhas bônus e pontos XP no Flying Blue.",
    "url": "https://pontospravoar.com/flying-blue-fara-mudancas-acumulo-milhas-pontos-xp-elite-companhias-parceiras-incluindo-gol/",
-   "titulo": "Pontos pra Voar: acúmulo em parceiras (set/2023)"
+   "titulo": "Pontos pra Voar: Flying Blue fará mudanças no acúmulo de milhas, pontos XP e Elite em companhias parceiras incluindo a Gol (set/2023)"
   },
   {
    "slug": "azul-fidelidade",
@@ -399,7 +399,7 @@
    "categoria": "clube",
    "resumo": "As mensalidades do Clube Azul Fidelidade (TudoAzul) são reajustadas a partir de 01/01/2024; planos anuais mudam ao fim das 12 parcelas.",
    "url": "https://passageirodeprimeira.com/tudoazul-anuncia-mudancas-nos-valores-da-mensalidade-do-seu-clube/",
-   "titulo": "Passageiro de Primeira: reajuste do Clube (nov/2023)"
+   "titulo": "Passageiro de Primeira: TudoAzul anuncia mudanças nos valores da mensalidade do seu Clube (nov/2023)"
   },
   {
    "slug": "smiles",
@@ -407,7 +407,7 @@
    "categoria": "parceiros",
    "resumo": "Voos da Aerolíneas Argentinas só acumulam milhas Smiles em trechos entre Brasil e Argentina; rotas domésticas argentinas deixam de pontuar.",
    "url": "https://passageirodeprimeira.com/smiles-confirma-que-voos-da-aerolineas-argentinas-so-acumularao-milhas-em-rotas-com-o-brasil/",
-   "titulo": "Passageiro de Primeira: acúmulo com Aerolíneas Argentinas (mar/2024)"
+   "titulo": "Passageiro de Primeira: Smiles confirma que voos da Aerolíneas Argentinas só acumularão milhas em rotas com o Brasil (mar/2024)"
   },
   {
    "slug": "emirates-skywards",
@@ -415,7 +415,7 @@
    "categoria": "regras",
    "resumo": "Resgates em classe executiva de companhias parceiras no Skywards passam a ter nova precificação para voos a partir de 10/01/2024.",
    "url": "https://passageirodeprimeira.com/programa-da-emirates-ajustara-os-resgates-de-passagens-em-classe-executiva-das-companhias-parceiras/",
-   "titulo": "Passageiro de Primeira: resgates em parceiras na executiva (out/2023)"
+   "titulo": "Passageiro de Primeira: Emirates Skywards ajustará os resgates de passagens em Classe Executiva das companhias parceiras (out/2023)"
   },
   {
    "slug": "latam-pass",
@@ -423,7 +423,7 @@
    "categoria": "regras",
    "resumo": "Sobem os valores de resgate em companhias parceiras para rotas com origem ou destino na Oceania, Oriente Médio, África e Ásia.",
    "url": "https://passageirodeprimeira.com/ma-noticia-latam-pass-vai-reajustar-tabela-de-resgate-de-parceiros-com-apenas-duas-semanas-de-aviso-previo/",
-   "titulo": "Passageiro de Primeira: reajuste de resgates em parceiras (jan/2024)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela de resgate de parceiros – com apenas duas semanas de aviso prévio (jan/2024)"
   },
   {
    "slug": "iberia-club",
@@ -431,7 +431,7 @@
    "categoria": "regras",
    "resumo": "O Iberia Plus cria os Bonus, recompensas como crédito em serviços e Avios extras liberadas por faixas de Pontos Elite acumulados no ano.",
    "url": "https://passageirodeprimeira.com/iberia-apresenta-novas-recompensas-para-o-acumulo-de-pontos-elite-os-bonus-do-iberia-plus/",
-   "titulo": "Passageiro de Primeira: criação dos Bonus Iberia Plus (abr/2024)"
+   "titulo": "Passageiro de Primeira: Iberia apresenta novas recompensas para o acúmulo de Pontos Elite: os Bonus do Iberia Plus (abr/2024)"
   },
   {
    "slug": "livelo",
@@ -439,7 +439,7 @@
    "categoria": "clube",
    "resumo": "Assinantes de qualquer plano do Clube Livelo ganham desconto variável no resgate de produtos do Shopping Livelo.",
    "url": "https://passageirodeprimeira.com/novidade-na-area-membros-do-clube-livelo-agora-possuem-desconto-exclusivo-no-resgate-de-produtos-no-shopping-livelo/",
-   "titulo": "Passageiro de Primeira: desconto no Shopping Livelo (abr/2024)"
+   "titulo": "Passageiro de Primeira: Membros do Clube Livelo agora possuem desconto exclusivo no resgate de produtos no Shopping Livelo (abr/2024)"
   },
   {
    "slug": "united-mileageplus",
@@ -447,7 +447,7 @@
    "categoria": "regras",
    "resumo": "O MileagePlus encarece, sem aviso, os resgates de passagens prêmio com companhias parceiras em todas as cabines.",
    "url": "https://pontospravoar.com/united-aumenta-valores-dos-resgates-premio-com-parceiros-do-mileageplus/",
-   "titulo": "Pontos pra Voar: aumento de resgates com parceiras (mai/2024)"
+   "titulo": "Pontos pra Voar: United aumenta valores dos resgates prêmio com parceiros do MileagePlus (mai/2024)"
   },
   {
    "slug": "tap-miles-go",
@@ -455,7 +455,7 @@
    "categoria": "regras",
    "resumo": "A passagem prêmio de volta ao mundo do Miles&Go passa a custar 300 mil milhas na econômica e 400 mil na executiva.",
    "url": "https://pontospravoar.com/ma-noticia-tap-reajusta-valores-para-resgates-de-passagens-de-volta-ao-mundo/",
-   "titulo": "Pontos pra Voar: reajuste da volta ao mundo (mai/2024)"
+   "titulo": "Pontos pra Voar: TAP reajusta valores para resgates de passagens de volta ao mundo (mai/2024)"
   },
   {
    "slug": "c6-atomos",
@@ -463,7 +463,7 @@
    "categoria": "regras",
    "resumo": "O mínimo para transferir Átomos à Livelo cai de 20.000 para 1.000 pontos, sem prazo definido para acabar.",
    "url": "https://passageirodeprimeira.com/transferencia-minima-de-atomos-para-a-livelo-cai-para-1-000-pontos-por-tempo-indeterminado/",
-   "titulo": "Passageiro de Primeira: mínimo de transferência para Livelo (mai/2024)"
+   "titulo": "Passageiro de Primeira: Transferência mínima de Átomos para a Livelo cai para 1.000 pontos por tempo indeterminado (mai/2024)"
   },
   {
    "slug": "c6-atomos",
@@ -471,7 +471,7 @@
    "categoria": "regras",
    "resumo": "Os cartões C6 Carbon e C6 Black passam a render até 2,7 e 2,2 Átomos por dólar, respectivamente, mediante critérios de relacionamento.",
    "url": "https://pontospravoar.com/c6-bank-aumenta-pontuacao-dos-cartoes-black-veja-como-voce-pode-turbinar-seus-pontos-com-a-nova-regra/",
-   "titulo": "Pontos pra Voar: nova pontuação dos cartões Black (mai/2024)"
+   "titulo": "Pontos pra Voar: C6 Bank aumenta pontuação dos cartões Black – Veja como você pode turbinar seus pontos com a nova regra (mai/2024)"
   },
   {
    "slug": "smiles",
@@ -479,7 +479,7 @@
    "categoria": "clube",
    "resumo": "Clube Smiles passa a ter benefícios progressivos por plano a partir do 2.000, começando por mais milhas na compra de créditos Uber.",
    "url": "https://passageirodeprimeira.com/novidade-na-area-clube-smiles-melhora-beneficios-aos-seus-assinantes-conforme-plano-de-assinatura/",
-   "titulo": "Passageiro de Primeira: benefícios por plano no Clube (jun/2024)"
+   "titulo": "Passageiro de Primeira: Clube Smiles melhora benefícios aos seus assinantes conforme plano de assinatura (jun/2024)"
   },
   {
    "slug": "brb-curtai",
@@ -487,7 +487,7 @@
    "categoria": "clube",
    "resumo": "Clube Curtaí tem preços reajustados e os planos de 2.000 e 10.000 pontos são substituídos pelos de 2.500 e 12.000 pontos.",
    "url": "https://pontospravoar.com/brb-anuncia-mudancas-e-reajuste-nos-precos-do-clube-curtai/",
-   "titulo": "Pontos pra Voar: reajuste do Clube Curtaí (jun/2024)"
+   "titulo": "Pontos pra Voar: BRB anuncia mudanças e reajuste nos preços do Clube Curtaí+ (jun/2024)"
   },
   {
    "slug": "livelo",
@@ -495,7 +495,7 @@
    "categoria": "regras",
    "resumo": "O Turbo Livelo passa a multiplicar também pontos vindos de cartões de crédito e de transferências de outros programas.",
    "url": "https://passageirodeprimeira.com/turbo-livelo-agora-permite-turbinar-pontos-de-compras-feitas-no-cartao-de-credito-ou-em-transferencias-de-outros-programas/",
-   "titulo": "Passageiro de Primeira: ampliação do Turbo Livelo (jul/2024)"
+   "titulo": "Passageiro de Primeira: Turbo Livelo agora permite turbinar pontos de compras feitas no cartão de crédito ou em transferências de… (jul/2024)"
   },
   {
    "slug": "emirates-skywards",
@@ -503,7 +503,7 @@
    "categoria": "regras",
    "resumo": "Skywards reduz as milhas exigidas em resgates na econômica e diminui o acúmulo nas tarifas econômicas.",
    "url": "https://pontospravoar.com/mudancas-programa-skywards-emirates-resgates-passagens-mais-acessiveis/",
-   "titulo": "Pontos pra Voar: mudanças em resgates e acúmulo (jul/2024)"
+   "titulo": "Pontos pra Voar: Mudanças no programa Skywards da Emirates – Resgates de passagens com milhas mais acessíveis (jul/2024)"
   },
   {
    "slug": "smiles",
@@ -511,7 +511,7 @@
    "categoria": "parceiros",
    "resumo": "Contas Smiles e LifeMiles podem ser vinculadas para converter milhas, na proporção de 2,31 Smiles para 1 LifeMiles, com mínimo de 1.000 milhas.",
    "url": "https://mestredasmilhas.com/smiles-lifemiles/",
-   "titulo": "Mestre das Milhas: conversão com LifeMiles (jul/2024)"
+   "titulo": "Mestre das Milhas: Smiles e Lifemiles agora permitem o vínculo de contas e transferência de milhas entre contas de forma gratuita (jul/2024)"
   },
   {
    "slug": "lifemiles",
@@ -519,7 +519,7 @@
    "categoria": "parceiros",
    "resumo": "O LifeMiles passa a receber milhas Smiles por vínculo de contas, na proporção de 2,31 Smiles para 1 LifeMiles, com validade de um ano.",
    "url": "https://mestredasmilhas.com/smiles-lifemiles/",
-   "titulo": "Mestre das Milhas: conversão com Smiles (jul/2024)"
+   "titulo": "Mestre das Milhas: Smiles e Lifemiles agora permitem o vínculo de contas e transferência de milhas entre contas de forma gratuita (jul/2024)"
   },
   {
    "slug": "azul-fidelidade",
@@ -527,7 +527,7 @@
    "categoria": "regras",
    "resumo": "O desconto da categoria Diamante deixa de valer em emissões para terceiros quando o titular não está na reserva.",
    "url": "https://mestredasmilhas.com/tudoazul-impede-descontos-de-clientes-elite-em-emissao-de-passagens-para-terceiros/",
-   "titulo": "Mestre das Milhas: desconto Diamante para terceiros (jul/2024)"
+   "titulo": "Mestre das Milhas: TudoAzul impede descontos de clientes elite em emissão de passagens para terceiros (jul/2024)"
   },
   {
    "slug": "smiles",
@@ -535,7 +535,7 @@
    "categoria": "clube",
    "resumo": "Assinantes do Clube Smiles a partir do plano 2.000 recebem bônus extra de 3% a 10% nas promoções de transferência de pontos, conforme o plano.",
    "url": "https://pontospravoar.com/novidade-smiles-oferece-ate-10-porcento-bonus-extra-transferencia-pontos-conforme-plano-assinado/",
-   "titulo": "Pontos pra Voar: bônus extra em transferências para o Clube (jul/2024)"
+   "titulo": "Pontos pra Voar: Smiles oferece até 10% de bônus extra na transferência de pontos, conforme o plano assinado (jul/2024)"
   },
   {
    "slug": "azul-fidelidade",
@@ -543,7 +543,7 @@
    "categoria": "parceiros",
    "resumo": "O desconto da Safer para clientes Azul Fidelidade cai de 20% para 15%, Diamante perde corridas gratuitas e três aeroportos saem da parceria.",
    "url": "https://pontospravoar.com/ma-noticia-safer-reduz-desconto-oferecido-clientes-azul-fidelidade/",
-   "titulo": "Pontos pra Voar: parceria com Safer (jul/2024)"
+   "titulo": "Pontos pra Voar: Safer reduz o desconto oferecido para os clientes do Azul Fidelidade (jul/2024)"
   },
   {
    "slug": "smiles",
@@ -551,7 +551,7 @@
    "categoria": "regras",
    "resumo": "Milhas Smiles passam a valer para resgate de pacotes turísticos completos no site Smiles Viagens.",
    "url": "https://pontospravoar.com/novidade-smiles-passa-a-aceitar-resgate-de-pacotes-turisticos-com-milhas/",
-   "titulo": "Pontos pra Voar: resgate de pacotes (jul/2024)"
+   "titulo": "Pontos pra Voar: Smiles passa a aceitar resgate de pacotes turísticos com milhas (jul/2024)"
   },
   {
    "slug": "shell-box",
@@ -559,7 +559,7 @@
    "categoria": "regras",
    "resumo": "Pontos Stix deixam de poder ser usados no pagamento de abastecimentos que já tenham cupom de desconto no Shell Box.",
    "url": "https://pontospravoar.com/shell-box-muda-regra-e-impede-uso-de-pontos-stix-para-obter-descontos/",
-   "titulo": "Pontos pra Voar: uso de Stix com cupons (jul/2024)"
+   "titulo": "Pontos pra Voar: Shell Box muda regra e impede uso de pontos stix para obter descontos (jul/2024)"
   },
   {
    "slug": "latam-pass",
@@ -567,7 +567,7 @@
    "categoria": "regras",
    "resumo": "Novo reajuste da tabela de resgate em parceiras atinge rotas para América do Norte (executiva), Oceania, Oriente Médio, África e Ásia.",
    "url": "https://passageirodeprimeira.com/latam-pass-resgate-parceiros-reajuste-julho/",
-   "titulo": "Passageiro de Primeira: novo reajuste de resgates em parceiras (jul/2024)"
+   "titulo": "Passageiro de Primeira: De novo! LATAM Pass vai reajustar tabela de resgate de parceiros ainda em julho (jul/2024)"
   },
   {
    "slug": "aadvantage",
@@ -575,7 +575,7 @@
    "categoria": "regras",
    "resumo": "Upgrades comprados com dinheiro em voos da American Airlines passam a render milhas AAdvantage e pontos de status (Loyalty Points).",
    "url": "https://passageirodeprimeira.com/ganhe-milhas-upgrade-american-airlines/",
-   "titulo": "Passageiro de Primeira: upgrade pago passa a render milhas (ago/2024)"
+   "titulo": "Passageiro de Primeira: Ganhe milhas ao realizar um upgrade pagante na American Airlines (ago/2024)"
   },
   {
    "slug": "livelo",
@@ -583,7 +583,7 @@
    "categoria": "parceiros",
    "resumo": "A transferência de pontos Livelo para o TAP Miles&Go deixa de estar disponível para a base geral e fica restrita a portadores do cartão Bradesco Amex The Centurion.",
    "url": "https://passageirodeprimeira.com/livelo-restringe-transferencias-para-o-tap-milesgo-apenas-para-portadores-do-the-centurion-card/",
-   "titulo": "Passageiro de Primeira: fim da transferência para a TAP (ago/2024)"
+   "titulo": "Passageiro de Primeira: Livelo restringe transferências para o TAP Miles&GO e mantém apenas para portadores do The Centurion Card (ago/2024)"
   },
   {
    "slug": "smiles",
@@ -591,7 +591,7 @@
    "categoria": "clube",
    "resumo": "Assinantes do Clube Smiles passam a ter 5% de desconto em pacotes da Smiles Viagens pagos com cartão.",
    "url": "https://passageirodeprimeira.com/smiles-terceiro-novo-beneficio-assinantes-clube/",
-   "titulo": "Passageiro de Primeira: desconto em pacotes para o Clube (ago/2024)"
+   "titulo": "Passageiro de Primeira: Smiles anuncia o terceiro novo benefício para assinantes do Clube (ago/2024)"
   },
   {
    "slug": "qatar-privilege-club",
@@ -599,7 +599,7 @@
    "categoria": "regras",
    "resumo": "Voos prêmio da Iberia passam a poder ser emitidos com Avios diretamente no site do Privilege Club, sem necessidade de central de atendimento.",
    "url": "https://passageirodeprimeira.com/privilege-club-qatar-resgate-de-voos-iberia-online/",
-   "titulo": "Passageiro de Primeira: resgate de voos Iberia online (ago/2024)"
+   "titulo": "Passageiro de Primeira: Privilege Club da Qatar passa a permitir o resgate de voos prêmio da Iberia online (ago/2024)"
   },
   {
    "slug": "smiles",
@@ -607,7 +607,7 @@
    "categoria": "outro",
    "resumo": "Milhas Smiles passam a poder ser usadas para resgatar viagens de cruzeiro.",
    "url": "https://pontospravoar.com/smiles-passa-a-permitir-resgates-de-cruzeiros-com-milhas/",
-   "titulo": "Pontos pra Voar: resgate de cruzeiros (ago/2024)"
+   "titulo": "Pontos pra Voar: Smiles passa a permitir resgates de cruzeiros com milhas (ago/2024)"
   },
   {
    "slug": "smiles",
@@ -615,7 +615,7 @@
    "categoria": "clube",
    "resumo": "Compras no Shopping Smiles rendem milhas extras para assinantes do Clube: +0,5 por real nos planos 2.000 a 5.000, +1 nos planos 7.000 e 10.000 e +1,5 no 20.000 ou Diamante.",
    "url": "https://passageirodeprimeira.com/smiles-anuncia-quarto-novo-beneficio-assinantes-clube/",
-   "titulo": "Passageiro de Primeira: milhas extras no Shopping para o Clube (ago/2024)"
+   "titulo": "Passageiro de Primeira: Smiles anuncia o quarto novo benefício para assinantes do Clube (ago/2024)"
   },
   {
    "slug": "lifemiles",
@@ -623,7 +623,7 @@
    "categoria": "parceiros",
    "resumo": "Milhas LifeMiles, da Avianca, passam a poder ser transferidas para contas Smiles.",
    "url": "https://passageirodeprimeira.com/milhas-lifemiles-avianca-smiles/",
-   "titulo": "Passageiro de Primeira: transferência para a Smiles (set/2024)"
+   "titulo": "Passageiro de Primeira: Milhas do lifemiles da avianca agora podem ser transferidas à Smiles (set/2024)"
   },
   {
    "slug": "smiles",
@@ -631,7 +631,7 @@
    "categoria": "parceiros",
    "resumo": "A Smiles passa a receber transferências de milhas do programa LifeMiles, da Avianca.",
    "url": "https://passageirodeprimeira.com/milhas-lifemiles-avianca-smiles/",
-   "titulo": "Passageiro de Primeira: LifeMiles vira parceiro de transferência (set/2024)"
+   "titulo": "Passageiro de Primeira: Milhas do lifemiles da avianca agora podem ser transferidas à Smiles (set/2024)"
   },
   {
    "slug": "azul-fidelidade",
@@ -639,7 +639,7 @@
    "categoria": "parceiros",
    "resumo": "Voos da Aegean Airlines passam a poder ser emitidos com pontos Azul Fidelidade.",
    "url": "https://passageirodeprimeira.com/aegean-voos-azul-fidelidade/",
-   "titulo": "Passageiro de Primeira: resgates com a Aegean (set/2024)"
+   "titulo": "Passageiro de Primeira: Voos com a Aegean Airlines estão disponíveis para resgate com pontos do Azul Fidelidade (set/2024)"
   },
   {
    "slug": "smiles",
@@ -647,7 +647,7 @@
    "categoria": "clube",
    "resumo": "Assinantes do Clube Smiles ganham bônus na compra, reativação e transferência de milhas entre contas, de 10% no plano 1.000 a 100% no plano 20.000 ou Diamante.",
    "url": "https://passageirodeprimeira.com/smiles-anuncia-o-quinto-novo-beneficio-para-assinantes-do-clube/",
-   "titulo": "Passageiro de Primeira: bônus na compra e transferência para o Clube (set/2024)"
+   "titulo": "Passageiro de Primeira: Smiles anuncia o quinto novo benefício para assinantes do Clube (set/2024)"
   },
   {
    "slug": "livelo",
@@ -655,7 +655,7 @@
    "categoria": "regras",
    "resumo": "O Turbo Livelo, que permite multiplicar pontos mediante pagamento, passa a valer também para pontos ganhos em compras no Shopping Livelo, com limite diário de 200 mil a 400 mil pontos conforme o plano do Clube.",
    "url": "https://passageirodeprimeira.com/livelo-permite-turbinar-pontos-acumulados-em-compras-do-shopping-livelo/",
-   "titulo": "Passageiro de Primeira: Turbo Livelo no Shopping (set/2024)"
+   "titulo": "Passageiro de Primeira: Livelo permite turbinar pontos acumulados em compras do Shopping Livelo (set/2024)"
   },
   {
    "slug": "smiles",
@@ -663,7 +663,7 @@
    "categoria": "validade",
    "resumo": "Milhas de assinantes do Clube Smiles passam a valer 10 anos nos planos 1.000 a 5.000 e deixam de expirar nos planos 7.000, 10.000 e 20.000.",
    "url": "https://passageirodeprimeira.com/smiles-anuncia-setimo-novo-beneficio-assinantes-clube/",
-   "titulo": "Passageiro de Primeira: validade estendida para o Clube (out/2024)"
+   "titulo": "Passageiro de Primeira: Smiles anuncia o sétimo novo benefício para assinantes do Clube (out/2024)"
   },
   {
    "slug": "aadvantage",
@@ -671,7 +671,7 @@
    "categoria": "regras",
    "resumo": "O custo em milhas para obter status AAdvantage cai: Gold passa a 5 mil, Platinum a 8 mil, Platinum Pro a 12 mil e Executive Platinum a 20 mil milhas.",
    "url": "https://pontospravoar.com/programa-aadvantage-possibilita-resgate-de-status-com-milhas/",
-   "titulo": "Pontos pra Voar: status com milhas mais barato (out/2024)"
+   "titulo": "Pontos pra Voar: Programa AAdvantage possibilita resgate de status com milhas (out/2024)"
   },
   {
    "slug": "livelo",
@@ -679,7 +679,7 @@
    "categoria": "parceiros",
    "resumo": "A Shopee entra como parceira de acúmulo da Livelo, com pontos por real gasto em compras na loja.",
    "url": "https://passageirodeprimeira.com/livelo-parceria-shopee-4-pontos-por-real/",
-   "titulo": "Passageiro de Primeira: parceria com a Shopee (out/2024)"
+   "titulo": "Passageiro de Primeira: Livelo inicia parceria com a Shopee e oferece até 4 pontos por real gasto (out/2024)"
   },
   {
    "slug": "livelo",
@@ -687,7 +687,7 @@
    "categoria": "parceiros",
    "resumo": "Encerrada a transferência de pontos Livelo para o programa Coopera, do Sicoob; o envio do Coopera para a Livelo continua.",
    "url": "https://pontospravoar.com/fim-da-transferencia-de-pontos-da-livelo-para-o-coopera/",
-   "titulo": "Pontos pra Voar: fim da transferência para o Coopera (out/2024)"
+   "titulo": "Pontos pra Voar: Fim da transferência de pontos da Livelo para o Coopera (out/2024)"
   },
   {
    "slug": "flying-blue",
@@ -695,7 +695,7 @@
    "categoria": "clube",
    "resumo": "O Flying Blue lança assinatura mensal de milhas, com planos de 2 mil a 17 mil milhas por mês cobrados em dólar.",
    "url": "https://passageirodeprimeira.com/flying-blue-lanca-clube-assinatura/",
-   "titulo": "Passageiro de Primeira: lançamento do clube de assinatura (out/2024)"
+   "titulo": "Passageiro de Primeira: Flying Blue lança clube de assinatura (out/2024)"
   },
   {
    "slug": "aadvantage",
@@ -703,7 +703,7 @@
    "categoria": "regras",
    "resumo": "Resgates de voos da Fiji Airways com milhas AAdvantage passam a seguir preços dinâmicos em vez de tabela fixa.",
    "url": "https://passageirodeprimeira.com/aadvantage-tabela-dinamica-fiji-airways/",
-   "titulo": "Passageiro de Primeira: tabela dinâmica para a Fiji Airways (nov/2024)"
+   "titulo": "Passageiro de Primeira: AAdvantage adota tabela dinâmica para resgates com a Fiji Airways (nov/2024)"
   },
   {
    "slug": "brb-curtai",
@@ -711,7 +711,7 @@
    "categoria": "regras",
    "resumo": "O saldo mínimo para transferir pontos Curtaí passa a ser de 100 mil para a TAP, 10 mil para LATAM Pass e Smiles, 5 mil para a Azul e 2 mil para o ALL.",
    "url": "https://passageirodeprimeira.com/curtai-do-brb-aumenta-quantidade-de-pontos-nas-transferencias-para-programas-parceiros/",
-   "titulo": "Passageiro de Primeira: novos mínimos de transferência (nov/2024)"
+   "titulo": "Passageiro de Primeira: Curtaí do BRB aumenta quantidade de pontos nas transferências para programas parceiros (nov/2024)"
   },
   {
    "slug": "latam-pass",
@@ -719,7 +719,7 @@
    "categoria": "regras",
    "resumo": "Serviços adicionais comprados pela LATAM, como assento, bagagem extra, upgrade e embarque prioritário, passam a gerar pontos e pontos qualificáveis.",
    "url": "https://pontospravoar.com/latam-pass-permitira-acumulo-pontos-qualificaveis-compra-servicos-adicionais/",
-   "titulo": "Pontos pra Voar: pontos em serviços adicionais (dez/2024)"
+   "titulo": "Pontos pra Voar: LATAM Pass permitirá o acúmulo de pontos qualificáveis na compra de serviços adicionais (dez/2024)"
   },
   {
    "slug": "all-accor",
@@ -727,7 +727,7 @@
    "categoria": "parceiros",
    "resumo": "Membros ALL com status a partir de Silver que também são Diamante no Azul Fidelidade passam a acumular nos dois programas na mesma hospedagem, após vincular as contas.",
    "url": "https://mestredasmilhas.com/atencao-agora-voce-acumula-pontos-ao-mesmo-tempo-no-all-e-azul/",
-   "titulo": "Mestre das Milhas: acúmulo duplo com a Azul (fev/2025)"
+   "titulo": "Mestre das Milhas: Agora você acumula pontos ao mesmo tempo no ALL e AZUL (fev/2025)"
   },
   {
    "slug": "azul-fidelidade",
@@ -735,7 +735,7 @@
    "categoria": "parceiros",
    "resumo": "Clientes Diamante do Azul Fidelidade com status no ALL Accor passam a acumular pontos nos dois programas ao mesmo tempo em hotéis Accor.",
    "url": "https://mestredasmilhas.com/atencao-agora-voce-acumula-pontos-ao-mesmo-tempo-no-all-e-azul/",
-   "titulo": "Mestre das Milhas: acúmulo duplo com o ALL (fev/2025)"
+   "titulo": "Mestre das Milhas: Agora você acumula pontos ao mesmo tempo no ALL e AZUL (fev/2025)"
   },
   {
    "slug": "smiles",
@@ -743,7 +743,7 @@
    "categoria": "regras",
    "resumo": "O preço do milheiro na compra direta de milhas Smiles sobe de R$ 70 para R$ 80, e reativação e transferência passam de R$ 60 para R$ 70 por mil.",
    "url": "https://pontospravoar.com/smiles-aumenta-preco-milheiro/",
-   "titulo": "Pontos pra Voar: alta no preço do milheiro (abr/2025)"
+   "titulo": "Pontos pra Voar: Smiles aumenta o preço do milheiro – Será que os demais programas seguirão o exemplo? (abr/2025)"
   },
   {
    "slug": "latam-pass",
@@ -751,7 +751,7 @@
    "categoria": "regras",
    "resumo": "A tabela fixa de resgates com companhias parceiras sobe cerca de 20%, com impacto maior em rotas da Qatar Airways; trechos com origem ou destino no Brasil não mudam.",
    "url": "https://passageirodeprimeira.com/latam-pass-vai-reajustar-tabela-fixa-de-resgate-com-companhias-parceiras/",
-   "titulo": "Passageiro de Primeira: reajuste da tabela de parceiras (mar/2025)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela fixa de resgate com companhias parceiras (mar/2025)"
   },
   {
    "slug": "smiles",
@@ -759,7 +759,7 @@
    "categoria": "clube",
    "resumo": "As mensalidades do Clube Smiles sobem entre 5% e 16% para novos assinantes; quem já assinava mantém o valor por mais 12 meses.",
    "url": "https://passageirodeprimeira.com/smiles-reajusta-os-valores-do-clube-e-da-compra-de-milhas/",
-   "titulo": "Passageiro de Primeira: reajuste do Clube (mai/2025)"
+   "titulo": "Passageiro de Primeira: Smiles reajusta os valores do Clube e da compra de milhas (mai/2025)"
   },
   {
    "slug": "iberia-club",
@@ -767,7 +767,7 @@
    "categoria": "regras",
    "resumo": "Passagens Iberia na tarifa básica emitidas com Avios deixam de incluir bagagem despachada e não são mais reembolsáveis em caso de cancelamento.",
    "url": "https://pontospravoar.com/iberia-muda-regras-nos-resgates-com-avios-sem-bagagem-despachada-e-sem-reembolso-em-classe-economica/",
-   "titulo": "Pontos pra Voar: tarifa básica sem bagagem e sem reembolso (mai/2025)"
+   "titulo": "Pontos pra Voar: Iberia muda regras nos resgates com Avios: sem bagagem despachada e sem reembolso na tarifa básica (mai/2025)"
   },
   {
    "slug": "c6-atomos",
@@ -775,7 +775,7 @@
    "categoria": "regras",
    "resumo": "Compras no débito com o cartão C6 Platinum deixam de gerar pontos Átomos.",
    "url": "https://passageirodeprimeira.com/c6-bank-vai-descontinuar-acumulo-de-pontos-atomos-em-compras-no-debito/",
-   "titulo": "Passageiro de Primeira: fim do acúmulo no débito (abr/2025)"
+   "titulo": "Passageiro de Primeira: C6 Bank vai descontinuar acúmulo de pontos Átomos em compras no débito (abr/2025)"
   },
   {
    "slug": "hilton-honors",
@@ -783,7 +783,7 @@
    "categoria": "regras",
    "resumo": "O Hilton Honors eleva mais uma vez o máximo de pontos cobrados por noite em resgates de hospedagem.",
    "url": "https://pontospravoar.com/hilton-honors-aumenta-o-teto-de-resgates-com-pontos-de-novo/",
-   "titulo": "Pontos pra Voar: teto de resgates maior (jun/2025)"
+   "titulo": "Pontos pra Voar: Hilton Honors aumenta o teto de resgates com pontos (de novo) (jun/2025)"
   },
   {
    "slug": "aadvantage",
@@ -791,7 +791,7 @@
    "categoria": "outro",
    "resumo": "Milhas AAdvantage passam a poder ser usadas para reservar viagens de cruzeiro.",
    "url": "https://passageirodeprimeira.com/aadvantage-permite-o-resgate-de-viagens-em-cruzeiros-com-milhas/",
-   "titulo": "Passageiro de Primeira: resgate de cruzeiros (jun/2025)"
+   "titulo": "Passageiro de Primeira: AAdvantage permite o resgate de viagens em cruzeiros com milhas (jun/2025)"
   },
   {
    "slug": "azul-fidelidade",
@@ -799,7 +799,7 @@
    "categoria": "regras",
    "resumo": "A taxa de emissão de passagens com pontos passa a valer para qualquer resgate feito a menos de 90 dias do voo, nacional ou internacional, com descontos por categoria; Diamante só fica isento como titular na reserva.",
    "url": "https://passageirodeprimeira.com/azul-anuncia-novas-regras-para-taxa-de-resgate-em-passagens-com-pontos/",
-   "titulo": "Passageiro de Primeira: novas regras da taxa de resgate (jul/2025)"
+   "titulo": "Passageiro de Primeira: Azul anuncia novas regras para taxa de resgate em passagens com pontos (jul/2025)"
   },
   {
    "slug": "latam-pass",
@@ -807,7 +807,7 @@
    "categoria": "regras",
    "resumo": "Resgates com a Qatar Airways pela tabela fixa ficam limitados a voos com origem ou destino no Brasil.",
    "url": "https://passageirodeprimeira.com/latam-pass-restringe-resgates-com-a-qatar-airways-atraves-da-tabela-fixa-do-programa/",
-   "titulo": "Passageiro de Primeira: restrição na Qatar pela tabela fixa (ago/2025)"
+   "titulo": "Passageiro de Primeira: LATAM Pass restringe resgates com a Qatar Airways através da tabela fixa do programa (ago/2025)"
   },
   {
    "slug": "esfera",
@@ -815,7 +815,7 @@
    "categoria": "parceiros",
    "resumo": "Flying Blue e IHG One Rewards passam a receber transferências de pontos Esfera, com paridade melhor para assinantes do Clube Esfera.",
    "url": "https://pontospravoar.com/esfera-adiciona-dois-novos-parceiros-transferencia-pontos-mais-11-lojas-parceiras/",
-   "titulo": "Pontos pra Voar: novos parceiros Flying Blue e IHG (set/2025)"
+   "titulo": "Pontos pra Voar: Esfera adiciona dois novos parceiros para transferência de pontos e mais 11 lojas parceiras (set/2025)"
   },
   {
    "slug": "livelo",
@@ -823,7 +823,7 @@
    "categoria": "regras",
    "resumo": "A Livelo cria o Grupo de Transferência, assinatura anual de R$ 118,80 em que um titular recebe pontos de até dois membros, com limite mensal conforme o plano do Clube.",
    "url": "https://passageirodeprimeira.com/livelo-lanca-grupo-de-transferencia-para-envio-de-pontos-entre-contas/",
-   "titulo": "Passageiro de Primeira: Grupo de Transferência (set/2025)"
+   "titulo": "Passageiro de Primeira: Livelo lança ‘Grupo de Transferência’ para envio de pontos entre contas (set/2025)"
   },
   {
    "slug": "united-mileageplus",
@@ -831,7 +831,7 @@
    "categoria": "parceiros",
    "resumo": "Voos da SWISS deixam de dar milhas bônus de status aos membros Premier do MileagePlus; a Edelweiss continua elegível.",
    "url": "https://pontospravoar.com/mileageplus-united-retira-swiss-da-lista-de-parceiras-elegiveis-para-milhas-bonus/",
-   "titulo": "Pontos pra Voar: SWISS sai do bônus Premier (set/2025)"
+   "titulo": "Pontos pra Voar: MileagePlus: United retira SWISS da lista de parceiras elegíveis para milhas bônus (set/2025)"
   },
   {
    "slug": "sicredi",
@@ -839,7 +839,7 @@
    "categoria": "regras",
    "resumo": "O cartão Sicredi Mastercard Black passa a pontuar por faixa de gasto mensal: 2 pontos por dólar até R$ 10 mil, 2,3 até R$ 20 mil e 2,5 acima disso.",
    "url": "https://passageirodeprimeira.com/sicredi-aumenta-pontuacao-do-cartao-mastercard-black-e-oferece-30-mil-pontos-bonus-de-adesao/",
-   "titulo": "Passageiro de Primeira: nova pontuação do Black (set/2025)"
+   "titulo": "Passageiro de Primeira: Sicredi aumenta pontuação do cartão Mastercard Black e oferece 30 mil pontos bônus de adesão (set/2025)"
   },
   {
    "slug": "qatar-privilege-club",
@@ -847,7 +847,7 @@
    "categoria": "regras",
    "resumo": "Voos de parceiras como LATAM, Finnair e Japan Airlines passam a poder ser emitidos com Avios na tarifa Flexi, mais cara que a award e com mais datas.",
    "url": "https://passageirodeprimeira.com/privilege-club-da-qatar-disponibiliza-novas-possibilidades-de-resgate-com-parceiras-na-tarifa-flexi/",
-   "titulo": "Passageiro de Primeira: tarifa Flexi com parceiras (set/2025)"
+   "titulo": "Passageiro de Primeira: Privilege Club da Qatar disponibiliza novas possibilidades de resgate com parceiras na tarifa Flexi (set/2025)"
   },
   {
    "slug": "xp-investimentos",
@@ -855,7 +855,7 @@
    "categoria": "regras",
    "resumo": "O cartão XP Legacy passa a render até 9,5 pontos por dólar em compras internacionais no crédito, ou Investback de até 5,3%.",
    "url": "https://pontospravoar.com/xp-eleva-pontuacao-do-cartao-legacy-para-ate-95-pontos-por-dolar/",
-   "titulo": "Pontos pra Voar: nova pontuação do Legacy (out/2025)"
+   "titulo": "Pontos pra Voar: XP eleva pontuação do Cartão Legacy para até 9,5 pontos por dólar (out/2025)"
   },
   {
    "slug": "qatar-privilege-club",
@@ -863,7 +863,7 @@
    "categoria": "regras",
    "resumo": "Marcar assento antecipadamente na Executiva em passagens emitidas com Avios passa a ser cobrado, com desconto para Burgundy e Silver e isenção para Gold e Platinum.",
    "url": "https://passageirodeprimeira.com/qatar-airways-passa-a-cobrar-marcacao-de-assento-na-classe-executiva-em-resgates-com-avios/",
-   "titulo": "Passageiro de Primeira: assento pago na Executiva com Avios (nov/2025)"
+   "titulo": "Passageiro de Primeira: Qatar Airways passa a cobrar marcação de assento na Classe Executiva em resgates com Avios (nov/2025)"
   },
   {
    "slug": "esfera",
@@ -871,7 +871,7 @@
    "categoria": "regras",
    "resumo": "O cartão Santander SX deixa de gerar pontos Esfera; o saldo já acumulado segue válido até o vencimento.",
    "url": "https://passageirodeprimeira.com/cartao-sx-do-santander-deixara-de-acumular-pontos-esfera/",
-   "titulo": "Passageiro de Primeira: SX deixa de pontuar (out/2025)"
+   "titulo": "Passageiro de Primeira: Cartão SX do Santander deixará de acumular pontos Esfera (out/2025)"
   },
   {
    "slug": "british-airways-club",
@@ -879,7 +879,7 @@
    "categoria": "regras",
    "resumo": "Os preços de resgate com Avios em voos da British Airways sobem cerca de 10% em média para emissões feitas a partir da data de vigência.",
    "url": "https://passageirodeprimeira.com/british-airways-atualiza-tabela-de-resgates-e-novos-precos-em-avios-entram-em-vigor/",
-   "titulo": "Passageiro de Primeira: reajuste da tabela de Avios (dez/2025)"
+   "titulo": "Passageiro de Primeira: British Airways atualiza tabela de resgates e novos preços em Avios entram em vigor (dez/2025)"
   },
   {
    "slug": "all-accor",
@@ -887,7 +887,7 @@
    "categoria": "regras",
    "resumo": "Membros Platinum e Diamond do ALL Accor passam a ter prioridade no resgate de experiências com pontos.",
    "url": "https://pontospravoar.com/mudou-associados-platinum-diamond-passam-prioridade-resgate-experiencias-all-accor/",
-   "titulo": "Pontos pra Voar: Membros Platinum e Diamond do ALL Accor passam a ter prioridade no resgate de (dez/2025)"
+   "titulo": "Pontos pra Voar: Associados Platinum e Diamond passam a ter prioridade no resgate de experiências no ALL Accor (dez/2025)"
   },
   {
    "slug": "aadvantage",
@@ -895,7 +895,7 @@
    "categoria": "regras",
    "resumo": "Voos American Airlines na tarifa Basic Economy deixam de acumular milhas e Loyalty Points no AAdvantage.",
    "url": "https://passageirodeprimeira.com/american-airlines-retira-acumulo-de-milhas-e-loyalty-points-em-voos-de-tarifa-basic-economy/",
-   "titulo": "Passageiro de Primeira: Voos American Airlines na tarifa Basic Economy deixam de acumular milhas e Loyalty Points (dez/2025)"
+   "titulo": "Passageiro de Primeira: American Airlines retira acúmulo de milhas e Loyalty Points em voos de tarifa Basic Economy (dez/2025)"
   },
   {
    "slug": "iberia-club",
@@ -903,7 +903,7 @@
    "categoria": "parceiros",
    "resumo": "Acordo entre Iberia e LATAM amplia os benefícios recíprocos e o acúmulo de Avios em voos da LATAM.",
    "url": "https://pontospravoar.com/acordo-entre-iberia-e-latam-traz-novos-beneficios-e-maior-acumulo-de-avios/",
-   "titulo": "Pontos pra Voar: Acordo entre Iberia e LATAM amplia os benefícios recíprocos e o acúmulo de Avios em voos (jan/2026)"
+   "titulo": "Pontos pra Voar: Acordo entre Iberia e LATAM traz novos benefícios e maior acúmulo de Avios (jan/2026)"
   },
   {
    "slug": "azul-fidelidade",
@@ -911,7 +911,7 @@
    "categoria": "clube",
    "resumo": "O Clube Azul passa a dar, de forma fixa, bônus extra de até 30% nas transferências de pontos, conforme o tempo de assinatura.",
    "url": "https://passageirodeprimeira.com/novo-beneficio-fixo-do-clube-azul-oferece-ate-30-de-bonus-extra-nas-transferencias-de-pontos/",
-   "titulo": "Passageiro de Primeira: O Clube Azul passa a dar, de forma fixa, bônus extra de até 30% nas transferências de (jan/2026)"
+   "titulo": "Passageiro de Primeira: Novo benefício fixo do Clube Azul oferece até 30% de bônus extra nas transferências de pontos (jan/2026)"
   },
   {
    "slug": "latam-pass",
@@ -919,7 +919,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass reduz a pontuação bônus dos cartões de crédito co-branded.",
    "url": "https://pontospravoar.com/ma-noticia-latam-pass-corta-pontuacao-bonus-dos-cartoes-co-branded/",
-   "titulo": "Pontos pra Voar: O LATAM Pass reduz a pontuação bônus dos cartões de crédito (jan/2026)"
+   "titulo": "Pontos pra Voar: LATAM Pass reduz pontuação bônus dos cartões co-branded (jan/2026)"
   },
   {
    "slug": "latam-pass",
@@ -927,7 +927,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass anuncia reajuste da tabela fixa de resgate com companhias parceiras a partir de março de 2026.",
    "url": "https://passageirodeprimeira.com/latam-pass-vai-reajustar-tabela-fixa-de-resgate-com-companhias-parceiras-a-partir-de-marco/",
-   "titulo": "Passageiro de Primeira: O LATAM Pass anuncia reajuste da tabela fixa de resgate com companhias parceiras a partir (jan/2026)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela fixa de resgate com companhias parceiras a partir de março (jan/2026)"
   },
   {
    "slug": "btg-pactual",
@@ -935,7 +935,7 @@
    "categoria": "parceiros",
    "resumo": "O BTG Pactual anuncia o fim da transferência de pontos dos cartões para a Esfera.",
    "url": "https://pontospravoar.com/ma-noticia-btg-pactual-anuncia-fim-da-transferencia-de-pontos-para-a-esfera/",
-   "titulo": "Pontos pra Voar: O BTG Pactual anuncia o fim da transferência de pontos dos cartões para a (fev/2026)"
+   "titulo": "Pontos pra Voar: BTG Pactual anuncia fim da transferência de pontos para a Esfera (fev/2026)"
   },
   {
    "slug": "esfera",
@@ -943,7 +943,7 @@
    "categoria": "parceiros",
    "resumo": "A Esfera deixa de receber transferências de pontos dos cartões BTG Pactual.",
    "url": "https://pontospravoar.com/ma-noticia-btg-pactual-anuncia-fim-da-transferencia-de-pontos-para-a-esfera/",
-   "titulo": "Pontos pra Voar: A Esfera deixa de receber transferências de pontos dos cartões BTG (fev/2026)"
+   "titulo": "Pontos pra Voar: BTG Pactual anuncia fim da transferência de pontos para a Esfera (fev/2026)"
   },
   {
    "slug": "latam-pass",
@@ -951,7 +951,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass passa a exigir reconhecimento facial para resgates de milhas feitos no Brasil.",
    "url": "https://pontospravoar.com/latam-pass-passa-a-exigir-reconhecimento-facial-para-resgate-de-milhas-no-brasil/",
-   "titulo": "Pontos pra Voar: O LATAM Pass passa a exigir reconhecimento facial para resgates de milhas feitos no (fev/2026)"
+   "titulo": "Pontos pra Voar: LATAM Pass passa a exigir reconhecimento facial para resgate de milhas no Brasil (fev/2026)"
   },
   {
    "slug": "united-mileageplus",
@@ -959,7 +959,7 @@
    "categoria": "regras",
    "resumo": "O MileagePlus reduz o acúmulo de milhas e anuncia um cartão de crédito co-branded no Brasil.",
    "url": "https://pontospravoar.com/united-reduz-acumulo-de-milhas-no-mileageplus-e-anuncia-cartao-co-branded-no-brasil/",
-   "titulo": "Pontos pra Voar: O MileagePlus reduz o acúmulo de milhas e anuncia um cartão de crédito co-branded no (fev/2026)"
+   "titulo": "Pontos pra Voar: United reduz acúmulo de milhas no MileagePlus e anuncia cartão co-branded no Brasil (fev/2026)"
   },
   {
    "slug": "world-of-hyatt",
@@ -967,7 +967,7 @@
    "categoria": "regras",
    "resumo": "O World of Hyatt anuncia nova tabela de resgates e outras mudanças nas regras do programa.",
    "url": "https://passageirodeprimeira.com/world-of-hyatt-atualizacao-tabela-de-resgates-mudancas/",
-   "titulo": "Passageiro de Primeira: O World of Hyatt anuncia nova tabela de resgates e outras mudanças nas regras do (mar/2026)"
+   "titulo": "Passageiro de Primeira: World of Hyatt anuncia atualização da tabela de resgates e outras mudanças (mar/2026)"
   },
   {
    "slug": "aadvantage",
@@ -975,7 +975,7 @@
    "categoria": "regras",
    "resumo": "O AAdvantage amplia a oferta de resgates em voos da GOL e passa a usar preços dinâmicos nesses trechos.",
    "url": "https://pontospravoar.com/american-airlines-aumenta-disponibilidade-resgates-milhas-gol/",
-   "titulo": "Pontos pra Voar: O AAdvantage amplia a oferta de resgates em voos da GOL e passa a usar preços dinâmicos (mar/2026)"
+   "titulo": "Pontos pra Voar: American Airlines aumenta disponibilidade de resgates com milhas na GOL e inclui tabela dinâmica (mar/2026)"
   },
   {
    "slug": "livelo",
@@ -983,7 +983,7 @@
    "categoria": "parceiros",
    "resumo": "A Amazon encerra a parceria de acúmulo de pontos com a Livelo.",
    "url": "https://passageirodeprimeira.com/amazon-encerra-parcerias-com-programas-de-fidelidade/",
-   "titulo": "Passageiro de Primeira: A Amazon encerra a parceria de acúmulo de pontos com a (mar/2026)"
+   "titulo": "Passageiro de Primeira: Amazon vai encerrar parcerias de acúmulo com programas de fidelidade (mar/2026)"
   },
   {
    "slug": "esfera",
@@ -991,7 +991,7 @@
    "categoria": "parceiros",
    "resumo": "A Amazon encerra a parceria de acúmulo de pontos com a Esfera.",
    "url": "https://passageirodeprimeira.com/amazon-encerra-parcerias-com-programas-de-fidelidade/",
-   "titulo": "Passageiro de Primeira: A Amazon encerra a parceria de acúmulo de pontos com a (mar/2026)"
+   "titulo": "Passageiro de Primeira: Amazon vai encerrar parcerias de acúmulo com programas de fidelidade (mar/2026)"
   },
   {
    "slug": "latam-pass",
@@ -999,7 +999,7 @@
    "categoria": "parceiros",
    "resumo": "A Amazon encerra a parceria de acúmulo de pontos com o LATAM Pass.",
    "url": "https://passageirodeprimeira.com/amazon-encerra-parcerias-com-programas-de-fidelidade/",
-   "titulo": "Passageiro de Primeira: A Amazon encerra a parceria de acúmulo de pontos com o LATAM (mar/2026)"
+   "titulo": "Passageiro de Primeira: Amazon vai encerrar parcerias de acúmulo com programas de fidelidade (mar/2026)"
   },
   {
    "slug": "british-airways-club",
@@ -1007,7 +1007,7 @@
    "categoria": "regras",
    "resumo": "Programas que usam Avios passam a ter restrição para mover saldo entre si.",
    "url": "https://pontospravoar.com/avios-cria-restricao-para-transferencia-entre-programas-entenda-o-que-muda/",
-   "titulo": "Pontos pra Voar: Programas que usam Avios passam a ter restrição para mover saldo entre (mar/2026)"
+   "titulo": "Pontos pra Voar: Avios cria restrição para transferência entre programas – entenda o que muda (mar/2026)"
   },
   {
    "slug": "lifemiles",
@@ -1015,7 +1015,7 @@
    "categoria": "regras",
    "resumo": "O LifeMiles volta a aumentar o custo em milhas de resgates, sem aviso prévio.",
    "url": "https://pontospravoar.com/sem-aviso-avianca-volta-a-encarecer-resgates-no-programa-lifemiles/",
-   "titulo": "Pontos pra Voar: O LifeMiles volta a aumentar o custo em milhas de resgates, sem aviso (abr/2026)"
+   "titulo": "Pontos pra Voar: Sem aviso, Avianca volta a encarecer resgates no programa LifeMiles (abr/2026)"
   },
   {
    "slug": "emirates-skywards",
@@ -1023,7 +1023,7 @@
    "categoria": "regras",
    "resumo": "O Emirates Skywards anuncia mudança na tabela de resgates e de upgrades com milhas.",
    "url": "https://pontospravoar.com/emirates-mudara-tabela-de-resgates-e-upgrades-do-skywards/",
-   "titulo": "Pontos pra Voar: O Emirates Skywards anuncia mudança na tabela de resgates e de upgrades com (mai/2026)"
+   "titulo": "Pontos pra Voar: Emirates mudará tabela de resgates e upgrades do Skywards (mai/2026)"
   },
   {
    "slug": "caixa-pontos",
@@ -1031,7 +1031,7 @@
    "categoria": "regras",
    "resumo": "A CAIXA aumenta a pontuação do cartão Elo Diners Club.",
    "url": "https://pontospravoar.com/caixa-turbina-pontuacao-do-elo-diners-club-veja-o-que-mudou/",
-   "titulo": "Pontos pra Voar: A CAIXA aumenta a pontuação do cartão Elo Diners (jun/2026)"
+   "titulo": "Pontos pra Voar: CAIXA turbina pontuação do Elo Diners Club – veja o que mudou (jun/2026)"
   },
   {
    "slug": "qatar-privilege-club",
@@ -1039,7 +1039,7 @@
    "categoria": "regras",
    "resumo": "O Privilege Club endurece as regras de resgate de passagens com Avios.",
    "url": "https://pontospravoar.com/qatar-airways-endurece-ainda-mais-regras-para-resgates-com-avios/",
-   "titulo": "Pontos pra Voar: O Privilege Club endurece as regras de resgate de passagens com (jun/2026)"
+   "titulo": "Pontos pra Voar: Qatar Airways endurece ainda mais regras para resgates com Avios (jun/2026)"
   },
   {
    "slug": "smiles",
@@ -1047,7 +1047,7 @@
    "categoria": "regras",
    "resumo": "Entra em vigor a nova regra de acúmulo de milhas Smiles em voos internacionais.",
    "url": "https://passageirodeprimeira.com/comeca-hoje-novo-acumulo-de-milhas-smiles-em-voos-internacionais/",
-   "titulo": "Passageiro de Primeira: Entra em vigor a nova regra de acúmulo de milhas Smiles em voos (jun/2026)"
+   "titulo": "Passageiro de Primeira: novo acúmulo de milhas Smiles em voos internacionais (jun/2026)"
   },
   {
    "slug": "azul-fidelidade",
@@ -1055,7 +1055,7 @@
    "categoria": "regras",
    "resumo": "A Azul Fidelidade ajusta a taxa cobrada no resgate de passagens com pontos.",
    "url": "https://passageirodeprimeira.com/azul-fidelidade-ajusta-taxa-de-resgate-para-passagens-com-pontos/",
-   "titulo": "Passageiro de Primeira: A Azul Fidelidade ajusta a taxa cobrada no resgate de passagens com (jun/2026)"
+   "titulo": "Passageiro de Primeira: Azul Fidelidade ajusta taxa de resgate para passagens com pontos (jun/2026)"
   },
   {
    "slug": "wyndham-rewards",
@@ -1063,7 +1063,7 @@
    "categoria": "regras",
    "resumo": "O Wyndham Rewards anuncia mudanças na tabela de resgate de hospedagens.",
    "url": "https://passageirodeprimeira.com/wyndham-rewards-anuncia-mudancas-tabela-de-resgates-de-hospedagens/",
-   "titulo": "Passageiro de Primeira: O Wyndham Rewards anuncia mudanças na tabela de resgate de (jun/2026)"
+   "titulo": "Passageiro de Primeira: Wyndham Rewards anuncia mudanças tabela de resgates de hospedagens (jun/2026)"
   },
   {
    "slug": "c6-atomos",
@@ -1071,7 +1071,7 @@
    "categoria": "regras",
    "resumo": "O cartão C6 Graphene World Legend passa a acumular até 8 pontos por dólar gasto.",
    "url": "https://pontospravoar.com/c6-aumenta-pontuacao-do-cartao-graphene-e-passa-a-oferecer-ate-8-pontos-por-dolar/",
-   "titulo": "Pontos pra Voar: O cartão C6 Graphene World Legend passa a acumular até 8 pontos por dólar (jun/2026)"
+   "titulo": "Pontos pra Voar: C6 aumenta pontuação do cartão Graphene e passa a oferecer até 8 pontos por dólar! (jun/2026)"
   },
   {
    "slug": "esfera",
@@ -1079,7 +1079,7 @@
    "categoria": "parceiros",
    "resumo": "A Esfera passa a exigir mais pontos por milha nas transferências para o Etihad Guest.",
    "url": "https://pontospravoar.com/esfera-aumentara-custo-das-transferencias-para-o-etihad-guest/",
-   "titulo": "Pontos pra Voar: A Esfera passa a exigir mais pontos por milha nas transferências para o Etihad (jul/2026)"
+   "titulo": "Pontos pra Voar: Esfera aumentará custo das transferências para o Etihad Guest (jul/2026)"
   },
   {
    "slug": "qatar-privilege-club",
@@ -1087,7 +1087,7 @@
    "categoria": "regras",
    "resumo": "O Privilege Club faz novo ajuste nas regras de resgate com Avios.",
    "url": "https://pontospravoar.com/privilege-club-qatar-airways-faz-novo-ajuste-nas-regras-para-resgates-com-avios/",
-   "titulo": "Pontos pra Voar: O Privilege Club faz novo ajuste nas regras de resgate com (jul/2026)"
+   "titulo": "Pontos pra Voar: Privilege Club: Qatar Airways faz novo ajuste nas regras para resgates com Avios (jul/2026)"
   },
   {
    "slug": "delta-skymiles",
@@ -1095,7 +1095,7 @@
    "categoria": "parceiros",
    "resumo": "A Delta simplifica o acúmulo de milhas SkyMiles em compras na Starbucks.",
    "url": "https://pontospravoar.com/delta-facilita-o-acumulo-de-milhas-skymiles-em-compras-na-starbucks/",
-   "titulo": "Pontos pra Voar: A Delta simplifica o acúmulo de milhas SkyMiles em compras na (jul/2026)"
+   "titulo": "Pontos pra Voar: Delta facilita o acúmulo de milhas SkyMiles em compras na Starbucks (jul/2026)"
   },
   {
    "slug": "livelo",
@@ -1103,7 +1103,7 @@
    "categoria": "clube",
    "resumo": "A Livelo reajusta em 5% o preço do plano Clube Top.",
    "url": "https://pontospravoar.com/livelo-aumenta-preco-clube-top-5-porcento/",
-   "titulo": "Pontos pra Voar: A Livelo reajusta em 5% o preço do plano Clube (jul/2026)"
+   "titulo": "Pontos pra Voar: Livelo aumenta o preço do Clube Top em 5% (jul/2026)"
   },
   {
    "slug": "turkish-miles-smiles",
@@ -1111,7 +1111,7 @@
    "categoria": "regras",
    "resumo": "O Miles&Smiles reduz o custo em milhas dos resgates para a Oceania.",
    "url": "https://pontospravoar.com/turkish-airlines-reduz-custo-de-resgates-para-a-oceania-no-milessmiles/",
-   "titulo": "Pontos pra Voar: O Miles&Smiles reduz o custo em milhas dos resgates para a (ago/2026)"
+   "titulo": "Pontos pra Voar: Turkish Airlines reduz custo de resgates para a Oceania no Miles&Smiles (ago/2026)"
   },
   {
    "slug": "flying-blue",
@@ -1119,7 +1119,7 @@
    "categoria": "regras",
    "resumo": "O Flying Blue muda as regras de resgate com milhas e reduz benefícios na classe executiva.",
    "url": "https://pontospravoar.com/flying-blue-muda-resgates-com-milhas-e-reduz-beneficios/",
-   "titulo": "Pontos pra Voar: O Flying Blue muda as regras de resgate com milhas e reduz benefícios na classe (ago/2026)"
+   "titulo": "Pontos pra Voar: Flying Blue muda resgates com milhas e reduz benefícios na executiva (ago/2026)"
   },
   {
    "slug": "delta-skymiles",
@@ -1127,7 +1127,7 @@
    "categoria": "parceiros",
    "resumo": "O SkyMiles aumenta o acúmulo de milhas em voos da LATAM na classe executiva.",
    "url": "https://pontospravoar.com/delta-aumenta-acumulo-de-milhas-em-voos-de-classe-executiva-da-latam/",
-   "titulo": "Pontos pra Voar: O SkyMiles aumenta o acúmulo de milhas em voos da LATAM na classe (set/2026)"
+   "titulo": "Pontos pra Voar: Delta aumenta acúmulo de milhas em voos de classe executiva da LATAM (set/2026)"
   },
   {
    "slug": "azul-fidelidade",
@@ -1135,7 +1135,7 @@
    "categoria": "regras",
    "resumo": "A Azul Fidelidade altera a regra de resgate para clientes Diamante Unique.",
    "url": "https://pontospravoar.com/azul-fidelidade-altera-regra-de-resgate-para-clientes-diamante-unique/",
-   "titulo": "Pontos pra Voar: A Azul Fidelidade altera a regra de resgate para clientes Diamante (out/2026)"
+   "titulo": "Pontos pra Voar: Azul Fidelidade altera regra de resgate para clientes Diamante Unique (out/2026)"
   },
   {
    "slug": "pontos-itau",
@@ -1143,7 +1143,7 @@
    "categoria": "regras",
    "resumo": "O Itaú passa a permitir pagar Pix com pontos direto no aplicativo, sem resgate prévio.",
    "url": "https://pontospravoar.com/itau-libera-pix-com-pontos-aplicativo-dispensa-resgate-previo/",
-   "titulo": "Pontos pra Voar: O Itaú passa a permitir pagar Pix com pontos direto no aplicativo, sem resgate (out/2026)"
+   "titulo": "Pontos pra Voar: Itaú libera Pix com pontos no aplicativo e dispensa resgate prévio (out/2026)"
   },
   {
    "slug": "latam-pass",
@@ -1151,7 +1151,7 @@
    "categoria": "regras",
    "resumo": "O LATAM Pass anuncia novo reajuste da tabela fixa de resgate com companhias parceiras.",
    "url": "https://passageirodeprimeira.com/latam-pass-vai-reajustar-tabela-fixa-de-resgate-com-companhias-parceiras-2/",
-   "titulo": "Passageiro de Primeira: O LATAM Pass anuncia novo reajuste da tabela fixa de resgate com companhias (nov/2026)"
+   "titulo": "Passageiro de Primeira: LATAM Pass vai reajustar tabela fixa de resgate com companhias parceiras (nov/2026)"
   },
   {
    "slug": "all-accor",
@@ -1159,7 +1159,7 @@
    "categoria": "regras",
    "resumo": "O ALL Accor e a Qantas encerram o acúmulo simultâneo de pontos nos dois programas.",
    "url": "https://passageirodeprimeira.com/all-accor-e-qantas-anunciam-fim-do-acumulo-simultaneo-de-pontos/",
-   "titulo": "Passageiro de Primeira: O ALL Accor e a Qantas encerram o acúmulo simultâneo de pontos nos dois (dez/2026)"
+   "titulo": "Passageiro de Primeira: ALL Accor e Qantas anunciam fim do acúmulo simultâneo de pontos (dez/2026)"
   },
   {
    "slug": "latam-pass",
@@ -1167,7 +1167,7 @@
    "categoria": "clube",
    "resumo": "O Clube LATAM Pass passa a ter quatro planos, com mudanças nos benefícios de cada um.",
    "url": "https://passageirodeprimeira.com/latam-pass-lanca-novo-clube-com-quatro-planos-e-mudancas-nos-beneficios/",
-   "titulo": "Passageiro de Primeira: O Clube LATAM Pass passa a ter quatro planos, com mudanças nos benefícios de cada (dez/2026)"
+   "titulo": "Passageiro de Primeira: LATAM Pass lança novo Clube com quatro planos e mudanças nos benefícios (dez/2026)"
   }
  ]
 }

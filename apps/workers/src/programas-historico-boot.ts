@@ -97,7 +97,12 @@ export async function bootHistoricoProgramas(opts: {
         const cid = `chg-h-${h}`;
         const chaveUrl = `${pid}|${m.url}`;
         // Mesma publicação já registrada neste programa (pela ficha ou por outra entrada): não duplica.
-        if (idsExistentes.has(cid) || vistos.has(cid) || urlsPorPrograma.has(chaveUrl)) { repetidas++; continue; }
+        if (idsExistentes.has(cid) || vistos.has(cid) || urlsPorPrograma.has(chaveUrl)) {
+          // Já registrada: só alinha o título da fonte desta carga ao do arquivo (correção de rótulo, nunca o texto da mudança).
+          await q(`UPDATE ln_sources SET title = $2 WHERE id = $1 AND title IS DISTINCT FROM $2`, [`src-h-${h}`, m.titulo]);
+          repetidas++;
+          continue;
+        }
         vistos.add(cid);
         const sid = `src-h-${h}`;
         await q(`INSERT INTO ln_sources (id, url, title, verified_at, verified_by, note) VALUES ($1,$2,$3,$4,$5,NULL) ON CONFLICT (id) DO NOTHING`, [sid, m.url, m.titulo, agora, AUTOR]);
