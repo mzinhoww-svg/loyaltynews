@@ -100,10 +100,18 @@ export async function loadExecutiveCards(db: Db, ds: ExecutiveCardsDataset, cfg:
     if (!item || item.status === 'rejected') { rep.rejected++; bump(item?.status === 'rejected' ? item.code : 'sem_resultado'); continue; }
     if (item.result.outcome === 'ignored' && item.result.reason === 'subject_suppressed') { rep.skipped++; bump('subject_suppressed'); continue; }
     rep.ingested++;
+    // A pessoa pode já existir por outra via (ex.: citada em matéria) sem o perfil gravado: usa o id que a ingestão resolveu.
+    const resolvedId = 'personId' in item.result ? item.result.personId : null;
     const row = (await db.query<{ id: string; ev: string }>(
-      `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.public_profile_url = $1 AND p.suppressed_at IS NULL`, [p.publicProfileUrl],
+      resolvedId
+        ? `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.id = $1 AND p.suppressed_at IS NULL`
+        : `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.public_profile_url = $1 AND p.suppressed_at IS NULL`,
+      [resolvedId ?? p.publicProfileUrl],
     )).rows[0];
     if (!row) { rep.skipped++; bump('pessoa_nao_encontrada'); continue; }
+    if (resolvedId) {
+      await db.query(`UPDATE ${S}.person SET public_profile_url = $2 WHERE id = $1 AND public_profile_url IS NULL`, [row.id, p.publicProfileUrl]);
+    }
     const attrs = { foto: p.photo, trajetoria: p.career, segmento: p.segment, coletado_em: ds.collectedAt.slice(0, 10) };
     await db.query(
       `INSERT INTO ${S}.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, $2, $3, $4)
