@@ -21,7 +21,7 @@ describe('histórico curado nos produtos do Intelligence', () => {
     const r = historicoParaStored(arq([
       reg({ id: 'c', i: '2023-01-01', t: 'card' }), reg({ id: 's', i: '2023-01-01', t: 'status' }),
       reg({ id: 'k', i: '2023-01-01', o: 'kmv' }), reg({ id: 'p', i: '2023-01-01', t: 'points_purchase', o: null, d: 'smiles', pk: 'desconto', p: 50 }),
-      reg({ id: 't', i: '2023-01-01', o: null, tod: true }),
+      reg({ id: 't', i: '2023-01-01', o: null, tod: true }), reg({ id: 'ec', i: '2023-01-01', o: 'smiles', d: 'smiles', p: 300 }),
     ]), NOW);
     expect(r.map((x) => x.id)).toEqual(['hist-p', 'hist-t']);
     expect(r[0]!.bonusPct).toBeNull();

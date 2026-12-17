@@ -40,6 +40,8 @@ export function historicoParaStored(arq: ArquivoHistorico, now: string): StoredC
     const origin = allPartners ? null : r.o;
     if ([origin, r.d].some((p) => p !== null && !programById(p))) continue;
     if (kind === 'transfer_bonus' && !r.d) continue;
+    // transferência entre contas do mesmo programa (ex.: Smiles para Smiles) não é bônus de parceiro: fica fora dos pares
+    if (kind === 'transfer_bonus' && r.o && r.o === r.d) continue;
     const firstSeenAt = meioDia(r.i);
     const validTo = r.f ? fimDoDia(r.f) : null;
     const status: StoredCampaign['status'] = validTo
