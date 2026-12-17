@@ -217,6 +217,10 @@ export const editarWebinar: RouteFn = async (req, c) => {
     throw new HttpError(403, 'FORBIDDEN', 'Publicar o webinar é da chefia. Deixe o rascunho pronto e peça a publicação.');
   }
   if (b.patrocinadorBrandId !== undefined) await exigirMarca(db, b.patrocinadorBrandId);
+  // O consentimento guardado nomeia a marca: com quem já consentiu, trocar ou retirar o patrocinador mandaria os dados a outra empresa.
+  if (b.patrocinadorBrandId !== undefined && (b.patrocinadorBrandId ?? null) !== r.patrocinadorBrandId && (await totaisDoAlvo(db, 'webinar', r.id)).comConsentimento > 0) {
+    throw new HttpError(409, 'PATROCINADOR_COM_CONSENTIMENTO', 'Já há inscritos que autorizaram o compartilhamento com o patrocinador atual. Para outra marca, crie outro webinar.');
+  }
   if (b.slug && b.slug !== r.slug) {
     const [ja] = await db.select({ id: W.id }).from(W).where(eq(W.slug, b.slug)).limit(1);
     if (ja) throw new HttpError(409, 'SLUG_EM_USO', 'Já existe um webinar com este endereço. Escolha outro.');

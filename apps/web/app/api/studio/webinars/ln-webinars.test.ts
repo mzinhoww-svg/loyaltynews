@@ -167,6 +167,19 @@ describe('webinars: exportação', () => {
   });
 });
 
+describe('webinars: troca de patrocinador', () => {
+  it('com inscritos que consentiram a uma marca, o patrocinador não pode ser trocado nem retirado (o consentimento nomeia a marca)', async () => {
+    await app.db.insert(schema.lnBrands).values({ id: 'marca-2', slug: 'outra-marca', officialName: 'Outra Marca', status: 'pendente', createdAt: AGORA, updatedAt: AGORA });
+    const t = await editar(comPatrocinio, { patrocinadorBrandId: 'marca-2' });
+    expect([t.status, t.body.error?.code]).toEqual([409, 'PATROCINADOR_COM_CONSENTIMENTO']);
+    expect((await editar(comPatrocinio, { patrocinadorBrandId: null })).status).toBe(409);
+    expect((await editar(comPatrocinio, { patrocinadorBrandId: 'marca-1', titulo: 'Webinar com a mesma marca' })).status).toBe(200);
+    // sem consentimentos, trocar é livre
+    expect((await editar(semPatrocinio, { patrocinadorBrandId: 'marca-2' })).status).toBe(200);
+    expect((await editar(semPatrocinio, { patrocinadorBrandId: null })).status).toBe(200);
+  });
+});
+
 describe('webinars: flag desligada', () => {
   it('toda rota pública responde 404', async () => {
     app.deps.flags = { ...app.deps.flags, lnPatrocinio: false };
