@@ -1,3 +1,4 @@
+import { logoDe } from './logos';
 // /indicadores nas três propostas (A painel, B lista compacta, C decisão primeiro). Mesmos dados da tela atual.
 import { Icone, Indicador, LinhaDeIndicadores, Painel, Selo, SeloLogo, EstadoVazio } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
@@ -87,7 +88,7 @@ export function HubA({ camp, mil, car }: Dados) {
           {progs.map((g) => (
             <li key={g.id}>
               <a href={comP(`/indicadores/programas/${g.id}`, p)}>
-                <SeloLogo nome={g.nome} />
+                <SeloLogo nome={g.nome} src={logoDe(g.nome)} />
                 <span><strong>{g.nome}</strong><small>{g.pares} {g.pares === 1 ? 'par' : 'pares'}{g.noAr ? ` · ${g.noAr} no ar` : ''}</small></span>
               </a>
             </li>
@@ -151,7 +152,7 @@ export function HubB({ camp, mil, car }: Dados) {
               <ul className="mkp-lista" style={{ boxShadow: 'none' }}>
                 {mil.programas.map((m) => (
                   <li key={m.programa} className="mkp-linha" style={{ gridTemplateColumns: 'auto 1fr auto', minHeight: 56 }}>
-                    <SeloLogo nome={m.programa} />
+                    <SeloLogo nome={m.programa} src={logoDe(m.programa)} />
                     <span className="mkp-linha__nome" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>{m.programa}<small className="mkp-ajuda" style={{ margin: 0, fontWeight: 400 }}>{m.citacoes30d} citações em 30 dias</small></span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <Sparkline valores={m.semanas} rotulo={`Milheiro ${m.programa} nas últimas 4 semanas`} largura={64} altura={28} />
@@ -167,7 +168,7 @@ export function HubB({ camp, mil, car }: Dados) {
               <ul className="mkp-lista" style={{ boxShadow: 'none' }}>
                 {car.cartoes.slice(0, 4).map((c) => (
                   <li key={`${c.emissor}${c.cartao}`} className="mkp-linha" style={{ gridTemplateColumns: 'auto 1fr auto', minHeight: 56 }}>
-                    <SeloLogo nome={c.emissor} />
+                    <SeloLogo nome={c.emissor} src={logoDe(c.emissor)} />
                     <span className="mkp-linha__nome" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>{c.emissor}<small className="mkp-ajuda" style={{ margin: 0, fontWeight: 400 }}>{c.cartao}</small></span>
                     <strong>{c.pontosPorDolar.toLocaleString('pt-BR')} pts</strong>
                   </li>

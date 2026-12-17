@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { Icone, SeloLogo, Selo, type NomeIconeLn } from '@ln/ui';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 import { comP, NOME_PROPOSTA, type Proposta } from './ativa';
+import { logoDe } from './logos';
+export { logoDe };
 import './proposta.css';
 
 export const num = (v: number): string => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
@@ -48,8 +50,8 @@ export function LogoPar({ p, tamanho = 'padrao' }: { p: Pick<ParPublico, 'origem
   const d = p.destino?.nome ?? '?';
   return (
     <span className={`mkp-logopar${tamanho === 'grande' ? ' is-grande' : ''}`} aria-hidden="true">
-      <SeloLogo nome={o} tamanho={tamanho} className="mkp-logopar__o" />
-      <SeloLogo nome={d} tamanho={tamanho} className="mkp-logopar__d" />
+      <SeloLogo nome={o} src={logoDe(p.origem?.id) ?? logoDe(p.origem?.nome)} tamanho={tamanho} className="mkp-logopar__o" />
+      <SeloLogo nome={d} src={logoDe(p.destino?.id) ?? logoDe(p.destino?.nome)} tamanho={tamanho} className="mkp-logopar__d" />
     </span>
   );
 }
@@ -110,27 +112,34 @@ export function FatosPar({ p }: { p: ParPublico }) {
   return <p className="mkp-fatos">{f.join(' · ')}</p>;
 }
 
-/** Cartão de par (bento): logos, nome, bônus grande, veredito, régua e fatos. */
+/** Cartão de par: logos e veredito no topo, o número que responde, a régua de 12 meses e o rodapé com o ritmo do par. */
 export function CartaoParLn({ p, href, compacto }: { p: ParPublico; href: string; compacto?: boolean }) {
-  const bonus = p.vigente ? (p.vigente.bonus !== null ? pct(p.vigente.bonus) : 'no ar') : null;
+  const noAr = p.vigente;
+  const bonus = noAr ? (noAr.bonus !== null ? pct(noAr.bonus) : 'no ar') : null;
+  const ritmo: string[] = [`${p.campanhas12m} ${p.campanhas12m === 1 ? 'campanha' : 'campanhas'} em 12 meses`];
+  if (p.mediaBonus12m !== null && compacto) ritmo.push(`média ${pct(p.mediaBonus12m)}`);
+  if (!noAr && p.intervaloDias) ritmo.push(`volta a cada ~${p.intervaloDias} dias`);
   return (
-    <li className={`lnk-bento-card mkp-cartao is-${tomDe(p.veredito.estado)}`}>
+    <li className={`mkp-cartao is-${tomDe(p.veredito.estado)}${noAr ? ' is-noar' : ''}`}>
+      <div className="mkp-cartao__topo">
+        <LogoPar p={p} />
+        <SeloVeredito v={p.veredito} />
+      </div>
       <a href={href} className="mkp-cartao__link">
-        <span className="mkp-cartao__topo">
-          <LogoPar p={p} />
-          <span className="mkp-cartao__nome"><NomePar p={p} /></span>
-          <span className="lnk-kpi__seta" aria-hidden="true" style={{ position: 'static' }}><Icone nome="arrow-up-right" tamanho={16} /></span>
-        </span>
-        <span className="mkp-cartao__num">
-          {bonus ? <><strong>{bonus}</strong><small>de bônus</small></> : p.ultima ? (
-            <span className="mkp-ultimo">Último bônus <strong>{pct(p.ultima.bonus)}</strong> em {dataCurta(p.ultima.vistaEm)}</span>
-          ) : <span className="mkp-cartao__sem">Sem registro</span>}
-        </span>
+        <span className="mkp-cartao__de">{p.origem?.nome ?? 'Todos os parceiros'}</span>
+        <span className="mkp-cartao__para"><Icone nome="arrow-right" tamanho={14} /><span className="lnk-sr"> para </span>{p.destino?.nome ?? '?'}</span>
       </a>
-      <SeloVeredito v={p.veredito} />
-      {!compacto ? <ReguaMini min={p.minimoBonus12m} media={p.mediaBonus12m} max={p.maiorBonus12m} atual={p.vigente?.bonus ?? null} /> : null}
-      <FatosPar p={p} />
-      {!p.vigente ? <Chance c={p.proximoBonus30d} /> : null}
+      <div className="mkp-cartao__num">
+        {bonus ? <><strong>{bonus}</strong><small>de bônus{p.vigenteAte ? <><br />até {diaMes(p.vigenteAte)}</> : null}</small></> : p.ultima ? (
+          <span className="mkp-ultimo"><small>Último bônus</small><strong>{pct(p.ultima.bonus)}</strong><small>em {dataCurta(p.ultima.vistaEm)}</small></span>
+        ) : <span className="mkp-cartao__sem">Sem registro</span>}
+      </div>
+      {!compacto ? <ReguaMini min={p.minimoBonus12m} media={p.mediaBonus12m} max={p.maiorBonus12m} atual={noAr?.bonus ?? null} /> : null}
+      <footer className="mkp-cartao__pe">
+        <span>{ritmo.join(' · ')}</span>
+        {!noAr ? <Chance c={p.proximoBonus30d} /> : null}
+      </footer>
+      <span className="mkp-cartao__seta" aria-hidden="true"><Icone nome="arrow-up-right" tamanho={16} /></span>
     </li>
   );
 }

@@ -1,3 +1,4 @@
+import { logoDe } from './logos';
 // /indicadores/transferencias nas três propostas, com filtros por URL (funcionam sem JavaScript):
 // situação, origem (chips com logo), destino e ordem. Mesmos dados da tela atual.
 import { ChipLink, EstadoVazio, Icone, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
@@ -70,7 +71,7 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
         <ChipLink href={url({ ...f, origem: '' }, p)} ativo={!f.origem}>Todas as origens</ChipLink>
         {origens.map((o) => (
           <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-pressed={f.origem === o.id}>
-            <SeloLogo nome={o.nome} />{o.nome}<span className="mkp-chips__n">{o.pares}</span>
+            <SeloLogo nome={o.nome} src={logoDe(o.nome)} />{o.nome}<span className="mkp-chips__n">{o.pares}</span>
           </a>
         ))}
       </div>
@@ -136,8 +137,8 @@ function Parcerias({ d }: { d: CampanhasPublicas }) {
           <tbody>
             {d.mapa.ligacoes.map((e) => (
               <tr key={`${e.origem}>${e.destino}`}>
-                <th scope="row" className="is-fixa"><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.origem} />{e.origem}</span></th>
-                <td><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.destino} />{e.destino}</span></td>
+                <th scope="row" className="is-fixa"><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.origem} src={logoDe(e.origem)} />{e.origem}</span></th>
+                <td><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.destino} src={logoDe(e.destino)} />{e.destino}</span></td>
                 <td>{e.bonus12m}</td><td>{pct(e.ultimoBonus)}</td><td>{e.ultimaVez ? dataCurta(e.ultimaVez) + ' ' + e.ultimaVez.slice(0, 4) : 'Não informado'}</td>
               </tr>
             ))}

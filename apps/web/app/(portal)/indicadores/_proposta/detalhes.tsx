@@ -1,3 +1,4 @@
+import { logoDe } from './logos';
 // Telas de detalhe nas propostas (uma direção só, comum às três variações): par, milheiro, cartões e programa.
 import { timeLeft } from '@ln/intelligence';
 import { Breadcrumb, ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, Selo, SeloLogo, StatusCampanha } from '@ln/ui';
@@ -114,7 +115,7 @@ export function MilheiroProposta({ p, d }: { p: Proposta; d: MilheiroPublico | n
               return (
                 <li key={m.programa} className="lnk-bento-card">
                   <div className="mkp-mil__topo">
-                    <SeloLogo nome={m.programa} />
+                    <SeloLogo nome={m.programa} src={logoDe(m.programa)} />
                     <h3>{m.programa}</h3>
                     {t ? <span className="mkp-tend"><Icone nome={t.ic} tamanho={14} />{t.txt}</span> : null}
                   </div>
@@ -158,7 +159,7 @@ export function CartoesProposta({ p, d, programa = '' }: { p: Proposta; d: Carto
           <ChipLink href={hrefProg('')} ativo={!programa}>Todos ({todos.length})</ChipLink>
           {progs.map(([nome, n]) => (
             <a key={nome} href={hrefProg(programa === nome ? '' : nome)} className={`lnk-chip${programa === nome ? ' is-ativo' : ''}`} aria-pressed={programa === nome}>
-              <SeloLogo nome={nome} />{nome}<span className="mkp-chips__n">{n}</span>
+              <SeloLogo nome={nome} src={logoDe(nome)} />{nome}<span className="mkp-chips__n">{n}</span>
             </a>
           ))}
         </div>
@@ -168,7 +169,7 @@ export function CartoesProposta({ p, d, programa = '' }: { p: Proposta; d: Carto
           {cs.map((c) => (
             <li key={`${c.emissor}-${c.cartao}`} className="lnk-bento-card">
               <span className="mkp-rank__pos" aria-label={`Posição ${c.posicao}`}>{c.posicao}</span>
-              <SeloLogo nome={c.emissor} />
+              <SeloLogo nome={c.emissor} src={logoDe(c.emissor)} />
               <div><h3>{c.emissor} {c.cartao}</h3><span className="mkp-ajuda" style={{ margin: 0 }}>{c.programa}</span></div>
               <dl className="mkp-rank__dados">
                 <div><dt>Pontos por US$</dt><dd className="mkp-rank__pts">{c.pontosPorDolar.toLocaleString('pt-BR')}</dd></div>
@@ -198,7 +199,7 @@ export function ProgramaProposta({ p, d, id, nome }: { p: Proposta; d: Campanhas
       <div className="pt-pagehead" style={{ marginBottom: 0 }}>
         <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: nome }]} />
       </div>
-      <header className="mkp-par-cab"><SeloLogo nome={nome} tamanho="grande" /><h1>{nome}</h1></header>
+      <header className="mkp-par-cab"><SeloLogo nome={nome} src={logoDe(nome)} tamanho="grande" /><h1>{nome}</h1></header>
       <div className="lnk-linha" style={{ gap: 8 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div>
       {lista(`Para ${nome}`, como('destino'), `Nenhuma campanha para ${nome} como destino em 12 meses.`, 'para')}
       {lista(`De ${nome}`, como('origem'), `Nenhuma campanha saindo de ${nome} em 12 meses.`, 'de')}
