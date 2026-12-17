@@ -7,7 +7,7 @@ import type { AuditLog, IndependenceMode, StageDeps } from '../pipeline/stages';
 import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
 import type { SourceRegistry } from '../sources/registry';
-import { applyOutcome } from '../api/store';
+import { applyOutcome, articlesWhere, slugTaken } from '../api/store';
 import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
 import { collectFromSources } from './collect';
@@ -15,7 +15,7 @@ import { anchorEvidences } from './anchor';
 import type { CollectOutcome, SourceCollectReport } from './collect';
 import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
 import { isLoyaltyTopic } from '../rules/loyalty-topic';
-import { agruparPorAssunto, anterioresDoMesmoAssunto, MAX_JUNTOS } from './agrupar';
+import { agruparPorAssunto, anterioresDoMesmoAssunto, JANELA_MS, MAX_JUNTOS } from './agrupar';
 import type { Finding } from '../types';
 
 /**
@@ -143,7 +143,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   let modelSlots = 0; let premodel = 0; let offTopic = 0;
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: collected.effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
-    now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
+    now, slugExists: (slug) => slugTaken(deps.store, slug),
     ...(deps.pilotSink ? { pilotSink: deps.pilotSink } : {}),
     ...(deps.independence ? { independence: deps.independence } : {}),
     ...(opts.minBodyWords ? { minBodyWords: opts.minBodyWords } : {}),
@@ -188,7 +188,8 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     if (opts.onArticle) await opts.onArticle(row).catch(() => undefined);
   }
   const grupos = agruparPorAssunto(fresh.filter((i) => !retomadas.has(i.articleId)));
-  const anteriores = await deps.store.listArticles();
+  // só as barradas recentes interessam a anterioresDoMesmoAssunto (antes: a tabela inteira, segura a rodada toda; incidente de 17/12/2026)
+  const anteriores = await articlesWhere(deps.store, { statuses: ['bloqueado'], updatedSinceIso: new Date(now().getTime() - JANELA_MS).toISOString() });
   const juntosDe = new Map(grupos.map((g) => [g.lider.articleId, g.juntos] as const));
   const ordem = grupos.map((g) => g.lider);
   for (const item of ordem) {

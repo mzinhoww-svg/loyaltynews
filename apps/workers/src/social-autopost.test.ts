@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleRecord } from '@ln/editorial';
 import { InMemoryUploadLedger } from '@ln/growth';
-import { composeOnPublished, isPrincipal, portaisDa, registrarReplicas, socialOnPublishedFromEnv } from './social-autopost';
+import { composeOnPublished, emSprint, isPrincipal, portaisDa, registrarReplicas, socialOnPublishedFromEnv, sprintAte } from './social-autopost';
 
 const article = { articleId: 'ART-1', status: 'publicado', editoria: 'programas', evidences: [{ sourceId: 'livelo-programa' }] } as unknown as ArticleRecord;
 
@@ -50,6 +50,20 @@ describe('redes sociais depois da publicação', () => {
     const s = socialOnPublishedFromEnv({ APP_ENV: 'production' }, { ledger: new InMemoryUploadLedger(), log: (l) => lines.push(l) });
     await s.onPublished({ articleId: 'ART-2', status: 'publicado', editoria: 'travel', evidences: [{ sourceId: 'passageiro-de-primeira' }] } as unknown as ArticleRecord);
     expect(lines).toEqual(['[workers] social linkedin: ART-2 skipped motivo=nao_principal portais=1']);
+  });
+
+  it('sprint: LN_LINKEDIN_SPRINT_ATE leva toda matéria ao LinkedIn até a data (Brasília); depois volta a DP-126', async () => {
+    expect(sprintAte({ LN_LINKEDIN_SPRINT_ATE: '2027-01-01' })).toBe('2027-01-01');
+    expect(sprintAte({ LN_LINKEDIN_SPRINT_ATE: 'amanha' })).toBeNull();
+    expect(sprintAte({})).toBeNull();
+    expect(emSprint('2027-01-01', new Date('2027-01-02T02:59:00Z'))).toBe(true);
+    expect(emSprint('2027-01-01', new Date('2027-01-02T03:00:00Z'))).toBe(false);
+    expect(emSprint(null)).toBe(false);
+    const lines: string[] = [];
+    const s = socialOnPublishedFromEnv({ APP_ENV: 'production', LN_LINKEDIN_SPRINT_ATE: '2999-12-31' }, { ledger: new InMemoryUploadLedger(), log: (l) => lines.push(l) });
+    await s.onPublished({ articleId: 'ART-3', status: 'publicado', editoria: 'travel', evidences: [{ sourceId: 'passageiro-de-primeira' }] } as unknown as ArticleRecord);
+    expect(lines[0]).toBe('[workers] social linkedin: ART-3 sprint=2999-12-31 portais=1');
+    expect(lines.some((l) => l.includes('nao_principal'))).toBe(false);
   });
 
   it('DP-126: réplicas de outras fontes contam portais; a matéria que cruza o mínimo volta para o LinkedIn', async () => {

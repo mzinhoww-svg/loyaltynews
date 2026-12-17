@@ -10,7 +10,7 @@ import { FLAG_DEFAULTS, type FlagState } from '@ln/contracts';
 import {
   type ModelGateway, type PilotRowSink, normalizeModelId, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
   type ChatRequest, type ChatResult, type ChatTransport, type FactoryOptions, type FactoryReport, type RefusalCode, type TaskClass, type IndependenceMode, type StageDeps, type ArticleJob, type Stage,
-  auditWhere,
+  auditWhere, slugTaken,
 } from '@ln/editorial';
 import { ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
@@ -351,7 +351,7 @@ export async function runEditorialReprocess(
   const modelGateway = i.modelGateway ?? createLlmGateway(llm);
   const stageDeps: StageDeps = {
     gateway: modelGateway, registry, audit: new InMemoryAuditLog(), flags, now,
-    slugExists: async (slug) => (await store.listArticles()).some((a) => a.draft?.slug === slug),
+    slugExists: (slug) => slugTaken(store, slug),
     ...(i.pilotSink ? { pilotSink: i.pilotSink } : {}),
   };
   const job: ArticleJob = { articleId: article.articleId, editoria: article.editoria, evidences: article.evidences, ...(article.draft ? { draft: article.draft } : {}), attempt: 0 };

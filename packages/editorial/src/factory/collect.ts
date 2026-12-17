@@ -4,6 +4,7 @@ import { canonicalUrl, Deduper, sha256 } from '../dedupe/dedupe';
 import { eligibility, SourceRegistry } from '../sources/registry';
 import { effectiveSource, resolveEffectiveSources } from '../sources/state';
 import type { Editoria, Evidence, Source } from '../types';
+import { articlesWhere, evidenceKeys } from '../api/store';
 import type { ArticleRecord, EditorialStore } from '../api/store';
 import { sourceTier } from '../types';
 
@@ -62,11 +63,16 @@ export async function collectFromSources(
   opts: { limitPerSource?: number; onlySourceIds?: readonly string[] } = {},
 ): Promise<CollectOutcome> {
   const effective = new SourceRegistry(await resolveEffectiveSources(deps.registry, deps.store));
-  const known = await deps.store.listArticles();
+  // Memória (incidente de 17/12/2026): só as chaves de TODAS as evidências (sem texto) e o registro completo apenas das recentes, que
+  // entram no índice de semelhança. Antes a tabela inteira, com o texto de cada evidência, ficava na memória.
+  const now = deps.now?.() ?? new Date();
+  const keys = await evidenceKeys(deps.store);
+  const recentes = await articlesWhere(deps.store, { updatedSinceIso: new Date(now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000).toISOString() });
   const dedupe = new Deduper();
-  const knownUrls = await seedKnown(dedupe, known, deps.now?.() ?? new Date());
+  const knownUrls = await seedKnown(dedupe, recentes, now);
+  for (const k of keys) knownUrls.add(k.canonicalUrl);
   const out: CollectOutcome = { items: [], duplicates: [], sources: [], effective };
-  const seenIds = new Set<string>(known.map((a) => a.articleId));
+  const seenIds = new Set<string>(keys.map((k) => k.articleId));
   for (const s of effective.all()) {
     if (opts.onlySourceIds && !opts.onlySourceIds.includes(s.id)) continue;
     // DP-122: fonte SECUNDÁRIA internacional (editoria global, em inglês) não é mais coletada; fonte primária oficial em inglês continua.

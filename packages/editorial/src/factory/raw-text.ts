@@ -1,3 +1,4 @@
+import { articlesWhere } from '../api/store';
 import type { ArticleRecord, EditorialStore } from '../api/store';
 import type { Evidence } from '../types';
 import { INBOX_FINDING } from './inbox';
@@ -14,7 +15,8 @@ const inboxOnly = (a: ArticleRecord): boolean => a.status === 'rascunho' && !a.d
 
 async function strip(store: EditorialStore, now: Date, match: (e: Evidence) => boolean, dropTitle: boolean, why: string, dryRun = false, who: { userId?: string | null; detail?: string } = {}): Promise<number> {
   let removed = 0;
-  for (const a of await store.listArticles()) {
+  // só rascunhos podem estar na caixa de pautas: não lê a tabela inteira ao fim de cada rodada (memória, 17/12/2026)
+  for (const a of await articlesWhere(store, { statuses: ['rascunho'] })) {
     if (!inboxOnly(a)) continue;
     let touched = 0;
     const evidences = a.evidences.map((e) => {
