@@ -13,6 +13,8 @@ export { StoreReadBudget, StoreHostBudget, HOST_READ_ACTION, HOST_PAUSE_ACTION, 
 export { purgeRawText, withdrawCollected, RAW_TEXT_RETENTION_DAYS, RAW_TEXT_ACTION } from './factory/raw-text';
 export { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './rules/blog-anchor';
 export { NOTA_VERSAO, notaEditorial, semAcento } from './rules/nota-editorial';
+export { COLUNA_DECISAO, COLUNA_ID, decisaoDaCelula, decisoesDaPlanilha, lerCsv, planilhaReavaliacaoCsv } from './rules/nota-planilha';
+export type { DecisaoPlanilha, LinhaPlanilhaReav } from './rules/nota-planilha';
 export type { NotaEditorial, FaixaNota, PropostaNota, ItemParaNota, FonteParaNota, CriterioNota } from './rules/nota-editorial';
 export { EXCLUDED_SOURCES, RESTRICTED_BLOGS, isExcludedSource, isRestrictedBlog } from './collector/restricted';
 export { TavilyReader, parseTavilyKeys } from './collector/tavily-reader';
