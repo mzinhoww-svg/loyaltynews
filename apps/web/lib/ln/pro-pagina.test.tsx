@@ -13,14 +13,14 @@ describe('página /pro (flag lnPro)', () => {
   it('sem a flag: não encontrada', async () => {
     vi.stubEnv('APP_ENV', '');
     resetRuntimeFlagsForTest();
-    expect(() => ProPage()).toThrow(/NEXT_NOT_FOUND/);
+    await expect(ProPage()).rejects.toThrow(/NEXT_NOT_FOUND/);
     expect((await generateMetadata()).title).toBe('Página não encontrada');
   });
 
   it('com a flag (produção, DP-142): vitrine com os produtos, a faixa aberta, #interesse e as perguntas; sem preço', async () => {
     vi.stubEnv('APP_ENV', 'production');
     resetRuntimeFlagsForTest();
-    const html = renderToStaticMarkup(ProPage() as ReactElement);
+    const html = renderToStaticMarkup((await ProPage()) as ReactElement);
     for (const t of ['LoyaltyNews Pro', 'Tudo aberto por enquanto: use à vontade', 'Market Data Pro', 'Campanhas Pro', 'The Loyal Pro', 'Estudos', 'Fornecedores', 'Para empresas', 'Sempre aberto', 'É pago?', 'id="interesse"']) {
       expect(html, t).toContain(t);
     }

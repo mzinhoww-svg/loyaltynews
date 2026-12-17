@@ -15,6 +15,12 @@ export async function lerWebinars(): Promise<{ proximos: WebinarPublico[]; grava
   try { return await webinaresPublicos(deps.db, deps.now()); } catch { return null; }
 }
 
+/** Webinars públicos (próximos + gravados); null = leitura falhou. Decide noindex, sitemap e atalhos enquanto a lista está vazia. */
+export async function totalWebinarsPublicos(): Promise<number | null> {
+  const d = await lerWebinars();
+  return d ? d.proximos.length + d.gravados.length : null;
+}
+
 export async function lerWebinar(slug: string): Promise<WebinarPublico | null | 'erro'> {
   const deps = getDeps();
   if (!deps) return 'erro';
