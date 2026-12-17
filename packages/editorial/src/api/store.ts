@@ -163,7 +163,7 @@ export async function articlesWhere(store: EditorialStore, q: ArticleQuery): Pro
 
 export async function evidenceKeys(store: EditorialStore): Promise<Array<{ articleId: string; canonicalUrl: string }>> {
   if (store.listEvidenceKeys) return store.listEvidenceKeys();
-  return (await store.listArticles()).flatMap((a) => (a.evidences ?? []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl })));
+  return (await store.listArticles()).flatMap((a) => (Array.isArray(a.evidences) ? a.evidences : []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl })));
 }
 
 export async function slugTaken(store: EditorialStore, slug: string): Promise<boolean> {
@@ -228,7 +228,7 @@ export class InMemoryEditorialStore implements EditorialStore {
   async putArticle(r: ArticleRecord) { this.articles.set(r.articleId, copy(r)); }
   async listArticles() { return [...this.articles.values()].map(copy); }
   async listArticlesWhere(q: ArticleQuery) { return [...this.articles.values()].filter((a) => matchesArticle(a, q)).map(copy); }
-  async listEvidenceKeys() { return [...this.articles.values()].flatMap((a) => a.evidences.map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl }))); }
+  async listEvidenceKeys() { return [...this.articles.values()].flatMap((a) => (Array.isArray(a.evidences) ? a.evidences : []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl }))); }
   async slugTaken(slug: string) { return [...this.articles.values()].some((a) => a.draft?.slug === slug); }
   async getCorrection(id: string) { const r = this.corrections.get(id); return r ? copy(r) : undefined; }
   async putCorrection(r: CorrectionRecord) { this.corrections.set(r.case.id, copy(r)); }

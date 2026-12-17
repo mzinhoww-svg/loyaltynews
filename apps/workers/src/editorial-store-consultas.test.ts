@@ -18,6 +18,11 @@ beforeAll(async () => {
   await store.putArticle(rec('a', 'bloqueado', '2026-12-17T10:00:00.000Z', undefined, 2));
   await store.putArticle(rec('b', 'aprovado', '2026-12-01T10:00:00.000Z', 'slug-b'));
   await store.putArticle(rec('c', 'bloqueado', '2026-11-01T10:00:00.000Z'));
+  // registros antigos sem lista de evidências (null, objeto ou ausente): a consulta não pode falhar por eles (falhou em produção 12:33Z)
+  await store.putArticle({ ...rec('d', 'rascunho', '2026-12-17T10:00:00.000Z'), evidences: null } as unknown as ArticleRecord);
+  await store.putArticle({ ...rec('e', 'rascunho', '2026-12-17T10:00:00.000Z'), evidences: {} } as unknown as ArticleRecord);
+  const { evidences: _sem, ...semCampo } = rec('f', 'rascunho', '2026-12-17T10:00:00.000Z') as unknown as Record<string, unknown>;
+  await store.putArticle(semCampo as unknown as ArticleRecord);
   await store.appendAudit({ at: '2026-12-17T01:00:00.000Z', userId: null, action: 'x', target: 'h1' });
   await store.appendAudit({ at: '2026-12-17T03:00:00.000Z', userId: null, action: 'x', target: 'h1' });
   await store.appendAudit({ at: '2026-12-17T03:00:00.000Z', userId: null, action: 'y', target: 'h1' });
@@ -28,7 +33,7 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
   it('listArticlesWhere', async () => {
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'] })).map((a) => a.articleId).sort()).toEqual(['a', 'c']);
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'], updatedSinceIso: '2026-12-10T00:00:00.000Z' })).map((a) => a.articleId)).toEqual(['a']);
-    expect((await store.listArticlesWhere({ updatedSinceIso: '2026-11-15T00:00:00.000Z' })).length).toBe(2);
+    expect((await store.listArticlesWhere({ updatedSinceIso: '2026-11-15T00:00:00.000Z', statuses: ['bloqueado', 'aprovado'] })).length).toBe(2);
   });
   it('listEvidenceKeys traz uma linha por evidência, sem texto', async () => {
     const k = await store.listEvidenceKeys();
