@@ -70,11 +70,31 @@ export interface PairSummary {
   /** Cálculo único do próximo bônus (previsao-v2, LN 2027). Ausente em fotos antigas. */
   previsao?: Previsao;
   retroactiveShare: number;
+  /** Todo o histórico do par (desde jan/2022 com o histórico curado): campanhas, bônus médio e maior, e o início da primeira. */
+  countAll?: number;
+  meanAll?: number | null;
+  maxAll?: number | null;
+  since?: string | null;
 }
 
 export interface NextBonus { probability: number | null; band: 'baixa' | 'media' | 'alta' | null; typicalBonus: number | null; sample: number; spanDays: number }
 
-const pairLabel = (c: Pick<StoredCampaign, 'kind' | 'origin' | 'destination' | 'allPartners'>): string => {
+/** Chave "todos os parceiros" do mesmo destino, para um par de transferência com origem conhecida; null nos demais. */
+export function chaveTodosOsParceiros(key: string): string | null {
+  const [kind, origem, destino] = key.split('|');
+  return kind === 'transfer_bonus' && origem && origem !== '*' && origem !== '?' && destino && destino !== '?' ? `transfer_bonus|*|${destino}` : null;
+}
+
+/**
+ * Campanhas de uma origem somadas às de "todos os parceiros" do mesmo destino. Uma "todos" que começa a até 4 dias de uma campanha
+ * própria do par é a mesma campanha contada duas vezes (uma fonte citou a origem, outra disse todos) e fica de fora.
+ */
+export function somarTodosOsParceiros(proprias: readonly StoredCampaign[], todos: readonly StoredCampaign[]): StoredCampaign[] {
+  const ts = proprias.map((c) => Date.parse(c.firstSeenAt));
+  return [...proprias, ...todos.filter((c) => { const t = Date.parse(c.firstSeenAt); return !ts.some((x) => Math.abs(x - t) <= 4 * DAY); })];
+}
+
+export const pairLabel = (c: Pick<StoredCampaign, 'kind' | 'origin' | 'destination' | 'allPartners'>): string => {
   const kind = { transfer_bonus: 'Transferência', points_purchase: 'Compra de pontos', club: 'Clube', award_sale: 'Resgate', accrual: 'Acúmulo', other: 'Campanha' }[c.kind];
   const origem = c.origin ? programName(c.origin) : c.allPartners ? 'todos os parceiros' : 'origem não informada';
   const destino = c.destination ? programName(c.destination) : 'destino não informado';
@@ -122,15 +142,19 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string, desca
   const t = Date.parse(now);
   const byPair = new Map<string, StoredCampaign[]>();
   // Agrupa pela chave recalculada (não pela gravada): uma campanha consolidada antes de a regra da chave mudar não abre par duplicado.
-  for (const c of all) if (c.kind !== 'other') { const k = pairKey(c); byPair.set(k, [...(byPair.get(k) ?? []), c]); }
+  for (const c of all) if (c.kind !== 'other') { const k = pairKey(c); const xs = byPair.get(k); if (xs) xs.push(c); else byPair.set(k, [c]); }
   const out: PairSummary[] = [];
-  for (const [pairKey, cs] of byPair) {
+  for (const [pairKey, proprias] of byPair) {
+    // transferência de uma origem: campanha "todos os parceiros" do destino também vale para ela
+    const todos = chaveTodosOsParceiros(pairKey);
+    const cs = todos ? somarTodosOsParceiros(proprias, byPair.get(todos) ?? []) : proprias;
     const sorted = [...cs].sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt));
     const year = sorted.filter((c) => t - Date.parse(c.firstSeenAt) <= YEAR);
     const bonuses = year.map((c) => c.bonusPct).filter((b): b is number => b !== null);
     const mean = bonuses.length ? round1(bonuses.reduce((a, b) => a + b, 0) / bonuses.length) : null;
     const cur = sorted.find((c) => c.status !== 'encerrada') ?? null;
     const head = sorted[0]!;
+    const bonusTodos = sorted.map((c) => c.bonusPct).filter((b): b is number => b !== null);
     out.push({
       pairKey, kind: head.kind, origin: head.origin, destination: head.destination, label: pairLabel(head),
       count12m: year.length, mean12m: mean, max12m: bonuses.length ? Math.max(...bonuses) : null, min12m: bonuses.length ? Math.min(...bonuses) : null,
@@ -143,6 +167,8 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string, desca
       next30d: nextBonus(cs, now),
       previsao: previsao(cs.map(paraPrevisao(descartadas)), now),
       retroactiveShare: round1(cs.filter((c) => c.retroactive).length / cs.length),
+      countAll: sorted.length, meanAll: bonusTodos.length ? round1(bonusTodos.reduce((a, b) => a + b, 0) / bonusTodos.length) : null,
+      maxAll: bonusTodos.length ? Math.max(...bonusTodos) : null, since: sorted.at(-1)!.firstSeenAt,
     });
   }
   return out.sort((a, b) => b.count12m - a.count12m || a.label.localeCompare(b.label));

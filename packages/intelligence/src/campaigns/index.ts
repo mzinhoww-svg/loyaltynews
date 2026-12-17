@@ -19,3 +19,4 @@ export * from './pro-edition';
 export * from './cards';
 export * from './verdict';
 export * from './previsao';
+export * from './historico';

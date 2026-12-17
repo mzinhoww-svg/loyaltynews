@@ -12,6 +12,7 @@ import { schema } from '@ln/db';
 import { cardBenchmark, isPublicPair, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
+import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
 import { HttpError, json, type RouteFn } from './http';
 
 const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
@@ -101,7 +102,7 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
   const dado = decodeURIComponent(c.params.par ?? '');
   const chave = PAR.test(dado) ? dado : pairKeyFromSlug(dado) ?? '';
   if (!PAR.test(chave) || chave.length > 80) indisponivel();
-  const cs = await pairCampaigns(c.deps.db, chave, c.deps.now());
+  const cs = await pairCampaigns(c.deps.db, chave, c.deps.now(), await historicoParaProdutos(c.deps.now()));
   if (!cs.length) indisponivel();
   const h = await latestSnapshot(c.deps.db, 'historico_pares');
   const resumo = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
@@ -114,6 +115,7 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
         intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
         proximoBonus30d: faixaProximoBonus(resumo), veredito: veredito(resumo),
         vigenteAte: vigente?.validTo ?? null,
+        campanhasTotal: resumo.countAll ?? cs.length, mediaTotal: resumo.meanAll ?? null, maximoTotal: resumo.maxAll ?? null, desde: resumo.since ?? cs.at(-1)?.firstSeenAt ?? null,
       } : null,
       campanhas: cs.map((x) => ({
         vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,

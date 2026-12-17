@@ -10,6 +10,9 @@ import * as alertas from '../alertas/route';
 import * as anuario from '../anuario/route';
 import * as cartoes from '../cartoes/route';
 
+// dados fixos do teste: o histórico curado desde 2022 (arquivo real) fica de fora aqui; historico.test.ts cobre a mescla
+process.env.LN_HISTORICO_CURADO = 'off';
+
 let app: Awaited<ReturnType<typeof makeApp>>;
 let revisor: Awaited<ReturnType<typeof app.actor>>;
 let editor: Awaited<ReturnType<typeof app.actor>>;

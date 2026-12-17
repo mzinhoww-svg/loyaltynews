@@ -3,6 +3,7 @@
 // partir das campanhas consolidadas, sem gravar. GET /api/studio/radar/produtos?par=<chave do par> (entidades:read).
 // POST /api/studio/radar/paridades (entidades:update, auditado): grava ou remove a paridade padrão de um par, sempre com o link da fonte,
 // e recalcula as fotos para o mapa já mostrar a mudança.
+import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
@@ -53,7 +54,7 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
       pelaFoto: true,
     };
   } else {
-    const all = await loadStoredCampaigns(db, now);
+    const all = await loadStoredCampaigns(db, now, await historicoParaProdutos(now));
     const iso = now.toISOString();
     const pares = pairSummaries(all, iso);
     const indice = aggressivenessIndex(all, iso);
@@ -72,7 +73,7 @@ export async function loadProdutos(db: Db, now: Date, par?: string): Promise<Pro
   const regulatorio = (await recentRegulatory(db)).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url, title: r.title, publishedAt: r.publishedAt?.toISOString() ?? null, kind: r.kind, bill: r.bill, topics: r.topics }));
   const [th, pro] = await Promise.all([latestSnapshot(db, 'termometro_milheiro'), latestSnapshot(db, 'edicao_pro')]);
   const cartoes = await loadCardBenchmark(db, now);
-  return { ...out, regras, alertas, regulatorio, cartoes, termometro: th ? (th.payload as Thermometer) : null, edicaoPro: pro ? (pro.payload as ProEdition) : null, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now) } : null };
+  return { ...out, regras, alertas, regulatorio, cartoes, termometro: th ? (th.payload as Thermometer) : null, edicaoPro: pro ? (pro.payload as ProEdition) : null, newsletter: nl ? (nl.payload as NewsletterBlock) : null, par: par ? { chave: par, campanhas: await pairCampaigns(db, par, now, await historicoParaProdutos(now)) } : null };
 }
 
 const Query = z.object({ par: z.string().regex(/^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/).max(80).optional() });
@@ -108,7 +109,7 @@ export const postParidade: RouteFn = async (req, c) => {
     actorId: session.userId, actorRole: session.role, action: b.remover ? 'radar.paridade_removida' : 'radar.paridade_gravada', resource: 'entidades',
     resourceId: `${b.origin}>${b.destination}`, ip: c.ip, at: now,
   });
-  await intelProductsTask(c.deps.db, now);
+  await intelProductsTask(c.deps.db, now, await historicoParaProdutos(now));
   return json({ data: { origin: b.origin, destination: b.destination, removida: Boolean(b.remover) } }, b.remover ? 200 : 201);
 };
 

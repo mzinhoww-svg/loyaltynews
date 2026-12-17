@@ -1,11 +1,13 @@
 // Produtos da Fase 1 do Intelligence no motor do worker: lê as campanhas consolidadas (loyalty_campaigns), calcula histórico por par
 // com próximo bônus provável, índice de agressividade e mapa de parcerias (packages/intelligence/src/campaigns/products.ts) e grava a
 // foto de cada um em intel_snapshots (período corrente regravado a cada execução). Sem modelo, sem rede.
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  PRODUCTS_VERSION, SOURCE_PROGRAMS, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
+  HISTORICO_ARQUIVO, PRODUCTS_VERSION, chaveTodosOsParceiros, somarTodosOsParceiros, SOURCE_PROGRAMS, historicoParaStored, mesclarHistorico, type ArquivoHistorico, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -18,9 +20,21 @@ export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect): Stored
   label: r.label, firstUrl: r.firstUrl,
 });
 
-export async function loadStoredCampaigns(db: Db, now: Date): Promise<StoredCampaign[]> {
+let arquivoHistorico: ArquivoHistorico | null | undefined;
+/** Histórico curado desde jan/2022 (Campanhas Pro), lido do pacote uma vez. Sem o arquivo, segue só com o motor. */
+export function historicoCurado(now: Date, cwd = process.cwd()): StoredCampaign[] {
+  if (process.env.LN_HISTORICO_CURADO === 'off') return [];
+  if (arquivoHistorico === undefined) {
+    const path = resolve(cwd, HISTORICO_ARQUIVO);
+    try { arquivoHistorico = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as ArquivoHistorico) : null; } catch { arquivoHistorico = null; }
+  }
+  return arquivoHistorico ? historicoParaStored(arquivoHistorico, now.toISOString()) : [];
+}
+
+/** Campanhas do motor (janela de PRODUCT_HISTORY_DAYS) somadas ao histórico curado sem duplicar. */
+export async function loadStoredCampaigns(db: Db, now: Date, historico: readonly StoredCampaign[] = []): Promise<StoredCampaign[]> {
   const rows = await db.select().from(schema.loyaltyCampaigns).where(gte(schema.loyaltyCampaigns.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY)));
-  return rows.map(toStored);
+  return mesclarHistorico(rows.map(toStored), historico);
 }
 
 /** Paridades curadas no Studio (M1-4). */
@@ -60,10 +74,10 @@ async function descartadasPelaRedacao(db: Db): Promise<Set<string>> {
   }
 }
 
-/** Tarefa do motor: recalcula e grava as fotos dos produtos da Fase 1. */
-export async function intelProductsTask(db: Db, now: Date): Promise<Record<string, number>> {
+/** Tarefa do motor: recalcula e grava as fotos dos produtos. `historico` = histórico curado (o motor passa historicoCurado). */
+export async function intelProductsTask(db: Db, now: Date, historico: readonly StoredCampaign[] = []): Promise<Record<string, number>> {
   const iso = now.toISOString();
-  const all = await loadStoredCampaigns(db, now);
+  const all = await loadStoredCampaigns(db, now, historico);
   const pairs = pairSummaries(all, iso, await descartadasPelaRedacao(db));
   const index = aggressivenessIndex(all, iso);
   const map = partnershipMap(all, iso, await loadParities(db));
@@ -91,7 +105,7 @@ export async function intelProductsTask(db: Db, now: Date): Promise<Record<strin
     const yb = yearbook(all, y, iso);
     await putSnapshot(db, { product: 'anuario', period: String(y), payload: yb, gatesOk: yb.stage === 'final', gateNotes: yb.stage === 'final' ? [] : [`anuário ${y} ${yb.stage}`], at: now });
   }
-  return { campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length, paridades: map.edges.filter((e) => e.parity).length };
+  return { historico: all.filter((c) => c.id.startsWith('hist-')).length, campanhas: all.length, pares: pairs.length, programasNoIndice: index.rows.length, semanasObservadas: index.weeksObserved, arestas: map.edges.length, paridades: map.edges.filter((e) => e.parity).length };
 }
 
 /** Última foto de um produto (para o Studio, o portal e a newsletter). */
@@ -102,8 +116,13 @@ export async function latestSnapshot(db: Db, product: string): Promise<typeof sc
 }
 
 /** Campanhas de um par, da mais recente (para a tabela do histórico). */
-export async function pairCampaigns(db: Db, pairKey: string, now: Date): Promise<StoredCampaign[]> {
+export async function pairCampaigns(db: Db, pairKey: string, now: Date, historico: readonly StoredCampaign[] = []): Promise<StoredCampaign[]> {
   const t = schema.loyaltyCampaigns;
-  const rows = await db.select().from(t).where(and(eq(t.pairKey, pairKey), gte(t.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY)))).orderBy(desc(t.firstSeenAt));
-  return rows.map(toStored);
+  const todos = chaveTodosOsParceiros(pairKey);
+  const chaves = todos ? [pairKey, todos] : [pairKey];
+  const rows = await db.select().from(t).where(and(inArray(t.pairKey, chaves), gte(t.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY))));
+  const todas = mesclarHistorico(rows.map(toStored), historico.filter((h) => chaves.includes(h.pairKey)));
+  // o par e, para uma origem, as campanhas "todos os parceiros" do destino (mesma regra do histórico por par)
+  const cs = todos ? somarTodosOsParceiros(todas.filter((c) => c.pairKey === pairKey), todas.filter((c) => c.pairKey === todos)) : todas;
+  return cs.sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt));
 }
