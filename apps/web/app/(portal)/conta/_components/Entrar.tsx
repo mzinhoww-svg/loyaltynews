@@ -21,6 +21,12 @@ export function Entrar({ destino }: { destino: string | null }) {
     const r = await chamarConta<Pedido>('/entrar/whatsapp', 'POST', { telefone, ...(destino ? { destino } : {}) });
     setEnviando(false);
     if (!r.ok) { setErro(mensagemDeErro(r)); return; }
+    // "Já mandei" e o WhatsApp ainda não confirmou: avisa em vez de redesenhar a mesma tela sem resposta
+    if (pedido?.status === 'confirmar_whatsapp' && r.corpo.status === 'confirmar_whatsapp') {
+      setPedido(r.corpo);
+      setErro('Ainda não recebemos sua mensagem no WhatsApp da LN. Toque em "Abrir o WhatsApp", envie a mensagem que já vem escrita e tente de novo em alguns segundos.');
+      return;
+    }
     setPedido(r.corpo);
     setCodigo('');
   }

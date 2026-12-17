@@ -14,6 +14,16 @@ export function normalizarTelefone(entrada: unknown): string | null {
 /** Só dígitos, como o gateway espera (5511999998888). */
 export const digitosDoTelefone = (e164: string): string => e164.replace(/\D/g, '');
 
+/**
+ * Formas do MESMO celular que o WhatsApp pode usar: contas antigas do Brasil ficam registradas sem o 9 depois do DDD
+ * (5511987654321 chega ao gateway como 551187654321). O gateway guarda o opt-in pela forma que o WhatsApp mostra, então
+ * o envio tenta a forma digitada e depois a outra. Ambas são o mesmo aparelho; nenhum número de terceiro entra aqui.
+ */
+export function formasNoWhatsapp(digitos: string): string[] {
+  const m = /^55(\d{2})9(\d{8})$/.exec(digitos);
+  return m ? [digitos, `55${m[1]}${m[2]}`] : [digitos];
+}
+
 /** "(11) 9 9999-8888" para mostrar ao próprio leitor. */
 export function formatarTelefone(e164: string | null | undefined): string {
   const d = (e164 ?? '').replace(/^\+55/, '');
