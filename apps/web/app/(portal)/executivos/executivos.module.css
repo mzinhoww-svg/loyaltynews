@@ -1,38 +1,37 @@
 /* Executivos do setor de fidelidade (DP-138): cards no layout do Studio novo com as cores da Loyalty News
  * (primária #153C3C, secundária #34877A, menta #DDEFE8, sinal #A7DDC9). */
-.raiz { --x-primaria: #153c3c; --x-secundaria: #34877a; --x-menta: #ddefe8; --x-sinal: #a7ddc9; --x-cinza: #4a5f5f; --x-linha: #b9d3ca; color: #101c1c; }
-.filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 20px; }
-.pilula { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--x-linha); background: #fff; color: #101c1c; text-decoration: none; font-size: 14px; font-weight: 500; }
-.pilula[aria-current='page'] { background: var(--x-primaria); border-color: var(--x-primaria); color: #fff; }
-.busca { display: flex; gap: 8px; margin-left: auto; }
-.busca input { border-radius: 999px; border: 1px solid var(--x-linha); padding: 8px 14px; min-width: 220px; min-height: 40px; }
-.busca button { border-radius: 999px; border: 0; padding: 8px 18px; min-height: 40px; background: var(--x-primaria); color: #fff; font-weight: 600; cursor: pointer; }
-.segmento { margin: 30px 0 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--x-secundaria); }
+/* 17/12: cores pelos tokens do estilo LN (trocam no tema escuro). Antes eram fixas para fundo claro: no escuro o título de seção sumia,
+ * o cargo herdava a cor de link do portal (menta sobre branco, 1,6:1) e os filtros ficavam brancos com texto claro. Filtros em ../filtros-ln.css. */
+.raiz { --x-primaria: var(--ln-marca, #153c3c); --x-secundaria: var(--acao, #153c3c); --x-menta: var(--acao-suave, #ddefe8); --x-cinza: var(--tinta-3, #48524f); --x-linha: var(--linha, #e0e6e4); --x-painel: var(--superficie, #fff); color: var(--tinta-1, #101c1c); }
+.segmento { display: flex; align-items: center; gap: 8px; margin: 30px 0 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tinta-2, #364544); }
+.segmentoN { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--rebaixo, #edf1f0); color: var(--tinta-1, #101c1c); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
-.card { display: grid; gap: 8px; justify-items: center; align-content: start; text-align: center; background: #fff; border: 1px solid var(--x-linha); border-radius: 22px; padding: 22px 16px 18px; text-decoration: none; color: inherit; height: 100%; transition: transform 140ms ease, border-color 140ms ease; }
-.card:hover, .card:focus-visible { transform: translateY(-2px); border-color: var(--x-secundaria); }
+.raiz a.card, .raiz a.card:visited { display: grid; gap: 8px; justify-items: center; align-content: start; text-align: center; background: var(--x-painel); border: 1px solid var(--x-linha); border-radius: 22px; padding: 22px 16px 18px; text-decoration: none; color: var(--tinta-1, #101c1c); height: 100%; transition: transform 140ms ease, border-color 140ms ease; box-shadow: var(--sombra-card, none); }
+.raiz a.card:hover, .raiz a.card:focus-visible { transform: translateY(-2px); border-color: var(--linha-forte, #7d8a87); text-decoration: none; }
+.raiz a.card:focus-visible { outline: 3px solid var(--ln-foco, #2e6b66); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .raiz a.card:hover, .raiz a.card:focus-visible { transform: none; } }
 .card h3 { margin: 4px 0 0; font-size: 17px; color: var(--x-primaria); }
-.cargo { font-size: 14px; line-height: 1.35; }
-.empresa { font-size: 13.5px; font-weight: 600; color: var(--x-secundaria); }
+.cargo { font-size: 14px; line-height: 1.35; color: var(--tinta-1, #101c1c); }
+.empresa { font-size: 13.5px; font-weight: 700; color: var(--x-primaria); }
 .resumo { font-size: 13px; color: var(--x-cinza); line-height: 1.4; }
-.foto { width: 112px; height: 112px; border-radius: 999px; object-fit: cover; background: var(--x-menta); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--x-primaria); }
+.foto { width: 112px; height: 112px; border-radius: 999px; object-fit: cover; background: #ddefe8; box-shadow: 0 0 0 3px var(--x-painel), 0 0 0 5px var(--x-primaria); }
 .fotoGrande { width: 168px; height: 168px; }
-.iniciais { display: grid; place-items: center; font-size: 34px; font-weight: 600; color: var(--x-primaria); }
+.iniciais { display: grid; place-items: center; font-size: 34px; font-weight: 600; color: #153c3c; }
 .fotoGrande.iniciais { font-size: 52px; }
-.selo { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--x-sinal); color: #101c1c; }
+.selo { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--acao-suave, #e7efee); color: var(--tinta-1, #101c1c); border: 1px solid var(--linha-forte, #7d8a87); }
 .perfil { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; gap: 20px; align-items: start; }
-@media (max-width: 860px) { .perfil { grid-template-columns: 1fr; } .busca { margin-left: 0; width: 100%; } .busca input { flex: 1; min-width: 0; } }
-.painel { background: #fff; border: 1px solid var(--x-linha); border-radius: 22px; padding: 20px 22px; }
+@media (max-width: 860px) { .perfil { grid-template-columns: 1fr; } }
+.painel { background: var(--x-painel); border: 1px solid var(--x-linha); border-radius: 22px; padding: 20px 22px; color: var(--tinta-1, #101c1c); }
 .painel + .painel { margin-top: 16px; }
 .painel h2 { margin: 0 0 12px; font-size: 18px; color: var(--x-primaria); }
 .lado { display: grid; gap: 10px; justify-items: center; text-align: center; }
 .tempo { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--x-menta); display: grid; gap: 14px; }
 .tempo li { position: relative; }
-.tempo li::before { content: ''; position: absolute; left: -25px; top: 6px; width: 10px; height: 10px; border-radius: 999px; background: var(--x-secundaria); }
+.tempo li::before { content: ''; position: absolute; left: -25px; top: 6px; width: 10px; height: 10px; border-radius: 999px; background: var(--x-primaria); }
 .tempo strong { display: block; color: var(--x-primaria); }
 .tempo small { color: var(--x-cinza); }
 .noticias { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.noticias a { color: var(--x-primaria); font-weight: 600; }
+.raiz .noticias a { color: var(--x-primaria); font-weight: 600; }
 .nota { font-size: 12.5px; color: var(--x-cinza); line-height: 1.45; }
-.link { color: var(--x-secundaria); font-weight: 600; }
+.raiz a.link { color: var(--acao, #153c3c); font-weight: 700; }
 .oculto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

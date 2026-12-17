@@ -6,12 +6,27 @@ import * as par from '@/app/api/publico/campanhas/[par]/route';
 import * as milheiro from '@/app/api/publico/milheiro/route';
 import * as cartoes from '@/app/api/publico/cartoes/route';
 
+/**
+ * Só para revisar telas (propostas do Market Data): com LN_DADOS_PUBLICOS_URL (ex.: https://www.loyaltynews.com.br) e fora de produção,
+ * lê as mesmas rotas públicas do site no ar, por GET, sem sessão. Nunca escreve. Em produção a variável é ignorada.
+ */
+async function remoto<T>(caminho: string): Promise<T | null | undefined> {
+  const base = process.env.LN_DADOS_PUBLICOS_URL;
+  if (!base || process.env.APP_ENV === 'production') return undefined;
+  try {
+    const r = await fetch(base.replace(/\/$/, '') + caminho, { cache: 'no-store', headers: { accept: 'application/json' } });
+    return r.ok ? ((await r.json()) as { data: T }).data : null;
+  } catch { return null; }
+}
+
 export interface CampanhaDoPar {
   vistaEm: string; bonus: number | null; ate: string | null; situacao: 'vigente' | 'vigente_estimada' | 'encerrada'; nota: number | null;
   todosOsParceiros: boolean; relampago: boolean; confirmadaPeloPrograma: boolean; link: string;
 }
 
 export async function lerCampanhas(): Promise<CampanhasPublicas | null> {
+  const r0 = await remoto<CampanhasPublicas>('/api/publico/campanhas');
+  if (r0 !== undefined) return r0;
   try {
     const r = await lista.GET(new Request('http://127.0.0.1/api/publico/campanhas'));
     return r.ok ? ((await r.json()) as { data: CampanhasPublicas }).data : null;
@@ -24,6 +39,8 @@ export interface ParDetalhe {
 }
 
 export async function lerPar(chave: string): Promise<ParDetalhe | null> {
+  const r0 = await remoto<ParDetalhe>(`/api/publico/campanhas/${encodeURIComponent(chave)}`);
+  if (r0 !== undefined) return r0;
   try {
     const r = await par.GET(new Request(`http://127.0.0.1/api/publico/campanhas/${encodeURIComponent(chave)}`), { params: Promise.resolve({ par: chave }) });
     return r.ok ? ((await r.json()) as { data: ParDetalhe }).data : null;
@@ -41,6 +58,8 @@ export interface MilheiroPublico {
 }
 
 export async function lerMilheiro(): Promise<MilheiroPublico | null> {
+  const r0 = await remoto<MilheiroPublico>('/api/publico/milheiro');
+  if (r0 !== undefined) return r0;
   try {
     const r = await milheiro.GET(new Request('http://127.0.0.1/api/publico/milheiro'));
     return r.ok ? ((await r.json()) as { data: MilheiroPublico }).data : null;
@@ -55,6 +74,8 @@ export interface CartoesPublicos {
 }
 
 export async function lerCartoes(): Promise<CartoesPublicos | null> {
+  const r0 = await remoto<CartoesPublicos>('/api/publico/cartoes');
+  if (r0 !== undefined) return r0;
   try {
     const r = await cartoes.GET(new Request('http://127.0.0.1/api/publico/cartoes'));
     return r.ok ? ((await r.json()) as { data: CartoesPublicos }).data : null;

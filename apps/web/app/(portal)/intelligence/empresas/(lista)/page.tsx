@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { FiltroGrupo, FiltroResumo, Filtros } from '../../../_components/Filtros';
 import Link from 'next/link';
 import { SearchInput } from '../../../_components/ds-client';
 import { ErrorState } from '../../../_components/states';
@@ -53,20 +54,18 @@ export default async function EmpresasPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           {dir.kinds.length > 1 && (
-            <ul className="pt-chips" aria-label="Filtrar por tipo">
-              <li>
-                <Link className="pt-chip" href={hrefFor(undefined, q)} aria-current={!kind ? 'true' : undefined}>
-                  Todos ({dir.kinds.reduce((n, k) => n + k.total, 0)})
-                </Link>
-              </li>
-              {dir.kinds.map((k) => (
-                <li key={k.kind}>
-                  <Link className="pt-chip" href={hrefFor(k.kind, q)} aria-current={kind === k.kind ? 'true' : undefined}>
-                    {KIND_FILTER_LABEL[k.kind]} ({k.total})
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Filtros rotulo="Filtrar empresas">
+              <FiltroGrupo
+                rotulo="Tipo"
+                rotuloLista="Filtrar por tipo"
+                atual="true"
+                opcoes={[
+                  { rotulo: 'Todos', href: hrefFor(undefined, q), ativo: !kind, padrao: true, n: dir.kinds.reduce((n, k) => n + k.total, 0) },
+                  ...dir.kinds.map((k) => ({ rotulo: KIND_FILTER_LABEL[k.kind], href: hrefFor(k.kind, q), ativo: kind === k.kind, n: k.total })),
+                ]}
+              />
+              {kind || q ? <FiltroResumo limparHref="/intelligence/empresas" /> : null}
+            </Filtros>
           )}
           {dir.items.length ? (
             <>

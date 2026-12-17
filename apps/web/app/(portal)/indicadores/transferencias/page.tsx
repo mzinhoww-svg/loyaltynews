@@ -5,6 +5,8 @@ import { PageHead } from '../../_components/ui';
 import { CartaoPar, EstadoEspera, SeloFonte, diaMes } from '../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerCampanhas } from '../../_lib/campanhas';
+import { propostaDe } from '../_proposta/ativa';
+import { TransferenciasProposta, lerFiltrosTransf } from '../_proposta/transferencias';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -13,12 +15,18 @@ export const metadata: Metadata = {
   alternates: { canonical: '/indicadores/transferencias' },
 };
 
-type Props = { searchParams: Promise<{ origem?: string }> };
+type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function TransferenciasPage({ searchParams }: Props) {
   if (!campanhasPublicasAtivas()) notFound();
-  const filtro = ((await searchParams).origem ?? '').slice(0, 30);
+  const sp = (await searchParams) ?? {};
+  const filtro = String(sp.origem ?? '').slice(0, 30);
   const d = await lerCampanhas();
+  const proposta = propostaDe(sp.proposta);
+  if (proposta && d) {
+    const q = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string' && e[0] !== 'proposta')).toString();
+    return <TransferenciasProposta p={proposta} d={d} f={lerFiltrosTransf(sp)} sp={q ? `?${q}` : ''} />;
+  }
   if (!d) {
     return (
       <>
