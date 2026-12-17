@@ -7,7 +7,7 @@ const SLUG: Record<string, string> = {
   livelo: 'livelo', esfera: 'esfera', smiles: 'smiles', latampass: 'latam-pass', 'latam pass': 'latam-pass', azul: 'azul-fidelidade', 'azul fidelidade': 'azul-fidelidade',
   all: 'all-accor', 'all accor': 'all-accor', itau: 'itau', 'itaú': 'itau', 'itaú (pontos itaú / iupp)': 'itau', nubank: 'nubank', 'nubank / nupay': 'nubank',
   c6: 'c6-bank', 'c6 bank': 'c6-bank', 'c6 átomos': 'c6-bank', inter: 'inter', 'inter loop': 'inter', sicredi: 'sicredi', caixa: 'caixa', 'uau (caixa)': 'caixa',
-  brb: 'brb', btg: 'btg-pactual', 'btg pactual': 'btg-pactual', bradesco: 'bradesco', 'banco do brasil': 'banco-do-brasil', santander: 'santander',
+  brb: 'brb', btg: 'btg-pactual', 'btg pactual': 'btg-pactual', bradesco: 'bradesco', 'banco do brasil': 'banco-do-brasil', bb: 'banco-do-brasil', santander: 'santander', dotz: 'dotz', meliuz: 'meliuz', 'méliuz': 'meliuz',
 };
 const cache = new Map<string, string | null>();
 
@@ -25,3 +25,4 @@ export function logoDe(chave: string | null | undefined): string | null {
   cache.set(k, src);
   return src;
 }
+

@@ -1,8 +1,12 @@
 // LN 2027, Fase 2: peças de /campanhas (design-system §3.8 e §3.9). Usadas na lista, na página da campanha, na página do
 // programa e na home. Só leem dados prontos para o público: a previsão chega sem o número da chance, só a faixa.
-import { ItemCalendario, Medidor, Selo, SeloLogo, StatusCampanha } from '@ln/ui';
-import { diaSP, textoAtraso, textoBase, textoJanela } from '@ln/intelligence';
+// Leitura (pedido do dono, 17/12/2026): card com logos oficiais (as mesmas do Market Data e do cadastro), hierarquia programa > título >
+// período e situação, e o bônus em destaque à direita. Estilos próprios em ../campanhas-ln.css (classes lnc-*), só com tokens LN.
+import { Icone, Medidor, Selo, SeloLogo, StatusCampanha } from '@ln/ui';
+import { textoAtraso, textoBase, textoJanela } from '@ln/intelligence';
 import type { CampanhaPublica, PrevisaoPublica } from '@/lib/ln/campanhas';
+import { logoDe } from '../../indicadores/_proposta/logos';
+import '../campanhas-ln.css';
 
 const DIA_MES = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' });
 /** "16 dez" no fuso de São Paulo. */
@@ -20,43 +24,66 @@ export function textoPrazo(c: Pick<CampanhaPublica, 'status' | 'prazoDias' | 'fi
 }
 
 /** Período "16 dez a 18 dez" (ou "a partir de 16 dez" sem fim). */
-export const textoPeriodo = (c: Pick<CampanhaPublica, 'inicio' | 'fim'>) => (c.fim ? `${diaMes(c.inicio)} a ${diaMes(c.fim)}` : `a partir de ${diaMes(c.inicio)}`);
+export const textoPeriodo = (c: Pick<CampanhaPublica, 'inicio' | 'fim'>) =>
+  !c.fim ? `a partir de ${diaMes(c.inicio)}` : diaMes(c.inicio) === diaMes(c.fim) ? diaMes(c.inicio) : `${diaMes(c.inicio)} a ${diaMes(c.fim)}`;
 
 export const statusVisual = (s: CampanhaPublica['status']) => (s === 'proxima' ? 'prevista' : s);
 
+/** Programas da campanha sem repetir (acúmulo e clube têm origem igual ao destino). */
+export function programasDa(c: Pick<CampanhaPublica, 'origem' | 'destino'>): { id: string; nome: string }[] {
+  const lista = [c.origem, c.destino].filter((p): p is NonNullable<typeof p> => Boolean(p));
+  return lista.filter((p, i) => lista.findIndex((q) => q.id === p.id) === i);
+}
+
+/** Logo oficial do programa (public/brands); sem arquivo, o SeloLogo mostra as iniciais. */
+export const logoDoPrograma = (p: { id: string; nome: string }) => logoDe(p.id) ?? logoDe(p.nome);
+
 function Logos({ c }: { c: CampanhaPublica }) {
-  const nomes = [c.origem?.nome, c.destino?.nome].filter((n): n is string => Boolean(n));
-  if (!nomes.length) return null;
+  const progs = programasDa(c);
+  if (!progs.length) return <span className="lnc-card__marcas" aria-hidden="true" />;
   return (
-    <span className="lnk-linha" style={{ gap: 4, flex: 'none' }} aria-hidden="true">
-      {nomes.map((n, i) => <span key={n} className="lnk-linha" style={{ gap: 4 }}>{i ? <span style={{ color: 'var(--tinta-3)' }}>→</span> : null}<SeloLogo nome={n} /></span>)}
+    <span className={`lnc-card__marcas${progs.length > 1 ? ' is-par' : ''}`} aria-hidden="true">
+      {progs.map((p) => <SeloLogo key={p.id} nome={p.nome} src={logoDoPrograma(p)} className="lnc-logo" />)}
     </span>
   );
 }
 
-/** Item de campanha: data de início, logos, título, bônus, status, prazo e selo de patrocínio. `compacto` para home e programa. */
+/**
+ * Card de campanha: logos, programas e tipo, título com link (card inteiro clicável), período com situação e prazo, e o bônus em
+ * destaque. `compacto` (home, página do programa e histórico da campanha) tira o tipo.
+ */
 export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: boolean }) {
-  const bonus = textoBonus(c);
+  const progs = programasDa(c);
   return (
-    <ItemCalendario
-      data={diaSP(c.inicio)}
-      titulo={c.titulo}
-      href={`/campanhas/${c.slug}`}
-      logo={compacto ? null : <Logos c={c} />}
-      meta={<>
-        <StatusCampanha status={statusVisual(c.status)} />
-        <span>{textoPrazo(c)}</span>
-        {bonus ? <span className="num" style={{ fontWeight: 600, color: 'var(--tinta-1)' }}>{bonus}</span> : null}
-        {compacto ? null : <span>{c.tipoRotulo}</span>}
-        {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
-      </>}
-    />
+    <article className={`lnc-card is-${statusVisual(c.status)}`}>
+      <Logos c={c} />
+      <div className="lnc-card__corpo">
+        <p className="lnc-card__programas">
+          {progs.length ? <span>{progs.map((p) => p.nome).join(' → ')}</span> : null}
+          {compacto ? null : <span className="lnc-card__tipo">{c.tipoRotulo}</span>}
+        </p>
+        <h3 className="lnc-card__titulo"><a href={`/campanhas/${c.slug}`}>{c.titulo}</a></h3>
+        <div className="lnc-card__info">
+          <StatusCampanha status={statusVisual(c.status)} />
+          <span className="lnc-card__periodo"><Icone nome="calendar-days" tamanho={14} />{textoPeriodo(c)}</span>
+          {c.status === 'encerrada' ? null : <span className="lnc-card__prazo">{textoPrazo(c)}</span>}
+          {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
+        </div>
+      </div>
+      {c.bonus !== null ? (
+        <p className="lnc-card__bonus" aria-label={`Bônus de até ${c.bonus}%`}>
+          <span className="lnc-card__bonus-ate" aria-hidden="true">até</span>
+          <span className="lnc-card__bonus-num num" aria-hidden="true">{c.bonus}%</span>
+          <span className="lnc-card__bonus-rot" aria-hidden="true">de bônus</span>
+        </p>
+      ) : null}
+    </article>
   );
 }
 
 export function ListaCampanhas({ campanhas, compacto }: { campanhas: CampanhaPublica[]; compacto?: boolean }) {
   return (
-    <ul className="lnk-lista-camp">
+    <ul className="lnk-lista-camp lnc-lista">
       {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} /></li>)}
     </ul>
   );

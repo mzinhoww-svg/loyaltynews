@@ -11,7 +11,9 @@ import { SITE_URL } from '../_lib/site';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from '../_lib/campanhas-ln';
 import { EventosLn } from '../programas/_components/EventosLn';
 import { ABAS_PUBLICAS, ROTULO_ABA, ROTULO_TIPO, abaDe, filtrar, gradeDoMes, hrefCampanhas, lerFiltros, ordenar, type FiltrosCampanhas } from '@/lib/ln/campanhas';
-import { ListaCampanhas, statusVisual } from './_components/Campanhas';
+import { ListaCampanhas } from './_components/Campanhas';
+import { CalendarioMes } from './_components/CalendarioMes';
+import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { GavetaFiltros } from './_components/GavetaFiltros';
 
 export const dynamic = 'force-dynamic';
@@ -34,8 +36,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 function mesVizinho(mes: string, d: number): string {
   const [y, m] = mes.split('-').map(Number) as [number, number];
   const t = new Date(Date.UTC(y, m - 1 + d, 1));
@@ -56,6 +56,8 @@ export default async function CampanhasPage({ searchParams }: Props) {
     );
   }
   const exemplo = campanhasDeExemplo();
+  // Função premium (decisão do dono, 17/12/2026), aberta para todos por enquanto: o corte, quando houver cobrança, entra em acessoPremium.
+  const acesso = acessoPremium('campanhas');
   const agora = new Date();
   const filtradas = filtrar(d.campanhas, f);
   const contagens = Object.fromEntries(ABAS_PUBLICAS.map((a) => [a, filtradas.filter((c) => abaDe(c.status) === a).length])) as Record<(typeof ABAS_PUBLICAS)[number], number>;
@@ -77,6 +79,11 @@ export default async function CampanhasPage({ searchParams }: Props) {
       <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Campanhas' }]} />
       <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
         <Selo tipo="atualizado" data={d.atualizadoEm} />
+        {acesso.premium ? (
+          <span className="lnc-premium" title="Recurso premium da LoyaltyNews, aberto para todos por enquanto.">
+            <Icone nome="star" tamanho={14} />Premium{acesso.motivo === 'aberto' ? <small>· aberto por enquanto</small> : null}
+          </span>
+        ) : null}
         {exemplo ? <SeloExemplo /> : null}
         {contaLigada() ? (f.tipo
           ? <AvisosFlutuantes><CriarAlerta tipo={f.tipo} /></AvisosFlutuantes>
@@ -144,27 +151,7 @@ export default async function CampanhasPage({ searchParams }: Props) {
             <h2 id="mes-titulo" style={{ margin: 0, minWidth: 200, textAlign: 'center' }}>{nomeMes(mes)}</h2>
             <a className="lnk-btn lnk-btn--quieto" href={com({ mes: mesVizinho(mes, 1) })} aria-label={`Próximo mês: ${nomeMes(mesVizinho(mes, 1))}`}><Icone nome="chevron-right" tamanho={16} /></a>
           </div>
-          <div className="lnk-cal-bloco">
-            <table className="lnk-cal">
-              <caption className="lnk-sr">Campanhas em {nomeMes(mes)}</caption>
-              <thead><tr>{DIAS.map((x, i) => <th key={x} scope="col"><abbr title={DIAS_LONGOS[i]}>{x}</abbr></th>)}</tr></thead>
-              <tbody>
-                {grade.map((sem, i) => (
-                  <tr key={i}>
-                    {sem.map((cel, j) => cel.dia ? (
-                      <td key={cel.dia} className={cel.hoje ? 'is-hoje' : undefined}>
-                        <span className="lnk-cal__dia">{Number(cel.dia.slice(8))}{cel.hoje ? <span className="lnk-sr"> (hoje)</span> : null}</span>
-                        {cel.campanhas.slice(0, 3).map((c) => (
-                          <a key={c.slug} className={`lnk-cal__item is-${statusVisual(c.status)}`} href={`/campanhas/${c.slug}`} title={c.titulo}>{c.titulo}</a>
-                        ))}
-                        {cel.campanhas.length > 3 ? <span className="lnk-cal__mais">+{cel.campanhas.length - 3}</span> : null}
-                      </td>
-                    ) : <td key={`v${j}`} className="is-vazio" aria-hidden="true" />)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <CalendarioMes mes={mes} campanhas={filtradas} agora={agora} rotulo={`Campanhas em ${nomeMes(mes)}`} />
           <div className="lnk-so-celular">
             {doMes.length ? <ListaCampanhas campanhas={doMes} /> : <p className="lnk-ajuda">Nenhuma campanha em {nomeMes(mes)}.</p>}
           </div>
