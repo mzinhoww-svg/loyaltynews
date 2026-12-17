@@ -1,19 +1,20 @@
 'use client';
 // Cadastro em etapas (W6, LN-3.03). O progresso fica salvo no servidor a cada "Continuar"; "Voltar" não perde nada.
+// Entrada pelo celular (WhatsApp); o e-mail só é pedido para quem marca uma newsletter (etapa 4).
 // Consumidor pula a etapa 3. Consentimentos: cada um separado e NENHUM pré-marcado (o estado inicial é sempre desmarcado).
 import { useEffect, useMemo, useState } from 'react';
 import { Botao, Caixa, CampoTexto, FormularioEtapas, GrupoDeChips, Radio, Selecao } from '@ln/ui';
 import { AREAS, NOMES_AREA, RITMO_NEWSLETTER, TEXTOS_CONSENTIMENTO, etapaAnterior, proximaEtapa, type Perfil } from '@/lib/ln/conta';
 import { enviarEvento } from '@/lib/ln/eventos';
 import type { ResumoConta } from '../../_lib/conta-ln';
-import { chamarConta, mensagemDeErro } from './api';
+import { EMAIL_INVALIDO, chamarConta, emailValido, mensagemDeErro } from './api';
 
 const TOTAL = 4;
 
 export function Cadastro({ inicial, programas, destino, comPro }: { inicial: ResumoConta; programas: { slug: string; nome: string }[]; destino: string | null; comPro: boolean }) {
   const [etapa, setEtapa] = useState(Math.min(4, Math.max(1, inicial.perfil.etapa)));
   const [nome, setNome] = useState(inicial.perfil.nome ?? '');
-  const [senha, setSenha] = useState('');
+  const [email, setEmail] = useState(inicial.perfil.email ?? '');
   const [perfil, setPerfil] = useState<Perfil | null>((inicial.perfil.perfil as Perfil | null) ?? null);
   const [cargo, setCargo] = useState(inicial.perfil.cargo ?? '');
   const [empresa, setEmpresa] = useState(inicial.perfil.empresa ?? '');
@@ -44,8 +45,7 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
 
   async function continuar() {
     if (etapa === 1) {
-      if (senha && senha.length < 12) { setErro('A senha precisa ter ao menos 12 caracteres.'); return; }
-      if ((await salvar({ nome: nome || null, ...(senha ? { senha } : {}), concluiu_etapa: 1 })) !== null) setEtapa(2);
+      if ((await salvar({ nome: nome || null, concluiu_etapa: 1 })) !== null) setEtapa(2);
       return;
     }
     if (etapa === 2) {
@@ -56,6 +56,11 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
     if (etapa === 3) {
       if ((await salvar({ cargo: cargo || null, empresa: empresa || null, area: area || null, concluiu_etapa: 3 })) !== null) setEtapa(4);
       return;
+    }
+    const querNewsletter = theLoyal || (pro && comPro);
+    if (querNewsletter) {
+      if (!emailValido(email)) { setErro(EMAIL_INVALIDO); return; }
+      if (email.trim() !== (inicial.perfil.email ?? '') && (await salvar({ email: email.trim() })) === null) return;
     }
     setSalvando(true);
     setErro(null);
@@ -88,12 +93,9 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
   if (etapa === 1) {
     return (
       <FormularioEtapas etapa={1} total={TOTAL} titulo="Crie sua conta na LN" beneficio="Receba alertas das campanhas dos seus programas e as newsletters que escolher." acoes={acoes}>
-        <p className="lnk-conta-nota">E-mail confirmado: <strong>{inicial.perfil.email}</strong></p>
-        <CampoTexto id="cad-nome" rotulo="Nome (opcional)" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
-        {inicial.perfil.tem_senha ? null : (
-          <CampoTexto id="cad-senha" rotulo="Senha (opcional)" type="password" autoComplete="new-password" minLength={12} maxLength={128} value={senha} onChange={(e) => setSenha(e.target.value)}
-            ajuda="Sem senha, você entra sempre pelo link que chega no seu e-mail. Com senha, ao menos 12 caracteres." />
-        )}
+        <p className="lnk-conta-nota">{inicial.perfil.telefone ? <>WhatsApp confirmado: <strong>{inicial.perfil.telefone}</strong></> : <>E-mail confirmado: <strong>{inicial.perfil.email}</strong></>}</p>
+        <CampoTexto id="cad-nome" rotulo="Nome (opcional)" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)}
+          ajuda="Você entra sempre com o código que chega no seu WhatsApp. Sem senha." />
         {erroTela}
       </FormularioEtapas>
     );
@@ -137,6 +139,10 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
         {comPro ? <Caixa checked={pro} onChange={(e) => setPro(e.target.checked)} rotulo={TEXTOS_CONSENTIMENTO.newsletter_the_loyal_pro.texto} ajuda={RITMO_NEWSLETTER.the_loyal_pro} /> : null}
         <Caixa checked={alertas} onChange={(e) => setAlertas(e.target.checked)} rotulo={TEXTOS_CONSENTIMENTO.alertas_campanhas.texto} />
       </fieldset>
+      {theLoyal || (pro && comPro) ? (
+        <CampoTexto id="cad-email" rotulo="E-mail para a newsletter" type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
+          ajuda="Usado só para enviar as newsletters que você marcou. Para entrar, continua valendo o WhatsApp." />
+      ) : null}
       <p className="lnk-campo__ajuda">Nada é marcado por você. Cada escolha fica registrada separada e pode ser desfeita na sua conta. <a href="/privacidade">Política de privacidade</a></p>
       {erroTela}
     </FormularioEtapas>

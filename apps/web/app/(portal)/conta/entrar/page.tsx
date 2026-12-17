@@ -15,7 +15,7 @@ export default async function PaginaEntrar({ searchParams }: Props) {
   if (await leitorAtual()) redirect(destino ?? '/conta');
   return (
     <div className="lnk-conta lnk-conta--estreita">
-      <PageHead title="Crie sua conta na LN" lead="Receba alertas das campanhas dos seus programas e as newsletters que escolher. Já tem conta? Use o mesmo e-mail." />
+      <PageHead title="Crie sua conta na LN" lead="Receba alertas das campanhas dos seus programas e as newsletters que escolher. Entre com seu celular: o código chega no WhatsApp. Já tem conta? Use o mesmo número." />
       <Entrar destino={destino} />
     </div>
   );

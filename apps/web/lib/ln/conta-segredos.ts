@@ -46,3 +46,14 @@ export function lerTokenDescadastro(t: unknown, env: Record<string, string | und
   const m = /^([0-9a-f-]{36})\.(the_loyal|the_loyal_pro|alertas)$/.exec(corpo);
   return m ? { leitorId: m[1]!, alvo: m[2] as AlvoDescadastro } : null;
 }
+
+/** Código de entrada de 6 dígitos (WhatsApp). */
+export const novoCodigo = (): string => String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, '0');
+/** Hash do código ligado ao telefone (HMAC com o segredo da conta): o mesmo código para outro telefone não confere. */
+export function hashCodigo(telefone: string, codigo: string, env: Record<string, string | undefined> = process.env): string {
+  return createHmac('sha256', segredo(env)).update(`codigo\0${telefone}\0${codigo}`).digest('hex');
+}
+export function confereCodigo(telefone: string, codigo: string, guardado: string, env: Record<string, string | undefined> = process.env): boolean {
+  const a = Buffer.from(hashCodigo(telefone, codigo, env)), b = Buffer.from(guardado);
+  return a.length === b.length && timingSafeEqual(a, b);
+}

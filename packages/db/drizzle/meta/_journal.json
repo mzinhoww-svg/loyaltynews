@@ -421,6 +421,13 @@
       "when": 1797469389226,
       "tag": "0059_ln_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797473624878,
+      "tag": "0060_ln_conta_telefone",
+      "breakpoints": true
     }
   ]
 }

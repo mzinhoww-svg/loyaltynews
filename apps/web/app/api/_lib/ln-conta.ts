@@ -13,7 +13,9 @@ import {
   aceitou, consentimentosVigentes, destinoSeguro, proximaEtapa,
   type Finalidade, type OrigemConsentimento, type Perfil,
 } from '@/lib/ln/conta';
-import { confereSenha, hashSenha, hashToken, lerTokenDescadastro, novoToken, tokenValido } from '@/lib/ln/conta-segredos';
+import { confereCodigo, confereSenha, hashCodigo, hashSenha, hashToken, lerTokenDescadastro, novoCodigo, novoToken, tokenValido } from '@/lib/ln/conta-segredos';
+import { digitosDoTelefone, formatarTelefone, normalizarTelefone } from '@/lib/ln/telefone';
+import { gatewayAtual } from './whatsapp-gateway';
 import { TIPOS_CAMPANHA } from '@/lib/ln/campanhas';
 import { HttpError, exigirEscritaDoProprioSite, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
 
@@ -25,6 +27,10 @@ const A = schema.lnAlertas;
 const C = schema.lnConsentimentos;
 const P = schema.lnPrograms;
 const E = schema.lnEmailSaida;
+const Q = schema.lnLeitorCodigos;
+const W = schema.lnWhatsappSaida;
+const CODIGO_MINUTOS = 10;
+const CODIGO_TENTATIVAS = 5;
 
 export const contaAtiva = (c: RouteCtx) => c.deps.flags.lnConta === true;
 const naoEncontrado = () => new HttpError(404, 'NOT_FOUND', 'Recurso não encontrado.');
@@ -133,6 +139,90 @@ export const usarLink: RouteFn = async (req, c) => {
   return json({ destino }, 200, { 'set-cookie': cookieSessao(token, agora) });
 };
 
+// ---------------------------------------------------------------- entrar pelo WhatsApp (dono, 17/12/2026)
+// O celular é a entrada da conta; o e-mail fica só para a newsletter. O código de 6 dígitos vai pelo wa-gateway ao telefone
+// DIGITADO (nunca a quem mandou a mensagem de opt-in): quem digita o número de outra pessoa não recebe o código dela.
+
+const Telefone = z.string().max(40).transform((v, ctx) => {
+  const t = normalizarTelefone(v);
+  if (!t) { ctx.addIssue({ code: 'custom', message: 'Confira o celular. Use DDD e número, por exemplo (11) 9 9999-8888.' }); return z.NEVER; }
+  return t;
+});
+const PedidoCodigo = z.object({ telefone: Telefone, destino: z.string().max(300).optional(), site: z.string().max(200).optional() }).strict();
+
+const textoDoCodigo = (codigo: string) => `Seu código de acesso à LoyaltyNews é ${codigo}. Ele vale por ${CODIGO_MINUTOS} minutos. Se não foi você, ignore esta mensagem.`;
+const RESPOSTA_OPTIN = 'Pronto! Volte ao site da LoyaltyNews e toque em "Já mandei, receber código".';
+
+/**
+ * POST /api/publico/conta/entrar/whatsapp — pede o código. Respostas:
+ *  - enviado: o código saiu pelo WhatsApp;
+ *  - confirmar_whatsapp: o número ainda não falou com a LN; wa_link abre o WhatsApp com a mensagem pronta (opt-in). Depois a tela pede de novo;
+ *  - recebido: o envio está desligado (gateway não configurado); o código fica retido.
+ * Fora da produção a resposta traz o código para teste. A conta só é criada quando o código confere.
+ */
+export const pedirCodigo: RouteFn = async (req, c) => {
+  portao(req, c);
+  await limite(c, 'conta-codigo-ip', c.ip);
+  const b = await readBody(req, PedidoCodigo);
+  if (b.site) return json({ status: 'recebido' }, 202);
+  await limite(c, 'conta-codigo-tel', b.telefone);
+  const agora = c.deps.now();
+  const db = c.deps.db;
+  // só o código mais recente vale: os anteriores ainda abertos vencem agora
+  await db.update(Q).set({ expiraEm: agora }).where(and(eq(Q.telefone, b.telefone), isNull(Q.usadoEm), gt(Q.expiraEm, agora)));
+  const codigo = novoCodigo();
+  const id = newId();
+  await db.insert(Q).values({ id, telefone: b.telefone, codigoHash: hashCodigo(b.telefone, codigo), destino: destinoSeguro(b.destino), criadoEm: agora, expiraEm: new Date(agora.getTime() + CODIGO_MINUTOS * 60_000) });
+  const [l] = await db.select({ id: L.id }).from(L).where(and(eq(L.telefone, b.telefone), isNull(L.excluidoEm))).limit(1);
+  const gw = gatewayAtual();
+  let corpo: Record<string, string>;
+  if (!gw) {
+    await db.insert(W).values({ id: newId(), leitorId: l?.id ?? null, modelo: 'codigo_entrada', estado: 'retido', criadoEm: agora });
+    corpo = { status: 'recebido' };
+  } else {
+    const r = await gw.enviar(digitosDoTelefone(b.telefone), textoDoCodigo(codigo));
+    if (r === 'enviado') {
+      await db.insert(W).values({ id: newId(), leitorId: l?.id ?? null, modelo: 'codigo_entrada', estado: 'enviado', criadoEm: agora });
+      corpo = { status: 'enviado' };
+    } else if (r === 'sem_optin') {
+      const link = await gw.linkOptin(id, RESPOSTA_OPTIN);
+      if (!link) throw new HttpError(503, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
+      corpo = { status: 'confirmar_whatsapp', wa_link: link };
+    } else {
+      throw new HttpError(503, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
+    }
+  }
+  corpo.telefone = formatarTelefone(b.telefone);
+  if (mostraLinkDeTeste() && corpo.status !== 'confirmar_whatsapp') corpo.codigo_de_teste = codigo;
+  return json(corpo, 202);
+};
+
+const UsoCodigo = z.object({ telefone: Telefone, codigo: z.string().trim().regex(/^\d{6}$/, 'O código tem 6 números.') }).strict();
+const codigoInvalido = () => new HttpError(400, 'CODIGO_INVALIDO', 'Código errado ou vencido. Confira ou peça um novo.');
+
+/** POST /api/publico/conta/entrar/codigo — confere o código (10 min, uso único, 5 tentativas), cria a conta se for a primeira vez e abre a sessão. */
+export const usarCodigo: RouteFn = async (req, c) => {
+  portao(req, c);
+  await limite(c, 'conta-usar-ip', c.ip);
+  const b = await readBody(req, UsoCodigo);
+  const agora = c.deps.now();
+  const db = c.deps.db;
+  const [q] = await db.select().from(Q).where(and(eq(Q.telefone, b.telefone), isNull(Q.usadoEm), gt(Q.expiraEm, agora))).orderBy(desc(Q.criadoEm)).limit(1);
+  if (!q || q.tentativas >= CODIGO_TENTATIVAS) throw codigoInvalido();
+  if (!confereCodigo(b.telefone, b.codigo, q.codigoHash)) {
+    await db.update(Q).set({ tentativas: q.tentativas + 1 }).where(eq(Q.id, q.id));
+    throw codigoInvalido();
+  }
+  const [usado] = await db.update(Q).set({ usadoEm: agora }).where(and(eq(Q.id, q.id), isNull(Q.usadoEm))).returning();
+  if (!usado) throw codigoInvalido();
+  let [l] = await db.select().from(L).where(and(eq(L.telefone, b.telefone), isNull(L.excluidoEm))).limit(1);
+  if (!l) [l] = await db.insert(L).values({ id: newId(), telefone: b.telefone, etapa: 1, confirmadoEm: agora, criadoEm: agora, atualizadoEm: agora }).returning();
+  else await db.update(L).set({ confirmadoEm: agora, atualizadoEm: agora }).where(eq(L.id, l.id));
+  const token = await abrirSessao(db, l!.id, agora);
+  const destino = l!.etapa < 5 ? `/conta/cadastro${q.destino ? `?destino=${encodeURIComponent(q.destino)}` : ''}` : (q.destino ?? '/conta');
+  return json({ destino }, 200, { 'set-cookie': cookieSessao(token, agora) });
+};
+
 const EntradaSenha = z.object({ email: Email, senha: z.string().min(1).max(128), destino: z.string().max(300).optional() }).strict();
 
 /** POST /api/publico/conta/entrar/senha — entrada com senha (opcional, definida na conta). Erro igual para e-mail ou senha errados. */
@@ -177,7 +267,7 @@ export async function resumoDaConta(db: Db, l: Leitor) {
   ]);
   const vig = consentimentosVigentes(consent);
   return {
-    perfil: { email: l.email, nome: l.nome, perfil: l.perfil, cargo: l.cargo, empresa: l.empresa, area: l.area, tem_senha: !!l.senhaHash, etapa: l.etapa },
+    perfil: { email: l.email, telefone: formatarTelefone(l.telefone) || null, nome: l.nome, perfil: l.perfil, cargo: l.cargo, empresa: l.empresa, area: l.area, tem_senha: !!l.senhaHash, etapa: l.etapa },
     favoritos: favs,
     alertas: alertas.map((a) => ({ ...a, criadoEm: a.criadoEm.toISOString() })),
     newsletters: Object.fromEntries(NEWSLETTERS.map((n) => [n, vig.get(`${FINALIDADE_DA_NEWSLETTER[n]}|`)?.aceito === true])),
@@ -199,6 +289,8 @@ const Perfil = z.object({
   cargo: TextoOpc(120),
   empresa: TextoOpc(120),
   area: z.enum(AREAS).nullable().optional(),
+  /** E-mail só para a newsletter (dono, 17/12): vazio apaga. */
+  email: Email.nullable().optional().or(z.literal('').transform(() => null)),
   senha: Senha.optional(),
   /** Avança o cadastro: a etapa que o leitor acabou de concluir (1 a 4). */
   concluiu_etapa: z.number().int().min(1).max(4).optional(),
@@ -215,6 +307,15 @@ export const editarConta: RouteFn = async (req, c) => {
   const perfil = (b.perfil !== undefined ? b.perfil : l.perfil) as Perfil | null;
   if (perfil === 'consumidor') { set.cargo = null; set.empresa = null; set.area = null; } // dado de trabalho só para profissional (coleta mínima)
   if (b.senha) set.senhaHash = hashSenha(b.senha);
+  if (b.email !== undefined && b.email !== l.email) {
+    if (b.email) {
+      const [outro] = await c.deps.db.select({ id: L.id }).from(L).where(eq(L.email, b.email)).limit(1);
+      if (outro && outro.id !== l.id) throw new HttpError(409, 'EMAIL_EM_USO', 'Este e-mail já está em outra conta.');
+    } else if (!l.telefone) {
+      throw new HttpError(400, 'EMAIL_OBRIGATORIO', 'Esta conta entra pelo e-mail: ele não pode ficar vazio.');
+    }
+    set.email = b.email;
+  }
   if (b.concluiu_etapa && b.concluiu_etapa >= l.etapa - (l.etapa === 4 && perfil === 'consumidor' ? 2 : 1)) set.etapa = Math.max(l.etapa, proximaEtapa(b.concluiu_etapa, perfil));
   const [n] = await c.deps.db.update(L).set(set).where(eq(L.id, l.id)).returning();
   return json({ etapa: n!.etapa });
@@ -238,8 +339,9 @@ export const excluirConta: RouteFn = async (req, c) => {
     await tx.delete(A).where(eq(A.leitorId, l.id));
     await tx.delete(schema.lnAlertaEnvios).where(eq(schema.lnAlertaEnvios.leitorId, l.id));
     await tx.delete(K).where(eq(K.leitorId, l.id));
+    if (l.telefone) await tx.delete(Q).where(eq(Q.telefone, l.telefone));
     await tx.delete(S).where(eq(S.leitorId, l.id));
-    await tx.update(L).set({ email: null, nome: null, perfil: null, cargo: null, empresa: null, area: null, senhaHash: null, excluidoEm: agora, atualizadoEm: agora }).where(eq(L.id, l.id));
+    await tx.update(L).set({ email: null, telefone: null, nome: null, perfil: null, cargo: null, empresa: null, area: null, senhaHash: null, excluidoEm: agora, atualizadoEm: agora }).where(eq(L.id, l.id));
   });
   return json({ status: 'excluida' }, 200, { 'set-cookie': cookieSessao(null, agora) });
 };
@@ -280,6 +382,7 @@ export const mudarConsentimento: RouteFn = async (req, c) => {
   portao(req, c);
   const l = await exigirLeitor(req, c);
   const b = await readBody(req, NovoConsentimento);
+  if (b.aceito && b.finalidade.startsWith('newsletter_') && !l.email) throw new HttpError(400, 'SEM_EMAIL', 'Informe um e-mail para receber a newsletter.');
   const mudou = await registrarConsentimento(c.deps.db, l.id, b.finalidade as Exclude<Finalidade, 'compartilhar_com_patrocinador'>, b.aceito, b.origem, c.deps.now());
   return json({ mudou });
 };
