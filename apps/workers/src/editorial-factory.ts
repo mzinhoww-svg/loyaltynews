@@ -114,33 +114,43 @@ export interface AnthropicTransportOptions {
 // em env (LN_OPENCODE_API_KEY): o repositório é público. Franquia esgotada (429/402) para a rodada como orçamento esgotado.
 export const OPENCODE_PROVIDER = 'opencode-go';
 export const OPENCODE_BASE_URL = 'https://opencode.ai/zen/go/v1';
-export interface OpenCodeOptions { apiKey: string; baseUrl?: string; fetchImpl?: typeof fetch; session?: string; timeoutMs?: number }
+export interface OpenCodeOptions { apiKey: string; baseUrl?: string; fetchImpl?: typeof fetch; session?: string; timeoutMs?: number; /** Linha de log sem texto de matéria: só modelo, tarefa e motivo. */ log?: (line: string) => void }
 export const ehModeloOpenCode = (model: string): boolean => !normalizeModelId(model).startsWith('claude-');
 
 async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest, maxTokens: number): Promise<ChatResult> {
   const f = o.fetchImpl ?? fetch;
-  let res: Response;
-  try {
-    res = await f(`${(o.baseUrl ?? OPENCODE_BASE_URL).replace(/\/$/, '')}/chat/completions`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${o.apiKey}`, 'content-type': 'application/json', 'x-opencode-session': o.session ?? 'ln-fabrica' },
-      body: JSON.stringify({ model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: maxTokens }),
-      signal: AbortSignal.timeout(o.timeoutMs ?? 300_000),
-    });
-  } catch {
-    // rede/tempo: a matéria fica bloqueada pelo estágio (saída vazia), a rodada segue
-    return { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
+  const vazio: ChatResult = { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
+  const avisa = (motivo: string) => o.log?.(`[workers] OpenCode Go: ${model} ${req.taskClass} sem saída útil (${motivo})`);
+  // DeepSeek Pro leva minutos em checagem longa: 10 min por tentativa e uma nova tentativa em queda de rede, tempo esgotado ou 5xx
+  for (let tentativa = 1; tentativa <= 2; tentativa++) {
+    let res: Response;
+    try {
+      res = await f(`${(o.baseUrl ?? OPENCODE_BASE_URL).replace(/\/$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${o.apiKey}`, 'content-type': 'application/json', 'x-opencode-session': o.session ?? 'ln-fabrica' },
+        body: JSON.stringify({ model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(o.timeoutMs ?? 600_000),
+      });
+    } catch (e) {
+      avisa(`tentativa ${tentativa}: ${e instanceof Error ? e.name : 'erro de rede'}`);
+      continue;
+    }
+    if (res.status === 429 || res.status === 402) return { ok: false, refusal: 'budget_exhausted', detail: `OpenCode Go: franquia ou limite atingido (HTTP ${res.status})` };
+    if (res.status === 401 || res.status === 403) return { ok: false, refusal: 'model_disabled', detail: `OpenCode Go: chave recusada (HTTP ${res.status})` };
+    if (res.status >= 500) { avisa(`tentativa ${tentativa}: HTTP ${res.status}`); continue; }
+    if (!res.ok) { avisa(`HTTP ${res.status}`); return vazio; }
+    const j = await res.json().catch(() => null) as { model?: string; choices?: Array<{ finish_reason?: string; message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } } | null;
+    // NUL no texto quebra o json do Postgres (22P05): sai aqui
+    const text = (j?.choices?.[0]?.message?.content ?? '').split(String.fromCharCode(0)).join('');
+    const fim = j?.choices?.[0]?.finish_reason;
+    if (!text.trim() || fim === 'length') avisa(`finish_reason ${fim ?? '?'}, ${text.length} caracteres`);
+    else if (!/[{]/.test(text)) avisa('resposta sem JSON');
+    return {
+      ok: true, provider: OPENCODE_PROVIDER, model: j?.model ?? model, text,
+      usage: { inputTokens: j?.usage?.prompt_tokens ?? 0, outputTokens: j?.usage?.completion_tokens ?? 0, costMicrosUsd: Math.round((j?.usage?.cost ?? 0) * 1_000_000) },
+    };
   }
-  if (res.status === 429 || res.status === 402) return { ok: false, refusal: 'budget_exhausted', detail: `OpenCode Go: franquia ou limite atingido (HTTP ${res.status})` };
-  if (res.status === 401 || res.status === 403) return { ok: false, refusal: 'model_disabled', detail: `OpenCode Go: chave recusada (HTTP ${res.status})` };
-  if (!res.ok) return { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
-  const j = await res.json().catch(() => null) as { model?: string; choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } } | null;
-  // \u0000 na saída vira registro que o Postgres não lê com -> (22P05, 17/12 15:55Z): sai aqui, antes do hash do rascunho.
-  const text = (j?.choices?.[0]?.message?.content ?? '').replace(/\u0000/g, '');
-  return {
-    ok: true, provider: OPENCODE_PROVIDER, model: j?.model ?? model, text,
-    usage: { inputTokens: j?.usage?.prompt_tokens ?? 0, outputTokens: j?.usage?.completion_tokens ?? 0, costMicrosUsd: Math.round((j?.usage?.cost ?? 0) * 1_000_000) },
-  };
+  return vazio;
 }
 
 const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);

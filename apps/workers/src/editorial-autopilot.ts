@@ -388,7 +388,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       }
       anthropic = {
         ...comp.anthropic, draftModel: ac.draftModel, checkModel: ac.checkModel, ...(ac.triageModel ? { triageModel: ac.triageModel } : {}),
-        ...(opencodeKey ? { opencode: { apiKey: opencodeKey, session: 'ln-acervo', ...(o.opencodeFetch ? { fetchImpl: o.opencodeFetch } : {}) } } : {}),
+        ...(opencodeKey ? { opencode: { apiKey: opencodeKey, session: 'ln-acervo', log, ...(o.opencodeFetch ? { fetchImpl: o.opencodeFetch } : {}) } } : {}),
       };
     }
     const lote = await montarLoteAcervo({
@@ -428,8 +428,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       await store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.acervo', target: a.articleId, detail: `${resultado}; estágios ${a.stages.join('>') || '-'}` });
       await decidirAcervo(o.db as never, a.articleId, a.stages.length ? 'reentrou' : 'reentrada_falhou', `acervo: ${resultado}; estágios ${a.stages.join('>') || '-'}`, now());
     }
-    const bloqueadas = fr.articles.filter((x) => x.retomada && x.status === 'bloqueado').map((x) => (x.blockers[0] ?? 'sem_codigo'));
-    log(`[workers] acervo retroativo: lote ${lote.retomar.length}, publicadas ${publicadas}, bloqueadas ${bloqueadas.length}${bloqueadas.length ? ` (${[...new Set(bloqueadas)].join(',')})` : ''}, repetidas ${lote.repetidas.length}, sem âncora ${lote.semAncora.length}; uso do orçamento antes ${verba.usoPct}%, acervo no mês antes US$ ${(gasto.micro / 1_000_000).toFixed(2)}${media}${fr.haltedBy ? `; parada ${fr.haltedBy}` : ''}`);
+    const bloqueadas = fr.articles.filter((x) => x.retomada && x.status === 'bloqueado').map((x) => `${x.blockers[0] ?? 'sem_codigo'}@${x.stages[x.stages.length - 1] ?? '-'}`);
+    log(`[workers] acervo retroativo: lote ${lote.retomar.length}, publicadas ${publicadas}, bloqueadas ${bloqueadas.length}${bloqueadas.length ? ` (${Object.entries(bloqueadas.reduce<Record<string, number>>((m, b) => ({ ...m, [b]: (m[b] ?? 0) + 1 }), {})).map(([b, n]) => `${b} x${n}`).join(', ')})` : ''}, repetidas ${lote.repetidas.length}, sem âncora ${lote.semAncora.length}; uso do orçamento antes ${verba.usoPct}%, acervo no mês antes US$ ${(gasto.micro / 1_000_000).toFixed(2)}${media}${fr.haltedBy ? `; parada ${fr.haltedBy}` : ''}`);
   };
 
   const tick = async (): Promise<AutopilotTickReport> => {
