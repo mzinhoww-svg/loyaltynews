@@ -1,9 +1,7 @@
-// Bloco #interesse da vitrine /pro. Hoje só aponta para a The Loyal (se a inscrição estiver aberta) ou para o e-mail da equipe.
-// A frente das Fases 4 e 5 troca este bloco pelo formulário da lista de interesse (ln_leads), com consentimento próprio.
+// Bloco #interesse da vitrine /pro: formulário da lista de interesse (ln_leads, origem pro_interesse), que funciona sem a Conta LN.
+// Com a The Loyal aberta, o bloco também aponta para a inscrição da newsletter.
 import { Icone } from '@ln/ui';
-import { CONTATO_EMAIL } from '../../_lib/contato';
-
-const MAILTO_INTERESSE = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent('Quero saber dos produtos LoyaltyNews Pro')}`;
+import { ProInteresseForm } from './ProInteresseForm';
 
 export function ProInteresse({ theLoyalAberta }: { theLoyalAberta: boolean }) {
   return (
@@ -11,21 +9,15 @@ export function ProInteresse({ theLoyalAberta }: { theLoyalAberta: boolean }) {
       <span className="lnk-circulo" aria-hidden="true"><Icone nome="bell-ring" tamanho={18} /></span>
       <div className="lnpro-interesse__texto">
         <h2 id="interesse-titulo" className="lnpro-h2">Quer ser avisado quando chegarem os próximos produtos Pro?</h2>
+        <p>Deixe seu contato e o que mais interessa. Avisamos quando cada produto entrar no ar.</p>
         {theLoyalAberta ? (
-          <p>Assine a The Loyal: os lançamentos do LoyaltyNews Pro saem primeiro por lá.</p>
-        ) : (
-          <p>Escreva para a equipe e avisamos você quando cada produto entrar no ar.</p>
-        )}
+          <p>
+            Os lançamentos também saem primeiro na{' '}
+            <a href="/the-loyal" data-ln-evento="pro_produto_clicado" data-ln-props='{"produto":"newsletter"}'>The Loyal</a>.
+          </p>
+        ) : null}
       </div>
-      {theLoyalAberta ? (
-        <a className="lnk-btn lnk-btn--acao" href="/the-loyal" data-ln-evento="pro_produto_clicado" data-ln-props='{"produto":"newsletter"}'>
-          Assinar a The Loyal <Icone nome="arrow-right" tamanho={16} />
-        </a>
-      ) : (
-        <a className="lnk-btn lnk-btn--acao" href={MAILTO_INTERESSE}>
-          <Icone nome="mail" tamanho={16} />Escrever para a equipe
-        </a>
-      )}
+      <ProInteresseForm titulo="Entrar na lista do LN Pro" />
     </section>
   );
 }

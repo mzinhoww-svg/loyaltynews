@@ -52,6 +52,10 @@ import * as contaAlertas from './conta/alertas/route';
 import * as contaAlerta from './conta/alertas/[id]/route';
 import * as contaDescadastro from './conta/descadastro/route';
 import { tokenDescadastro } from '@/lib/ln/conta-segredos';
+import * as proInteresse from './pro/interesse/route';
+import * as proPlanos from './pro/planos/route';
+import * as proPedido from './pro/pedido/route';
+import * as programasExportar from './programas/exportar/route';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
@@ -191,6 +195,13 @@ const leitorDeTeste = () => (sessaoLeitor ??= (async () => {
   return { cookie: (u.headers.get('set-cookie') ?? '').split(';')[0]!, id: l!.id };
 })());
 const comoLeitor = async () => ({ cookie: (await leitorDeTeste()).cookie }) as unknown as Actor;
+// LN 2027, Fase 5 (flag lnPro): liga a flag (e, no pedido, a cobrança) só para estes casos, com um plano ativo e com preço
+const comPro = async (cobranca = false) => {
+  app.deps.flags.lnPro = true;
+  app.deps.flags.planosPagos = cobranca;
+  const plano = { nome: 'LN Pro', descricao: 'Plano', beneficios: ['Estudos'], precoCentavos: 1000, periodicidade: 'mensal', ativo: true, atualizadoEm: new Date(T) };
+  await app.db.insert(schema.lnPlanos).values({ slug: 'pro', ...plano }).onConflictDoUpdate({ target: schema.lnPlanos.slug, set: plano });
+};
 const get = (h: any, path: string, extra: { params?: Record<string, string> } = {}) => call(h.GET, 'GET', { path: `/api/publico/${path}`, ...extra });
 /** Um caso por arquivo de rota: chama e devolve a resposta mais a prova de que ela veio com conteúdo (senão o teste não provaria nada). */
 const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) => unknown }> = {
@@ -296,6 +307,26 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
       return { status: r.status, body: await r.json(), headers: r.headers };
     },
     prova: (b) => b.status,
+  },
+  'pro/interesse': {
+    chamar: async () => { await comPro(); return call(proInteresse.POST, 'POST', { path: '/api/publico/pro/interesse', body: { nome: 'Leitor Pro', email: 'pro@example.org', interesses: ['estudos'] } }); },
+    prova: (b) => b.status,
+  },
+  'pro/planos': { chamar: async () => { await comPro(); return get(proPlanos, 'pro/planos'); }, prova: (b) => b.data.planos[0] },
+  'pro/pedido': {
+    chamar: async () => {
+      await comPro(true);
+      try { return await call(proPedido.POST, 'POST', { path: '/api/publico/pro/pedido', as: await comoLeitor(), body: { plano: 'pro' } }); } finally { app.deps.flags.planosPagos = false; }
+    },
+    prova: (b) => b.data.id,
+  },
+  'programas/exportar': {
+    chamar: async () => {
+      await comPro();
+      const r = await programasExportar.GET(new Request('http://localhost:3000/api/publico/programas/exportar', { headers: { cookie: (await leitorDeTeste()).cookie, 'x-forwarded-for': '10.9.0.4' } }), { params: Promise.resolve({}) });
+      return { status: r.status, body: await r.text(), headers: r.headers };
+    },
+    prova: (b) => (b as string).includes('programa-publico'),
   },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
