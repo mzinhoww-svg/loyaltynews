@@ -15,8 +15,8 @@ const CABECALHO = [COLUNA_ID, 'Nota', 'Faixa', 'Sistema aprova?', COLUNA_DECISAO
   'Por que foi barrada', 'Editoria', 'Editorias secundárias', 'Tipo', 'Empresas', 'Só trecho (provisória)', 'Mais de 7 dias', 'Justificativa da nota'];
 
 const SISTEMA: Record<string, string> = { reentrada: 'sim', revisao: 'revisar', monitorar: 'não (monitorar)', descartar: 'não' };
-const FAIXA: Record<string, string> = { alta: 'alta (80+)', relevante: 'relevante (60–79)', monitoramento: 'monitoramento (40–59)', descarte: 'descarte (0–39)' };
-const MOTIVO: Record<string, string> = { antiga: 'antiga (mais de 7 dias)', fora_do_tema: 'fora do tema', sem_ancora: 'blog sem fonte oficial', triagem_recusou: 'recusada na triagem', duplicata: 'duplicata', falha_tecnica: 'falha técnica' };
+const FAIXA: Record<string, string> = { alta: 'alta (85+)', relevante: 'relevante (70–84)', monitoramento: 'monitoramento (40–69)', descarte: 'descarte (0–39)' };
+const MOTIVO: Record<string, string> = { outro: 'outros', antiga: 'antiga (mais de 7 dias)', fora_do_tema: 'fora do tema', sem_ancora: 'blog sem fonte oficial', triagem_recusou: 'recusada na triagem', duplicata: 'duplicata', falha_tecnica: 'falha técnica' };
 const DECISAO: Record<string, string> = { aprovar: 'aprovada', recusar: 'recusada', monitorar: 'monitorar', reentrou: 'voltou à Fábrica', reentrada_falhou: 'reentrada falhou' };
 const nomeEd = (s: string) => EDITORIAS.find((e) => e.slug === s)?.nome ?? s;
 
@@ -89,4 +89,45 @@ export function decisoesDaPlanilha(texto: string): { porDecisao: Record<DecisaoP
   const porDecisao: Record<DecisaoPlanilha, string[]> = { aprovar: [], recusar: [], monitorar: [] };
   for (const [id, d] of mapa) porDecisao[d].push(id);
   return { porDecisao, invalidas };
+}
+
+// ---------- planilha operacional da régua 2.0 (PROMPT MASTER de 17/12/2026, item 3) ----------
+// Uma linha por registro reavaliado, com os campos originais preservados e as colunas novas em campos independentes.
+// "ID" e "Sua decisão" mantêm os nomes da planilha 1.0: a mesma planilha volta pelo botão de subir do Studio.
+export interface LinhaOperacional {
+  articleId: string; decisaoRecomendada: string; nota: number; prioridade: string; decisaoRegistrada: string | null;
+  titulo: string; url: string; fonte: string; publicadoNaFonte: string | null; processadoEm: string;
+  editoria: string; secundarias: string; tipo: string; justificativa: string; motivoOriginal: string;
+  deveSerRecuperada: boolean; validacaoOficial: boolean; potencial: string; gatesReprovados: string;
+  notaAnterior: number | null; atualidade: string; confianca: string; risco: string;
+  statusArtigo: string; slug: string | null; publicadoEm: string | null; empresas: string; provisoria: boolean;
+}
+
+const CAB_OPERACIONAL = [COLUNA_ID, 'Decisão recomendada pelo novo modelo', 'Nova pontuação editorial', 'Prioridade de publicação', COLUNA_DECISAO,
+  'Decisão já registrada', 'Título', 'URL da fonte', 'Fonte original', 'Data original de publicação', 'Data de atualização da fonte', 'Data de processamento',
+  'Editoria principal corrigida', 'Editorias secundárias', 'Tipo de conteúdo', 'Justificativa da decisão', 'Motivo original do bloqueio', 'Deve ser recuperada',
+  'Necessita validação em fonte oficial', 'Potencial de pauta ou análise', 'Status de verificação', 'Score anterior', 'Diferença de score',
+  'Categoria de atualidade', 'Confiança da classificação', 'Risco editorial', 'Status da produção', 'Status de publicação', 'ID da matéria publicada',
+  'Link publicado', 'Data no Loyalty News', 'Modelo utilizado', 'Custo estimado de processamento', 'Empresas', 'Só trecho (provisória)'];
+
+const PRIORIDADE: Record<string, string> = { P0: 'P0 — Publicação imediata', P1: 'P1 — Alta prioridade', P2: 'P2 — Monitoramento estratégico', P3: 'P3 — Baixa prioridade', P4: 'P4 — Descartar' };
+const PUBLICADA = new Set(['publicado', 'corrigido']);
+
+export function planilhaOperacionalCsv(linhas: readonly LinhaOperacional[], siteUrl = 'https://www.loyaltynews.com.br'): string {
+  const out = [CAB_OPERACIONAL.map(celula).join(';')];
+  for (const l of linhas) {
+    const publicada = PUBLICADA.has(l.statusArtigo);
+    const producao = l.decisaoRegistrada === 'reentrou' ? 'voltou à Fábrica' : l.decisaoRegistrada === 'reentrada_falhou' ? 'reentrada falhou' : publicada ? 'produzida' : 'não produzida';
+    out.push([
+      l.articleId, l.decisaoRecomendada, l.nota, PRIORIDADE[l.prioridade] ?? l.prioridade, '', l.decisaoRegistrada ? (DECISAO[l.decisaoRegistrada] ?? l.decisaoRegistrada) : '',
+      l.titulo, l.url, l.fonte, l.publicadoNaFonte ? l.publicadoNaFonte.slice(0, 10) : '', '', l.processadoEm.slice(0, 16).replace('T', ' '),
+      nomeEd(l.editoria), l.secundarias.split(', ').filter(Boolean).map(nomeEd).join(', '), l.tipo, l.justificativa, MOTIVO[l.motivoOriginal] ?? l.motivoOriginal,
+      l.deveSerRecuperada ? 'sim' : 'não', l.validacaoOficial ? 'sim' : 'não', l.potencial, l.gatesReprovados ? `reprovado: ${l.gatesReprovados}` : '7 de 7 gates',
+      l.notaAnterior ?? '', l.notaAnterior === null ? '' : l.nota - l.notaAnterior, l.atualidade, l.confianca, l.risco, producao,
+      publicada ? 'publicada' : l.statusArtigo === 'aprovado' ? 'aprovada, aguardando' : 'não publicada', publicada ? l.articleId : '',
+      publicada && l.slug ? `${siteUrl}/noticia/${l.slug}` : '', publicada && l.publicadoEm ? l.publicadoEm.slice(0, 10) : '',
+      'régua determinística 2.0 (sem modelo)', 'US$ 0,00', l.empresas, l.provisoria ? 'sim' : 'não',
+    ].map(celula).join(';'));
+  }
+  return `\uFEFF${out.join('\r\n')}\r\n`;
 }

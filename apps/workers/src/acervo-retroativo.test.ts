@@ -14,12 +14,12 @@ const ev = (id: string, title: string, publishedAt: string, sourceId = 'smiles-i
 });
 const registros: Record<string, Evidence[]> = {};
 
-async function barrada(id: string, nota: number, motivo: string, e: Evidence, status = 'bloqueado') {
+async function barrada(id: string, nota: number, motivo: string, e: Evidence, status = 'bloqueado', decisao = 'PUBLICAR_IMEDIATAMENTE') {
   registros[id] = [e];
   const rec = { articleId: id, editoria: 'pontos', status, blockers: ['not_relevant'], findings: [{ code: 'stale_source', message: 'm' }], reviews: [], recheckCount: 0, updatedAt: '2026-12-17T00:00:00Z', evidences: [e] };
   await q(`INSERT INTO editorial_article (article_id, status, editoria, updated_at, record) VALUES ($1, $2, 'pontos', now(), $3::json)`, [id, status, JSON.stringify(rec)]);
   if (status !== 'bloqueado') return;
-  const record = { original: { titulo: e.title, publicadoNaFonte: e.publishedAt }, nota: {} };
+  const record = { original: { titulo: e.title, publicadoNaFonte: e.publishedAt }, nota: { decisao } };
   await q(`INSERT INTO editorial_reavaliacao (article_id, versao, at, nota, faixa, proposta, editoria, source_id, motivo_original, record)
            VALUES ($1, $2, now(), $3, 'relevante', 'revisao', 'pontos', $4, $5, $6::json)`, [id, NOTA_VERSAO, nota, e.sourceId, motivo, JSON.stringify(record)]);
 }
@@ -35,7 +35,8 @@ beforeAll(async () => {
   // blog fora da lista de âncora: fica de fora
   await barrada('a4', 79, 'falha_tecnica', ev('a4', 'Azul Fidelidade tem novidade no cartão Itaú', '2026-11-10T10:00:00Z', 'blog-qualquer', 'secondary'));
   await barrada('a5', 50, 'antiga', ev('a5', 'Nota baixa não entra', '2026-11-10T10:00:00Z'));
-  await barrada('a6', 95, 'fora_do_tema', ev('a6', 'Motivo fora da lista não entra', '2026-11-10T10:00:00Z'));
+  await barrada('a6', 95, 'fora_do_tema', ev('a6', 'Rejeitada pela régua não entra', '2026-11-10T10:00:00Z'), 'bloqueado', 'REJEITAR');
+  await barrada('a8', 92, 'duplicata', ev('a8', 'Duplicata não entra', '2026-11-10T10:00:00Z'));
   await barrada('a7', 88, 'antiga', ev('a7', 'Decidida por pessoa não entra', '2026-11-10T10:00:00Z'));
   await q(`INSERT INTO editorial_reavaliacao_decisao (article_id, decisao, usuario, at) VALUES ('a7', 'monitorar', 'rev', now())`);
   // já publicada sobre a Livelo, mesma data: a2 é repetida
@@ -63,7 +64,7 @@ describe('acervo retroativo', () => {
     expect(await podeGastar(cfg, async () => null)).toEqual({ ok: false, usoPct: null });
     expect((await podeGastar(cfg, async () => { throw new Error('x'); })).ok).toBe(false);
   });
-  it('candidatas: nota mínima, motivo antiga/falha técnica, sem decisão de pessoa, maior nota primeiro, com a data original', async () => {
+  it('candidatas: decisão PUBLICAR_IMEDIATAMENTE da régua 2.0, nota mínima, sem duplicata, sem decisão de pessoa, maior nota primeiro, com a data original', async () => {
     const c = await candidatasAcervo(t.db as never, { notaMin: 60 }, 20);
     expect(c.map((x) => x.articleId)).toEqual(['a1', 'a2', 'a3', 'a4']);
     expect(c[0]).toMatchObject({ editoria: 'pontos', nota: 90, dataOriginal: '2026-11-20T10:00:00.000Z' });

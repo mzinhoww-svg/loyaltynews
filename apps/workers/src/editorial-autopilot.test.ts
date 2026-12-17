@@ -512,7 +512,7 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     expect(rec).toMatchObject({ status: 'bloqueado' });
     const data = rec!.evidences[0]!.publishedAt!;
     await s.client.query(`INSERT INTO editorial_reavaliacao (article_id, versao, at, nota, faixa, proposta, editoria, source_id, motivo_original, record)
-      VALUES ($1, $2, now(), 90, 'alta', 'revisao', 'mercado', 'bcb', 'antiga', $3::json)`, [rec!.articleId, NOTA_VERSAO, JSON.stringify({ original: { publicadoNaFonte: data }, nota: {} })]);
+      VALUES ($1, $2, now(), 90, 'alta', 'revisao', 'mercado', 'bcb', 'antiga', $3::json)`, [rec!.articleId, NOTA_VERSAO, JSON.stringify({ original: { publicadoNaFonte: data }, nota: { decisao: 'PUBLICAR_IMEDIATAMENTE' } })]);
     return { s, id: rec!.articleId, data };
   }
   const ligado = (s: Awaited<ReturnType<typeof setup>>, uso: number, env: Record<string, string> = {}) =>
