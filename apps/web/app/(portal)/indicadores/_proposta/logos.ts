@@ -18,7 +18,7 @@ export function logoDe(chave: string | null | undefined): string | null {
   const slug = SLUG[k] ?? null;
   let src: string | null = null;
   if (slug) {
-    for (const arq of ['logo.svg', 'logo.png', 'logo.webp']) {
+    for (const arq of ['padrao.png', 'logo.svg', 'logo.png', 'logo.webp']) {
       if (existsSync(join(process.cwd(), 'public', 'brands', slug, arq))) { src = `/brands/${slug}/${arq}`; break; }
     }
   }
