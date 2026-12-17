@@ -60,5 +60,11 @@ describe('histórico de mudanças dos programas (DP-141)', () => {
     expect(dup.rows[0]!.c).toBe('0');
     const r2 = await bootHistoricoProgramas({ connect: async () => conn, flags: ligado, log: () => undefined, cwd: RAIZ, now: () => AGORA });
     expect(r2).toMatchObject({ status: 'loaded', inseridas: 0 });
+    // nova versão do arquivo com título de fonte corrigido: a próxima subida só atualiza o rótulo
+    const alvo = await q<{ id: string }>(`SELECT id FROM ln_sources WHERE id LIKE 'src-h-%' LIMIT 1`);
+    await q(`UPDATE ln_sources SET title = 'rótulo antigo' WHERE id = $1`, [alvo.rows[0]!.id]);
+    await bootHistoricoProgramas({ connect: async () => conn, flags: ligado, log: () => undefined, cwd: RAIZ, now: () => AGORA });
+    const corrigido = await q<{ title: string }>(`SELECT title FROM ln_sources WHERE id = $1`, [alvo.rows[0]!.id]);
+    expect(corrigido.rows[0]!.title).not.toBe('rótulo antigo');
   });
 });
