@@ -23,10 +23,10 @@ let chefe: Awaited<ReturnType<typeof app.actor>>;
 let admin: Awaited<ReturnType<typeof app.actor>>;
 
 const NOW = new Date('2026-11-25T12:00:00Z');
-const SRC = 'bcb';
+const SRC = 'procon-sp'; // fonte oficial com feed lido direto (o BC passou a ser lido pelo provedor no PR 255)
 const STU = '/api/studio/editorial';
 const SITE = 'https://loyaltynews.example';
-const PAGE = 'https://www.bcb.gov.br/noticias/alfa-parceria';
+const PAGE = 'https://www.procon.sp.gov.br/noticias/alfa-parceria';
 const TOKEN = 'tok_' + 'a1b2c3d4'.repeat(6);
 const TOKEN_SHA = createHash('sha256').update(TOKEN).digest('hex');
 const WORKER_FLAGS = { editorialCollector: true, editorialPipeline: true, publicacaoPortal: true, publicacaoAutonoma: true } as const;
@@ -51,7 +51,7 @@ const web = () => {
   const feed = `<rss><channel><item><title>MOCK: Programa Alfa anuncia nova parceria</title><link>${PAGE}</link></item></channel></rss>`;
   return new MockFetcher({ [`https://${bcb.host}/robots.txt`]: 'User-agent: *\nDisallow:', [bcb.feedUrl!]: feed, [PAGE]: html });
 };
-const collector = () => new Collector(web(), { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.bcb.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
+const collector = () => new Collector(web(), { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.procon.sp.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
 
 /** Pedido do worker: sem cookie, sem Origin, com o segredo do serviço. */
 async function svc(path: string, body: unknown, auth: string | null = `Bearer ${TOKEN}`, extra: Record<string, string> = {}) {
