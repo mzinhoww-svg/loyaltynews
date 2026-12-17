@@ -63,3 +63,13 @@
 /* Etapa 4, busca: grupo de programas acima das matérias */
 .pt-busca-grupo { margin: 0 0 var(--ln-space-5); padding-bottom: var(--ln-space-4); border-bottom: 1px solid var(--ln-color-border); }
 .pt-busca-grupo .pt-nesta, .pt-busca-grupo > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ln-space-2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* Etapa 7, área do assinante B2B: blocos em cartão, manchete destacada, tabela que rola no celular */
+.pt-assinante-aviso { margin: 0 0 var(--ln-space-5); padding: var(--ln-space-3) var(--ln-space-4); border-left: 4px solid var(--ln-color-primary); background: var(--ln-color-surface-2, rgba(0,0,0,.03)); border-radius: 8px; }
+.pt-assinante-bloco { margin: 0 0 var(--ln-space-5); padding: var(--ln-space-5); border: 1px solid var(--ln-color-border); border-radius: 16px; background: var(--ln-color-surface, #fff); }
+.pt-assinante-bloco > h2 { margin-top: 0; }
+.pt-assinante-bloco h3 { margin: var(--ln-space-5) 0 var(--ln-space-2); font-size: var(--ln-text-md); }
+.pt-assinante-bloco ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.pt-assinante-manchete { font-size: var(--ln-text-xl); line-height: 1.35; font-weight: 700; color: var(--ln-color-primary); margin: var(--ln-space-2) 0 0; }
+.pt-assinante-tabela { overflow-x: auto; }
+.pt-assinante-tabela:focus-visible { outline: 3px solid var(--ln-color-focus, #1c4d8d); outline-offset: 2px; }
