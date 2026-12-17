@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '@ln/ui/estilo-ln.css';
+import { PROGRAMS } from '@ln/intelligence';
 import { BotaoLink, CampoTexto, EstadoErro, Painel, SegmentadoLinks, Selecao, SeloExemplo, SeloLogo, TituloTela } from '@ln/ui';
 import { can } from '@ln/auth';
 import { findModule } from '@/lib/studio/modules';
@@ -112,6 +113,7 @@ export default async function ProgramaEdicaoPage({ params, searchParams }: { par
                 <div className="lnk-campos-linha">
                   <CampoTexto id="f-empresa" rotulo="Empresa responsável" name="empresa" defaultValue={c.company ?? ''} maxLength={120} />
                   <CampoTexto id="f-site" rotulo="Site oficial" name="site" type="url" defaultValue={c.website ?? ''} placeholder="https://" />
+                  <Selecao id="f-motor" rotulo="Campanhas do motor" name="motorId" defaultValue={d.motorId ?? ''} ajuda="Liga as campanhas lidas pelo Intelligence a esta página." opcoes={[{ valor: '', rotulo: 'Sem ligação' }, ...[...PROGRAMS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map((p) => ({ valor: p.id, rotulo: p.name }))]} />
                 </div>
                 <CampoTexto id="f-resumo" rotulo="Resumo (até 280 caracteres)" name="resumo" multilinha defaultValue={c.summary ?? ''} maxLength={280} ajuda="Escrito pela redação. Sem adjetivo de propaganda." />
                 <FontesDoBloco d={d} bloco="geral" podeEditar={podeEditar} />

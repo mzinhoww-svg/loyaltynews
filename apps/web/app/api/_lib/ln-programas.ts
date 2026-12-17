@@ -7,6 +7,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit, can, type Db } from '@ln/auth';
 import { schema } from '@ln/db';
+import { programById } from '@ln/intelligence';
 import {
   BLOCOS, CATEGORIAS_MUDANCA, STATUS_EDITORIAL, TIPOS_PROGRAMA, blocosSemFonte, desatualizado, diffConteudo, fotoPublica, podeTransitar,
   type Bloco, type ConteudoPrograma, type FontePublica, type MarcaPublica, type ProgramaPublico, type StatusEditorial,
@@ -121,7 +122,7 @@ export const detalharPrograma: RouteFn = async (_req, c) => {
   }));
   return json({
     data: {
-      id: r.id, slug: r.slug, status: r.status, exemplo: r.example, brandId: r.brandId, conteudo: conteudo(r), fontes,
+      id: r.id, slug: r.slug, status: r.status, exemplo: r.example, brandId: r.brandId, motorId: r.motorProgramId, conteudo: conteudo(r), fontes,
       semFonte: blocosSemFonte(conteudo(r), fontes), noAr: r.published as ProgramaPublico | null, atualizadoEm: r.updatedAt.toISOString(),
       verificadoEm: r.verifiedAt?.toISOString() ?? null, mudancas: fontesMud,
       historico: historico.map((h) => ({ id: h.id, de: h.fromStatus, para: h.toStatus, autor: h.authorId, comentario: h.comment, diff: h.diff, em: h.createdAt.toISOString() })),
@@ -139,6 +140,8 @@ const EdicaoPrograma = z.object({
   niveis: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
   parceiros: z.array(z.string().max(80)).max(40).optional(),
   acumulo: TextoOpc(4000), resgate: TextoOpc(4000), validade: TextoOpc(1000), observacoes: TextoOpc(2000),
+  /** LN 2027, Fase 2: id do programa no motor do Intelligence (liga as campanhas). Ligação técnica: não abre versão nova. */
+  motorId: z.string().trim().toLowerCase().regex(/^[a-z0-9]{2,30}$/).nullable().optional().or(z.literal('').transform(() => null)),
 }).strict();
 
 /**
@@ -149,6 +152,15 @@ export const editarPrograma: RouteFn = async (req, c) => {
   const b = await readBody(req, EdicaoPrograma);
   const db = c.deps.db;
   const r = await carregar(db, c.params.id!);
+  if (b.motorId !== undefined) {
+    if (b.motorId && !programById(b.motorId)) throw new HttpError(400, 'MOTOR', 'Programa desconhecido no motor do Intelligence.');
+    if (b.motorId) {
+      const [outro] = await db.select({ id: P.id, nome: P.name }).from(P).where(eq(P.motorProgramId, b.motorId));
+      if (outro && outro.id !== r.id) throw new HttpError(409, 'MOTOR_EM_USO', `As campanhas desse programa já estão ligadas a ${outro.nome}.`);
+    }
+    await db.update(P).set({ motorProgramId: b.motorId }).where(eq(P.id, r.id));
+    if (Object.keys(b).length === 1) return json({ data: { id: r.id, status: r.status, salvoEm: c.deps.now().toISOString() } });
+  }
   if (r.status === 'em_revisao' && !can(c.session!.role, 'programas', 'publish')) throw new HttpError(409, 'EM_REVISAO', 'Programa em revisão: espere a chefia devolver ou publicar.');
   const set: Partial<typeof P.$inferInsert> = {};
   if (b.nome !== undefined) set.name = b.nome;
@@ -467,7 +479,11 @@ export async function lerProgramasPublicos(db: Db, agora: Date): Promise<ListaPu
 }
 
 export interface MudancaPublica { data: string; categoria: string; resumo: string; fonte: { url: string; titulo: string } | null; noticiaId: string | null }
-export interface DetalhePublico { programa: ProgramaPublico; mudancas: MudancaPublica[]; noticias: string[] }
+export interface DetalhePublico {
+  programa: ProgramaPublico; mudancas: MudancaPublica[]; noticias: string[];
+  /** LN 2027, Fase 2: id do programa no motor do Intelligence, para os blocos de campanhas. */
+  motorId?: string | null;
+}
 
 export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalhePublico | null> {
   const [r] = await db.select().from(P).where(and(eq(P.slug, slug), isNotNull(P.published), eq(P.example, false), sql`${P.status} <> 'despublicado'`));
@@ -478,6 +494,7 @@ export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalheP
     programa: r.published as ProgramaPublico,
     mudancas: mud.map(({ m, s }) => ({ data: m.date, categoria: m.category, resumo: m.summary, fonte: s ? { url: s.url, titulo: s.title } : null, noticiaId: m.newsId })),
     noticias: noticias.map((n) => n.id),
+    motorId: r.motorProgramId,
   };
 }
 

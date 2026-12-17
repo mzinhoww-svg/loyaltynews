@@ -27,6 +27,7 @@ function corpoDe(fd: FormData) {
     nome: fd.has('nome') ? texto(fd, 'nome') : undefined,
     tipo: fd.has('tipo') ? texto(fd, 'tipo') : undefined,
     brandId: fd.has('brandId') ? texto(fd, 'brandId') || null : undefined,
+    motorId: fd.has('motorId') ? texto(fd, 'motorId') || null : undefined,
     empresa: opc(fd, 'empresa'), site: opc(fd, 'site'), resumo: opc(fd, 'resumo'),
     temClube: fd.has('temClube') ? (clube === 'sim' ? true : clube === 'nao' ? false : null) : undefined,
     nomeClube: opc(fd, 'nomeClube'),

@@ -9,6 +9,8 @@ import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
 import { lerDetalhePrograma, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
+import { lerCampanhasDoPrograma } from '../../_lib/campanhas-ln';
+import { hrefCampanhas } from '@/lib/ln/campanhas';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +37,9 @@ export default async function ProgramaPage({ params }: Props) {
     return r && 'article' in r && r.article ? { titulo: r.article.title, href: `/noticia/${r.article.slug}`, data: r.article.publishedAt } : null;
   }))).filter((x): x is { titulo: string; href: string; data: string } => x !== null).sort((a, b) => b.data.localeCompare(a.data));
   const exemplo = programasDeExemplo();
+  const resumo = await lerCampanhasDoPrograma({ slug: p.slug, motorId: d.motorId ?? null });
+  const idMotor = d.motorId ?? resumo?.ativas.flatMap((c) => [c.origem, c.destino]).find((x) => x?.slug === p.slug)?.id ?? null;
+  const campanhas = resumo ? { ...resumo, calendario: hrefCampanhas({ programa: idMotor }) } : null;
   const ld = [
     breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Programas', path: '/programas' }, { nome: p.nome }]),
     {
@@ -47,7 +52,7 @@ export default async function ProgramaPage({ params }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: p.nome }]} />
       <EventosLn evento="programa_aberto" props={{ program_slug: p.slug }} comOrigem />
-      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} />
+      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} />
     </div>
   );
 }

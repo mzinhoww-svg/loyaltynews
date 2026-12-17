@@ -2,6 +2,7 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroSide } from './_components/HeroSide';
+import { CampanhasHome } from './campanhas/_components/CampanhasHome';
 import { Sidebar } from './_components/Sidebar';
 import { ErrorState } from './_components/states';
 import { AdSlot, Arrow, ArticleCard, ArticleGrid, EmptyState, Section } from './_components/ui';
@@ -103,6 +104,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
           </div>
           <div className="pt-col">
             <Sidebar />
+            <CampanhasHome estilo={{ marginTop: 'var(--ln-space-5)' }} />
             {home.agenda && <PublishedAgenda title={home.agenda.title} events={home.agenda.events} />}
           </div>
         </div>
@@ -237,6 +239,7 @@ async function HomeContent() {
 
         <div className="pt-col">
           {hasContent && <Sidebar />}
+          <CampanhasHome estilo={hasContent ? { marginTop: 'var(--ln-space-5)' } : undefined} />
           <section className="pt-panel" style={hasContent ? { marginTop: 'var(--ln-space-5)' } : undefined} aria-labelledby="home-agenda">
             <h2 id="home-agenda" className="pt-panel-title">Agenda</h2>
             {upcoming.length ? (

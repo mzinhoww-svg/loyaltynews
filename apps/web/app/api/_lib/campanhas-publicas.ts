@@ -11,6 +11,7 @@ import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } fro
 import { schema } from '@ln/db';
 import { cardBenchmark, isPublicPair, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
+import { runtimeFlags } from '@/lib/runtime-flags';
 import { HttpError, json, type RouteFn } from './http';
 
 const PAR = /^[a-z_]+\|[a-z0-9*?]+\|[a-z0-9?]+$/;
@@ -43,6 +44,15 @@ function veredito(p: PairSummary): VereditoPublico {
   return { estado: v.state, frase: v.sentence, selo: v.badge };
 }
 
+/**
+ * Faixa do próximo bônus. Com a flag lnCampanhas ligada (LN 2027, Fase 2), vem do cálculo único (previsao-v2), o mesmo de /campanhas:
+ * par com campanha ativa ou já cadastrada não tem faixa. Desligada, segue o método antigo (Poisson em 12 meses), sem mudar produção.
+ */
+export function faixaProximoBonus(p: PairSummary, unico = runtimeFlags().lnCampanhas === true): ParPublico['proximoBonus30d'] {
+  if (unico) return p.previsao?.existe ? p.previsao.faixa : null;
+  return p.next30d.sample >= 3 ? p.next30d.band : null;
+}
+
 function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
@@ -59,7 +69,7 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
     chave: p.pairKey, rotulo: p.label, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
     ultima: p.last ? { bonus: p.last.bonusPct, vistaEm: p.last.firstSeenAt } : null,
     vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score } : null,
-    proximoBonus30d: p.next30d.sample >= 3 ? p.next30d.band : null,
+    proximoBonus30d: faixaProximoBonus(p),
   }));
   const mapa = m.payload as { month: string; edges: PartnershipEdge[] };
   const indicePronto = i && i.gatesOk && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
@@ -102,7 +112,7 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
       resumo: resumo ? {
         campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
         intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
-        proximoBonus30d: resumo.next30d.sample >= 3 ? resumo.next30d.band : null, veredito: veredito(resumo),
+        proximoBonus30d: faixaProximoBonus(resumo), veredito: veredito(resumo),
         vigenteAte: vigente?.validTo ?? null,
       } : null,
       campanhas: cs.map((x) => ({

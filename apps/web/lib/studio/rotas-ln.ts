@@ -10,6 +10,13 @@ import * as marcasRoute from '@/app/api/studio/marcas/route';
 import * as marcaRoute from '@/app/api/studio/marcas/[id]/route';
 import * as logoRoute from '@/app/api/studio/marcas/[id]/logo/route';
 import * as marcaTransicaoRoute from '@/app/api/studio/marcas/[id]/transicao/route';
+import * as promocoesRoute from '@/app/api/studio/promocoes/route';
+import * as promocaoRoute from '@/app/api/studio/promocoes/[id]/route';
+import * as promocaoTransicaoRoute from '@/app/api/studio/promocoes/[id]/transicao/route';
+import * as promocaoPatrocinioRoute from '@/app/api/studio/promocoes/[id]/patrocinio/route';
+import type { ItemPromocao } from '@/app/api/_lib/ln-campanhas';
+import type { CampanhaPublica } from '@/lib/ln/campanhas';
+import type { Previsao } from '@ln/intelligence';
 import type { Bloco, ConteudoPrograma, ProgramaPublico, StatusEditorial, TipoPrograma } from '@/lib/ln/programas';
 import { chamar, type Despachante } from './backend';
 
@@ -23,7 +30,7 @@ export interface ProgramaItem {
 export interface Indicadores { publicados: number; emRevisao: number; rascunhos: number; semFonte: number; desatualizados: number }
 export interface FonteStudio { id: string; url: string; titulo: string; verificadoEm: string; observacao: string | null }
 export interface ProgramaDetalhe {
-  id: string; slug: string; status: StatusEditorial; exemplo: boolean; brandId: string | null; conteudo: ConteudoPrograma; fontes: Partial<Record<Bloco, FonteStudio[]>>;
+  id: string; slug: string; status: StatusEditorial; exemplo: boolean; brandId: string | null; motorId: string | null; conteudo: ConteudoPrograma; fontes: Partial<Record<Bloco, FonteStudio[]>>;
   semFonte: Bloco[]; noAr: ProgramaPublico | null; atualizadoEm: string; verificadoEm: string | null;
   mudancas: { id: string; data: string; categoria: string; resumo: string; status: string; noticiaId: string | null; fonte: { url: string; titulo: string } | null }[];
   historico: { id: string; de: string; para: string; autor: string; comentario: string | null; diff: Record<string, { antes: unknown; depois: unknown }> | null; em: string }[];
@@ -36,6 +43,21 @@ export interface MarcaItem {
 
 const PR = '/api/studio/programas';
 const MA = '/api/studio/marcas';
+const PM = '/api/studio/promocoes';
+
+export type { ItemPromocao };
+export interface IndicadoresPromocoes { ativas: number; proximas: number; paraVerificar: number; encerradasNaSemana: number }
+export interface PromocaoDetalhe {
+  id: string; chave: string; rotulo: string; publica: CampanhaPublica | null; tipo: string; origem: string | null; destino: string | null; bonus: number | null;
+  inicio: string; fim: string | null; link: string; confirmadaPeloPrograma: boolean; vistaEm: string; daRedacao: boolean;
+  curadoria: {
+    slug: string; estado: 'para_verificar' | 'verificada' | 'descartada'; verificadaEm: string | null; verificadaPor: string | null; condicoes: string | null;
+    comoParticipar: string | null; segmentos: string[]; patrocinio: 'nao' | 'pendente' | 'aprovado'; patrocinadorId: string | null; observacao: string | null;
+  } | null;
+  mesmaChave: { id: string; inicio: string; fim: string | null; bonus: number | null; estado: string }[];
+  previsao: Previsao | null;
+  marcas: { id: string; nome: string; status: string }[];
+}
 
 export const apiLn = {
   programas: {
@@ -56,5 +78,13 @@ export const apiLn = {
     editar: (id: string, corpo: unknown) => chamar(com(marcaRoute.PATCH, { id }), `${MA}/${id}`, { metodo: 'PATCH', corpo }),
     enviarLogo: (id: string, form: FormData) => chamar(com(logoRoute.POST, { id }), `${MA}/${id}/logo`, { metodo: 'POST', form }),
     transitar: (id: string, corpo: unknown) => chamar(com(marcaTransicaoRoute.POST, { id }), `${MA}/${id}/transicao`, { metodo: 'POST', corpo }),
+  },
+  promocoes: {
+    listar: () => chamar<{ data: { itens: ItemPromocao[]; indicadores: IndicadoresPromocoes } }>(promocoesRoute.GET as Despachante, PM),
+    criar: (corpo: unknown) => chamar<{ data: { id: string } }>(promocoesRoute.POST as Despachante, PM, { metodo: 'POST', corpo }),
+    obter: (id: string) => chamar<{ data: PromocaoDetalhe }>(com(promocaoRoute.GET, { id }), `${PM}/${id}`),
+    editar: (id: string, corpo: unknown) => chamar(com(promocaoRoute.PATCH, { id }), `${PM}/${id}`, { metodo: 'PATCH', corpo }),
+    transitar: (id: string, corpo: unknown) => chamar(com(promocaoTransicaoRoute.POST, { id }), `${PM}/${id}/transicao`, { metodo: 'POST', corpo }),
+    patrocinio: (id: string, corpo: unknown) => chamar(com(promocaoPatrocinioRoute.POST, { id }), `${PM}/${id}/patrocinio`, { metodo: 'POST', corpo }),
   },
 };

@@ -75,9 +75,12 @@ export const lnPrograms = pgTable(
     example: boolean('example').notNull().default(false),
     /** Foto da versão no ar (com as fontes de cada bloco). null = nada no ar. */
     published: jsonb('published'),
+    /** LN 2027, Fase 2: id do programa no motor do Intelligence (livelo, smiles...), para ligar as campanhas (loyalty_campaigns). */
+    motorProgramId: text('motor_program_id'),
   },
   (t) => [
     uniqueIndex('ln_programs_slug_uq').on(t.slug),
+    uniqueIndex('ln_programs_motor_uq').on(t.motorProgramId),
     index('ln_programs_status_idx').on(t.status),
     index('ln_programs_kind_idx').on(t.kind),
     check('ln_programs_slug', sql.raw(`"slug" ~ ${SLUG} AND char_length("slug") <= 60`)),
