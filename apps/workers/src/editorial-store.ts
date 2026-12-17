@@ -18,6 +18,9 @@ type Writer = Pick<Db, 'insert'>;
 
 /** Registros por lote na leitura das chaves das evidências. */
 export const EVIDENCE_KEYS_BATCH = 200;
+/** O radar usa só os 400 primeiros caracteres do texto (SUMMARY_CHARS de @ln/intelligence); guardar mais é memória à toa. */
+export const DIGEST_TEXT_CHARS = 400;
+export interface EvidenceDigest { sourceId: string; url: string; canonicalUrl?: string; title: string; text?: string; publishedAt: string | null; fetchedAt: string }
 
 async function upsertArticle(db: Writer, r: ArticleRecord): Promise<void> {
   const row = { articleId: r.articleId, status: r.status, editoria: r.editoria, updatedAt: new Date(r.updatedAt), record: plain(r) };
@@ -120,6 +123,28 @@ export class PgEditorialStore implements EditorialStore {
           const u = (e as { canonicalUrl?: unknown } | null)?.canonicalUrl;
           if (typeof u === 'string') out.push({ articleId: r.id, canonicalUrl: u });
         }
+      }
+      if (rows.length < EVIDENCE_KEYS_BATCH) return out;
+      after = rows[rows.length - 1]!.id;
+    }
+  }
+  /**
+   * Só o que o radar e o monitor regulatório usam das evidências (fonte, links, título, começo do texto, datas), lido em lotes pela
+   * chave. Antes liam a tabela inteira com rascunhos e textos completos a cada 15 min, por cima da rodada da Fábrica (17/12/2026).
+   */
+  async listEvidenceDigest(): Promise<Array<{ evidences: EvidenceDigest[] }>> {
+    const t = schema.editorialArticle;
+    const out: Array<{ evidences: EvidenceDigest[] }> = [];
+    let after = '';
+    for (;;) {
+      const rows = await this.db.select({ id: t.articleId, record: t.record }).from(t).where(sql`${t.articleId} > ${after}`).orderBy(asc(t.articleId)).limit(EVIDENCE_KEYS_BATCH);
+      for (const r of rows) {
+        const evs = (r.record as { evidences?: unknown } | null)?.evidences;
+        if (!Array.isArray(evs) || !evs.length) continue;
+        out.push({ evidences: evs.filter((e): e is EvidenceDigest => !!e && typeof e === 'object').map((e) => ({
+          sourceId: e.sourceId, url: e.url, ...(e.canonicalUrl !== undefined ? { canonicalUrl: e.canonicalUrl } : {}), title: e.title,
+          ...(typeof e.text === 'string' ? { text: e.text.slice(0, DIGEST_TEXT_CHARS) } : {}), publishedAt: e.publishedAt, fetchedAt: e.fetchedAt,
+        })) });
       }
       if (rows.length < EVIDENCE_KEYS_BATCH) return out;
       after = rows[rows.length - 1]!.id;

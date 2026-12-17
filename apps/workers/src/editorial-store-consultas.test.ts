@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb } from '@ln/db/testing';
 import type { Db } from '@ln/auth';
 import type { ArticleRecord } from '@ln/editorial';
-import { EVIDENCE_KEYS_BATCH, PgEditorialStore } from './editorial-store';
+import { DIGEST_TEXT_CHARS, EVIDENCE_KEYS_BATCH, PgEditorialStore } from './editorial-store';
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let store: PgEditorialStore;
@@ -35,6 +35,15 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'] })).map((a) => a.articleId).sort()).toEqual(['a', 'c']);
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'], updatedSinceIso: '2026-12-10T00:00:00.000Z' })).map((a) => a.articleId)).toEqual(['a']);
     expect((await store.listArticlesWhere({ updatedSinceIso: '2026-11-15T00:00:00.000Z', statuses: ['bloqueado', 'aprovado'] })).length).toBe(2);
+  });
+  it('listEvidenceDigest traz só os campos do radar, corta o texto e pula registros sem lista', async () => {
+    const longo = { ...(await store.getArticle('c'))! };
+    longo.evidences = longo.evidences.map((e) => ({ ...e, text: 'x'.repeat(5000) }));
+    await store.putArticle(longo);
+    const d = await store.listEvidenceDigest();
+    expect(d.map((r) => r.evidences.length)).toEqual([2, 1, 1]);
+    expect(Object.keys(d[0]!.evidences[0]!).sort()).toEqual(['canonicalUrl', 'fetchedAt', 'publishedAt', 'sourceId', 'text', 'title', 'url']);
+    expect(d[2]!.evidences[0]!.text).toHaveLength(DIGEST_TEXT_CHARS);
   });
   it('listEvidenceKeys traz uma linha por evidência, sem texto', async () => {
     const k = await store.listEvidenceKeys();

@@ -8,7 +8,7 @@ import { itemsFromArticles, regulatoryItems } from '@ln/intelligence';
 import { PgEditorialStore } from './editorial-store';
 
 export async function regulatoryTask(db: Db, now: Date): Promise<Record<string, number>> {
-  const records = await new PgEditorialStore(db).listArticles();
+  const records = await new PgEditorialStore(db).listEvidenceDigest();
   const retirados = new Set<string>();
   for (const r of records) for (const e of r.evidences) if (!e.title) for (const u of [e.url, e.canonicalUrl]) if (u) retirados.add(u);
   let apagados = 0;
