@@ -1,6 +1,6 @@
 'use client';
 
-import { AlternarTema, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
+import { AlternarTema, EscolhaTema, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
@@ -109,6 +109,9 @@ export function SiteHeader({
       // LN 2027 (ajuste do dono, 16/12): o botão preenchido é "Assinar The Loyal"; "Anuncie" vira link de texto ao lado de Entrar.
       cta={flags.theLoyal ? { href: '/the-loyal', label: 'Assinar The Loyal', current: on('/the-loyal') } : { href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
       textLinks={flags.theLoyal ? [{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }] : []}
+      // Pedido do dono (17/12): trocar entre claro e escuro pelo menu. No celular o botão da barra some (sem espaço), então
+      // a escolha fica no painel do Menu, com "Automático" para voltar a seguir o aparelho.
+      panelExtra={<EscolhaTema />}
       actions={
         <>
           <HeaderSearch />
