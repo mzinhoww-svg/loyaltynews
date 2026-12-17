@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb } from '@ln/db/testing';
 import type { Db } from '@ln/auth';
 import type { ArticleRecord } from '@ln/editorial';
-import { PgEditorialStore } from './editorial-store';
+import { EVIDENCE_KEYS_BATCH, PgEditorialStore } from './editorial-store';
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let store: PgEditorialStore;
@@ -21,7 +21,8 @@ beforeAll(async () => {
   // registros antigos sem lista de evidências (null, objeto ou ausente): a consulta não pode falhar por eles (falhou em produção 12:33Z)
   await store.putArticle({ ...rec('d', 'rascunho', '2026-12-17T10:00:00.000Z'), evidences: null } as unknown as ArticleRecord);
   await store.putArticle({ ...rec('e', 'rascunho', '2026-12-17T10:00:00.000Z'), evidences: {} } as unknown as ArticleRecord);
-  const { evidences: _sem, ...semCampo } = rec('f', 'rascunho', '2026-12-17T10:00:00.000Z') as unknown as Record<string, unknown>;
+  const semCampo = { ...(rec('f', 'rascunho', '2026-12-17T10:00:00.000Z') as unknown as Record<string, unknown>) };
+  delete semCampo['evidences'];
   await store.putArticle(semCampo as unknown as ArticleRecord);
   await store.appendAudit({ at: '2026-12-17T01:00:00.000Z', userId: null, action: 'x', target: 'h1' });
   await store.appendAudit({ at: '2026-12-17T03:00:00.000Z', userId: null, action: 'x', target: 'h1' });
@@ -39,6 +40,12 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
     const k = await store.listEvidenceKeys();
     expect(k.length).toBe(4);
     expect(k.find((x) => x.articleId === 'a' && x.canonicalUrl === 'https://x.example/a/1')).toBeTruthy();
+  });
+  it('listEvidenceKeys pagina por lotes', async () => {
+    for (let i = 0; i < EVIDENCE_KEYS_BATCH + 5; i++) await store.putArticle({ ...(await store.getArticle('c'))!, articleId: `z${String(i).padStart(4, '0')}`, evidences: [{ ...(await store.getArticle('c'))!.evidences[0]!, canonicalUrl: `https://x.example/z/${i}` }] });
+    const k = await store.listEvidenceKeys();
+    expect(k.length).toBe(4 + EVIDENCE_KEYS_BATCH + 5);
+    expect(new Set(k.map((x) => x.canonicalUrl)).size).toBe(k.length);
   });
   it('slugTaken', async () => {
     expect(await store.slugTaken('slug-b')).toBe(true);

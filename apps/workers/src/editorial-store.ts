@@ -16,6 +16,9 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 type Writer = Pick<Db, 'insert'>;
 
+/** Registros por lote na leitura das chaves das evidências. */
+export const EVIDENCE_KEYS_BATCH = 200;
+
 async function upsertArticle(db: Writer, r: ArticleRecord): Promise<void> {
   const row = { articleId: r.articleId, status: r.status, editoria: r.editoria, updatedAt: new Date(r.updatedAt), record: plain(r) };
   await db.insert(schema.editorialArticle).values(row).onConflictDoUpdate({
@@ -101,12 +104,26 @@ export class PgEditorialStore implements EditorialStore {
     if (q.updatedSinceIso !== undefined) conds.push(sql`${t.updatedAt} >= ${new Date(q.updatedSinceIso)}`);
     return (await this.db.select({ record: t.record }).from(t).where(sql.join(conds, sql` and `))).map((r) => r.record as ArticleRecord);
   }
-  /** URL canônica de cada evidência, extraída no banco (sem trazer o texto das páginas). */
+  /**
+   * URL canônica de cada evidência, lida em lotes pela chave (só um lote de registros na memória por vez). Sem funções JSON no SQL: a
+   * versão com json_array_elements falhou em produção (17/12/2026) com erro que o log não mostrava.
+   */
   async listEvidenceKeys() {
-    const r = await this.db.execute(sql`select a.article_id as "articleId", e->>'canonicalUrl' as "canonicalUrl"
-      from editorial_article a cross join lateral json_array_elements(case when json_typeof(a.record->'evidences') = 'array' then a.record->'evidences' else '[]'::json end) e`);
-    const rows = (Array.isArray(r) ? r : (r as unknown as { rows: Array<Record<string, unknown>> }).rows) as Array<{ articleId: string; canonicalUrl: string | null }>;
-    return rows.filter((x) => typeof x.canonicalUrl === 'string').map((x) => ({ articleId: x.articleId, canonicalUrl: x.canonicalUrl! }));
+    const t = schema.editorialArticle;
+    const out: Array<{ articleId: string; canonicalUrl: string }> = [];
+    let after = '';
+    for (;;) {
+      const rows = await this.db.select({ id: t.articleId, record: t.record }).from(t).where(sql`${t.articleId} > ${after}`).orderBy(asc(t.articleId)).limit(EVIDENCE_KEYS_BATCH);
+      for (const r of rows) {
+        const evs = (r.record as { evidences?: unknown } | null)?.evidences;
+        if (Array.isArray(evs)) for (const e of evs) {
+          const u = (e as { canonicalUrl?: unknown } | null)?.canonicalUrl;
+          if (typeof u === 'string') out.push({ articleId: r.id, canonicalUrl: u });
+        }
+      }
+      if (rows.length < EVIDENCE_KEYS_BATCH) return out;
+      after = rows[rows.length - 1]!.id;
+    }
   }
   async slugTaken(slug: string) {
     const t = schema.editorialArticle;

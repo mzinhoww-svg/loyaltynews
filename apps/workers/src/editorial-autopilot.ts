@@ -214,6 +214,14 @@ export function collectSummaryLine(sources: Array<{ sourceId: string; status: st
   return `[workers] fábrica autônoma: coleta fontes=${sources.length} lidas=${by('collected')} erro=${by('error')} inelegiveis=${by('not_eligible')} paginas_lidas=${sources.reduce((n, x) => n + x.evidences - (x.known ?? 0), 0)} novas=${novos} conhecidas_sem_leitura=${conhecidas} duplicadas=${duplicadas} pulos=${top} com_paginas=${comItens}`;
 }
 
+/** Causa de um erro embrulhado (o erro de consulta do Drizzle esconde a mensagem do Postgres em `cause`). */
+export function causeDetail(e: unknown): string {
+  const c = e instanceof Error ? (e as Error & { cause?: unknown }).cause : undefined;
+  if (!c) return '';
+  const code = (c as { code?: unknown }).code;
+  return ` | causa: ${c instanceof Error ? c.message : String(c)}${typeof code === 'string' ? ` (${code})` : ''}`.slice(0, 400);
+}
+
 async function countSince(store: EditorialStore, action: string, sinceMs: number): Promise<{ count: number; targets: Set<string> }> {
   const targets = new Set<string>();
   let count = 0;
@@ -362,7 +370,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         await release();
       }
     } catch (e) {
-      log(`[workers] fábrica autônoma: rodada falhou: ${e instanceof Error ? e.message : String(e)}`);
+      log(`[workers] fábrica autônoma: rodada falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`);
       await recordSkip('falha');
       await watch();
       return { ran: false, detail: e instanceof Error ? e.message : String(e), articles: [] };
