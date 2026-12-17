@@ -216,6 +216,16 @@ async function main() {
   // 17/12/2026: reclassificação de editorias das matérias já publicadas (só articles.editoria; recibo intacto; idempotente)
   void bootReclassificacaoEditorias({ connect: conectarProgramas })
     .catch((e) => { console.error(errLine('[workers] reclassificação de editorias falhou', e)); });
+  // 17/12/2026: limpa NUL (\u0000) já gravado em json do Editorial; com ele, todo ->> da tabela falha (22P05) e a Fábrica para
+  void (async () => {
+    const { db, release } = await conectarProgramas();
+    try {
+      for (const t of ['editorial_article', 'editorial_audit']) {
+        const r = await (db as unknown as { query: (s: string) => Promise<{ rows: unknown[] }> }).query(`UPDATE ${t} SET record = replace(record::text, '\\u0000', '')::json WHERE strpos(record::text, '\\u0000') > 0 RETURNING 1`) as { rowCount?: number; rows: unknown[] };
+        console.log(`[workers] limpeza de NUL em ${t}: ${r.rowCount ?? r.rows.length} linha(s)`);
+      }
+    } finally { release(); }
+  })().catch((e) => { console.error(errLine('[workers] limpeza de NUL falhou', e)); });
   // 17/12/2026: reavaliação NÃO destrutiva das barradas (nota 0–100 sem modelo, fila de revisão do Studio); subida + a cada 6 h
   startReavaliacaoEditorial({ connect: conectarProgramas, onError: (e) => console.error(errLine('[workers] reavaliação editorial falhou', e)) });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
