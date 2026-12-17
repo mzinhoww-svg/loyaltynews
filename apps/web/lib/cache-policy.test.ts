@@ -48,12 +48,14 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/indicadores': 'padrao-next',
   '/indicadores/transferencias': 'padrao-next', // force-dynamic: o Next já entrega sem cache; sem dado de pessoa
   '/indicadores/transferencias/:par': 'padrao-next',
+  '/indicadores/transferencias/:par/planilha': 'padrao-next', // CSV do histórico do par (LN Pro md_exportacao); o handler define no-store
   '/indicadores/milheiro': 'padrao-next',
   '/indicadores/cartoes': 'padrao-next',
   '/indicadores/metodologia': 'padrao-next',
   '/indicadores/programas/:programa': 'padrao-next',
   '/midia-kit': 'padrao-next',
   '/podcast': 'padrao-next',
+  '/pro': 'padrao-next', // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro, force-dynamic, sem dado de pessoa
   '/programas': 'padrao-next', // LN 2027 (flag lnProgramas): force-dynamic, sem dado de pessoa
   '/programas/:slug': 'padrao-next',
   '/programas/comparar': 'padrao-next',

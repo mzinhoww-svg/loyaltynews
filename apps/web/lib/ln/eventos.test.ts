@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { enviarEvento, limparPropriedades, origemDe } from './eventos';
+import { EVENTOS_LN, enviarEvento, limparPropriedades, origemDe } from './eventos';
 
 describe('eventos LN', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
@@ -7,6 +7,11 @@ describe('eventos LN', () => {
   it('só deixa passar chaves previstas e nada que pareça e-mail', () => {
     expect(limparPropriedades({ program_slug: 'livelo', email: 'a@b.c', origem: 'x@y', n: 3, ativo: true, filtro: undefined, valor: Number.NaN }))
       .toEqual({ program_slug: 'livelo', n: 3, ativo: true });
+  });
+
+  it('LN Pro: eventos da vitrine e chaves produto e recurso', () => {
+    expect(EVENTOS_LN).toEqual(expect.arrayContaining(['pro_vitrine_vista', 'pro_produto_clicado', 'premium_recurso_visto']));
+    expect(limparPropriedades({ produto: 'market_data', recurso: 'md_previsao', plano: 'x' })).toEqual({ produto: 'market_data', recurso: 'md_previsao' });
   });
 
   it('corta texto longo', () => {

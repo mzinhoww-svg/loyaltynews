@@ -69,7 +69,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       {/* Faixa fina e fixa quando o conteúdo é de demonstração (fonte MOCK). Nunca em produção real. */}
       {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_PORTAL_DEMO === '1') && isMockSource() && <DemoBanner />}
-      <SiteHeader flags={{ theLoyal: theLoyalInscricaoAberta(), marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo(), programas: runtimeFlags().lnProgramas === true, campanhas: runtimeFlags().lnCampanhas === true, executivos: executivosPublicosAtivos() }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
+      <SiteHeader flags={{ theLoyal: theLoyalInscricaoAberta(), marketData: marketDataAtivo(), podcast: flags.podcast, intelligence: diretorioIntelligenceAtivo(), programas: runtimeFlags().lnProgramas === true, campanhas: runtimeFlags().lnCampanhas === true, executivos: executivosPublicosAtivos(), pro: runtimeFlags().lnPro === true }} editorias={EDITORIAS} mainMenu={site?.menus.main ?? null} />
       <main id="conteudo" className="pt-main">
         <div className="pt-wrap">{children}</div>
       </main>

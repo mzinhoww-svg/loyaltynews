@@ -26,5 +26,8 @@ Use a ferramenta que o projeto já tem. Nomes em `snake_case`, propriedades sem 
 | `webinar_inscricao` | Inscrição | `webinar_slug`, `consentiu_patrocinador` |
 | `estudo_download` | Download | `estudo_slug`, `perfil` |
 | `pro_paywall_visto` | Bate em conteúdo Pro | `recurso` |
+| `pro_vitrine_vista` | Abre `/pro` | — |
+| `pro_produto_clicado` | Clica no link de um produto em `/pro` | `produto` |
+| `premium_recurso_visto` | Recurso Pro (aberto por enquanto) entra na tela | `recurso`, `produto` |
 
 **Painéis mínimos para o relatório de fase:** funil de cadastro por etapa · programas mais vistos · comparações por semana · campanhas mais abertas · inscritos por newsletter · cliques e impressões por espaço patrocinado.
