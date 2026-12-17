@@ -31,10 +31,10 @@ describe('teto de janeiro de 2027 (decisão do proprietário, card de 17/12/2026
     const dez = gateConfigFromPolicy(POLICY, new Date('2026-12-17T15:00:00Z'));
     expect(dez.capMicro).toBe(160_000_000);
     expect(dez.providerAllocationMicro['anthropic']).toBe(136_000_000);
-    expect(dez.ceilingMicro).toEqual({ premium: 112_000_000, non_essential: 128_000_000, essential: 134_400_000, reserve: 160_000_000 });
+    expect(dez.ceilingMicro).toEqual({ premium: 115_000_000, non_essential: 130_000_000, essential: 136_000_000, reserve: 160_000_000 });
     expect(gateConfigFromPolicy(POLICY, new Date('2026-11-20T12:00:00Z')).capMicro).toBe(150_000_000);
   });
-  it('janeiro vai a 180 com os US$ 30 na verba anthropic e degraus 126/144/151,2/180; fevereiro volta', () => {
+  it('janeiro vai a 180 com os US$ 30 na verba anthropic e degraus 135/150/156/180 (base + 30); fevereiro volta', () => {
     const dez = gateConfigFromPolicy(POLICY, new Date('2026-11-17T13:00:00Z'));
     expect(dez.capMicro).toBe(150_000_000);
     // virada pelo calendário de São Paulo: 01/01 02:59Z ainda é 31/12 lá (dezembro: 160)
@@ -42,7 +42,7 @@ describe('teto de janeiro de 2027 (decisão do proprietário, card de 17/12/2026
     const jan = gateConfigFromPolicy(POLICY, new Date('2027-01-15T12:00:00Z'));
     expect(jan.capMicro).toBe(180_000_000);
     expect(jan.providerAllocationMicro['anthropic']).toBe(156_000_000);
-    expect(jan.ceilingMicro).toEqual({ premium: 126_000_000, non_essential: 144_000_000, essential: 151_200_000, reserve: 180_000_000 });
+    expect(jan.ceilingMicro).toEqual({ premium: 135_000_000, non_essential: 150_000_000, essential: 156_000_000, reserve: 180_000_000 });
     expect(jan.reserveMicro).toBe(dez.reserveMicro);
     expect(gateConfigFromPolicy(POLICY, new Date('2027-02-10T12:00:00Z')).capMicro).toBe(150_000_000);
   });
