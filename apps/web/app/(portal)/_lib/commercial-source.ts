@@ -18,6 +18,8 @@ export interface MediaKitFormat { id: string; section: string; name: string; pri
 export type CoverageMetric = MetricValue & { id?: string };
 /** Posição de anúncio para o mapa do mídia kit. `dimension` 'LxA' em pixels, ou null quando o inventário ainda não definiu. */
 export interface MapPosition { id: string; name: string; dimension: string | null }
+/** Pacote do catálogo público (campo aditivo da API). `price` já formatado ("R$ 1.500/mês") ou null = sob proposta. */
+export interface MediaKitPackage { id: string; name: string; price: string | null; deliverables: string }
 export interface MediaKitData {
   audience: AudienceSnapshot;
   /** Posições do inventário (nome e dimensão) para o mapa visual. Vazia se a API não trouxe. */
@@ -25,6 +27,10 @@ export interface MediaKitData {
   /** Cobertura coletada do CMS (matérias em 30/90 dias, eventos futuros). Vazia se a API não trouxe. */
   coverage: CoverageMetric[];
   formats: MediaKitFormat[];
+  /** Pacotes do catálogo (opcional na API: ausente ou fora do formato = []). */
+  packages: MediaKitPackage[];
+  /** Aviso público do catálogo (preços de referência, confirmados na proposta); null = a página usa o texto padrão. */
+  disclaimer: string | null;
   /** Aviso de integridade da entrega de anúncios (períodos não auditáveis); null = nenhum. */
   integrityNote: string | null;
   generatedAt: string;
@@ -112,6 +118,34 @@ export const PUBLIC_POSITIONS: readonly MapPosition[] = [
   { id: 'DATA', name: 'Patrocínio Loyalty Market Data', dimension: null },
 ];
 
+const BRL = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+/**
+ * Pacotes vindos da API. Campo OPCIONAL: ausente, fora do formato ou com item inválido = [] (nunca derruba o kit inteiro).
+ * Preço null ou ausente = sob proposta; número inteiro positivo vira "R$ 1.500/mês".
+ */
+export function parsePackages(v: unknown): MediaKitPackage[] {
+  if (!Array.isArray(v) || v.length > 20) return [];
+  const out: MediaKitPackage[] = [];
+  for (const p of v) {
+    if (!isObj(p)) return [];
+    const id = str(p.id, 80); const name = str(p.name, 80); const deliverables = str(p.deliverables, 200);
+    const n = p.priceBRLMonth;
+    const okPrice = n === null || n === undefined || (typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 10_000_000);
+    if (!id || !name || !deliverables || !okPrice) return [];
+    out.push({ id, name, price: typeof n === 'number' ? `R$ ${BRL.format(n)}/mês` : null, deliverables });
+  }
+  return out;
+}
+
+/**
+ * Ressalva como o anunciante lê: só a regra pública ("a entrega só começa com o canal ativo"). O motivo interno que a API anexa
+ * depois do ponto e vírgula (estado de flag, operação ainda não definida) fica fora da página.
+ */
+export function ressalvaPublica(r: string): string {
+  const i = r.indexOf(';');
+  return (i > 0 ? `${r.slice(0, i).trim()}.` : r.trim()).replace(/\.\.$/, '.');
+}
+
 export function parseMediaKit(json: unknown): MediaKitData | null {
   if (!isObj(json) || !isObj(json.audience) || !isObj(json.blocks)) return null;
   const realtime = parseMetrics(json.audience.realtime); const historical = parseMetrics(json.audience.historical);
@@ -134,7 +168,9 @@ export function parseMediaKit(json: unknown): MediaKitData | null {
   if (!gen) return null;
   const integrity = isObj(json.deliveryIntegrity) ? json.deliveryIntegrity : null;
   const note = integrity && typeof integrity.note === 'string' && integrity.note.length <= 500 ? integrity.note : null;
-  return { audience: { realtime, historical }, positions, coverage, formats, integrityNote: note, generatedAt: gen };
+  const packages = parsePackages(cat.packages);
+  const disclaimer = str(cat.disclaimer, 500);
+  return { audience: { realtime, historical }, positions, coverage, formats, packages, disclaimer, integrityNote: note, generatedAt: gen };
 }
 
 /** Busca o mídia kit na API. Qualquer falha (rede, status, JSON, formato) devolve null: a página mostra estado vazio. */

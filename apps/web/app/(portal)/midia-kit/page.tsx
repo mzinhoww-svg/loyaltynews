@@ -11,9 +11,10 @@ import { formulariosAtivos } from '../../../lib/portal-formularios';
 import { CONTATO_EMAIL } from '../_lib/contato';
 import { PropostaForm } from '../_proposta/PropostaForm';
 import { SalvarPdf } from '../_proposta/SalvarPdf';
-import { PUBLIC_POSITIONS, apiCoverageCards, coverageCards, fetchMediaKit, portalApiBase, type MediaKitFormat } from '../_lib/commercial-source';
+import { PUBLIC_POSITIONS, apiCoverageCards, coverageCards, fetchMediaKit, portalApiBase, ressalvaPublica, type CoverageCard, type MediaKitFormat } from '../_lib/commercial-source';
 import { getSource } from '../_lib/source';
 import type { MetricValue } from '../_lib/types';
+import './midia-kit.css';
 
 // Dinâmica: a fonte api lê o mídia kit em runtime (fetch com revalidate de 5 min no cache de dados). Com revalidate na página o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,32 @@ const FORMATS = [
   { name: 'Conteúdo patrocinado', size: 'Matéria rotulada', where: 'Sempre com rótulo ostensivo no card, na página, nas redes e na newsletter' },
 ];
 
+/** Por que anunciar: só fatos de política e de produto já públicos; nenhum número de audiência. */
+const MOTIVOS = [
+  { t: 'Pauta só de fidelidade', d: 'Programas de pontos e milhas, bancos e cartões, varejo, aviação, hotelaria e tecnologia de relacionamento, todos os dias.' },
+  { t: 'Sua marca ao lado da notícia', d: 'Banners, conteúdo de marca, newsletter, eventos e redes no mesmo plano, com uma proposta só.' },
+  { t: 'Publicidade sempre rotulada', d: 'Conteúdo pago leva rótulo visível em todo canal. Posições de ranking editorial não são vendidas.' },
+  { t: 'Números com origem', d: 'Toda métrica mostra fonte, período e data da coleta. Nada de número estimado ou inventado.' },
+];
+const PUBLICOS = ['Líderes de loyalty: estratégia e P&L', 'Bancos e fintechs: cartões, pagamentos e benefícios', 'Varejo e travel: retenção e relacionamento', 'Tecnologia e CRM: dados, plataformas e inovação'];
+const PASSOS = [
+  { t: 'Conte o objetivo', d: 'Diga o que quer divulgar, o público e o período. Pode ser pelo formulário ou por e-mail.' },
+  { t: 'Receba a proposta', d: 'Formatos, preços e disponibilidade confirmados por escrito, antes de qualquer compromisso.' },
+  { t: 'Aprove o criativo', d: 'Peças e textos passam por revisão e pela sua aprovação antes de entrar no ar.' },
+  { t: 'Acompanhe a entrega', d: 'Veiculação nas posições contratadas, com relatório ao fim do período.' },
+];
+
+/** Provas do topo: só números reais coletados (nunca demonstração) e a contagem de formatos do catálogo. */
+function provas(cards: CoverageCard[], formatos: number): { n: string; l: string }[] {
+  const real = (k: string) => cards.find((c) => c.key === k && c.value !== null && !c.mock && !c.stale)?.value ?? null;
+  const out: { n: string; l: string }[] = [];
+  const a = real('articles'); if (a) out.push({ n: a, l: 'matérias nos últimos 30 dias' });
+  const e = real('events'); if (e) out.push({ n: e, l: 'eventos do setor na agenda' });
+  const ed = real('editorias'); if (ed) out.push({ n: ed, l: 'editorias especializadas' });
+  if (formatos > 0) out.push({ n: String(formatos), l: 'formatos para proposta' });
+  return out;
+}
+
 export default async function MidiaKitPage() {
   const src = getSource();
   // Formulário de proposta: só aparece com a flag portalFormularios ligada (ADR-022: por ambiente e por decisão registrada). Desligada: nada é coletado e o botão leva à página de contato.
@@ -71,6 +98,10 @@ export default async function MidiaKitPage() {
   // Em modo api a cobertura vem SÓ da coleta da API comercial (origem, janela, data); a contagem ao vivo da listagem não entra: em staging
   // ela inclui o seed de demonstração e métrica comercial só conta conteúdo real.
   const cards = src.kind === 'api' ? apiCoverageCards(kit, EDITORIAS.length) : coverageCards({ kind: src.kind, articles: latest.total, events: upcoming, editorias: EDITORIAS.length });
+  const destaques = provas(cards, kit?.formats.length ?? 0);
+  const coletaCobertura = cards.map((c) => c.checkedAt).filter(Boolean).sort().at(-1);
+  const pacotes = kit?.packages ?? [];
+  const contato = formulario ? '#proposta' : '/contato';
 
   return (
     <>
@@ -84,17 +115,29 @@ export default async function MidiaKitPage() {
           ) : (
             <Link href="/contato" className="ln-btn ln-btn--primary" data-testid="mk-cta-primary">Solicitar proposta</Link>
           )}{' '}
-          <a href="#audiencia" className="ln-btn ln-btn--ghost" data-testid="mk-cta-secondary">Ver audiência ↓</a>{' '}
+          <a href="#precos" className="ln-btn ln-btn--ghost" data-testid="mk-cta-secondary">Ver formatos e preços ↓</a>{' '}
           <SalvarPdf />
         </p>
-        <p style={{ fontSize: 13 }}>Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. Sem métricas inventadas.</p>
+        {destaques.length > 0 && (
+          <ul className="pt-mk-provas" data-testid="mk-provas" aria-label="O Loyalty News em números">
+            {destaques.map((d) => (
+              <li key={d.l}><strong>{d.n}</strong> <span>{d.l}</span></li>
+            ))}
+          </ul>
+        )}
+        <p className="pt-mk-nota">
+          {coletaCobertura ? `Números do CMS, coletados em ${formatDateTime(coletaCobertura)}. ` : ''}
+          Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. Sem métricas inventadas.
+        </p>
       </section>
 
       <nav aria-label="Seções do mídia kit" className="pt-chips pt-no-print pt-mk-nav">
         <a className="pt-chip" href="#cobertura">Sobre</a>
+        <a className="pt-chip" href="#por-que">Por que anunciar</a>
         <a className="pt-chip" href="#audiencia">Audiência</a>
         <a className="pt-chip" href="#formatos">Formatos</a>
         <a className="pt-chip" href="#precos">Preços</a>
+        <a className="pt-chip" href="#contratar">Como contratar</a>
         {formulario && <a className="pt-chip" href="#proposta">Proposta</a>}
       </nav>
 
@@ -132,6 +175,12 @@ export default async function MidiaKitPage() {
 
       <section id="audiencia" className="pt-section" aria-labelledby="mk-aud">
         <h2 id="mk-aud">02 · Audiência</h2>
+        {!last && (
+          <p className="pt-mk-aviso" data-testid="mk-aud-aviso">
+            <strong>Medição em implantação.</strong> Publicamos audiência só depois de medida, com origem e período. Até lá, cada
+            proposta traz o que podemos comprovar na data: publicações, agenda e posições disponíveis.
+          </p>
+        )}
         <div className="pt-audience" data-testid="audience-groups">
           <div>
             <h3>Tempo real</h3>
@@ -147,14 +196,18 @@ export default async function MidiaKitPage() {
         </p>
       </section>
 
-      <section className="pt-section" aria-labelledby="mk-dec">
-        <h2 id="mk-dec">03 · Públicos de interesse</h2>
-        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil real da audiência será comprovado com dados medidos antes de ser afirmado.</p>
-        <ul className="pt-grid" style={{ listStyle: 'none', padding: 0 }}>
-          {['Líderes de loyalty — estratégia e P&L', 'Bancos e fintechs — cartões, pagamentos e benefícios', 'Varejo e travel — retenção e relacionamento', 'Tecnologia e CRM — dados, plataformas e inovação'].map((t) => (
-            <li key={t} className="pt-panel">{t}</li>
+      <section id="por-que" className="pt-section" aria-labelledby="mk-dec">
+        <h2 id="mk-dec">03 · Por que anunciar</h2>
+        <ul className="pt-mk-motivos" data-testid="mk-motivos">
+          {MOTIVOS.map((m) => (
+            <li key={m.t} className="pt-mk-cartao"><h3>{m.t}</h3><p>{m.d}</p></li>
           ))}
         </ul>
+        <h3 className="pt-mk-sub">Para quem escrevemos</h3>
+        <ul className="pt-mk-publicos">
+          {PUBLICOS.map((t) => <li key={t}>{t}</li>)}
+        </ul>
+        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil real da audiência será comprovado com dados medidos antes de ser afirmado.</p>
       </section>
 
       <section id="formatos" className="pt-section" aria-labelledby="mk-for">
@@ -177,9 +230,24 @@ export default async function MidiaKitPage() {
           Preços de referência e disponibilidade de inventário são informados na proposta. Um formato só é vendido quando há capacidade operacional para entregá-lo.{' '}
           <Link href="/contato" style={{ textDecoration: 'underline', fontWeight: 700 }}>Fale com o comercial</Link>: <LinkEmail endereco={CONTATO_EMAIL} sublinhado testId="mk-email" />.
         </p>
+        {pacotes.length > 0 && (
+          <div data-testid="mk-pacotes">
+            <h3 className="pt-mk-sub">Pacotes</h3>
+            <ul className="pt-mk-pacotes">
+              {pacotes.map((p) => (
+                <li key={p.id} className="pt-mk-cartao pt-mk-pacote" data-testid="mk-pacote">
+                  <h4>{p.name}</h4>
+                  <p className="pt-mk-pacote__preco">{p.price ? <>{p.price}</> : 'Sob proposta'}</p>
+                  <p className="pt-mk-pacote__itens">{p.deliverables.split(/\s*\+\s*/).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' · ')}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {kit && kit.formats.length > 0 && (
           <div data-testid="mk-precos">
-            <p className="pt-meta">Valores de referência por formato, ajustáveis; confirmados na proposta. Um formato só é vendido quando está disponível.</p>
+            <h3 className="pt-mk-sub">Tabela por formato</h3>
+            <p className="pt-meta">{kit.disclaimer ?? 'Valores de referência por formato, ajustáveis; confirmados na proposta. Um formato só é vendido quando está disponível.'}</p>
             {/* P3-5 (revisão do staging 56e4cdc): a lista de preços passava de metade da página; cada categoria vira um <details> (a primeira aberta). */}
             {bySection(kit.formats).map(([section, rows], i) => (
               <details key={section} className="pt-fold" open={i === 0} data-testid="mk-preco-secao">
@@ -199,7 +267,7 @@ export default async function MidiaKitPage() {
                                 A ressalva vem da API (campo `ressalva`), não é escrita aqui. */}
                             {f.status === 'disponivel' && f.ressalva ? 'Disponível para proposta, com ressalva' : STATUS_LABEL[f.status]}
                             {f.ressalva && (
-                              <span className="pt-meta" style={{ display: 'block' }} data-testid="mk-ressalva">{f.ressalva}</span>
+                              <span className="pt-meta" style={{ display: 'block' }} data-testid="mk-ressalva">{ressalvaPublica(f.ressalva)}</span>
                             )}
                           </td>
                         </tr>
@@ -214,9 +282,31 @@ export default async function MidiaKitPage() {
         )}
       </section>
 
+      <section id="contratar" className="pt-section" aria-labelledby="mk-con">
+        <h2 id="mk-con">06 · Como contratar</h2>
+        <ol className="pt-mk-passos" data-testid="mk-passos">
+          {PASSOS.map((p) => (
+            <li key={p.t}><h3>{p.t}</h3><p>{p.d}</p></li>
+          ))}
+        </ol>
+        <div className="pt-mk-fecho" data-testid="mk-fecho">
+          <div>
+            <h3>Vamos montar o seu plano?</h3>
+            <p>Fale com o comercial pelo e-mail <LinkEmail endereco={CONTATO_EMAIL} sublinhado testId="mk-email-fecho" /> ou peça a proposta direto por aqui.</p>
+          </div>
+          <p className="pt-no-print">
+            {formulario ? (
+              <a href={contato} className="ln-btn ln-btn--primary" data-testid="mk-cta-fecho">Solicitar proposta</a>
+            ) : (
+              <Link href={contato} className="ln-btn ln-btn--primary" data-testid="mk-cta-fecho">Solicitar proposta</Link>
+            )}
+          </p>
+        </div>
+      </section>
+
       {formulario && (
         <section id="proposta" className="pt-section pt-no-print" aria-labelledby="mk-prop" data-testid="mk-proposta">
-          <h2 id="mk-prop">06 · Solicitar proposta</h2>
+          <h2 id="mk-prop">07 · Solicitar proposta</h2>
           <p>Conte quem é a empresa e o que você quer divulgar. O comercial responde com a proposta e a disponibilidade confirmada.</p>
           <PropostaForm />
         </section>

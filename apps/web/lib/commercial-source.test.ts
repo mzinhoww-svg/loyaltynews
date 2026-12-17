@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { MetricStore, createCommercialState, makeCtx, mediaKitPage } from '@ln/commercial';
-import { apiCoverageCards, coverageCards, fetchMediaKit, isDemoMarked, parseMediaKit, portalApiBase } from '../app/(portal)/_lib/commercial-source';
+import { apiCoverageCards, coverageCards, fetchMediaKit, isDemoMarked, parseMediaKit, parsePackages, portalApiBase, ressalvaPublica } from '../app/(portal)/_lib/commercial-source';
 
 const NOW = '2026-12-05T12:00:00-03:00';
 const wire = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -55,8 +55,9 @@ describe('parseMediaKit: contrato com a API comercial', () => {
   });
   it('não repassa campos internos da API (motivo de status, capacidade, posições)', () => {
     const kit = parseMediaKit(realPayload())!;
-    expect(Object.keys(kit).sort()).toEqual(['audience', 'coverage', 'formats', 'generatedAt', 'integrityNote', 'positions']);
+    expect(Object.keys(kit).sort()).toEqual(['audience', 'coverage', 'disclaimer', 'formats', 'generatedAt', 'integrityNote', 'packages', 'positions']);
     expect(Object.keys(kit.formats[0]!).sort()).toEqual(['id', 'name', 'price', 'ressalva', 'scope', 'section', 'status']);
+    expect(Object.keys(kit.packages[0]!).sort()).toEqual(['deliverables', 'id', 'name', 'price']);
   });
   it('DP-54: formato disponível com canal desligado traz a ressalva da API; ausente = null', () => {
     const ok = realPayload();
@@ -245,5 +246,29 @@ describe('botões sobre o bloco escuro do mídia kit (auditoria V-04)', () => {
   it('as regras valem com a especificidade do tema (.ln-root a.ln-btn--*), para não serem anuladas', () => {
     expect(css).toContain('.ln-root .pt-hero-band a.ln-btn--primary');
     expect(css).toContain('.ln-root .pt-hero-band a.ln-btn--ghost');
+  });
+});
+
+describe('mídia kit: pacotes e ressalva pública', () => {
+  it('lê os pacotes da resposta real: preço formatado ou sob proposta (null)', () => {
+    const kit = parseMediaKit(realPayload())!;
+    expect(kit.packages.length).toBeGreaterThan(0);
+    expect(kit.packages[0]).toEqual({ id: 'pacote.presenca-no-mercado', name: 'Presença no mercado', price: 'R$ 1.500/mês', deliverables: 'sidebar + rodapé + LinkedIn' });
+    expect(kit.packages.find((p) => p.id === 'pacote.customizado')!.price).toBeNull();
+    expect(kit.disclaimer).toMatch(/confirmados na proposta/);
+  });
+  it('pacotes fora do formato viram lista vazia e não derrubam o kit', () => {
+    const p = wire(realPayload()) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    p.blocks.catalogo.packages = [{ id: 'x', name: 'X', priceBRLMonth: 'mil', deliverables: 'a' }];
+    const kit = parseMediaKit(p)!;
+    expect(kit).not.toBeNull();
+    expect(kit.packages).toEqual([]);
+    delete p.blocks.catalogo.packages;
+    expect(parsePackages(undefined)).toEqual([]);
+    expect(parseMediaKit(p)!.packages).toEqual([]);
+  });
+  it('a ressalva mostrada ao anunciante não traz o motivo interno (flag, operação)', () => {
+    expect(ressalvaPublica('Ressalva: a entrega só começa com o canal ativo; The Loyal construído, entrega desligada até P-02 (flag).')).toBe('Ressalva: a entrega só começa com o canal ativo.');
+    expect(ressalvaPublica('Ressalva: só com canal ativo.')).toBe('Ressalva: só com canal ativo.');
   });
 });
