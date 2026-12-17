@@ -1,0 +1,762 @@
+{
+ "versao": "programas-v1",
+ "levantadoEm": "2026-12-17",
+ "nota": "Fichas escritas pela redação do Loyalty News a partir das regras oficiais e do noticiário de 2022 a 2026. Cada bloco tem fonte. Carga só cria programa que ainda não existe; depois disso, quem manda é o Studio.",
+ "programas": [
+  {
+   "slug": "smiles",
+   "nome": "Smiles",
+   "tipo": "aerea",
+   "empresa": "GOL Linhas Aéreas",
+   "site": "https://www.smiles.com.br",
+   "motor": "smiles",
+   "marca": "smiles",
+   "resumo": "Programa de milhas da GOL. Junta milhas em voos, cartões e parceiros e troca por passagens da GOL e de companhias parceiras. Quem voa mais sobe de categoria e ganha mais milhas e benefícios.",
+   "temClube": true,
+   "nomeClube": "Clube Smiles",
+   "niveis": [
+    "Smiles",
+    "Prata",
+    "Ouro",
+    "Diamante",
+    "Magno"
+   ],
+   "parceiros": [],
+   "acumulo": "Nos voos nacionais da GOL, cada real gasto rende de 1 a 4 milhas, conforme a categoria: 1 na Smiles, 2 na Prata, 3 na Ouro e 4 na Diamante. Desde 17 de junho de 2026, voos internacionais fora da América do Sul rendem por dólar gasto, de 5 milhas (Smiles) a 18 milhas (Magno), com teto de 60 mil por trecho. Para mudar de categoria contam as milhas qualificáveis: Prata pede 6 mil ou 6 trechos, Ouro 12 mil ou 12 trechos, Diamante 24 mil ou 24 trechos e Magno 50 mil com 50 trechos. A partir de 1º de janeiro de 2027, esses voos internacionais passam de 2 para 3 milhas qualificáveis por dólar, e em abril de 2027 o Magno ganha um segundo caminho: 60 mil milhas qualificáveis no ano, sem mínimo de trechos.",
+   "resgate": "Passagens da GOL têm preço variável em milhas; também é possível emitir voos de companhias parceiras. A Tarifa Especial limita o preço de trechos nacionais emitidos com pelo menos 7 dias de antecedência: 50 mil milhas para Ouro (5 cotas por ano) e 35 mil para Diamante e Magno (15 cotas). A partir de 5 de abril de 2027, os tetos passam a 55 mil e 45 mil. Ouro, Diamante e Magno recebem créditos de upgrade (até 10, até 20 e 50); a partir de fevereiro de 2027 eles valem também para a nova cabine Gol Premium.",
+   "validade": "Pelo regulamento, as milhas valem 36 meses nas categorias Smiles e Prata, 48 meses na Ouro e 120 meses na Diamante, contados do crédito. Milhas de promoções e bônus podem ter prazo próprio. No Clube Smiles, as milhas mensais dos planos de 1.000 a 5.000 valem 10 anos; as dos planos 7.000, 10.000 e 20.000 não expiram desde 2 de outubro de 2024.",
+   "observacoes": "A Conta Família, que reúne as milhas de várias pessoas na conta de um administrador, é liberada para assinantes do Clube Smiles e para clientes Diamante e Magno. Em 2027 a Smiles cria as categorias vitalícias Ouro (750 mil milhas qualificáveis em voos GOL desde 2008) e Diamante (1 milhão), com convites a partir de abril.",
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://www.smiles.com.br/portal/regulamento-do-programa-smiles-novo",
+      "titulo": "Regulamento do Programa Smiles"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://www.smiles.com.br/portal/clube-smiles/regulamento",
+      "titulo": "Termos e condições do Clube Smiles"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/novas-regras-programa-smiles",
+      "titulo": "Passageiro de Primeira: novas regras do programa Smiles (dez/2023)"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/novas-regras-programa-smiles",
+      "titulo": "Passageiro de Primeira: novas regras do programa Smiles (dez/2023)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/smiles-muda-acumulo-de-milhas-em-voos-internacionais",
+      "titulo": "Passageiro de Primeira: Smiles muda acúmulo em voos internacionais (mar/2026)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/smiles-novidades-foco-clientes-mais-frequentes",
+      "titulo": "Passageiro de Primeira: novidades da Smiles para 2027 (dez/2026)"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/smiles-novidades-foco-clientes-mais-frequentes",
+      "titulo": "Passageiro de Primeira: novidades da Smiles para 2027 (dez/2026)"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://www.smiles.com.br/portal/regulamento-do-programa-smiles-novo",
+      "titulo": "Regulamento do Programa Smiles, item 8"
+     },
+     {
+      "url": "https://www.smiles.com.br/portal/clube-smiles/regulamento",
+      "titulo": "Termos e condições do Clube Smiles"
+     }
+    ],
+    "observacoes": [
+     {
+      "url": "https://www.smiles.com.br/conta-familia",
+      "titulo": "Smiles: Conta Família"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/smiles-novidades-foco-clientes-mais-frequentes",
+      "titulo": "Passageiro de Primeira: novidades da Smiles para 2027 (dez/2026)"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2023-12-11",
+     "categoria": "regras",
+     "resumo": "O acúmulo em voos GOL passa a ser por real gasto, de 1 a 4 milhas conforme a categoria, e acaba o piso mínimo de milhas por voo.",
+     "url": "https://passageirodeprimeira.com/novas-regras-programa-smiles",
+     "titulo": "Passageiro de Primeira: novas regras do programa Smiles"
+    },
+    {
+     "data": "2024-10-02",
+     "categoria": "clube",
+     "resumo": "As milhas mensais dos planos 7.000, 10.000 e 20.000 do Clube Smiles deixam de expirar.",
+     "url": "https://www.smiles.com.br/portal/clube-smiles/regulamento",
+     "titulo": "Termos e condições do Clube Smiles"
+    },
+    {
+     "data": "2024-12-20",
+     "categoria": "regras",
+     "resumo": "A Smiles muda as regras da Tarifa Especial em voos nacionais da GOL e facilita a emissão de passagens para outras pessoas.",
+     "url": "https://passageirodeprimeira.com/smiles-anuncia-novas-regras-da-tarifa-especial-e-flexibiliza-emissoes-para-terceiros",
+     "titulo": "Passageiro de Primeira: novas regras da Tarifa Especial"
+    },
+    {
+     "data": "2026-03-18",
+     "categoria": "regras",
+     "resumo": "Voos internacionais da GOL fora da América do Sul passam a render milhas por dólar gasto, nas passagens emitidas a partir de 17 de junho de 2026.",
+     "url": "https://passageirodeprimeira.com/smiles-muda-acumulo-de-milhas-em-voos-internacionais",
+     "titulo": "Passageiro de Primeira: Smiles muda acúmulo em voos internacionais"
+    },
+    {
+     "data": "2026-07-06",
+     "categoria": "regras",
+     "resumo": "A Smiles detalha o novo sistema de créditos de upgrade: até 10 para Ouro, até 20 para Diamante e 50 para Magno.",
+     "url": "https://passageirodeprimeira.com/smiles-detalha-novas-regras-de-upgrade-para-clientes",
+     "titulo": "Passageiro de Primeira: novas regras de upgrade da Smiles"
+    },
+    {
+     "data": "2026-12-10",
+     "categoria": "regras",
+     "resumo": "Para 2027, a Smiles sobe os tetos da Tarifa Especial, abre um segundo caminho para o Magno e cria as categorias vitalícias Ouro e Diamante.",
+     "url": "https://passageirodeprimeira.com/smiles-novidades-foco-clientes-mais-frequentes",
+     "titulo": "Passageiro de Primeira: novidades da Smiles para 2027"
+    }
+   ]
+  },
+  {
+   "slug": "latam-pass",
+   "nome": "LATAM Pass",
+   "tipo": "aerea",
+   "empresa": "LATAM Airlines",
+   "site": "https://latampass.latam.com/pt_br/",
+   "motor": "latampass",
+   "marca": "latam-pass",
+   "resumo": "Programa de fidelidade da LATAM. As milhas vêm de voos, cartões, parceiros e do Clube LATAM Pass e viram passagens da LATAM e de companhias parceiras. As categorias Elite dependem de pontos qualificáveis.",
+   "temClube": true,
+   "nomeClube": "Clube LATAM Pass",
+   "niveis": [
+    "Gold",
+    "Platinum",
+    "Black",
+    "Black Signature"
+   ],
+   "parceiros": [],
+   "acumulo": "Desde 2025, a categoria depende só de pontos qualificáveis, sem contagem de trechos nem exigência mínima em voos LATAM: Gold a partir de 12 mil, Platinum 35 mil, Black 100 mil e Black Signature 200 mil. Pontos qualificáveis de voos LATAM, de companhias parceiras e do cartão de crédito contam por igual. Na regra de 2026, voos domésticos rendem 3 pontos qualificáveis por real e internacionais, 6 por dólar. O extra de 50% nas tarifas Premium e Full deixou de ser automático e virou um benefício opcional do Bônus LATAM Pass, aberto a partir de 23.500 pontos qualificáveis.",
+   "resgate": "Voos da LATAM têm preço variável em milhas. Em voos operados só por companhias parceiras, o resgate segue uma tabela fixa por região de origem e destino, reajustada em 2 de março de 2026.",
+   "validade": "As milhas valem 36 meses, e o prazo é renovado por mais 36 meses a cada voo LATAM que gere milhas. Desde abril de 2025, as milhas de clientes Gold, Platinum, Black e Black Signature não expiram.",
+   "observacoes": "Em 2025 o programa passou a chamar seus pontos de milhas; os pontos qualificáveis mantiveram o nome. A categoria Gold Plus foi extinta e teve benefícios garantidos até 31 de março de 2026.",
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-novidades",
+      "titulo": "Passageiro de Primeira: LATAM Pass anuncia mudanças para 2025"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-novidades",
+      "titulo": "Passageiro de Primeira: LATAM Pass anuncia mudanças para 2025"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/latam-lanca-o-seu-novo-clube-latam-pass",
+      "titulo": "Passageiro de Primeira: novo Clube LATAM Pass (dez/2022)"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-novidades",
+      "titulo": "Passageiro de Primeira: LATAM Pass anuncia mudanças para 2025"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/como-atingir-uma-categoria-no-latam-pass-em-2026",
+      "titulo": "Passageiro de Primeira: como atingir uma categoria no LATAM Pass em 2026"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/ultimo-dia-para-emitir-voos-com-a-tabela-fixa-do-latam-pass-antes-do-reajuste",
+      "titulo": "Passageiro de Primeira: reajuste da tabela fixa do LATAM Pass (mar/2026)"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-validade-milhas-categorias-elite",
+      "titulo": "Passageiro de Primeira: nova política de validade do LATAM Pass (mar/2025)"
+     }
+    ],
+    "observacoes": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-milhas",
+      "titulo": "Passageiro de Primeira: LATAM adota milhas (fev/2025)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-validade-milhas-categorias-elite",
+      "titulo": "Passageiro de Primeira: nova política de validade do LATAM Pass (mar/2025)"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2022-12-06",
+     "categoria": "clube",
+     "resumo": "O Clube LATAM Pass ganha novo formato, com um plano base e pacotes adicionais (Mais, Embarque, Acelere e Turbo).",
+     "url": "https://passageirodeprimeira.com/latam-lanca-o-seu-novo-clube-latam-pass",
+     "titulo": "Passageiro de Primeira: novo Clube LATAM Pass"
+    },
+    {
+     "data": "2024-10-01",
+     "categoria": "regras",
+     "resumo": "O LATAM Pass anuncia para 2025 o fim dos trechos qualificáveis e quatro categorias Elite definidas só por pontos qualificáveis.",
+     "url": "https://passageirodeprimeira.com/latam-pass-novidades",
+     "titulo": "Passageiro de Primeira: LATAM Pass anuncia mudanças para 2025"
+    },
+    {
+     "data": "2025-02-27",
+     "categoria": "nome_marca",
+     "resumo": "Os pontos LATAM Pass passam a se chamar milhas; os pontos qualificáveis mantêm o nome.",
+     "url": "https://passageirodeprimeira.com/latam-milhas",
+     "titulo": "Passageiro de Primeira: LATAM adota milhas"
+    },
+    {
+     "data": "2025-03-13",
+     "categoria": "validade",
+     "resumo": "A validade das milhas sobe de 24 para 36 meses, renovada a cada voo LATAM, e as milhas de clientes Elite deixam de expirar a partir de abril.",
+     "url": "https://passageirodeprimeira.com/latam-pass-validade-milhas-categorias-elite",
+     "titulo": "Passageiro de Primeira: nova política de validade do LATAM Pass"
+    },
+    {
+     "data": "2025-12-23",
+     "categoria": "regras",
+     "resumo": "A partir de 2026, o extra de 50% em pontos qualificáveis nas tarifas Premium e Full deixa de ser automático e vira benefício opcional.",
+     "url": "https://passageirodeprimeira.com/como-atingir-uma-categoria-no-latam-pass-em-2026",
+     "titulo": "Passageiro de Primeira: como atingir uma categoria no LATAM Pass em 2026"
+    },
+    {
+     "data": "2026-03-02",
+     "categoria": "regras",
+     "resumo": "A tabela fixa de resgate em voos operados por companhias parceiras é reajustada.",
+     "url": "https://passageirodeprimeira.com/ultimo-dia-para-emitir-voos-com-a-tabela-fixa-do-latam-pass-antes-do-reajuste",
+     "titulo": "Passageiro de Primeira: reajuste da tabela fixa do LATAM Pass"
+    }
+   ]
+  },
+  {
+   "slug": "azul-fidelidade",
+   "nome": "Azul Fidelidade",
+   "tipo": "aerea",
+   "empresa": "Azul Linhas Aéreas",
+   "site": "https://www.voeazul.com.br",
+   "motor": "azul",
+   "marca": "azul-fidelidade",
+   "resumo": "Programa de fidelidade da Azul, chamado TudoAzul até 2024. Junta pontos em voos, no cartão Azul Itaú, no Clube Azul e em transferências de bancos, e troca por passagens da Azul e de parceiras.",
+   "temClube": true,
+   "nomeClube": "Clube Azul",
+   "niveis": [
+    "Básico",
+    "Topázio",
+    "Safira",
+    "Diamante",
+    "Diamante Unique"
+   ],
+   "parceiros": [],
+   "acumulo": "Os níveis são definidos no ano-calendário por trechos ou pontos qualificáveis: Topázio pede 6 trechos ou 6 mil pontos, Safira 10 trechos ou 10 mil pontos, Diamante 12 trechos e 12 mil pontos (ou R$ 25 mil em gastos aéreos) e Diamante Unique, criado em janeiro de 2026, 26 trechos e 26 mil pontos (ou R$ 50 mil). Os pontos qualificáveis vêm de passagens e serviços da Azul (1 por real gasto), do cartão Azul Itaú e do Clube Azul (1 a cada 10 pontos). Nos voos da Azul, o Topázio ganha 2 pontos por real e o Safira, 3.",
+   "resgate": "Passagens da Azul e, pela plataforma Azul pelo Mundo em pontos (antigo Interline), voos de companhias parceiras. Topázio e Safira têm teto de 120 mil pontos por trecho nacional. O Safira que se qualificou voando recebe 5 cotas de resgate nacional com teto de 70 mil pontos.",
+   "validade": "O prazo depende do nível: 3 anos no Topázio e 4 anos no Safira, por exemplo. Os pontos não expiram para assinantes do Clube Azul 10.000 e 20.000 e para quem tem o cartão Azul Itaú Visa Infinite ou Mastercard Skyline.",
+   "observacoes": "O cartão Azul Itaú e o Clube dão nível automático: o cartão Gold leva ao Topázio, o Platinum e o Clube 10.000 ao Safira, e o Visa Infinite, o Mastercard Skyline e o Clube 20.000 ao Diamante. Desde abril de 2024, pontos recebidos por transferência de bancos não contam para subir de nível.",
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/azul-mudancas-programa-fidelidade",
+      "titulo": "Passageiro de Primeira: TudoAzul vira Azul Fidelidade (fev/2024)"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+      "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+      "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+      "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/interline-azul-passa-a-se-chamar-azul-pelo-mundo-em-pontos",
+      "titulo": "Passageiro de Primeira: Interline vira Azul pelo Mundo em pontos"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+      "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+     }
+    ],
+    "observacoes": [
+     {
+      "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+      "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/promocoes-com-o-azul-fidelidade-vale-a-pena-aproveita-las-antes-das-mudancas-de-abril",
+      "titulo": "Passageiro de Primeira: mudanças de abril de 2024 no Azul Fidelidade"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2022-06-25",
+     "categoria": "regras",
+     "resumo": "O TudoAzul reajusta a quantidade de pontos cobrada no upgrade de cabine em voos internacionais.",
+     "url": "https://passageirodeprimeira.com/tudoazul-vai-reajustar-os-valores-para-upgrade-de-cabine-com-pontos",
+     "titulo": "Passageiro de Primeira: TudoAzul reajusta upgrade com pontos"
+    },
+    {
+     "data": "2024-02-01",
+     "categoria": "nome_marca",
+     "resumo": "O TudoAzul passa a se chamar Azul Fidelidade; pontos, categorias e conta ganham nomes novos.",
+     "url": "https://passageirodeprimeira.com/azul-mudancas-programa-fidelidade",
+     "titulo": "Passageiro de Primeira: Azul anuncia mudanças no programa"
+    },
+    {
+     "data": "2024-02-20",
+     "categoria": "nome_marca",
+     "resumo": "O Interline, usado para resgatar voos de companhias parceiras, passa a se chamar Azul pelo Mundo em pontos.",
+     "url": "https://passageirodeprimeira.com/interline-azul-passa-a-se-chamar-azul-pelo-mundo-em-pontos",
+     "titulo": "Passageiro de Primeira: Interline vira Azul pelo Mundo em pontos"
+    },
+    {
+     "data": "2024-04-01",
+     "categoria": "regras",
+     "resumo": "Entram os trechos qualificáveis, o Diamante passa a pedir 12 trechos e 12 mil pontos e transferências de bancos deixam de contar para o nível.",
+     "url": "https://passageirodeprimeira.com/mais-novidades-por-ai-azul-aumenta-numero-de-beneficiarios-validade-de-pontos-e-anuncia-novas-mudancas",
+     "titulo": "Passageiro de Primeira: mais mudanças no Azul Fidelidade"
+    },
+    {
+     "data": "2026-01-13",
+     "categoria": "regras",
+     "resumo": "O Azul Fidelidade cria o nível Diamante Unique, para quem voa 26 trechos e soma 26 mil pontos qualificáveis ou gasta R$ 50 mil.",
+     "url": "https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026",
+     "titulo": "Passageiro de Primeira: categorias do Azul Fidelidade em 2026"
+    }
+   ]
+  },
+  {
+   "slug": "livelo",
+   "nome": "Livelo",
+   "tipo": "coalizao",
+   "empresa": "Livelo (Bradesco e Banco do Brasil)",
+   "site": "https://www.livelo.com.br",
+   "motor": "livelo",
+   "marca": "livelo",
+   "resumo": "Programa de pontos criado por Bradesco e Banco do Brasil. Recebe pontos de cartões e de lojas parceiras e permite trocar por produtos e viagens ou transferir para programas de companhias aéreas e hotéis.",
+   "temClube": true,
+   "nomeClube": "Clube Livelo",
+   "niveis": [],
+   "parceiros": [
+    "latam-pass",
+    "smiles",
+    "azul-fidelidade",
+    "all-accor"
+   ],
+   "acumulo": "Os pontos chegam pelos cartões de bancos parceiros, principalmente Bradesco e Banco do Brasil, por compras em lojas parceiras feitas pelo site e pelo app da Livelo e pelas assinaturas do Clube Livelo, que creditam pontos todo mês. Desde outubro de 2026 o Clube tem três planos: Essencial (1.000 pontos por mês), Especial (5.000) e Premium (20.000).",
+   "resgate": "Os pontos podem ser trocados por produtos e viagens na própria Livelo ou transferidos para programas parceiros, como LATAM Pass, Smiles, Azul Fidelidade e ALL Accor. Nas transferências aéreas há a opção de completar com pontos e dinheiro. No Clube, o plano Essencial transfere na hora e sem taxa para Azul e Smiles, e o Especial permite transferir a partir de 1.000 pontos para LATAM Pass, Azul e Smiles.",
+   "validade": "Em geral, os pontos valem 24 meses a partir do crédito; algumas parcerias e campanhas têm prazo próprio. Os pontos do Clube Livelo não expiram enquanto a assinatura estiver ativa.",
+   "observacoes": "Em setembro de 2023 a Livelo piorou a paridade de transferência para Iberia Plus, Flying Blue e ALL Accor. Em 2024 deixou de transferir para o TAP Miles&Go, com exceção do cartão Bradesco American Express The Centurion.",
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://www.livelo.com.br/checklist-comprar-pontos-livelo-promocao",
+      "titulo": "Livelo: checklist para comprar pontos"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://passageirodeprimeira.com/novos-planos-clube-livelo",
+      "titulo": "Passageiro de Primeira: novos planos do Clube Livelo (out/2026)"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/novos-planos-clube-livelo",
+      "titulo": "Passageiro de Primeira: novos planos do Clube Livelo (out/2026)"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/novos-planos-clube-livelo",
+      "titulo": "Passageiro de Primeira: novos planos do Clube Livelo (out/2026)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/transfira-pontos-livelo-dinheiro-para-a-azul-milheiro-a-partir-de-r-1271",
+      "titulo": "Passageiro de Primeira: pontos e dinheiro na transferência para a Azul (nov/2026)"
+     }
+    ],
+    "parceiros": [
+     {
+      "url": "https://passageirodeprimeira.com/latam-pass-oferece-27-de-bonus-na-transferencia-de-pontos-livelo",
+      "titulo": "Passageiro de Primeira: Livelo para LATAM Pass (nov/2026)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/transfira-pontos-livelo-dinheiro-para-a-azul-milheiro-a-partir-de-r-1271",
+      "titulo": "Passageiro de Primeira: Livelo para Azul (nov/2026)"
+     },
+     {
+      "url": "https://www.livelo.com.br/file/general/doc__regulamento_transferencia_pontos_Accor_vc-180124.pdf",
+      "titulo": "Livelo: regulamento de transferência para o ALL Accor"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://www.livelo.com.br/checklist-comprar-pontos-livelo-promocao",
+      "titulo": "Livelo: validade dos pontos"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/novos-planos-clube-livelo",
+      "titulo": "Passageiro de Primeira: novos planos do Clube Livelo (out/2026)"
+     }
+    ],
+    "observacoes": [
+     {
+      "url": "https://passageirodeprimeira.com/livelo-ajuste-parceiros-internacionais",
+      "titulo": "Passageiro de Primeira: Livelo muda paridade de parceiros (ago/2023)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/como-acumular-milhas-no-tap-milesgo-em-2026",
+      "titulo": "Passageiro de Primeira: como acumular milhas no TAP Miles&Go em 2026"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2023-09-05",
+     "categoria": "parceiros",
+     "resumo": "A Livelo passa a exigir mais pontos nas transferências para Iberia Plus, Flying Blue e ALL Accor; a TAP mantém 1 para 1.",
+     "url": "https://passageirodeprimeira.com/livelo-ajuste-parceiros-internacionais",
+     "titulo": "Passageiro de Primeira: Livelo muda paridade de parceiros"
+    },
+    {
+     "data": "2024-01-05",
+     "categoria": "clube",
+     "resumo": "O Clube Livelo amplia descontos na compra, na transferência entre contas e na renovação de pontos e isenta a taxa de transferência imediata.",
+     "url": "https://mestredasmilhas.com/livelo-traz-novos-beneficios-para-o-clube-livelo",
+     "titulo": "Mestre das Milhas: novos benefícios do Clube Livelo"
+    },
+    {
+     "data": "2026-10-06",
+     "categoria": "clube",
+     "resumo": "O Clube Livelo troca seis planos por três: Essencial, Especial e Premium, com 1.000, 5.000 e 20.000 pontos por mês.",
+     "url": "https://passageirodeprimeira.com/novos-planos-clube-livelo",
+     "titulo": "Passageiro de Primeira: novos planos do Clube Livelo"
+    }
+   ]
+  },
+  {
+   "slug": "esfera",
+   "nome": "Esfera",
+   "tipo": "coalizao",
+   "empresa": "Grupo Santander",
+   "site": "https://www.esfera.com.vc",
+   "motor": "esfera",
+   "marca": "esfera",
+   "resumo": "Programa de pontos do Santander, aberto a qualquer pessoa desde 2022. Junta pontos dos cartões do banco e de compras em parceiros e troca por produtos, viagens ou milhas aéreas.",
+   "temClube": true,
+   "nomeClube": "Clube Esfera",
+   "niveis": [],
+   "parceiros": [
+    "latam-pass",
+    "smiles",
+    "azul-fidelidade"
+   ],
+   "acumulo": "Os pontos vêm dos cartões Santander e de compras em lojas parceiras feitas pela Esfera. Assinantes do Clube Esfera recebem pontos todo mês e podem multiplicar por 10 os pontos dos cartões Santander, com limite mensal; pontos de cartões American Express não entram no multiplicador.",
+   "resgate": "Os pontos podem ser trocados por produtos, viagens e experiências na Esfera ou transferidos para LATAM Pass, Smiles, Azul Fidelidade, Iberia Plus e Copa ConnectMiles. Para assinantes do Clube, a transferência para milhas é imediata e sem taxa, e há 10% de desconto em produtos e 5% em viagens.",
+   "validade": "Para assinantes do Clube Esfera, nenhum ponto expira, nem os acumulados fora do Clube. Fora do Clube, o prazo depende de como o ponto foi gerado.",
+   "observacoes": null,
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/aniversario-esfera-ative-sua-conta-e-aproveite-todos-os-beneficios-do-programa",
+      "titulo": "Passageiro de Primeira: Esfera aberta a qualquer pessoa desde 2022"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://www.esfera.com.vc/clube",
+      "titulo": "Esfera: Clube Esfera"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/novo-clube-esfera",
+      "titulo": "Passageiro de Primeira: novo Clube Esfera (set/2023)"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://blog.esfera.com.vc/programa-de-pontos",
+      "titulo": "Esfera: parceiros aéreos"
+     },
+     {
+      "url": "https://www.esfera.com.vc/clube",
+      "titulo": "Esfera: Clube Esfera"
+     },
+     {
+      "url": "https://www.esfera.com.vc/p/copa-airlines/e000100695",
+      "titulo": "Esfera: transferência para Copa ConnectMiles"
+     }
+    ],
+    "parceiros": [
+     {
+      "url": "https://blog.esfera.com.vc/programa-de-pontos",
+      "titulo": "Esfera: parceiros aéreos"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://www.esfera.com.vc/clube",
+      "titulo": "Esfera: Clube Esfera"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2023-09-19",
+     "categoria": "clube",
+     "resumo": "O novo Clube Esfera faz todos os pontos do assinante deixarem de expirar, inclusive os acumulados fora do Clube, e cria o multiplicador de 10 vezes.",
+     "url": "https://passageirodeprimeira.com/novo-clube-esfera",
+     "titulo": "Passageiro de Primeira: novo Clube Esfera"
+    }
+   ]
+  },
+  {
+   "slug": "all-accor",
+   "nome": "ALL Accor",
+   "tipo": "hotelaria",
+   "empresa": "Accor",
+   "site": "https://all.accor.com",
+   "motor": "all",
+   "marca": "all-accor",
+   "resumo": "Programa de fidelidade da rede hoteleira Accor. Pontos Reward vêm de hospedagens, restaurantes e parceiros e viram desconto em diárias; pontos Status definem a categoria do hóspede.",
+   "temClube": true,
+   "nomeClube": "ALL Signature",
+   "niveis": [
+    "Classic",
+    "Silver",
+    "Gold",
+    "Platinum",
+    "Diamond"
+   ],
+   "parceiros": [],
+   "acumulo": "Hospedagens e gastos em bares e restaurantes dos hotéis participantes rendem pontos Reward e pontos Status. Também é possível receber pontos Reward por transferência de programas de bancos, como Livelo e Esfera. Assinantes do ALL Signature recebem pontos Reward e Status todo mês e 10% a mais nas transferências de parceiros.",
+   "resgate": "Cada 2.000 pontos Reward valem 40 euros de desconto em hotéis participantes. Desde junho de 2023 dá para usar a partir de 1.000 pontos (20 euros) também nas reservas online. Os pontos também pagam experiências; desde janeiro de 2026, as de até 49.999 pontos abrem primeiro para assinantes do ALL Signature.",
+   "validade": "Pontos Reward valem 12 meses, mas qualquer novo acúmulo, inclusive transferência de parceiro, renova o prazo de todo o saldo. Para assinantes do ALL Signature, os pontos não expiram.",
+   "observacoes": null,
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/all-signature",
+      "titulo": "Passageiro de Primeira: ALL lança o ALL Signature (jan/2023)"
+     }
+    ],
+    "clube": [
+     {
+      "url": "https://passageirodeprimeira.com/all-signature",
+      "titulo": "Passageiro de Primeira: ALL lança o ALL Signature (jan/2023)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/all-signature-anuncia-mudanca-nos-valores",
+      "titulo": "Passageiro de Primeira: ALL Signature muda valores (jun/2026)"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/all-signature",
+      "titulo": "Passageiro de Primeira: ALL lança o ALL Signature (jan/2023)"
+     },
+     {
+      "url": "https://www.livelo.com.br/file/general/doc__regulamento_transferencia_pontos_Accor_vc-180124.pdf",
+      "titulo": "Livelo: regulamento de transferência para o ALL Accor"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/all-accor-live-limitless-reduz-valor-minimo-para-utilizacao-online-de-pontos-reward",
+      "titulo": "Passageiro de Primeira: ALL reduz mínimo de resgate online (jun/2023)"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/all-accor-altera-regras-e-torna-resgate-de-experiencias-mais-restrito",
+      "titulo": "Passageiro de Primeira: ALL Accor muda resgate de experiências (dez/2025)"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://passageirodeprimeira.com/all-accor-live-limitless-agora-prorroga-a-validade-dos-pontos-com-transferencias-de-parceiros",
+      "titulo": "Passageiro de Primeira: validade dos pontos ALL"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/all-signature",
+      "titulo": "Passageiro de Primeira: ALL lança o ALL Signature (jan/2023)"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2023-01-19",
+     "categoria": "clube",
+     "resumo": "A Accor lança o ALL Signature, assinatura com pontos Reward e Status mensais e pontos que não expiram.",
+     "url": "https://passageirodeprimeira.com/all-signature",
+     "titulo": "Passageiro de Primeira: ALL lança o ALL Signature"
+    },
+    {
+     "data": "2023-06-19",
+     "categoria": "regras",
+     "resumo": "O resgate online passa a aceitar a partir de 1.000 pontos Reward, o equivalente a 20 euros.",
+     "url": "https://passageirodeprimeira.com/all-accor-live-limitless-reduz-valor-minimo-para-utilizacao-online-de-pontos-reward",
+     "titulo": "Passageiro de Primeira: ALL reduz mínimo de resgate online"
+    },
+    {
+     "data": "2026-01-01",
+     "categoria": "regras",
+     "resumo": "Experiências de até 49.999 pontos Reward passam a abrir primeiro para assinantes do ALL Signature.",
+     "url": "https://passageirodeprimeira.com/all-accor-altera-regras-e-torna-resgate-de-experiencias-mais-restrito",
+     "titulo": "Passageiro de Primeira: ALL Accor muda resgate de experiências"
+    },
+    {
+     "data": "2026-07-01",
+     "categoria": "clube",
+     "resumo": "O ALL Signature muda os preços dos planos a partir de julho de 2026.",
+     "url": "https://passageirodeprimeira.com/all-signature-anuncia-mudanca-nos-valores",
+     "titulo": "Passageiro de Primeira: ALL Signature muda valores"
+    }
+   ]
+  },
+  {
+   "slug": "c6-atomos",
+   "nome": "C6 Átomos",
+   "tipo": "banco",
+   "empresa": "C6 Bank",
+   "site": "https://www.c6bank.com.br",
+   "motor": "c6",
+   "marca": "c6-bank",
+   "resumo": "Programa de pontos do C6 Bank. Quem tem cartão de crédito do banco entra automaticamente e troca os pontos por cashback, produtos ou transferências para programas de milhas.",
+   "temClube": null,
+   "nomeClube": null,
+   "niveis": [],
+   "parceiros": [
+    "latam-pass",
+    "smiles",
+    "azul-fidelidade",
+    "livelo",
+    "tap-miles-go"
+   ],
+   "acumulo": "Os pontos caem depois do pagamento da fatura do cartão de crédito. A quantidade depende do cartão e dos planos aceleradores pagos, que multiplicam o acúmulo.",
+   "resgate": "Pelo app do banco, os pontos viram cashback, produtos na C6 Store ou transferências para LATAM Pass, Smiles, Azul Fidelidade, TAP Miles&Go, Livelo e Dotz. Para a TAP, a conversão é de 1 para 1. Desde maio de 2024, o mínimo para transferir à Livelo é de 1.000 pontos.",
+   "validade": "Os pontos Átomos não têm prazo de validade.",
+   "observacoes": null,
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/como-transferir-pontos-atomos-para-o-latam-pass",
+      "titulo": "Passageiro de Primeira: o que é o C6 Átomos"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/como-transferir-pontos-atomos-para-o-latam-pass",
+      "titulo": "Passageiro de Primeira: o que é o C6 Átomos"
+     },
+     {
+      "url": "https://mestredasmilhas.com/c6-bank-oferece-3-mensalidades-gratis-em-plano-acelerador-de-pontos-atomos-c6-platinum",
+      "titulo": "Mestre das Milhas: planos aceleradores do C6 Átomos"
+     }
+    ],
+    "resgate": [
+     {
+      "url": "https://passageirodeprimeira.com/saiba-como-resolver-o-erro-ao-transferir-pontos-atomos-do-c6-bank",
+      "titulo": "Passageiro de Primeira: transferências do C6 Átomos"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/como-acumular-milhas-no-tap-milesgo-em-2026",
+      "titulo": "Passageiro de Primeira: C6 para TAP Miles&Go"
+     },
+     {
+      "url": "https://passageirodeprimeira.com/transferencia-minima-de-atomos-para-a-livelo-cai-para-1-000-pontos-por-tempo-indeterminado",
+      "titulo": "Passageiro de Primeira: mínimo de Átomos para a Livelo"
+     }
+    ],
+    "parceiros": [
+     {
+      "url": "https://passageirodeprimeira.com/saiba-como-resolver-o-erro-ao-transferir-pontos-atomos-do-c6-bank",
+      "titulo": "Passageiro de Primeira: transferências do C6 Átomos"
+     }
+    ],
+    "validade": [
+     {
+      "url": "https://mestredasmilhas.com/c6-bank-oferece-3-mensalidades-gratis-em-plano-acelerador-de-pontos-atomos-c6-platinum",
+      "titulo": "Mestre das Milhas: pontos Átomos não expiram"
+     }
+    ]
+   },
+   "mudancas": [
+    {
+     "data": "2024-05-27",
+     "categoria": "parceiros",
+     "resumo": "A transferência mínima de pontos Átomos para a Livelo cai para 1.000 pontos.",
+     "url": "https://passageirodeprimeira.com/transferencia-minima-de-atomos-para-a-livelo-cai-para-1-000-pontos-por-tempo-indeterminado",
+     "titulo": "Passageiro de Primeira: mínimo de Átomos para a Livelo"
+    }
+   ]
+  },
+  {
+   "slug": "tap-miles-go",
+   "nome": "TAP Miles&Go",
+   "tipo": "aerea",
+   "empresa": "TAP Air Portugal",
+   "site": "https://www.flytap.com",
+   "motor": null,
+   "marca": null,
+   "resumo": "Programa de milhas da TAP Air Portugal. No Brasil, as milhas chegam sobretudo por voos e por transferência de pontos de bancos.",
+   "temClube": null,
+   "nomeClube": null,
+   "niveis": [],
+   "parceiros": [],
+   "acumulo": "Além dos voos da TAP e de companhias parceiras, o programa recebe pontos de bancos brasileiros: Itaú e C6 Bank na proporção de 1 para 1, Caixa (programa UAU) na de 2 para 1 com mínimo de 20 mil pontos, e BRB.",
+   "resgate": null,
+   "validade": null,
+   "observacoes": "A Livelo encerrou em 2024 as transferências para o TAP Miles&Go, que seguem só para o cartão Bradesco American Express The Centurion. No Itaú, a transferência exige conta e cartão de crédito do banco e não tem quantidade mínima.",
+   "fontes": {
+    "geral": [
+     {
+      "url": "https://passageirodeprimeira.com/como-acumular-milhas-no-tap-milesgo-em-2026",
+      "titulo": "Passageiro de Primeira: como acumular milhas no TAP Miles&Go em 2026"
+     }
+    ],
+    "acumulo": [
+     {
+      "url": "https://passageirodeprimeira.com/como-acumular-milhas-no-tap-milesgo-em-2026",
+      "titulo": "Passageiro de Primeira: como acumular milhas no TAP Miles&Go em 2026"
+     }
+    ],
+    "observacoes": [
+     {
+      "url": "https://passageirodeprimeira.com/como-acumular-milhas-no-tap-milesgo-em-2026",
+      "titulo": "Passageiro de Primeira: como acumular milhas no TAP Miles&Go em 2026"
+     }
+    ]
+   },
+   "mudancas": []
+  }
+ ]
+}
