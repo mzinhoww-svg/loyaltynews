@@ -20,6 +20,17 @@ export interface NavFlags {
   campanhas?: boolean;
   /** Executivos do setor (/executivos): flag `intelligencePessoas`. Opcional para não quebrar quem monta o cabeçalho sem ela. */
   executivos?: boolean;
+  /** LoyaltyNews Pro (/pro, vitrine dos produtos Pro): flag `lnPro` (DP-142). */
+  pro?: boolean;
+}
+
+/** Item "Pro" logo depois de Market Data/Intelligence (o último dos dois que estiver na barra); sem nenhum deles, no fim. */
+function comPro(itens: HeaderLink[], pro: HeaderLink | null): HeaderLink[] {
+  if (!pro || itens.some((i) => i.href === pro.href)) return itens;
+  let depois = -1;
+  itens.forEach((i, n) => { if (i.href === '/indicadores' || ROTAS_INTELLIGENCE.includes(i.href)) depois = n; });
+  const onde = depois >= 0 ? depois + 1 : itens.length;
+  return [...itens.slice(0, onde), pro, ...itens.slice(onde)];
 }
 
 /** Menu publicado no Studio: o item Intelligence entra onde estava Entrevistas (ou no fim), sem duplicar se já houver. */
@@ -75,7 +86,8 @@ export function SiteHeader({
         intel,
       )
     : [L('/agenda', 'Agenda'), ...optional];
-  const links: HeaderLink[] = [...novos.filter((n) => !base.some((b) => b.href === n.href)), ...base];
+  // LN Pro (DP-142): a vitrine /pro entra depois de Market Data/Intelligence, também por cima de um menu publicado no Studio.
+  const links: HeaderLink[] = comPro([...novos.filter((n) => !base.some((b) => b.href === n.href)), ...base], flags.pro ? L('/pro', 'Pro') : null);
   const menu: HeaderMenu = {
     label: 'Notícias',
     position: 0,

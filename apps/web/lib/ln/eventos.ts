@@ -7,6 +7,8 @@ export const EVENTOS_LN = [
   'campanhas_lista_vista', 'campanha_aberta', 'campanhas_filtro_aplicado',
   'cadastro_etapa_vista', 'cadastro_concluido', 'programa_seguido', 'programa_desseguido', 'alerta_criado', 'alerta_removido',
   'newsletter_assinada', 'newsletter_cancelada',
+  // LN Pro (spec 2026-12-17-ln-pro-vitrine): vitrine /pro, clique num produto e recurso Pro visto (mede uso antes de qualquer corte).
+  'pro_vitrine_vista', 'pro_produto_clicado', 'premium_recurso_visto',
 ] as const;
 export type EventoLn = (typeof EVENTOS_LN)[number];
 
@@ -14,6 +16,7 @@ const CHAVES = new Set([
   'filtros_ativos', 'ordenacao', 'n_resultados', 'filtro', 'valor', 'program_slug', 'origem', 'n_selecionados', 'program_slugs', 'n', 'ativo', 'entidade', 'bloco',
   'aba', 'visao', 'campaign_slug', 'status', 'tipo', 'patrocinado',
   'etapa', 'perfil', 'n_favoritos', 'newsletters', 'newsletter', 'ultima_etapa',
+  'produto', 'recurso',
 ]);
 
 export type Props = Record<string, string | number | boolean | null | undefined>;

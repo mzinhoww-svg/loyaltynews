@@ -1750,5 +1750,17 @@
       "DP-139",
       "DP-140"
     ]
+  },
+  {
+    "id": "DP-142",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) pediu, em 17/12/2026, 'monte um menu agregador dos produtos pro, para explicar e vendê-los mesmo que ainda não cobrar' e autorizou publicar direto em produção. A vitrine /pro reúne os produtos Pro (Market Data Pro, Campanhas Pro, The Loyal Pro, Estudos, Fornecedores e a leitura para empresas), todos abertos por enquanto, sem preço nem cobrança no portal. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'Desenhar o Market Data Pro', 17/12/2026",
+    "data": "2026-12-17",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnPro com production DP-142 e em PRODUCTION_FLAGS_ON; página /pro e item 'Pro' no menu do portal; o corte premium (CORTE_PREMIUM_LIGADO em apps/web/lib/ln/acesso-premium.ts) continua desligado.",
+    "vinculo": [
+      "DP-139"
+    ]
   }
 ]

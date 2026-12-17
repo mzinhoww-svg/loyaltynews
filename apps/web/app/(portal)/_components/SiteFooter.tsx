@@ -48,6 +48,8 @@ export async function SiteFooter() {
             // LN 2027: programas e campanhas no rodapé quando as flags ligarem.
             ...(runtimeFlags().lnProgramas ? [{ label: 'Programas', href: '/programas' }] : []),
             ...(runtimeFlags().lnCampanhas ? [{ label: 'Campanhas', href: '/campanhas' }] : []),
+            // LN Pro (DP-142): vitrine dos produtos Pro, aberta.
+            ...(runtimeFlags().lnPro ? [{ label: 'LoyaltyNews Pro', href: '/pro' }] : []),
             ...(diretorio ? [{ label: 'Moves', href: '/moves' }, { label: 'Loyalty Intelligence', href: '/intelligence' }] : []),
             ...(executivosPublicosAtivos() ? [{ label: 'Executivos', href: '/executivos' }] : []),
             ...(theLoyalInscricaoAberta() ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),

@@ -4,6 +4,8 @@ import { Icone, Indicador, LinhaDeIndicadores, Painel, Selo, SeloLogo, EstadoVaz
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import type { CartoesPublicos, MilheiroPublico } from '../../_lib/campanhas';
 import { PageHead } from '../../_components/ui';
+import { SeloPremium } from '../../_components/SeloPremium';
+import { BlocoPro } from './pro';
 import { comP, type Proposta } from './ativa';
 import {
   CartaoParLn, Chance, FaixaProposta, dataCurta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, pct, programasDosPares, tomDe,
@@ -255,8 +257,8 @@ export function HubC({ camp, mil, car }: Dados) {
       </Secao>
 
       {voltam.length ? (
-        <Secao id="voltam" titulo="Podem voltar em breve" sub={<>Pares sem bônus agora, pelo ritmo dos últimos 12 meses. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Todos os pares <Icone nome="arrow-right" tamanho={16} /></a>}>
-          <RetornoProvavel pares={voltam} p={p} />
+        <Secao id="voltam" titulo="Podem voltar em breve" selo={<SeloPremium recurso="md_previsao" />} sub={<>Pares sem bônus agora, pelo ritmo dos últimos 12 meses. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Todos os pares <Icone nome="arrow-right" tamanho={16} /></a>}>
+          <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
         </Secao>
       ) : null}
 

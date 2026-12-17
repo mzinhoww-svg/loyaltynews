@@ -175,12 +175,14 @@ export function BarraFaixa({ min, max, mediana, escalaMin, escalaMax, rotulo }: 
   );
 }
 
-export function Secao({ titulo, sub, children, acao, id }: { titulo: string; sub?: ReactNode; children: ReactNode; acao?: ReactNode; id: string }) {
+export function Secao({ titulo, sub, children, acao, id, selo }: { titulo: string; sub?: ReactNode; children: ReactNode; acao?: ReactNode; id: string; selo?: ReactNode }) {
   return (
     <section className="mkp-secao" aria-labelledby={id}>
       <header className="mkp-secao__cab">
         <div>
-          <h2 id={id}>{titulo}</h2>
+          {selo ? (
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}><h2 id={id}>{titulo}</h2>{selo}</div>
+          ) : <h2 id={id}>{titulo}</h2>}
           {sub ? <p className="mkp-ajuda">{sub}</p> : null}
         </div>
         {acao}
