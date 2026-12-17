@@ -18,6 +18,12 @@ export interface CompanyPage extends OrgMention {
   naoAntesDe?: string[];
   /** Diferencia maiúsculas (para nomes que também são palavras comuns: "Azul", "Esfera", "GOL"). */
   exato?: boolean;
+  /**
+   * Programa/produto de uma empresa que não tem página própria ("Azul Fidelidade", "LATAM Pass"): a citação fica como está e a
+   * página da empresa dona entra logo depois, entre parênteses ("o Azul Fidelidade (@Azul Linhas Aéreas Brasileiras) muda").
+   * Aqui o nome da página NÃO conta como apelido. Cada empresa é marcada uma vez só (o que vier primeiro no texto).
+   */
+  manterTexto?: boolean;
 }
 
 export const LINKEDIN_COMPANY_PAGES: readonly CompanyPage[] = Object.freeze(EMPRESAS);
@@ -48,7 +54,7 @@ export function splitMentions(text: string, pages: readonly CompanyPage[] = LINK
   const hits: Array<{ at: number; end: number; page: CompanyPage }> = [];
   for (const page of pages) {
     let best: { at: number; end: number } | null = null;
-    for (const alias of new Set([page.name, ...page.aliases])) {
+    for (const alias of new Set(page.manterTexto ? page.aliases : [page.name, ...page.aliases])) {
       for (const m of text.matchAll(aliasRegex(alias, page.naoAntesDe ?? [], page.exato === true))) {
         const at = m.index, end = at + m[0].length;
         if (inBlocked(at, end)) continue;
@@ -58,17 +64,19 @@ export function splitMentions(text: string, pages: readonly CompanyPage[] = LINK
     }
     if (best) hits.push({ ...best, page });
   }
-  hits.sort((a, b) => a.at - b.at);
+  hits.sort((a, b) => a.at - b.at || b.end - a.end);
   const chosen: typeof hits = [];
   for (const h of hits) {
-    if (chosen.length < MAX_MENTIONS && !chosen.some((c) => h.at < c.end && h.end > c.at)) chosen.push(h);
+    if (chosen.length >= MAX_MENTIONS || chosen.some((c) => c.page.orgId === h.page.orgId)) continue;
+    if (!chosen.some((c) => h.at < c.end && h.end > c.at)) chosen.push(h);
   }
 
   const parts: MentionPart[] = [];
   let pos = 0;
   for (const h of chosen) {
     if (h.at > pos) parts.push(text.slice(pos, h.at));
-    parts.push({ name: h.page.name, orgId: h.page.orgId });
+    if (h.page.manterTexto) parts.push(`${text.slice(h.at, h.end)} (`, { name: h.page.name, orgId: h.page.orgId }, ')');
+    else parts.push({ name: h.page.name, orgId: h.page.orgId });
     pos = h.end;
   }
   if (pos < text.length || !parts.length) parts.push(text.slice(pos));
