@@ -365,6 +365,7 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
       return { status: r.status, body: await r.text(), headers: r.headers };
     },
     prova: (b) => (b as string).includes('programa-publico'),
+  },
   'estudos': { chamar: () => get(estudosPub, 'estudos'), prova: (b) => b.data.estudos[0] },
   'estudos/[slug]': { chamar: () => get(estudoPub, 'estudos/estudo-publico', { params: { slug: 'estudo-publico' } }), prova: (b) => b.data },
   'estudos/[slug]/baixar': {

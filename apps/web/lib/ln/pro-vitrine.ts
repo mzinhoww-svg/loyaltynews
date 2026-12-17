@@ -44,6 +44,9 @@ export interface ContextoVitrine {
   marketData: boolean;
   campanhas: boolean;
   theLoyal: boolean;
+  /** Páginas /pro/estudos e /pro/fornecedores no ar (Fase 5, flag lnPro). */
+  estudos?: boolean;
+  fornecedores?: boolean;
 }
 
 export const ASSUNTO_EMPRESAS = 'LoyaltyNews Pro para empresas';
@@ -103,8 +106,8 @@ export function produtosDaVitrine(ctx: ContextoVitrine): ProdutoVitrine[] {
         { texto: 'Gráficos e tabelas prontos para apresentações' },
         { texto: 'Fonte e método explicados em cada estudo' },
       ],
-      estado: 'em_breve',
-      link: null,
+      estado: ctx.estudos ? 'aberto' : 'em_breve',
+      link: ctx.estudos ? { href: '/pro/estudos', rotulo: 'Ver os estudos' } : null,
     },
     {
       id: 'fornecedores',
@@ -117,8 +120,8 @@ export function produtosDaVitrine(ctx: ContextoVitrine): ProdutoVitrine[] {
         { texto: 'O que cada fornecedor oferece, em linguagem simples' },
         { texto: 'Clientes e casos públicos, com fonte' },
       ],
-      estado: 'em_breve',
-      link: null,
+      estado: ctx.fornecedores ? 'aberto' : 'em_breve',
+      link: ctx.fornecedores ? { href: '/pro/fornecedores', rotulo: 'Abrir o diretório' } : null,
     },
     {
       id: 'empresas',

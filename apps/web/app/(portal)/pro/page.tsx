@@ -81,7 +81,7 @@ export default function ProPage() {
   if (!proLigado()) notFound();
   const theLoyal = theLoyalInscricaoAberta();
   const marketData = marketDataAtivo();
-  const produtos = produtosDaVitrine({ marketData, campanhas: campanhasLigadas(), theLoyal });
+  const produtos = produtosDaVitrine({ marketData, campanhas: campanhasLigadas(), theLoyal, estudos: true, fornecedores: true });
 
   return (
     <div data-estilo="ln" className="lnk-tela lnpro-vitrine">
