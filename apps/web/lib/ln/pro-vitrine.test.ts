@@ -17,8 +17,8 @@ describe('vitrine LoyaltyNews Pro (/pro)', () => {
   it('só vira link o que está no ar; o resto aparece como "em breve" sem link quebrado', () => {
     const ps = produtosDaVitrine(tudo);
     const hrefs = ps.flatMap((p) => [p.link?.href, p.linkSecundario?.href]).filter(Boolean);
-    expect(hrefs).toEqual(['/indicadores', '/campanhas', '/the-loyal', MAILTO_EMPRESAS]);
-    expect(hrefs.join(' ')).not.toMatch(/\/campanhas\/pro|\/pro\/estudos|\/pro\/fornecedores/);
+    expect(hrefs).toEqual(['/indicadores', '/campanhas/pro', '/the-loyal', MAILTO_EMPRESAS]);
+    expect(hrefs.join(' ')).not.toMatch(/\/pro\/estudos|\/pro\/fornecedores/);
     const desligado = produtosDaVitrine({ marketData: false, campanhas: false, theLoyal: false });
     expect(desligado.filter((p) => p.link).map((p) => p.id)).toEqual(['empresas']);
     expect(desligado.find((p) => p.id === 'market_data')?.estado).toBe('em_breve');
