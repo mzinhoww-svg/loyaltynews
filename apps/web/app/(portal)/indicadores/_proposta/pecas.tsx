@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { Icone, SeloLogo, Selo, type NomeIconeLn } from '@ln/ui';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
-import { comP, NOME_PROPOSTA, type Proposta } from './ativa';
+import { comP, emPrevia, NOME_PROPOSTA, type Proposta } from './ativa';
 import { logoDe } from './logos';
 export { logoDe };
 import './proposta.css';
@@ -18,6 +18,7 @@ export const dataCurta = (iso: string): string => `${Number(iso.slice(8, 10))} $
 
 /** Faixa de proposta: só na revisão, para o dono saber qual variação está vendo. */
 export function FaixaProposta({ p, caminho }: { p: Proposta; caminho: string }) {
+  if (!emPrevia()) return null;
   return (
     <nav className="mkp-faixa" aria-label="Variações da proposta">
       <span className="mkp-faixa__rot">Proposta visual</span>

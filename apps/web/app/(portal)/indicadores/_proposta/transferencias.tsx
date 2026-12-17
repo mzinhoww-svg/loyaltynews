@@ -4,7 +4,7 @@ import { logoDe } from './logos';
 import { ChipLink, EstadoVazio, Icone, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
-import type { Proposta } from './ativa';
+import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, FaixaProposta, Secao, dataCurta, pct, programasDosPares } from './pecas';
 import { LinhaPar, RetornoProvavel, cicloDe } from './hub';
 
@@ -30,7 +30,7 @@ function url(f: FiltrosTransf, p: Proposta): string {
   if (f.origem) q.set('origem', f.origem);
   if (f.destino) q.set('destino', f.destino);
   if (f.ordem !== 'bonus') q.set('ordem', f.ordem);
-  q.set('proposta', p);
+  if (emPrevia()) q.set('proposta', p);
   return `/indicadores/transferencias?${q.toString()}`;
 }
 
@@ -76,7 +76,7 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
         ))}
       </div>
       <form method="get" action="/indicadores/transferencias" className="mkp-filtros__linha" aria-label="Destino e ordem">
-        <input type="hidden" name="proposta" value={p} />
+        {emPrevia() ? <input type="hidden" name="proposta" value={p} /> : null}
         {f.situacao !== 'todos' ? <input type="hidden" name="situacao" value={f.situacao} /> : null}
         {f.origem ? <input type="hidden" name="origem" value={f.origem} /> : null}
         <div className="lnk-campo">
@@ -96,7 +96,7 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
       </form>
       <div className="lnk-linha" style={{ gap: 12, justifyContent: 'space-between' }}>
         <p role="status" aria-live="polite" className="lnk-ajuda" style={{ margin: 0 }}>{n} {n === 1 ? 'par' : 'pares'}</p>
-        {ativo ? <a className="lnk-chip-limpar" href={`/indicadores/transferencias?proposta=${p}`}>Limpar filtros</a> : null}
+        {ativo ? <a className="lnk-chip-limpar" href={comP(`/indicadores/transferencias`, p)}>Limpar filtros</a> : null}
       </div>
     </section>
   );
@@ -109,11 +109,11 @@ function Cabecalho({ p, d, sp }: { p: Proposta; d: CampanhasPublicas; sp: string
       <PageHead
         title="Transferências bonificadas"
         lead="Para cada par, o bônus de agora comparado com os últimos 12 meses: vale a pena ou é melhor esperar."
-        crumbs={[{ label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: 'Transferências' }]}
+        crumbs={[{ label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Transferências' }]}
       />
       <div className="lnk-linha" style={{ gap: 8, marginTop: -12 }}>
         <Selo tipo="atualizado" data={d.atualizadoEm} />
-        <a className="mkp-link" style={{ minHeight: 32, fontSize: '0.875rem' }} href={`/indicadores/metodologia?proposta=${p}`}>Como lemos cada campanha</a>
+        <a className="mkp-link" style={{ minHeight: 32, fontSize: '0.875rem' }} href={comP(`/indicadores/metodologia`, p)}>Como lemos cada campanha</a>
       </div>
     </>
   );
@@ -121,7 +121,7 @@ function Cabecalho({ p, d, sp }: { p: Proposta; d: CampanhasPublicas; sp: string
 
 function Vazio({ p }: { p: Proposta }) {
   return (
-    <EstadoVazio titulo="Nenhum par com esses filtros" acao={<a className="lnk-btn lnk-btn--quieto" href={`/indicadores/transferencias?proposta=${p}`}>Limpar filtros</a>}>
+    <EstadoVazio titulo="Nenhum par com esses filtros" acao={<a className="lnk-btn lnk-btn--quieto" href={comP(`/indicadores/transferencias`, p)}>Limpar filtros</a>}>
       Tire um filtro ou escolha outra origem.
     </EstadoVazio>
   );
@@ -151,7 +151,7 @@ function Parcerias({ d }: { d: CampanhasPublicas }) {
 
 export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: CampanhasPublicas; f: FiltrosTransf; sp: string }) {
   const { lista, contagem } = aplicar(d.pares, f);
-  const href = (x: ParPublico) => `/indicadores/transferencias/${x.slug}?proposta=${p}`;
+  const href = (x: ParPublico) => comP(`/indicadores/transferencias/${x.slug}`, p);
   const filtros = <Filtros d={d} f={f} p={p} contagem={contagem} n={lista.length} />;
   const grupos = [
     { id: 'g-noar', titulo: 'No ar agora', sub: 'Ordenados pelo filtro escolhido.', ps: lista.filter((x) => situacaoDe(x) === 'noar') },

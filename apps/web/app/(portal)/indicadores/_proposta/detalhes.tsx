@@ -7,7 +7,7 @@ import type { CampanhasPublicas } from '@/app/api/_lib/campanhas-publicas';
 import type { CartoesPublicos, MilheiroPublico, ParDetalhe } from '../../_lib/campanhas';
 import { PageHead } from '../../_components/ui';
 import { AlertaPar, CalculadoraMilhas } from '../../_components/market-client';
-import type { Proposta } from './ativa';
+import { comP, type Proposta } from './ativa';
 import { BarraFaixa, CartaoParLn, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, dataBr, dataCurta, num, pct } from './pecas';
 
 export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
@@ -23,7 +23,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho={`/indicadores/transferencias/${d.slug ?? ''}`} />
       <div className="pt-pagehead" style={{ marginBottom: 0 }}>
-        <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: 'Transferências', href: `/indicadores/transferencias?proposta=${p}` }, { label: `${origemNome} → ${destinoNome}` }]} />
+        <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Transferências', href: comP(`/indicadores/transferencias`, p) }, { label: `${origemNome} → ${destinoNome}` }]} />
       </div>
       <header className="mkp-par-cab">
         <LogoPar p={par} tamanho="grande" />
@@ -105,7 +105,7 @@ export function MilheiroProposta({ p, d }: { p: Proposta; d: MilheiroPublico | n
   return (
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho="/indicadores/milheiro" />
-      <PageHead title="Termômetro do milheiro" lead="Valor por mil milhas citado nas ofertas do mercado, por programa. Não é cotação nem preço de venda." crumbs={[{ label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: 'Milheiro' }]} />
+      <PageHead title="Termômetro do milheiro" lead="Valor por mil milhas citado nas ofertas do mercado, por programa. Não é cotação nem preço de venda." crumbs={[{ label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Milheiro' }]} />
       {d ? <div className="lnk-linha" style={{ gap: 8, marginTop: -12 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div> : null}
       {!progs.length ? <EstadoVazio titulo="Ainda sem citações suficientes">Cada programa aparece quando tiver 5 ou mais citações em 30 dias.</EstadoVazio> : (
         <>
@@ -148,11 +148,11 @@ export function CartoesProposta({ p, d, programa = '' }: { p: Proposta; d: Carto
   const todos = d?.cartoes ?? [];
   const progs = [...todos.reduce((m, c) => m.set(c.programa, (m.get(c.programa) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
   const cs = programa ? todos.filter((c) => c.programa === programa) : todos;
-  const hrefProg = (x: string) => `/indicadores/cartoes?proposta=${p}${x ? `&programa=${encodeURIComponent(x)}` : ''}`;
+  const hrefProg = (x: string) => comP(x ? `/indicadores/cartoes?programa=${encodeURIComponent(x)}` : '/indicadores/cartoes', p);
   return (
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho="/indicadores/cartoes" />
-      <PageHead title="Cartões que mais pontuam" lead="Pontos por dólar gasto, conferidos na página de cada emissor. Desempate pela anuidade menor. Confira as condições no site do banco antes de pedir o cartão." crumbs={[{ label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: 'Cartões' }]} />
+      <PageHead title="Cartões que mais pontuam" lead="Pontos por dólar gasto, conferidos na página de cada emissor. Desempate pela anuidade menor. Confira as condições no site do banco antes de pedir o cartão." crumbs={[{ label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Cartões' }]} />
       {d ? <div className="lnk-linha" style={{ gap: 8, marginTop: -12 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div> : null}
       {progs.length > 1 ? (
         <div role="group" aria-label="Programa de pontos do cartão" className="mkp-chips">
@@ -190,14 +190,14 @@ export function ProgramaProposta({ p, d, id, nome }: { p: Proposta; d: Campanhas
   const como = (e: 'origem' | 'destino') => d.pares.filter((x) => x[e]?.id === id).sort((a, b) => (b.vigente?.bonus ?? -1) - (a.vigente?.bonus ?? -1));
   const lista = (titulo: string, ps: ReturnType<typeof como>, vazio: string, idS: string) => (
     <Secao id={idS} titulo={`${titulo} (${ps.length})`}>
-      {ps.length ? <ul className="mkp-grade">{ps.map((x) => <CartaoParLn key={x.chave} p={x} href={`/indicadores/transferencias/${x.slug}?proposta=${p}`} />)}</ul> : <p className="mkp-vazio-mini">{vazio}</p>}
+      {ps.length ? <ul className="mkp-grade">{ps.map((x) => <CartaoParLn key={x.chave} p={x} href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul> : <p className="mkp-vazio-mini">{vazio}</p>}
     </Secao>
   );
   return (
     <div className="lnk-tela mkp-tela">
       <FaixaProposta p={p} caminho={`/indicadores/programas/${id}`} />
       <div className="pt-pagehead" style={{ marginBottom: 0 }}>
-        <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: `/indicadores?proposta=${p}` }, { label: nome }]} />
+        <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Market Data', href: comP(`/indicadores`, p) }, { label: nome }]} />
       </div>
       <header className="mkp-par-cab"><SeloLogo nome={nome} src={logoDe(nome)} tamanho="grande" /><h1>{nome}</h1></header>
       <div className="lnk-linha" style={{ gap: 8 }}><Selo tipo="atualizado" data={d.atualizadoEm} /></div>
