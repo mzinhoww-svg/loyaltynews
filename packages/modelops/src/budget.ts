@@ -3,7 +3,7 @@
 // processos diferentes não estouram o teto. O estado vem do log (replay), então sobrevive a restart.
 import { usdToMicro, microToUsd } from './money';
 import { monthKey } from './month';
-import { budgetStepKeys } from './budget-steps';
+import { budgetStepKeys, capForMonth } from './budget-steps';
 import { PostgresLedgerStore } from './budget-pg';
 import { checkExternalSpend, replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
 import { AUDIT_RESERVE_TASK_KEYS, type ModelPolicy, type Pool, type TaskClass } from './types';
@@ -84,18 +84,21 @@ export interface CommitResult {
 }
 
 // Constrói a configuração do portão a partir da política validada. Degraus mapeados explicitamente.
-export function gateConfigFromPolicy(policy: ModelPolicy): GateConfig {
+// `at` escolhe o mês: um mês com teto maior aprovado (MONTHLY_CAP_OVERRIDES_USD) soma a diferença na verba anthropic e nos degraus.
+export function gateConfigFromPolicy(policy: ModelPolicy, at: Date = new Date()): GateConfig {
   const rules = policy.rules;
   const alloc = rules.budget_allocation_usd;
   const steps = rules.budget_steps_usd;
+  const capUsd = capForMonth(rules.hard_monthly_budget_usd, monthKey(at));
+  const extraUsd = capUsd - rules.hard_monthly_budget_usd;
   const providerAllocationMicro: Record<string, number> = {
     openai: usdToMicro(alloc.openai),
-    anthropic: usdToMicro(alloc.anthropic),
+    anthropic: usdToMicro(alloc.anthropic + extraUsd),
   };
   // v5 ainda traz DeepSeek (verba 0); a v6/DP-26 o remove: sem entrada, o provedor cai em `zero_allocation`
   if (alloc.deepseek !== undefined) providerAllocationMicro.deepseek = usdToMicro(alloc.deepseek);
   return {
-    capMicro: usdToMicro(rules.hard_monthly_budget_usd),
+    capMicro: usdToMicro(capUsd),
     providerAllocationMicro,
     imageAllocationMicro: usdToMicro(alloc.images),
     // v5: `..._opus_fable_included`; v6: `..._opus_included` (só Opus)
@@ -105,6 +108,10 @@ export function gateConfigFromPolicy(policy: ModelPolicy): GateConfig {
     qualificationCapMicro: qualificationPoolCapMicro(policy.qualification?.mode),
     // degraus nas frações do teto (70/80/84/100%): 35/40/42/50 com teto 50; 105/120/126/150 com teto 150
     ceilingMicro: (() => {
+      if (extraUsd > 0) {
+        const [premium, nonEssential, essential, reserve] = budgetStepKeys(capUsd).map(Number);
+        return { premium: usdToMicro(premium!), non_essential: usdToMicro(nonEssential!), essential: usdToMicro(essential!), reserve: usdToMicro(reserve!) };
+      }
       const [premium, nonEssential, essential, reserve] = budgetStepKeys(rules.hard_monthly_budget_usd);
       return {
         premium: usdToMicro(findStep(steps, premium!)),

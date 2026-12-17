@@ -7,3 +7,14 @@ export const APPROVED_MONTHLY_CAPS_USD = [50, 150] as const;
 export function budgetStepKeys(capUsd: number): string[] {
   return [0.7, 0.8, 0.84, 1].map((f) => String(Math.round(capUsd * f * 100) / 100));
 }
+
+/**
+ * Teto maior só num mês (decisão do proprietário no card de 17/12/2026: "Sim, US$ 180 em janeiro"): janeiro de 2027 vai de US$ 150 a
+ * US$ 180 para os US$ 30 do acervo retroativo não saírem da verba das notícias do dia. Os US$ 30 a mais entram na verba anthropic e os
+ * degraus seguem nas mesmas frações (126/144/151,2/180). Só sobe, nunca desce, e só sobre o teto de 150. Mês = calendário de São Paulo.
+ */
+export const MONTHLY_CAP_OVERRIDES_USD: Readonly<Record<string, number>> = { '2027-01': 180 };
+export function capForMonth(baseCapUsd: number, month: string): number {
+  const o = MONTHLY_CAP_OVERRIDES_USD[month];
+  return baseCapUsd === 150 && o !== undefined && o > baseCapUsd ? o : baseCapUsd;
+}

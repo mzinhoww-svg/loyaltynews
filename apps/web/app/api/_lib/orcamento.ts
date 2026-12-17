@@ -13,14 +13,18 @@ import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import { HttpError, json, readBody, type RouteFn } from './http';
 
-let cfg: GateConfig | null = null;
-/** Configuração do portão a partir da política de produção validada (teto, verbas por provedor e degraus; DP-116). */
-export function budgetConfig(): GateConfig {
-  if (cfg) return cfg;
+let cfg: { mes: string; config: GateConfig } | null = null;
+/**
+ * Configuração do portão a partir da política de produção validada (teto, verbas por provedor e degraus; DP-116). Guardada por mês:
+ * um mês pode ter teto maior aprovado pelo proprietário (MONTHLY_CAP_OVERRIDES_USD, ex.: janeiro de 2027).
+ */
+export function budgetConfig(agora: Date = new Date()): GateConfig {
+  const mes = monthKey(agora);
+  if (cfg?.mes === mes) return cfg.config;
   const check = validatePolicy(policyRaw);
   if (!check.ok || !check.policy) throw new Error(`política de modelos inválida: ${check.errors.slice(0, 3).join('; ')}`);
-  cfg = gateConfigFromPolicy(check.policy);
-  return cfg;
+  cfg = { mes, config: gateConfigFromPolicy(check.policy, agora) };
+  return cfg.config;
 }
 
 /** Loja do ledger persistente (única porta de escrita do orçamento). */

@@ -31,7 +31,7 @@ export function limparCacheDaFabricaParaTeste(): void {
 /** Gasto do mês sem a trava do orçamento (não disputa com quem reserva), com prazo no banco. Falha = null (a rota não inventa número). */
 async function lerOrcamento(db: Db, agora: Date): Promise<BudgetUse | null> {
   try {
-    const capMicro = budgetConfig().capMicro;
+    const capMicro = budgetConfig(agora).capMicro;
     const s = await (db as unknown as SqlDatabase).transaction(async (tx) => {
       await tx.execute(sql`select set_config('statement_timeout', ${`${PRAZO_DA_CONSULTA_MS}ms`}, true)`);
       return readMonthSpend(tx, monthKey(agora));

@@ -317,7 +317,7 @@ export function productionComposition(o: Pick<EditorialAutopilotOptions, 'db' | 
   if (normalizeModelId(checkModel) === normalizeModelId(draftModel)) {
     return { problem: `LN_MODEL_CHECK (${checkModel}) igual a LN_MODEL_DRAFT: a checagem precisa de modelo distinto do redator`, skip: 'no_independent_provider' };
   }
-  const gate = new BudgetGate(gateConfigFromPolicy(loadProductionPolicy(env)), new PostgresLedgerStore(o.db as unknown as SqlDatabase));
+  const gate = new BudgetGate(gateConfigFromPolicy(loadProductionPolicy(env), new Date()), new PostgresLedgerStore(o.db as unknown as SqlDatabase));
   return { anthropic: { deps: { messages: o.anthropicMessages ?? createAnthropicMessages(), gate }, draftModel, checkModel, triageModel } };
 }
 
@@ -359,7 +359,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const ac = acervoConfig(env, monthKey(now()));
     if (!ac.ligado) return;
     const uso: LerUsoOrcamento = o.usoOrcamento ?? (async () => {
-      const cap = gateConfigFromPolicy(loadProductionPolicy(env)).capMicro;
+      const cap = gateConfigFromPolicy(loadProductionPolicy(env), now()).capMicro;
       const s = await readMonthSpend(o.db as unknown as SqlDatabase, monthKey(now()));
       return cap > 0 ? s.totalMicro / cap : null;
     });
