@@ -54,7 +54,8 @@ test('o item ativo é um bloco escuro inteiro (estilo Mongarde: fundo da ação,
   const cores = async (l: typeof ativo) => l.evaluate((el) => ({ fundo: getComputedStyle(el).backgroundColor, texto: getComputedStyle(el).color }));
   const a = await cores(ativo);
   const o = await cores(outro);
-  expect(a.fundo).toBe('rgb(17, 19, 24)');
+  // fundo da ação: verde LN (#153c3c, --mg-acao em app/studio/mongarde.css desde os ajustes do dono na Fase 0)
+  expect(a.fundo).toBe('rgb(21, 60, 60)');
   expect(a.texto, 'texto do item ativo claro sobre o bloco escuro').toBe('rgb(255, 255, 255)');
   expect(a).not.toEqual(o);
 });
