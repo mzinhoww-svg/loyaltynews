@@ -12,9 +12,10 @@ import { validatePolicy } from './policy';
 import type { ModelPolicy } from './types';
 
 const policy = validatePolicy(policyProducao).policy as ModelPolicy;
-const cfg = gateConfigFromPolicy(policy);
-const NOW = new Date('2026-12-06T12:00:00-03:00');
-const MONTH = '2026-12';
+// novembro: teto-base de US$ 150 (dezembro de 2026 e janeiro de 2027 têm teto próprio, MONTHLY_CAP_OVERRIDES_USD)
+const NOW = new Date('2026-11-06T12:00:00-03:00');
+const MONTH = '2026-11';
+const cfg = gateConfigFromPolicy(policy, NOW);
 
 const req = (over: Partial<ReserveInput> = {}): ReserveInput => ({
   taskId: 'editorial_draft', taskClass: 'essential', lane: 'text', provider: 'anthropic', model: 'claude-sonnet-5-5', escalation: false, amountUsd: 1, at: NOW, ...over,
@@ -77,7 +78,7 @@ describe('teto único (PostgreSQL: openbot_cost_entries e openbot_tasks na mesma
       await db.execute(task('t-done', 'completed', 21_000_000));
       await db.execute(task('t-dead', 'dead', 27_000_000));
       await db.execute(cost('e1', 't-done', 60_000_000, MONTH));
-      await db.execute(cost('e0', 't-dead', 33_000_000, '2026-11')); // mês anterior: fora
+      await db.execute(cost('e0', 't-dead', 33_000_000, '2026-10')); // mês anterior: fora
       const s = new PostgresLedgerStore(db as unknown as SqlDatabase);
       expect(await s.withLock(async (io) => io.externalSpend!(MONTH))).toEqual({ [OPENBOT_RECORDED]: 60_000_000, [OPENBOT_IN_FLIGHT]: 15_000_000 });
       const gate = new BudgetGate(cfg, s);

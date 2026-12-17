@@ -52,7 +52,7 @@ describe('acervo retroativo', () => {
     expect(acervoConfig({ LN_ACERVO_POR_RODADA: '99' }).porRodada).toBe(20);
     expect(acervoConfig({ LN_ACERVO_TETO_MES_USD: '7.5' }).tetoMesMicro).toBe(7_500_000);
     // decisão do proprietário: US$ 30 só em janeiro de 2027
-    expect(acervoConfig({}, '2026-12').tetoMesMicro).toBe(2_000_000);
+    expect(acervoConfig({}, '2026-12').tetoMesMicro).toBe(12_000_000);
     expect(acervoConfig({}, '2027-01').tetoMesMicro).toBe(30_000_000);
     expect(acervoConfig({}, '2027-02').tetoMesMicro).toBe(2_000_000);
     expect(acervoConfig({ LN_ACERVO_TETO_MES_USD_2027_01: '10' }, '2027-01').tetoMesMicro).toBe(10_000_000);
