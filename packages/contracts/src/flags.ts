@@ -96,8 +96,8 @@ export type FlagRelease = { staging: string | null; production: string | null };
  */
 export const FLAG_RELEASES = {
   // DP-139, LN 2027 (16/12/2026): o dono aprovou as fases 0 a 5 e libera a produção depois de ver as telas; até lá, só staging.
-  lnProgramas: { staging: 'DP-139', production: null },
-  lnCampanhas: { staging: 'DP-139', production: null },
+  lnProgramas: { staging: 'DP-139', production: 'DP-141' }, // DP-141 (17/12/2026): o Founder ligou /programas em produção
+  lnCampanhas: { staging: 'DP-139', production: 'DP-141' }, // DP-141 (17/12/2026): o Founder ligou /campanhas em produção
   lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
   lnConta: { staging: 'DP-139', production: null },
   lnNewsletterPro: { staging: 'DP-139', production: null },
@@ -157,6 +157,9 @@ export const PRODUCTION_FLAGS_ON = [
   'analytics',
   // DP-140: Market Data no visual LN 2027 (variação C), liberado pelo Founder em 17/12/2026
   'lnMarketData',
+  // DP-141: /programas (Fase 1) e /campanhas (Fase 2) do LN 2027, ligados pelo Founder em 17/12/2026
+  'lnProgramas',
+  'lnCampanhas',
 ] as const satisfies readonly FlagName[];
 
 /**
