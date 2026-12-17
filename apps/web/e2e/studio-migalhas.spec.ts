@@ -19,7 +19,7 @@ test('a visão geral (/studio) leva a todas as áreas visíveis, agrupadas, e te
   expect(await page.locator('[data-grupo]').count()).toBeGreaterThanOrEqual(5);
   const doMenu = (await page.getByRole('navigation', { name: 'Módulos do Studio' }).locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).filter((h) => h !== '/studio'); // sem o próprio "Visão geral"
   const daVisaoGeral = await page.locator('[data-grupo] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(doMenu.length).toBeGreaterThan(20);
+  expect(doMenu.length).toBeGreaterThan(15); // ~18 com as flags de produto desligadas (os módulos com ocultoSem somem)
   for (const href of doMenu) expect(daVisaoGeral, `a visão geral não leva a ${href}`).toContain(href);
 });
 

@@ -36,7 +36,7 @@ describe('módulos do Studio', () => {
   });
   it('diretório do Intelligence (entidades, organogramas, watchlists) some sem a flag; radar e pedidos do titular ficam', () => {
     const sem = visibleModules(sess(['admin'])).map((m) => m.slug);
-    expect(sem).toHaveLength(18);
+    expect(sem).toHaveLength(19);
     for (const s of ['entidades', 'organogramas', 'watchlists']) expect(sem).not.toContain(s);
     expect(sem).toContain('executivos');
     expect(sem).toContain('radar');

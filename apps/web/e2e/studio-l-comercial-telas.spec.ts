@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, enviar } from './helpers';
+import { comFlags, entrar, enviar } from './helpers';
 
 // Telas comerciais do Studio (Studio 3): anunciantes e contatos no CRM; posições, criativos e transição com reservas na campanha.
 // DP-43 por ambiente: venda, aprovação e ativação só no staging; em produção (padrão do e2e) a tela não tem esses controles.
@@ -15,6 +15,8 @@ async function semViolacoes(page: Page) {
 
 test.describe('Studio comercial: anunciantes, posições e criativos', () => {
   test.describe.configure({ mode: 'serial' });
+  // "Registrar lead" usa a rota pública do pedido de proposta, que só existe com a flag portalFormularios (ligada em produção, DP-57)
+  comFlags('portalFormularios');
 
   test('CRM: lead convertido vira anunciante com o contato; axe', async ({ page, context }) => {
     await entrar(context, 'caio', 'comercial');

@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Pedidos do titular (DP-38: correção e remoção de pessoa): POST /api/studio/intelligence/subject-requests e ações, só admin, sessão real.
 // Roda depois de studio-j-entidades.spec.ts (nome do arquivo), que semeia as pessoas MOCK.
 test.describe.configure({ mode: 'serial' });
+
+// a página da pessoa fica em Entidades, que só existe com a flag intelligenceDiretorio (ocultoSem; desligada em produção)
+comFlags('intelligenceDiretorio');
 
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();

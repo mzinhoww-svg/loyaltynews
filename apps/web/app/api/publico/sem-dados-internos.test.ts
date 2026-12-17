@@ -139,6 +139,13 @@ beforeAll(async () => {
   }
   await app.db.insert(schema.cardBenchmarks).values({ id: 'banco-x', issuer: 'Banco X', name: 'Infinite', program: 'livelo', pointsPerUsd: 2.5, annualFeeBrl: 1200, minIncomeBrl: null, perks: null, sourceUrl: 'https://banco.example/cartao', verifiedAt: new Date(T) });
   await intelProductsTask(app.db, new Date(T));
+  // card de executivo (DP-138): a evidência leva hash de conteúdo; a rota pública não pode devolvê-lo
+  await loadExecutiveCards(db, {
+    schemaVersion: 'executive-cards/1', datasetId: 'teste', collectedAt: T, collectedVia: FONTE_INTERNA, decision: 'DP-138',
+    people: [{ personName: 'Ana Executiva', orgName: 'Alfa Programa S.A.', title: 'Head de Loyalty', segment: 'Programa de fidelidade',
+      publicProfileUrl: 'https://www.linkedin.com/in/ana-executiva', photo: null, career: [{ org: 'Alfa Programa S.A.', title: 'Head de Loyalty', from: '2024-01', to: null }] }],
+  } as any, { ...DEFAULT_CONFIG, personIngestion: true });
+  ids.executivo = (await db.query<{ id: string }>(`SELECT id FROM intelligence.person WHERE public_profile_url = 'https://www.linkedin.com/in/ana-executiva'`)).rows[0]!.id;
 
   // LN 2027, Fase 1: um programa publicado, com fonte (o site só lê a foto publicada)
   const prog = await call(programasStudio.POST, 'POST', { body: { nome: 'Programa Público', slug: 'programa-publico', tipo: 'aerea' }, as: chefe });
@@ -147,13 +154,6 @@ beforeAll(async () => {
   expect((await call(programaFontes.POST, 'POST', { params: { id: pid }, body: { bloco: 'geral', url: 'https://programa.example/regulamento', titulo: 'Regulamento' }, as: chefe })).status).toBe(201);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
-  // card de executivo (DP-138): a evidência leva hash de conteúdo; a rota pública não pode devolvê-lo
-  await loadExecutiveCards(db, {
-    schemaVersion: 'executive-cards/1', datasetId: 'teste', collectedAt: T, collectedVia: FONTE_INTERNA, decision: 'DP-138',
-    people: [{ personName: 'Ana Executiva', orgName: 'Alfa Programa S.A.', title: 'Head de Loyalty', segment: 'Programa de fidelidade',
-      publicProfileUrl: 'https://www.linkedin.com/in/ana-executiva', photo: null, career: [{ org: 'Alfa Programa S.A.', title: 'Head de Loyalty', from: '2024-01', to: null }] }],
-  } as any, { ...DEFAULT_CONFIG, personIngestion: true });
-  ids.executivo = (await db.query<{ id: string }>(`SELECT id FROM intelligence.person WHERE public_profile_url = 'https://www.linkedin.com/in/ana-executiva'`)).rows[0]!.id;
 }, 180_000);
 afterAll(async () => {
   __forcarCampanhasPublicas(null);

@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { entrar, abrirTodosOsGrupos } from './helpers';
+import { entrar, abrirTodosOsGrupos, comFlags } from './helpers';
 
+// Módulos do Studio (lib/studio/modules.ts). Piloto, Entidades, Organogramas, Acompanhamento, Analytics, Organização, Reuniões e Decisões
+// têm `ocultoSem`: o servidor de e2e sobe sem APP_ENV, com as flags de produto desligadas, e esses módulos somem (como em produção os que
+// seguem desligados lá); o teste que percorre todos liga as flags.
 const MODULOS: Array<[string, string]> = [
   ['cms', 'CMS editorial'],
   ['fontes', 'Banco de fontes'],
   ['publicacoes', 'Publicações'],
   ['agenda', 'Agenda e eventos'],
-  ['editorias', 'Editorias'],
   ['home-menus', 'Home e menus'],
   ['seo', 'SEO'],
   ['midia', 'Biblioteca de mídia'],
@@ -14,6 +16,8 @@ const MODULOS: Array<[string, string]> = [
   ['creative', 'Cards sociais'],
   ['entidades', 'Entidades'],
   ['organogramas', 'Organogramas'],
+  ['executivos', 'Executivos'],
+  ['radar', 'Radar de campanhas'],
   ['piloto', 'Leitura do piloto'],
   ['watchlists', 'Acompanhamento'],
   ['correcoes-titular', 'Pedidos do titular'],
@@ -27,12 +31,29 @@ const MODULOS: Array<[string, string]> = [
   ['modelops', 'ModelOps'],
   ['finops', 'FinOps'],
   ['auditoria', 'Auditoria'],
+];
+
+// Nome do link no menu: o nome do módulo, às vezes seguido do selo de estado ("Publicações Desligado").
+const noMenu = (nome: string) => new RegExp(`^${nome}( Desligado)?$`);
+
+// Retirados no fechamento de 11/12/2026: fora do menu e 404 (código e dados ficam).
+const RETIRADOS: Array<[string, string]> = [
+  ['editorias', 'Editorias'],
   ['configuracoes', 'Configurações'],
   ['permissoes', 'Permissões'],
 ];
 
-// Módulos com tela própria (os demais mostram o estado vazio genérico).
-const IMPLEMENTADOS = ['cms', 'fontes', 'agenda', 'home-menus', 'seo', 'midia', 'social', 'creative', 'crm', 'inventario', 'campanhas', 'entidades', 'organogramas', 'watchlists', 'correcoes-titular', 'piloto', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria'];
+// Só aparecem com a flag ligada (`ocultoSem`).
+const OCULTOS_SEM_FLAG: Array<[string, string, string]> = [
+  ['piloto', 'Leitura do piloto', 'openbotDispatch'],
+  ['entidades', 'Entidades', 'intelligenceDiretorio'],
+  ['organogramas', 'Organogramas', 'intelligenceDiretorio'],
+  ['watchlists', 'Acompanhamento', 'intelligenceDiretorio'],
+  ['analytics', 'Analytics', 'analytics'],
+  ['organizacao', 'Organização agêntica', 'rituais'],
+  ['reunioes', 'Calendário de reuniões', 'rituais'],
+  ['decisoes', 'Decisões e atas', 'rituais'],
+];
 
 test.describe('proteção de rota (negar por padrão)', () => {
   for (const rota of ['/studio', '/studio/cms', '/studio/cms/nova', '/studio/cms/checagem', '/studio/fontes', '/studio/finops', '/studio/nao-existe']) {
@@ -68,21 +89,37 @@ test.describe('proteção de rota (negar por padrão)', () => {
 });
 
 test.describe('shell e navegação', () => {
-  test('admin vê os 27 módulos e abre cada um com estado vazio honesto', async ({ page, context }) => {
+  test('retirados e ocultos (flag desligada) ficam fora do menu e respondem 404', async ({ page, context }) => {
     await entrar(context, 'ana', 'admin');
     await page.goto('/studio');
-    await expect(page.getByRole('heading', { level: 1, name: 'LN Studio' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Módulos do Studio' });
-    await abrirTodosOsGrupos(page); // os grupos do menu são recolhíveis; só o da tela atual abre sozinho
-    for (const [, nome] of MODULOS) await expect(nav.getByRole('link', { name: nome })).toBeVisible();
-    for (const [slug, nome] of MODULOS) {
+    await abrirTodosOsGrupos(page);
+    await expect(nav.getByRole('link', { name: 'CMS editorial' })).toBeVisible();
+    for (const [slug, nome] of [...RETIRADOS, ...OCULTOS_SEM_FLAG]) {
+      await expect(nav.getByRole('link', { name: noMenu(nome) }), slug).toHaveCount(0);
+      // telas com loading.tsx começam a transmitir antes do notFound(): o status pode sair 200, mas a página é a de não encontrada
       await page.goto(`/studio/${slug}`);
-      await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
-      if (!IMPLEMENTADOS.includes(slug)) {
-        await expect(page.getByRole('heading', { name: 'Nenhum dado disponível' })).toBeVisible();
-        await expect(nav.getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page');
-      }
+      await expect(page.getByRole('heading', { name: /404|not found|não encontrada/i }).first(), slug).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: nome, exact: true }), slug).toHaveCount(0);
     }
+  });
+
+  test.describe('com os módulos ocultos ligados', () => {
+    comFlags(...new Set(OCULTOS_SEM_FLAG.map(([, , flag]) => flag)));
+
+    test(`admin vê os ${MODULOS.length} módulos e abre cada um`, async ({ page, context }) => {
+      await entrar(context, 'ana', 'admin');
+      await page.goto('/studio');
+      await expect(page.getByRole('heading', { level: 1, name: 'LN Studio' })).toBeVisible();
+      const nav = page.getByRole('navigation', { name: 'Módulos do Studio' });
+      await abrirTodosOsGrupos(page); // os grupos do menu são recolhíveis; só o da tela atual abre sozinho
+      for (const [, nome] of MODULOS) await expect(nav.getByRole('link', { name: noMenu(nome) })).toBeVisible();
+      for (const [, nome] of RETIRADOS) await expect(nav.getByRole('link', { name: noMenu(nome) })).toHaveCount(0);
+      for (const [slug, nome] of MODULOS) {
+        await page.goto(`/studio/${slug}`);
+        await expect(page.getByRole('heading', { level: 1, name: nome }), slug).toBeVisible();
+      }
+    });
   });
 
   test('botão feito com link mantém o texto visível (cor do texto ≠ cor do fundo)', async ({ page, context }) => {
@@ -124,7 +161,8 @@ test.describe('shell e navegação', () => {
   test('flag desligada aparece no módulo', async ({ page, context }) => {
     await entrar(context, 'ana', 'admin');
     await page.goto('/studio/social');
-    await expect(page.locator('main').getByText('desligado nesta fase', { exact: false }).first()).toBeVisible(); // no conteúdo da tela (o menu lateral recolhe os grupos)
+    // a tela diz o estado de cada canal automático (o servidor de e2e sobe sem APP_ENV: flags de produto desligadas)
+    await expect(page.locator('main').getByText(/Posts automáticos: LinkedIn desligado .*The Loyal desligado/).first()).toBeVisible(); // no conteúdo da tela (o menu lateral recolhe os grupos)
     await page.goto('/studio/inexistente');
     await expect(page.getByRole('heading', { name: /404|not found|não encontrada/i }).first()).toBeVisible();
   });

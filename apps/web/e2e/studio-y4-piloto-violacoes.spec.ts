@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Resolução de violação do piloto (Studio 2; PM-2026-11-23-D) sobre a rota do Backend 1 (ft/backend 0d886d9, migração 0028).
 // Linhas MOCK com parada imediata vêm da seed ?seed=piloto-violacoes. A resolução é definitiva: o spec roda em série.
 test.describe.configure({ mode: 'serial' });
+
+// o módulo Piloto só existe com a flag openbotDispatch (ocultoSem; só no staging, DP-41)
+comFlags('openbotDispatch');
 
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 const erro = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();

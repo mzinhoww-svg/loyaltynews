@@ -123,11 +123,14 @@ test('senha atual errada: recusada em pt-BR e a senha continua a mesma', async (
   await entrarPelaTela(page, conta.email, conta.senha, conta.segredo!);
 });
 
-test('Configurações (admin) tem o link para trocar a senha', async ({ page, context }) => {
+// Configurações saiu do Studio no fechamento de 11/12/2026 (404); a troca de senha fica em "Minha conta", na barra de cima de toda tela.
+test('"Minha conta", na barra de cima, leva a trocar a senha', async ({ page, context }) => {
   const r = await context.request.get('/api/e2e/login?user=conta-admin&role=admin&mfa=1');
   expect(r.ok()).toBe(true);
   await page.goto('/studio/configuracoes');
-  await page.getByRole('link', { name: 'Trocar a minha senha' }).click();
+  await expect(page.getByRole('heading', { name: /404|not found|não encontrada/i }).first()).toBeVisible();
+  await page.goto('/studio/cms');
+  await page.getByRole('link', { name: /Minha conta/ }).first().click();
   await page.waitForURL(/\/studio\/conta$/);
   await expect(page.getByRole('heading', { name: 'Trocar senha' })).toBeVisible();
 });
