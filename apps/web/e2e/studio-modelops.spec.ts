@@ -10,13 +10,15 @@ test.describe('ModelOps e FinOps (@ln/modelops)', () => {
     }
   });
 
-  test('catálogo: política rotulada como PROPOSTA, chamadas reais bloqueadas, modelos com preço e data', async ({ page, context }) => {
+  test('catálogo: política de produção da Fábrica rotulada, chamadas reais bloqueadas sem a flag, modelos com preço e data', async ({ page, context }) => {
     await entrar(context, 'ana', 'admin');
     await page.goto('/studio/modelops');
     await expect(page.getByRole('heading', { level: 1, name: 'ModelOps' })).toBeVisible();
-    await expect(page.getByText(/PROPOSTA DP-02 v5/).first()).toBeVisible();
-    await expect(page.locator('[data-reais="nao"]')).toHaveText('bloqueadas');
-    expect(await page.locator('tr[data-modelo]').count()).toBeGreaterThan(3);
+    // desde 6828278 o Studio mostra a política de produção (a mesma da Fábrica), não mais a proposta DP-02 v5
+    await expect(page.getByText(/Política de modelos em produção \(a mesma da Fábrica\)/).first()).toBeVisible();
+    await expect(page.getByText(/Versão 2\.1-producao-fabrica-v1/).first()).toBeVisible();
+    await expect(page.locator('[data-reais="nao"]')).toHaveText('bloqueadas'); // a política libera produção, mas a flag modelosHabilitados está desligada no e2e
+    expect(await page.locator('tr[data-modelo]').count()).toBeGreaterThanOrEqual(3); // a política de produção tem 3 modelos (1 Anthropic, 2 OpenAI)
     await expect(page.locator('tr[data-modelo]').first()).toContainText(/em 20\d\d-\d\d-\d\d|sem preço/);
   });
 
@@ -45,13 +47,18 @@ test.describe('ModelOps e FinOps (@ln/modelops)', () => {
     await entrar(context, 'ana', 'admin');
     await page.goto('/studio/finops');
     await expect(page.getByRole('heading', { level: 1, name: 'FinOps' })).toBeVisible();
-    await expect(page.locator('[data-teto]')).toHaveText('US$ 50.00');
+    // teto e verbas da política de produção (packages/modelops/fixtures/model.policy.producao-fabrica-v1.json)
+    await expect(page.locator('[data-teto]')).toHaveText('US$ 150.00');
     // sem banco no e2e: o consumo é "indisponível" (nunca um zero inventado); com banco e sem chamadas: "Sem consumo"
     await expect(page.locator('[data-consumo]')).toHaveText(/indisponível|US\$ 0\.00/);
-    await expect(page.locator('tr[data-provedor="openai"]')).toContainText('US$ 20.00');
-    await expect(page.locator('tr[data-provedor="anthropic"]')).toContainText('US$ 22.00');
-    await expect(page.getByRole('list', { name: 'Degraus de gasto' })).toContainText('US$ 42.00');
+    await expect(page.locator('tr[data-provedor="openai"]')).toContainText('US$ 0.00');
+    await expect(page.locator('tr[data-provedor="anthropic"]')).toContainText('US$ 126.00');
+    await expect(page.getByRole('list', { name: 'Degraus de gasto' })).toContainText('US$ 126.00');
     await expect(page.getByText('Chamadas de modelo: desabilitadas')).toBeVisible();
-    await expect(page.getByText('Forecast e alertas dependem de consumo real')).toBeVisible();
+    // com banco e consumo zero, a projeção do mês também é zero (nada inventado a partir de consumo que não houve)
+    if ((await page.locator('[data-consumo]').innerText()).includes('US$ 0.00')) {
+      await expect(page.getByText('Sem consumo: nenhuma chamada foi feita.')).toBeVisible();
+      await expect(page.locator('[data-projecao]')).toHaveText('US$ 0.00');
+    }
   });
 });

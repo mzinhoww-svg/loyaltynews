@@ -1,6 +1,7 @@
 // Gasto por dia do mês: uma série (barras finas, ponta arredondada na base, 2 px de vão), sem legenda (o título nomeia a série),
 // dica ao passar o mouse em cada barra (área de toque maior que a barra) e tabela equivalente para leitor de tela.
 import { microToUsd } from '@ln/modelops';
+import { QuadroRolavel } from './QuadroRolavel';
 
 const usd = (micro: number) => `US$ ${microToUsd(micro).toFixed(2)}`;
 
@@ -32,10 +33,12 @@ export function GraficoCustoDiario({ dias }: { dias: Array<{ data: string; micro
       </svg>
       <details>
         <summary className="st-hint">Ver tabela</summary>
-        <table className="st-table">
-          <thead><tr><th scope="col">Dia</th><th scope="col">Gasto</th></tr></thead>
-          <tbody>{dias.map((d) => <tr key={d.data}><th scope="row">{d.data}</th><td>{usd(d.micro)}</td></tr>)}</tbody>
-        </table>
+        <QuadroRolavel rotulo="Gasto por dia">
+          <table className="st-table">
+            <thead><tr><th scope="col">Dia</th><th scope="col">Gasto</th></tr></thead>
+            <tbody>{dias.map((d) => <tr key={d.data}><th scope="row">{d.data}</th><td>{usd(d.micro)}</td></tr>)}</tbody>
+          </table>
+        </QuadroRolavel>
       </details>
     </figure>
   );

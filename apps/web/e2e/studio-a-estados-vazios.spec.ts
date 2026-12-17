@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 // Estados vazios SEM PROVA no contrato das 20 telas (fast-track/qa/contrato-20-telas-62ffd2d3.md).
 // Roda primeiro na ordem alfabética de propósito: o banco de e2e (PGlite em memória) sobe vazio, e é
 // o único momento em que estes vazios acontecem sem semear nada. Se o estado voltar a ser silencioso
 // (o seletor do contrato some e a tela fica sem mensagem), o teste falha.
 test.describe('Estados vazios honestos (banco recém-criado)', () => {
+  // o módulo Piloto só existe com a flag `openbotDispatch` (ocultoSem; desligada em produção)
+  comFlags('openbotDispatch');
+
   test.beforeEach(async ({ context }) => {
     await entrar(context, 'ana', 'admin');
   });
