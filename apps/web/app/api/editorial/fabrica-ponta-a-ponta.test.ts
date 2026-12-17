@@ -25,10 +25,10 @@ let chefe: Awaited<ReturnType<typeof app.actor>>;
 let admin: Awaited<ReturnType<typeof app.actor>>;
 
 const NOW = new Date('2026-11-25T12:00:00Z');
-const SRC = 'bcb'; // fonte REAL do cadastro da Fábrica (seed), todas nascem desabilitadas
+const SRC = 'procon-sp'; // fonte oficial com feed lido direto (o BC passou a ser lido pelo provedor no PR 255) // fonte REAL do cadastro da Fábrica (seed), todas nascem desabilitadas
 const STU = '/api/studio/editorial';
 const SITE = 'https://loyaltynews.example';
-const PAGE = 'https://www.bcb.gov.br/noticias/alfa-parceria';
+const PAGE = 'https://www.procon.sp.gov.br/noticias/alfa-parceria';
 const FLAGS = { editorialCollector: true, editorialPipeline: true } as const;
 
 /** Transporte LLM FALSO: JSON por tarefa; o checador responde de outro modelo (excludeModels, DP-116). */
@@ -54,7 +54,7 @@ function web(): MockFetcher {
   const feed = `<rss><channel><item><title>MOCK: Programa Alfa anuncia nova parceria</title><link>${PAGE}</link></item></channel></rss>`;
   return new MockFetcher({ [`https://${bcb.host}/robots.txt`]: 'User-agent: *\nDisallow:', [bcb.feedUrl!]: feed, [PAGE]: html });
 }
-const collector = () => new Collector(web(), { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.bcb.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
+const collector = () => new Collector(web(), { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.procon.sp.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
 const factory = (llm: ChatTransport) => ({ store, registry: sourceRegistry, collector: collector(), gateway: createLlmGateway(llm), audit: new InMemoryAuditLog(), flags: FLAGS, now: () => NOW });
 
 /** Transporte HTTP em processo: leva o cliente da Fábrica às rotas oficiais (sessão do operador). */
