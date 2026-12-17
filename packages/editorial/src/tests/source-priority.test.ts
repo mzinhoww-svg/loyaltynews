@@ -69,3 +69,10 @@ test('DP-133: o CADE (regulador) vai para o fim da fila; os demais reguladores s
   assert.equal(sourcePriority({ id: 'anatel', kind: 'regulator' }), 2);
   assert.equal(sourcePriority({ kind: 'regulator' }), 2);
 });
+
+test('refino das editorias (17/12/2026): blogs de milhas à frente da imprensa geral, sem virar fonte oficial (nível ≤ 2)', () => {
+  assert.equal(sourcePriority({ kind: 'blog', id: 'passageiro-de-primeira' }), 2.5);
+  assert.equal(sourcePriority({ kind: 'blog', id: 'melhores-cartoes' }), 2.5);
+  assert.equal(sourcePriority({ kind: 'trade_media', id: 'panrotas' }), 3);
+  assert.ok(sourcePriority({ kind: 'blog', id: 'mestre-das-milhas' }) > 2);
+});

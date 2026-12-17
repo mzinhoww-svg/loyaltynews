@@ -47,9 +47,9 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
   {
     decisao: 'editorias-2026-12-17',
     revisor: 'proprietario-editorias-1712',
-    nota: 'Refino das editorias (17/12/2026): o proprietário pediu mais matérias em Bancos & Cartões e deu autonomia para executar. Banco Central: termos permitem reprodução citada a fonte; robots Allow /; feed oficial lido em 17/12 (Pix, Open Finance, crédito); feed sem ano fixo para não parar na virada.',
+    nota: 'Refino das editorias (17/12/2026): o proprietário pediu mais matérias em Bancos & Cartões e deu autonomia para executar. Banco Central: termos permitem reprodução citada a fonte; robots Allow /; feed oficial lido em 17/12 (Pix, Open Finance, crédito); feed sem ano fixo para não parar na virada; site em JS, lido pelo provedor. Mensagem do proprietário de 17/12 11:16Z: ler pelo provedor as fontes sem feed, trazer InfoMoney e Brazil Journal. ABECS, BB RI e Febraban (robots permite, sem login, sem feed) pelo provedor; Bradesco RI pelo sitemap de notícias; InfoMoney (milhas e cartão de crédito), Seu Dinheiro e Brazil Journal pelo feed, sem paywall nas matérias lidas em 17/12. Itaú e Santander RI (403 ao acesso automatizado), Finsiders e TI Inside (robots veda robôs de IA/LLM) ficam fora.',
     em: '2026-12-17T11:30:00Z',
-    ids: ['bcb'],
+    ids: ['bcb', 'abecs', 'bb-ri', 'bradesco-ri', 'febraban', 'infomoney-cartoes', 'seu-dinheiro', 'brazil-journal'],
     reRevisar: true,
   },
 ];

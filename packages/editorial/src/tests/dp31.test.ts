@@ -151,7 +151,10 @@ test('DP-31 no cadastro: só as 11 fontes bloqueadas e o Santander RI têm o ace
   // DP-127 (proprietário, 07/12/2026): os sites dos programas (robots.txt barrado para IP de nuvem ou sem feed) também são lidos pelo serviço.
   const DP127 = ['smiles-conteudo', 'latampass-novidades', 'latampass-regulamentos', 'livelo-programa', 'livelo-imprensa', 'dotz-site', 'km-de-vantagens', 'petrobras-premmia'];
   assert.deepEqual(SEED_SOURCES.filter((s) => DP127.includes(s.id) && s.acesso !== 'via-provedor').map((s) => s.id), []);
-  const marked = SEED_SOURCES.filter((s) => s.acesso === 'via-provedor' && !DP127.includes(s.id));
+  // Refino das editorias (proprietário, 17/12/2026): fontes de bancos sem feed (ou site em JS) lidas pelo serviço, robots permitido.
+  const EDITORIAS_1712 = ['bcb', 'abecs', 'bb-ri', 'febraban'];
+  assert.deepEqual(SEED_SOURCES.filter((s) => EDITORIAS_1712.includes(s.id) && (s.acesso !== 'via-provedor' || s.verification?.robots !== 'permitido')).map((s) => s.id), []);
+  const marked = SEED_SOURCES.filter((s) => s.acesso === 'via-provedor' && !DP127.includes(s.id) && !EDITORIAS_1712.includes(s.id));
   assert.equal(marked.length, 12, marked.map((s) => s.id).join(','));
   assert.ok(marked.some((s) => s.id === 'santander-ri'));
   for (const s of marked) { assert.equal(s.enabled, false, s.id); assert.equal(s.verification?.level, 'inacessivel', s.id); assert.match(s.notes ?? s.verification?.notes ?? '', /DP-31/, s.id); }
