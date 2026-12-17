@@ -8,8 +8,9 @@ import { LinkPreferenciasCookies } from '../_consentimento/Consentimento';
 import { CONTATO_EMAIL, EMPRESA } from '../_lib/contato';
 import { Email } from './Email';
 import type { SiteMenuItem } from '../_lib/types';
-import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
+import { diretorioIntelligenceAtivo, executivosPublicosAtivos } from '@/lib/intelligence-diretorio';
 import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
+import { FORA_DO_MENU } from '../_lib/menu';
 import { runtimeFlags } from '@/lib/runtime-flags';
 
 /**
@@ -22,8 +23,8 @@ const LINKEDIN_URL = 'https://www.linkedin.com/company/loyalty-news';
 /** Grupos do rodapé publicados no Studio: item com `filhos` = grupo (título + links); itens soltos viram o grupo "Links". */
 function publishedGroups(items: readonly SiteMenuItem[], diretorio: boolean) {
   const ok = (href: string) => diretorio || !ehLinkDoDiretorio(href);
-  const groups = items.filter((i) => i.children.length > 0).map((i) => ({ title: i.label, links: i.children.filter((c) => ok(c.href)).map((c) => ({ label: c.label, href: c.href })) }));
-  const loose = items.filter((i) => i.children.length === 0 && ok(i.href)).map((i) => ({ label: i.label, href: i.href }));
+  const groups = items.filter((i) => i.children.length > 0).map((i) => ({ title: i.label, links: i.children.filter((c) => ok(c.href) && !FORA_DO_MENU.includes(c.href)).map((c) => ({ label: c.label, href: c.href })) }));
+  const loose = items.filter((i) => i.children.length === 0 && ok(i.href) && !FORA_DO_MENU.includes(i.href)).map((i) => ({ label: i.label, href: i.href }));
   return loose.length ? [{ title: 'Links', links: loose }, ...groups] : groups;
 }
 
@@ -43,14 +44,12 @@ export async function SiteFooter() {
           links: [
             { label: 'Últimas notícias', href: '/noticias' },
             { label: 'Em alta', href: '/em-alta' },
-            { label: 'Loyalty Flash', href: '/flash' },
-            { label: 'Análises', href: '/analises' },
-            { label: 'Entrevistas', href: '/entrevistas' },
             { label: 'Agenda', href: '/agenda' },
             // LN 2027: programas e campanhas no rodapé quando as flags ligarem.
             ...(runtimeFlags().lnProgramas ? [{ label: 'Programas', href: '/programas' }] : []),
             ...(runtimeFlags().lnCampanhas ? [{ label: 'Campanhas', href: '/campanhas' }] : []),
             ...(diretorio ? [{ label: 'Moves', href: '/moves' }, { label: 'Loyalty Intelligence', href: '/intelligence' }] : []),
+            ...(executivosPublicosAtivos() ? [{ label: 'Executivos', href: '/executivos' }] : []),
             ...(theLoyalInscricaoAberta() ? [{ label: 'The Loyal', href: '/the-loyal' }] : []),
           ],
         },

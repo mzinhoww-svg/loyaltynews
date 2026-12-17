@@ -85,16 +85,17 @@ export function ConsentimentoCookies({ producao }: { producao: boolean }) {
 
   if (!aberto) return null;
   return (
-    <section ref={aviso} className="ln-consent" role="region" aria-label="Preferências de cookies" data-testid="consentimento-banner"
-      style={{ position: 'fixed', insetInline: 0, bottom: 0, zIndex: 50, background: 'var(--ln-color-surface, #fff)', borderTop: '1px solid var(--ln-color-border)', boxShadow: '0 -4px 16px rgba(0,0,0,.08)', padding: 'var(--ln-space-4, 16px)' }}>
-      <div className="pt-wrap" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--ln-space-3, 12px)', alignItems: 'center', justifyContent: 'space-between' }}>
-        <p style={{ margin: 0, maxWidth: 760 }}>
-          Usamos cookies analíticos do Google Analytics para medir a audiência, sem anúncios. Eles só são ativados se você aceitar; então
-          enviam ao Google dados de navegação e identificadores, que são dados pessoais. Veja a <Link href="/privacidade#cookies" style={{ textDecoration: 'underline' }}>política de cookies</Link>.
+    // Aviso compacto (redesenho LN, 16/12): uma linha no desktop, por baixo do conteúdo (reserva de espaço mantida), e os dois botões
+    // com o MESMO peso visual, para recusar ser tão fácil quanto aceitar (LGPD). O texto mantém todos os fatos do aviso anterior.
+    <section ref={aviso} className="ln-consent pt-consent" role="region" aria-label="Preferências de cookies" data-testid="consentimento-banner">
+      <div className="pt-wrap pt-consent__miolo">
+        <p className="pt-consent__texto">
+          Só com a sua permissão usamos cookies do Google Analytics para medir a audiência, sem anúncios. Eles enviam ao Google dados de
+          navegação e identificadores, que são dados pessoais. <Link href="/privacidade#cookies">Política de cookies</Link>
         </p>
-        <div style={{ display: 'flex', gap: 'var(--ln-space-2, 8px)' }}>
+        <div className="pt-consent__acoes">
           <button type="button" className="ln-btn ln-btn--secondary" onClick={() => decidir(false)}>Recusar</button>
-          <button type="button" className="ln-btn ln-btn--primary" onClick={() => decidir(true)}>Aceitar cookies analíticos</button>
+          <button type="button" className="ln-btn ln-btn--secondary" onClick={() => decidir(true)}>Aceitar cookies analíticos</button>
         </div>
       </div>
     </section>

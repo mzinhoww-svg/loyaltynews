@@ -11,10 +11,11 @@ import { AdSlot, Arrow, loadAdPlan, RankedList } from './ui';
  * V-09: nas páginas internas (`compact`) o ranking é só posição + título, para a lateral não ficar mais alta que o conteúdo;
  * `trending={false}` tira o painel onde o próprio ranking é o conteúdo (/em-alta). A home usa a versão completa.
  */
-export async function Sidebar({ compact = false, trending: showTrending = true }: { compact?: boolean; trending?: boolean } = {}) {
+export async function Sidebar({ compact = false, trending: showTrending = true, topo, semTheLoyal = false }: { compact?: boolean; trending?: boolean; topo?: ReactNode; semTheLoyal?: boolean } = {}) {
   const trending = showTrending ? (await getSource().getTrending('24h')).slice(0, 5) : [];
   return (
     <aside className={compact ? 'pt-side pt-side--compact' : 'pt-side'} aria-label="Barra lateral">
+      {topo}
       <AdSlot slot="sidebar-1" />
       {trending.length > 0 && (
         <section className="pt-panel" aria-labelledby="side-trending">
@@ -28,7 +29,7 @@ export async function Sidebar({ compact = false, trending: showTrending = true }
         </section>
       )}
       <AdSlot slot="sidebar-2" />
-      {theLoyalInscricaoAberta() && (
+      {!semTheLoyal && theLoyalInscricaoAberta() && (
         <section className="pt-panel" aria-labelledby="side-loyal">
           <h2 id="side-loyal" className="pt-panel-title">
             The Loyal
@@ -50,7 +51,7 @@ const SIDE_ADS: AdSlotId[] = ['sidebar-1', 'sidebar-2', 'sidebar-3'];
  * Conteúdo + lateral. A lateral só existe quando tem o que mostrar (anúncio real, "Em alta" com dado ou The Loyal ligado);
  * sem nada, o conteúdo ocupa a largura toda (sem coluna vazia).
  */
-export async function WithSidebar({ children, trending: showTrending = true }: { children: ReactNode; trending?: boolean }) {
+export async function WithSidebar({ children, trending: showTrending = true, topo, semTheLoyal = false }: { children: ReactNode; trending?: boolean; topo?: ReactNode; semTheLoyal?: boolean }) {
   const src = getSource();
   const [trending, hasSideAd] = await Promise.all([
     showTrending ? src.getTrending('24h') : Promise.resolve([]),
@@ -58,11 +59,11 @@ export async function WithSidebar({ children, trending: showTrending = true }: {
       ? loadAdPlan().then((plan) => SIDE_ADS.some((s) => plan.has(AD_POSITION_OF[s])))
       : Promise.all(SIDE_ADS.map((s) => src.getAd(s))).then((ads) => ads.some(Boolean)),
   ]);
-  if (trending.length === 0 && !hasSideAd && !theLoyalInscricaoAberta()) return <>{children}</>;
+  if (trending.length === 0 && !hasSideAd && !topo && (semTheLoyal || !theLoyalInscricaoAberta())) return <>{children}</>;
   return (
     <div className="pt-layout">
       <div className="pt-col">{children}</div>
-      <Sidebar compact trending={showTrending} />
+      <Sidebar compact trending={showTrending} topo={topo} semTheLoyal={semTheLoyal} />
     </div>
   );
 }
