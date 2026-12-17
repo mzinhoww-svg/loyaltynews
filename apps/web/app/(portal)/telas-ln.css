@@ -73,3 +73,7 @@
 .pt-assinante-manchete { font-size: var(--ln-text-xl); line-height: 1.35; font-weight: 700; color: var(--ln-color-primary); margin: var(--ln-space-2) 0 0; }
 .pt-assinante-tabela { overflow-x: auto; }
 .pt-assinante-tabela:focus-visible { outline: 3px solid var(--ln-color-focus, #1c4d8d); outline-offset: 2px; }
+
+/* Etapa 8, mídia kit: atalhos das seções presos ao topo durante a rolagem; âncoras param abaixo deles */
+.pt-mk-nav { position: sticky; top: 0; z-index: 30; padding-block: var(--ln-space-2); background: var(--ln-color-bg, var(--ln-role-bg)); border-bottom: 1px solid var(--ln-color-border); }
+.pt-section[id] { scroll-margin-top: 72px; }

@@ -90,7 +90,7 @@ export default async function MidiaKitPage() {
         <p style={{ fontSize: 13 }}>Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. Sem métricas inventadas.</p>
       </section>
 
-      <nav aria-label="Seções do mídia kit" className="pt-chips pt-no-print">
+      <nav aria-label="Seções do mídia kit" className="pt-chips pt-no-print pt-mk-nav">
         <a className="pt-chip" href="#cobertura">Sobre</a>
         <a className="pt-chip" href="#audiencia">Audiência</a>
         <a className="pt-chip" href="#formatos">Formatos</a>
