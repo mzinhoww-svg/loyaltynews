@@ -75,10 +75,12 @@ test.describe('rodapé: grupos por largura', () => {
     });
   }
 
-  test('a 1280 px os 26 links estão visíveis sem clique, sem botão "+/−" e com alvo de 32 px', async ({ page }) => {
+  test('a 1280 px os links estão visíveis sem clique, sem botão "+/−" e com alvo de 32 px', async ({ page }) => {
     const rodape = await pronto(page, 1280);
     const links = rodape.locator('.ln-footer__list a');
-    expect(await links.count()).toBe(26); // sem o link da metodologia (D09)
+    // 23 fixos (sem metodologia, D09; sem Flash, Análises e Entrevistas, decisão do dono 16/12) + os de módulos ligados (ex.: Executivos).
+    expect(await links.count()).toBeGreaterThanOrEqual(23);
+    for (const fora of ['Loyalty Flash', 'Flash', 'Análises', 'Entrevistas']) await expect(rodape.getByRole('link', { name: fora, exact: true })).toHaveCount(0);
     for (const l of await links.all()) {
       await expect(l).toBeVisible();
       expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(31.5);
@@ -91,7 +93,7 @@ test.describe('rodapé: grupos por largura', () => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
     const page = await ctx.newPage();
     await page.goto('/');
-    expect(await page.locator('footer .ln-footer__list a').count()).toBe(26);
+    expect(await page.locator('footer .ln-footer__list a').count()).toBeGreaterThanOrEqual(23);
     expect(await page.locator('footer details[open]').count()).toBe(4);
     await expect(page.locator('footer').getByRole('link', { name: 'Sobre', exact: true })).toBeVisible();
     await ctx.close();
@@ -146,29 +148,17 @@ test.describe('rodapé e cabeçalho: "Entrar"', () => {
     });
   }
 
-  test('no celular o "Entrar" também está no painel do Menu e o cabeçalho não estoura a 320 px', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/');
-    await page.waitForFunction(() => typeof (window as unknown as { next?: { router?: unknown } }).next?.router === 'object');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await expect(page.locator('header').getByRole('link', { name: 'Entrar' })).toBeHidden(); // na barra não cabe: só no painel
-    await page.getByRole('button', { name: /Menu/ }).click();
-    const noPainel = page.locator('header .ln-header__panel').getByRole('link', { name: 'Entrar' });
-    await expect(noPainel).toBeVisible();
-    await expect(noPainel).toHaveAttribute('href', '/studio/entrar');
-    expect((await noPainel.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-  });
-
-  test('no desktop o "Entrar" é um link de texto no cabeçalho, à esquerda do Anuncie, e o painel do menu fica oculto', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
-    const entrar = page.locator('header .ln-header__entrar');
-    await expect(entrar).toBeVisible();
-    await expect(entrar).toHaveAttribute('href', '/studio/entrar');
-    const anuncie = page.locator('header .ln-header__cta');
-    expect((await entrar.boundingBox())!.x).toBeLessThan((await anuncie.boundingBox())!.x);
-    await expect(page.locator('header .ln-header__panel-entrar')).toBeHidden();
-  });
+  // Decisão do dono (16/12): "Entrar" (login do Studio) só no rodapé. O cabeçalho e o painel do menu não o mostram.
+  for (const largura of [320, 1280]) {
+    test(`a ${largura} px o cabeçalho não tem "Entrar" (nem na barra nem no painel do menu) e não estoura a largura`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 800 });
+      await page.goto('/');
+      await page.waitForFunction(() => typeof (window as unknown as { next?: { router?: unknown } }).next?.router === 'object');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await expect(page.locator('header').getByRole('link', { name: 'Entrar', exact: true })).toHaveCount(0);
+      await expect(page.locator('header .ln-header__panel-entrar a[href="/studio/entrar"]')).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('rodapé: acessibilidade e responsividade', () => {

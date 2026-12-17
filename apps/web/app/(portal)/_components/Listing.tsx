@@ -4,7 +4,7 @@ import { getSource } from '../_lib/source';
 import type { ContentType } from '../_lib/types';
 import { WithSidebar } from './Sidebar';
 import { ErrorState } from './states';
-import { AdSlot, ArticleGrid, EmptyState, PageHead, Pager } from './ui';
+import { AdSlot, ArticleCard, ArticleGrid, EmptyState, PageHead, Pager } from './ui';
 
 export function parsePage(raw: string | string[] | undefined): number {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -23,6 +23,8 @@ interface ListingProps {
   emptyTitle?: string;
   emptyText?: string;
   showEditoriaChips?: boolean;
+  /** Redesenho (16/12): na 1ª página, a matéria mais recente vira manchete acima da grade. */
+  manchete?: boolean;
 }
 
 /** Listagem paginada com estado vazio honesto. Usada por /noticias, formatos e editorias. */
@@ -33,15 +35,16 @@ export async function Listing(p: ListingProps) {
     editoriaSlug: p.editoriaSlug,
     contentType: p.contentType,
   });
+  const comManchete = (p.manchete ?? true) && p.page === 1 && data.items.length >= 4;
   return (
     <>
       <AdSlot slot="topo" />
       <PageHead title={p.title} lead={p.lead} crumbs={p.crumbs ?? [{ label: p.title }]} />
-      {p.showEditoriaChips && (
-        <ul className="pt-chips" aria-label="Editorias">
+      {(p.showEditoriaChips || p.editoriaSlug) && (
+        <ul className="pt-chips" aria-label={p.editoriaSlug ? 'Outras editorias' : 'Editorias'}>
           {EDITORIAS.map((e) => (
             <li key={e.slug}>
-              <Link className="pt-chip" href={`/editoria/${e.slug}`}>
+              <Link className="pt-chip" href={`/editoria/${e.slug}`} aria-current={e.slug === p.editoriaSlug ? 'page' : undefined}>
                 {e.name}
               </Link>
             </li>
@@ -60,7 +63,16 @@ export async function Listing(p: ListingProps) {
             </EmptyState>
           ) : data.items.length ? (
             <>
-              <ArticleGrid items={data.items} cols={3} headingLevel={2} />
+              {comManchete ? (
+                <>
+                  <div className="pt-manchete" data-testid="manchete">
+                    <ArticleCard article={data.items[0]!} size="lg" headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
+                  </div>
+                  <ArticleGrid items={data.items.slice(1)} cols={3} headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
+                </>
+              ) : (
+                <ArticleGrid items={data.items} cols={3} headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
+              )}
               <Pager page={data} basePath={p.basePath} />
             </>
           ) : (
