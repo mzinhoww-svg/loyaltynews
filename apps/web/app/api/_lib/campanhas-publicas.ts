@@ -97,6 +97,16 @@ export const publicCampanhas: RouteFn = async (_req, c) => {
   return json({ data: d });
 };
 
+/** Totais de todo o histórico do par, das mesmas campanhas da tabela (não da foto do motor, que pode ser de antes do histórico). */
+export function totaisDoPar(cs: ReadonlyArray<{ bonusPct: number | null; firstSeenAt: string }>) {
+  const bs = cs.map((x) => x.bonusPct).filter((b): b is number => b !== null);
+  const desde = cs.reduce<string | null>((m, x) => (m === null || x.firstSeenAt < m ? x.firstSeenAt : m), null);
+  return {
+    campanhasTotal: cs.length, mediaTotal: bs.length ? Math.round((bs.reduce((a, b) => a + b, 0) / bs.length) * 10) / 10 : null,
+    maximoTotal: bs.length ? Math.max(...bs) : null, desde,
+  };
+}
+
 export const publicCampanhaPar: RouteFn = async (_req, c) => {
   if (!campanhasPublicasAtivas()) indisponivel();
   const dado = decodeURIComponent(c.params.par ?? '');
@@ -115,7 +125,7 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
         intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
         proximoBonus30d: faixaProximoBonus(resumo), veredito: veredito(resumo),
         vigenteAte: vigente?.validTo ?? null,
-        campanhasTotal: resumo.countAll ?? cs.length, mediaTotal: resumo.meanAll ?? null, maximoTotal: resumo.maxAll ?? null, desde: resumo.since ?? cs.at(-1)?.firstSeenAt ?? null,
+        ...totaisDoPar(cs),
       } : null,
       campanhas: cs.map((x) => ({
         vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,

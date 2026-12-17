@@ -38,7 +38,7 @@ export function programasDa(c: Pick<CampanhaPublica, 'origem' | 'destino'>): { i
 /** Logo oficial do programa (public/brands); sem arquivo, o SeloLogo mostra as iniciais. */
 export const logoDoPrograma = (p: { id: string; nome: string }) => logoDe(p.id) ?? logoDe(p.nome);
 
-function Logos({ c }: { c: CampanhaPublica }) {
+export function Logos({ c }: { c: CampanhaPublica }) {
   const progs = programasDa(c);
   if (!progs.length) return <span className="lnc-card__marcas" aria-hidden="true" />;
   return (
