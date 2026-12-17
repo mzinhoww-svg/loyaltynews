@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 // Entity Intelligence sobre as ROTAS do Backend (/api/studio/intelligence/**), com dados MOCK semeados pelas funções reais do pacote
 // (processObservation, addOrgRelation): cargo oficial, cargo secundário "a confirmar", relação e um Move detectado com antes e depois.
 // O nome do arquivo o põe DEPOIS de studio-intelligence.spec.ts, que espera o banco de Intelligence ainda vazio.
 test.describe.configure({ mode: 'serial' });
+
+// Entidades, Organogramas e Acompanhamento só existem com a flag intelligenceDiretorio (ocultoSem; desligada em produção desde 07/12/2026).
+comFlags('intelligenceDiretorio');
 
 const sucesso = (page: Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
 

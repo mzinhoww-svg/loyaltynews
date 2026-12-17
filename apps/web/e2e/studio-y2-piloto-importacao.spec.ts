@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Importação auditada da folha do leitor 2 (Studio 2; PM-2026-11-23-C e -E) sobre as rotas reais da Editorial (ft/editorial 264e7bd).
 // Roda DEPOIS de studio-y-piloto (nome do arquivo): lá a1 foi mapeada e lida pelo leitor 1. Aqui a4 é mapeada pela API (artigo MOCK da seed).
 test.describe.configure({ mode: 'serial' });
+
+// o módulo Piloto só existe com a flag openbotDispatch (ocultoSem; só no staging, DP-41)
+comFlags('openbotDispatch');
 
 const CAB = 'materia,trecho,tipo,gravidade,evidencia_id,nota,fatos_nas_evidencias,tom,nada_inventado,veredito';
 const FOLHA = [CAB, 'a1,SEGREDO trecho do QA 3,nome,media,ev_1,NOTA SECRETA,sim,sim,sim,aprovado', 'a4,,,,,,sim,sim,sim,aprovado'].join('\n');

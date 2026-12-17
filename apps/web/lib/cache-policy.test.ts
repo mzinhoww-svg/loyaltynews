@@ -21,6 +21,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/intelligence': 'no-store',
   '/intelligence/empresas': 'no-store',
   '/intelligence/empresas/:id': 'no-store',
+  '/executivos': 'no-store',
+  '/executivos/:id': 'no-store',
   '/intelligence/pessoas': 'no-store',
   '/intelligence/pessoas/:id': 'no-store',
   '/moves': 'no-store',
@@ -102,11 +104,11 @@ describe('política de cache do portal: allowlist de páginas sem pessoas', () =
 describe('política de cache do portal: páginas com pessoas e matéria ficam em no-store explícito', () => {
   const COM_PESSOAS = [
     '/intelligence', '/intelligence/empresas', '/intelligence/empresas/123', '/intelligence/pessoas', '/intelligence/pessoas/abc',
-    '/moves', '/moves/1', '/noticia/qualquer-slug', '/studio', '/studio/cms/materia', '/sitemap.xml', '/agenda/evento-x', '/agenda/evento-x/ics', '/assinante/um-token',
+    '/moves', '/moves/1', '/executivos', '/executivos/abc', '/noticia/qualquer-slug', '/studio', '/studio/cms/materia', '/sitemap.xml', '/agenda/evento-x', '/agenda/evento-x/ics', '/assinante/um-token',
   ];
   it('lista fechada: todas saem com no-store, por regra explícita', () => {
     for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(semCacheDe(p));
-    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*']);
+    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*']);
   });
   it('nenhuma regra de cache público alcança uma página com pessoas', () => {
     for (const p of COM_PESSOAS) {

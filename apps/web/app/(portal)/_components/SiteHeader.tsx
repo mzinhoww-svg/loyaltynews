@@ -17,6 +17,8 @@ export interface NavFlags {
   programas?: boolean;
   /** LN 2027: calendário de campanhas (/campanhas), flag `lnCampanhas`. */
   campanhas?: boolean;
+  /** Executivos do setor (/executivos): flag `intelligencePessoas`. Opcional para não quebrar quem monta o cabeçalho sem ela. */
+  executivos?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function SiteHeader({
 
   const optional = [
     ...(flags.marketData ? [L('/indicadores', 'Market Data')] : []),
+    ...(flags.executivos ? [L('/executivos', 'Executivos')] : []),
     ...(flags.podcast ? [L('/podcast', 'Podcast')] : []),
   ];
 
