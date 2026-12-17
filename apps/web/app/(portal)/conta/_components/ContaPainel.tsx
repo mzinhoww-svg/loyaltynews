@@ -8,7 +8,7 @@ import {
 import { ROTULO_TIPO, type TipoCampanha } from '@/lib/ln/tipos-campanha';
 import { enviarEvento } from '@/lib/ln/eventos';
 import type { ResumoConta } from '../../_lib/conta-ln';
-import { chamarConta, mensagemDeErro } from './api';
+import { EMAIL_INVALIDO, chamarConta, emailValido, mensagemDeErro } from './api';
 
 const dataHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
 const ORIGEM: Record<string, string> = { cadastro: 'Cadastro', conta: 'Minha conta', webinar: 'Webinar', bloco_newsletter: 'Bloco da newsletter', descadastro: 'Link de descadastro', exclusao: 'Exclusão da conta', migracao: 'Migração da lista' };
@@ -16,8 +16,7 @@ const ORIGEM: Record<string, string> = { cadastro: 'Cadastro', conta: 'Minha con
 export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoConta; comPro: boolean; bemVindo: boolean }) {
   const aviso = useAviso();
   const [conta, setConta] = useState(inicial);
-  const [p, setP] = useState({ nome: inicial.perfil.nome ?? '', perfil: (inicial.perfil.perfil ?? 'consumidor') as Perfil, cargo: inicial.perfil.cargo ?? '', empresa: inicial.perfil.empresa ?? '', area: inicial.perfil.area ?? '' });
-  const [senha, setSenha] = useState('');
+  const [p, setP] = useState({ email: inicial.perfil.email ?? '', nome: inicial.perfil.nome ?? '', perfil: (inicial.perfil.perfil ?? 'consumidor') as Perfil, cargo: inicial.perfil.cargo ?? '', empresa: inicial.perfil.empresa ?? '', area: inicial.perfil.area ?? '' });
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [confirmacao, setConfirmacao] = useState('');
@@ -37,9 +36,14 @@ export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoCont
     return true;
   }
 
-  const salvarPerfil = () => fazer('perfil', () => chamarConta('', 'PATCH', {
-    nome: p.nome || null, perfil: p.perfil, ...(p.perfil === 'profissional' ? { cargo: p.cargo || null, empresa: p.empresa || null, area: p.area || null } : {}), ...(senha ? { senha } : {}),
-  }), 'Dados salvos.').then((ok) => { if (ok) setSenha(''); });
+  const salvarPerfil = () => {
+    const email = p.email.trim();
+    if (email && !emailValido(email)) { setErro(EMAIL_INVALIDO); return; }
+    return fazer('perfil', () => chamarConta('', 'PATCH', {
+      nome: p.nome || null, perfil: p.perfil, ...(email !== (conta.perfil.email ?? '') ? { email: email || null } : {}),
+      ...(p.perfil === 'profissional' ? { cargo: p.cargo || null, empresa: p.empresa || null, area: p.area || null } : {}),
+    }), 'Dados salvos.');
+  };
 
   const newsletters = NEWSLETTERS.filter((n) => n !== 'the_loyal_pro' || comPro || conta.newsletters.the_loyal_pro);
 
@@ -107,7 +111,9 @@ export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoCont
 
       <Painel titulo="Seus dados" id="perfil">
         <div className="lnk-pilha">
-          <p className="lnk-conta-nota">E-mail: <strong>{conta.perfil.email}</strong></p>
+          {conta.perfil.telefone ? <p className="lnk-conta-nota">WhatsApp para entrar: <strong>{conta.perfil.telefone}</strong></p> : null}
+          <CampoTexto id="c-email" rotulo="E-mail para newsletters (opcional)" type="email" autoComplete="email" inputMode="email" maxLength={254} value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })}
+            ajuda={conta.perfil.telefone ? 'Usado só para enviar as newsletters que você marcar.' : 'É por ele que você entra hoje.'} />
           <CampoTexto id="c-nome" rotulo="Nome" autoComplete="name" maxLength={120} value={p.nome} onChange={(e) => setP({ ...p, nome: e.target.value })} />
           <fieldset className="lnk-conta-opcoes">
             <legend>Como você acompanha fidelidade?</legend>
@@ -121,7 +127,6 @@ export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoCont
               <Selecao id="c-area" rotulo="Área (opcional)" value={p.area} onChange={(e) => setP({ ...p, area: e.target.value })} opcoes={[{ valor: '', rotulo: 'Não informar' }, ...AREAS.map((a) => ({ valor: a, rotulo: NOMES_AREA[a] }))]} />
             </div>
           ) : null}
-          <CampoTexto id="c-senha" rotulo={conta.perfil.tem_senha ? 'Nova senha (opcional)' : 'Criar senha (opcional)'} type="password" autoComplete="new-password" minLength={12} maxLength={128} value={senha} onChange={(e) => setSenha(e.target.value)} ajuda="Ao menos 12 caracteres. Sem senha, você entra pelo link do e-mail." />
           <div className="lnk-conta-acoes"><Botao variante="acao" carregando={ocupado === 'perfil'} onClick={salvarPerfil}>Salvar</Botao></div>
         </div>
       </Painel>

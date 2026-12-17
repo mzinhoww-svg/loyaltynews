@@ -15,6 +15,8 @@ export const lnLeitores = pgTable(
     id: text('id').primaryKey(),
     /** minúsculo; null depois da exclusão (anonimizado). */
     email: text('email'),
+    /** Celular em E.164 (+55DDD9XXXXXXXX), confirmado por código no WhatsApp. Entrada da conta (dono, 17/12). null depois da exclusão. */
+    telefone: text('telefone'),
     nome: text('nome'),
     /** consumidor | profissional; null até a etapa 2. */
     perfil: text('perfil'),
@@ -32,11 +34,13 @@ export const lnLeitores = pgTable(
   },
   (t) => [
     uniqueIndex('ln_leitores_email_uq').on(t.email),
+    uniqueIndex('ln_leitores_telefone_uq').on(t.telefone),
+    check('ln_leitores_telefone', sql`${t.telefone} IS NULL OR ${t.telefone} ~ '^\\+55[1-9][0-9]9[0-9]{8}$'`),
     check('ln_leitores_perfil', sql`${t.perfil} IS NULL OR ${t.perfil} IN ('consumidor', 'profissional')`),
     check('ln_leitores_area', sql`${t.area} IS NULL OR ${t.area} IN ('programa_fidelidade', 'banco_emissor', 'varejo', 'viagem', 'tecnologia', 'agencia', 'consultoria', 'outro')`),
     check('ln_leitores_etapa', sql`${t.etapa} BETWEEN 1 AND 5`),
-    check('ln_leitores_excluido', sql`${t.excluidoEm} IS NULL OR (${t.email} IS NULL AND ${t.nome} IS NULL AND ${t.cargo} IS NULL AND ${t.empresa} IS NULL AND ${t.senhaHash} IS NULL)`),
-    check('ln_leitores_ativo_com_email', sql`${t.excluidoEm} IS NOT NULL OR ${t.email} IS NOT NULL`),
+    check('ln_leitores_excluido', sql`${t.excluidoEm} IS NULL OR (${t.email} IS NULL AND ${t.telefone} IS NULL AND ${t.nome} IS NULL AND ${t.cargo} IS NULL AND ${t.empresa} IS NULL AND ${t.senhaHash} IS NULL)`),
+    check('ln_leitores_ativo_com_contato', sql`${t.excluidoEm} IS NOT NULL OR ${t.email} IS NOT NULL OR ${t.telefone} IS NOT NULL`),
     check('ln_leitores_textos', sql`coalesce(char_length(${t.nome}), 0) <= 120 AND coalesce(char_length(${t.cargo}), 0) <= 120 AND coalesce(char_length(${t.empresa}), 0) <= 120 AND coalesce(char_length(${t.email}), 0) <= 320`),
   ],
 );
@@ -186,5 +190,38 @@ export const lnNewsletterEdicoes = pgTable(
     check('ln_newsletter_edicoes_status', sql`${t.status} IN ('rascunho', 'agendada', 'enviada', 'cancelada')`),
     check('ln_newsletter_edicoes_agendada', sql`${t.status} <> 'agendada' OR ${t.agendadaPara} IS NOT NULL`),
     check('ln_newsletter_edicoes_textos', sql`char_length(${t.assunto}) BETWEEN 1 AND 150 AND char_length(${t.preCabecalho}) <= 200`),
+  ],
+);
+
+/** Código de entrada de 6 dígitos pelo WhatsApp: 10 minutos, uso único, até 5 tentativas. Só o hash (HMAC com o telefone) fica no banco. */
+export const lnLeitorCodigos = pgTable(
+  'ln_leitor_codigos',
+  {
+    id: text('id').primaryKey(),
+    telefone: text('telefone').notNull(),
+    codigoHash: text('codigo_hash').notNull(),
+    destino: text('destino'),
+    tentativas: integer('tentativas').notNull().default(0),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull(),
+    expiraEm: timestamp('expira_em', { withTimezone: true }).notNull(),
+    usadoEm: timestamp('usado_em', { withTimezone: true }),
+  },
+  (t) => [index('ln_leitor_codigos_telefone_idx').on(t.telefone, t.criadoEm), check('ln_leitor_codigos_tentativas', sql`${t.tentativas} BETWEEN 0 AND 5`)],
+);
+
+/** Saída de WhatsApp: o que SERIA enviado enquanto não há serviço de envio (nem o código nem o telefone ficam aqui). */
+export const lnWhatsappSaida = pgTable(
+  'ln_whatsapp_saida',
+  {
+    id: text('id').primaryKey(),
+    leitorId: text('leitor_id').references(() => lnLeitores.id, { onDelete: 'set null' }),
+    modelo: text('modelo').notNull(),
+    estado: text('estado').notNull().default('retido'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('ln_whatsapp_saida_criado_idx').on(t.criadoEm),
+    check('ln_whatsapp_saida_modelo', sql`${t.modelo} IN ('codigo_entrada', 'alerta_campanhas')`),
+    check('ln_whatsapp_saida_estado', sql`${t.estado} IN ('retido', 'enviado')`),
   ],
 );

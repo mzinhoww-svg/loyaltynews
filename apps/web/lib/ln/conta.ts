@@ -35,7 +35,7 @@ export const RITMO_NEWSLETTER: Record<Newsletter, string> = {
 export const TEXTOS_CONSENTIMENTO: Record<Exclude<Finalidade, 'compartilhar_com_patrocinador'>, { versao: string; texto: string }> = {
   newsletter_the_loyal: { versao: 'consent-the-loyal-v1-pendente-juridico', texto: 'Quero receber a newsletter The Loyal (diária).' },
   newsletter_the_loyal_pro: { versao: 'consent-the-loyal-pro-v1-pendente-juridico', texto: 'Quero receber a newsletter The Loyal Pro (semanal, para profissionais).' },
-  alertas_campanhas: { versao: 'consent-alertas-v1-pendente-juridico', texto: 'Quero receber alertas de campanhas dos programas que sigo.' },
+  alertas_campanhas: { versao: 'consent-alertas-v2-pendente-juridico', texto: 'Quero receber pelo WhatsApp alertas de campanhas dos programas que sigo.' },
 };
 
 export function textoPatrocinador(patrocinador: string): { versao: string; texto: string } {

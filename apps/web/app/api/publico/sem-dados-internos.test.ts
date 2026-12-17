@@ -39,6 +39,8 @@ import * as alertasCancelar from './alertas/cancelar/route';
 import * as conta from './conta/route';
 import * as contaEntrar from './conta/entrar/route';
 import * as contaSenha from './conta/entrar/senha/route';
+import * as contaWhatsapp from './conta/entrar/whatsapp/route';
+import * as contaCodigo from './conta/entrar/codigo/route';
 import * as contaLink from './conta/link/route';
 import * as contaSair from './conta/sair/route';
 import * as contaDados from './conta/dados/route';
@@ -236,6 +238,14 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
     chamar: async () => {
       await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: await comoLeitor(), body: { senha: 'senha longa de teste' } });
       return call(contaSenha.POST, 'POST', { path: '/api/publico/conta/entrar/senha', body: { email: 'conta@example.org', senha: 'senha longa de teste' } });
+    },
+    prova: (b) => b.destino,
+  },
+  'conta/entrar/whatsapp': { chamar: () => call(contaWhatsapp.POST, 'POST', { path: '/api/publico/conta/entrar/whatsapp', body: { telefone: '(11) 9 9999-8888' } }), prova: (b) => b.status },
+  'conta/entrar/codigo': {
+    chamar: async () => {
+      const r = await call(contaWhatsapp.POST, 'POST', { path: '/api/publico/conta/entrar/whatsapp', body: { telefone: '(21) 9 8888-7777' } });
+      return call(contaCodigo.POST, 'POST', { path: '/api/publico/conta/entrar/codigo', body: { telefone: '(21) 9 8888-7777', codigo: r.body.codigo_de_teste } });
     },
     prova: (b) => b.destino,
   },
