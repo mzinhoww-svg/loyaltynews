@@ -1775,5 +1775,18 @@
       "DP-139",
       "DP-142"
     ]
+  },
+  {
+    "id": "DP-144",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) mandou ligar a Conta LN em produção em 17/12/2026 ('Conta ligue, você tem acesso a vertra, então ligue e habilite') e escolheu usar o mesmo número de WhatsApp do Revela para enviar os códigos de entrada ('Mesmo do revela'). Entrada por celular com código de 6 dígitos pelo wa-gateway; e-mail só para newsletter; nenhum envio de e-mail. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'LoyaltyNews 2027', 17/12/2026",
+    "data": "2026-12-17",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnConta com production DP-144 e em PRODUCTION_FLAGS_ON; /conta, /conta/entrar e /conta/cadastro no ar; o ln-prod-web precisa de LN_WA_URL, LN_WA_API_KEY e LN_WA_INSTANCIA.",
+    "vinculo": [
+      "DP-139",
+      "DP-143"
+    ]
   }
 ]
