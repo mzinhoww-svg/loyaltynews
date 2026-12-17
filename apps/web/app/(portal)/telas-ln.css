@@ -35,8 +35,15 @@
 [data-estilo='ln'] .ln-card__reserva-marca span { color: transparent; }
 
 /* Etapa 2, página da matéria (redesenho 16/12) */
-.pt-compartilhar { display: flex; flex-wrap: wrap; gap: var(--ln-space-2); margin: 0 0 var(--ln-space-4); }
-.pt-compartilhar .ln-btn { min-height: 44px; padding-inline: var(--ln-space-3); font-size: var(--ln-text-sm); }
+.pt-compartilhar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ln-space-2); margin: 0 0 var(--ln-space-4); }
+/* Pedido do dono (17/12): ícones com a marca de cada app e "Copiar link" menor. Alvo de toque segue 44 px. */
+.pt-compartilhar__copiar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ln-color-border-strong, currentColor); border-radius: 999px; background: transparent; color: var(--ln-color-text, inherit); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* Disco branco nos dois temas: as cores das marcas mantêm contraste de 3:1 ou mais sobre ele. */
+.pt-compartilhar > a.pt-compartilhar__icone { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ln-color-border); background: #fff; }
+.pt-compartilhar > a.pt-compartilhar__icone--linkedin { color: #0a66c2; }
+.pt-compartilhar > a.pt-compartilhar__icone--whatsapp { color: #128c7e; }
+.pt-compartilhar__copiar:hover, .pt-compartilhar > a.pt-compartilhar__icone:hover { border-color: currentColor; }
+.pt-compartilhar__copiar:focus-visible, .pt-compartilhar__icone:focus-visible { outline: 3px solid var(--ln-color-focus, #1c4d8d); outline-offset: 2px; }
 .pt-article .pt-resumo { margin: 0 0 var(--ln-space-5); }
 /* Plus Jakarta também no corpo e na linha fina (decisão do dono, 16/12) */
 .pt .pt-article :is(.pt-body, .pt-body blockquote, .pt-article-sub) { font-family: var(--fonte-ln, var(--ln-font-ui)); }

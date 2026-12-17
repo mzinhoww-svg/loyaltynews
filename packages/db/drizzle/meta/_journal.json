@@ -428,6 +428,13 @@
       "when": 1797473624878,
       "tag": "0060_ln_conta_telefone",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797476980340,
+      "tag": "0061_ln_monetizacao",
+      "breakpoints": true
     }
   ]
 }

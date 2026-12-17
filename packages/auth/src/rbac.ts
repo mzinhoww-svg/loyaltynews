@@ -14,6 +14,9 @@ export const RESOURCES = [
   'promocoes',
   /** LN 2027, Fase 3: Studio > Newsletter (edições da The Loyal e da Pro). Patrocínio: só o comercial edita o bloco. */
   'newsletter',
+  /** LN 2027, Fases 4 e 5 (só coleta de dados, sem cobrança): webinars, estudos, fornecedores, acesso Pro manual e leads
+   *  (inscritos, downloads, pedidos, lista de interesse). Leads têm dado pessoal: exportar é update em 'leads' e fica registrado. */
+  'webinars', 'estudos', 'fornecedores', 'assinaturas', 'leads',
 ] as const;
 export type Resource = (typeof RESOURCES)[number];
 
@@ -31,6 +34,7 @@ const MATRIX: Record<Role, Grant> = {
     titular: ['read', 'update', 'transition'],
     programas: [...CRUD, 'transition', 'publish'], marcas: [...CRUD, 'publish'], promocoes: [...CRUD, 'transition', 'publish'],
     newsletter: [...CRUD, 'transition', 'publish'],
+    webinars: [...CRUD, 'publish'], estudos: [...CRUD, 'publish'], fornecedores: [...CRUD, 'publish'], assinaturas: CRUD, leads: ['read', 'update'],
   },
   editor: {
     editorias: ['read'], materias: ['read', 'create', 'update', 'transition'], fontes: ['read', 'create', 'update'],
@@ -42,6 +46,8 @@ const MATRIX: Record<Role, Grant> = {
     promocoes: ['read', 'create', 'update', 'transition'],
     // Monta, pré-visualiza, envia teste e agenda a edição; o bloco de patrocínio é do comercial (conferido na API).
     newsletter: ['read', 'create', 'update', 'transition'],
+    // Rascunhos de webinar, estudo e fornecedor; publicar é da chefia. Não vê leads nem acesso Pro.
+    webinars: ['read', 'create', 'update'], estudos: ['read', 'create', 'update'], fornecedores: ['read', 'create', 'update'],
   },
   revisor: {
     editorias: ['read'], materias: ['read', 'transition'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'], social: ['read'], site: ['read'],
@@ -55,6 +61,8 @@ const MATRIX: Record<Role, Grant> = {
     promocoes: ['read', 'update'],
     // Edita só o bloco de patrocínio da edição (a API recusa o resto).
     newsletter: ['read', 'update'],
+    // Comercial cuida dos webinars e fornecedores (rascunho; a chefia publica), concede acesso Pro e exporta leads.
+    webinars: ['read', 'create', 'update'], estudos: ['read'], fornecedores: ['read', 'create', 'update'], assinaturas: CRUD, leads: ['read', 'update'],
   },
   leitor: {
     editorias: ['read'], materias: ['read'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'],
