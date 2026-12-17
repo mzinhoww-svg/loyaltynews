@@ -98,7 +98,7 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
   const log = o.log ?? ((l: string) => console.log(l));
   const extra = o.fetchImpl ? { fetchImpl: o.fetchImpl } : {};
   const hooks: SocialHook[] = [
-    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), o.ledger, log) },
+    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), o.ledger, log, sprintAte(env)) },
   ];
   if (env.MLABS_INSTAGRAM_PROFILE_ID?.trim()) {
     const igEnv: Env = { ...env, MLABS_PROFILE_ID: undefined };
@@ -107,12 +107,32 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
   return hooks;
 }
 
+/**
+ * Sprint de publicação (dono, 17/12/2026: "publicar o máximo possível nos próximos 15 dias ... no LinkedIn com marcações"):
+ * `LN_LINKEDIN_SPRINT_ATE=AAAA-MM-DD` faz TODA matéria publicada ir ao LinkedIn até essa data (inclusive, horário de Brasília), sem o
+ * filtro de principais do dia. Depois da data, ou sem a variável, volta a regra da DP-126. Data inválida = sem sprint.
+ */
+export function sprintAte(env: Env): string | null {
+  const v = env.LN_LINKEDIN_SPRINT_ATE?.trim();
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+export function emSprint(ate: string | null, now: Date = new Date()): boolean {
+  if (!ate) return false;
+  const hojeBrt = new Date(now.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+  return hojeBrt <= ate;
+}
+
 /** LinkedIn só com as principais do dia (DP-126); as demais ficam só no site e saem no log com motivo próprio. */
-function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, ledger: UploadLedger, log: (l: string) => void): (article: AutoPostArticle) => Promise<void> {
+function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, ledger: UploadLedger, log: (l: string) => void, sprint: string | null = null): (article: AutoPostArticle) => Promise<void> {
   const registry = new SourceRegistry(SEED_SOURCES);
   return async (article) => {
     const rec = article as unknown as Pick<ArticleRecord, 'evidences' | 'articleId'> & { draft?: { autoral?: unknown } };
     const portais = await portaisDa(ledger, rec);
+    if (emSprint(sprint) && !isPrincipal(rec, registry, portais)) {
+      log(`[workers] social linkedin: ${rec.articleId ?? '-'} sprint=${sprint} portais=${portais}`);
+      await run(article);
+      return;
+    }
     if (!isPrincipal(rec, registry, portais)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal portais=${portais}`); return; }
     await run(article);
   };

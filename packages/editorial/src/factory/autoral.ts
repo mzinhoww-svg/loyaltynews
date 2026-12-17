@@ -9,7 +9,7 @@ import { resolveEffectiveSources } from '../sources/state';
 import { sha256 } from '../dedupe/dedupe';
 import { AUTORAL_FORMATS, EDITORIAS } from '../types';
 import type { Evidence } from '../types';
-import { applyOutcome } from '../api/store';
+import { applyOutcome, slugTaken } from '../api/store';
 import { AUTORAL_MIN_PRIMARY } from '../rules/rules';
 import { primarySourceFor } from './anchor';
 import type { FactoryDeps, ArticleRunReport } from './run';
@@ -75,7 +75,7 @@ export async function runAutoral(deps: FactoryDeps, input: unknown): Promise<Art
 
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
-    now, slugExists: async (slug) => (await deps.store.listArticles()).some((a) => a.draft?.slug === slug),
+    now, slugExists: (slug) => slugTaken(deps.store, slug),
     ...(deps.pilotSink ? { pilotSink: deps.pilotSink } : {}),
     ...(deps.independence ? { independence: deps.independence } : {}),
   };
