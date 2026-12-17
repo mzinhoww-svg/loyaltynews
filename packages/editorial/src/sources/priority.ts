@@ -20,7 +20,16 @@ export const PRIORIDADE_POR_TIPO: Record<SourceKind, 1 | 2 | 3 | 4> = {
  * DP-133 (proprietário, 08/12/2026): exceções por fonte. O CADE (regulador) gerava quase só notícia institucional barrada na triagem
  * (vagas, pautas, sessões) e tomava a frente das fontes do setor; vai para o fim da fila, junto do governo.
  */
-export const PRIORIDADE_POR_FONTE: Readonly<Record<string, 1 | 2 | 3 | 4>> = Object.freeze({ cade: 4 });
+/**
+ * Refino das editorias (proprietário, 17/12/2026): os blogs de milhas e cartões falam todo dia de cartões e mudanças de regra e alimentam
+ * todas as editorias; sobem para o nível 2,5: à frente da imprensa geral (Panrotas e afins), que dominava as vagas do dia em Travel, e
+ * atrás de reguladores. Não chegam ao 2 de propósito: nível ≤ 2 conta como fonte oficial na seleção do LinkedIn (social-autopost, DP-126).
+ */
+const BLOGS_DE_MILHAS = ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'melhores-destinos', 'passagens-promo'] as const;
+export const PRIORIDADE_POR_FONTE: Readonly<Record<string, 1 | 2 | 2.5 | 3 | 4>> = Object.freeze({
+  cade: 4,
+  ...Object.fromEntries(BLOGS_DE_MILHAS.map((id) => [id, 2.5 as const])),
+});
 
 /** Prioridade de uma fonte; tipo desconhecido (ou fonte ausente) vai para o fim. */
 export function sourcePriority(source: Pick<Source, 'kind'> & Partial<Pick<Source, 'id'>> | undefined): number {

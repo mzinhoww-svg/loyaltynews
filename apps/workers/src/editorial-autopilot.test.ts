@@ -38,7 +38,8 @@ async function freshDb(): Promise<{ db: Db; client: PGlite }> {
 
 const NOW = new Date('2026-12-05T15:00:00Z');
 const SITE = 'https://loyaltynews.example';
-const registry = new SourceRegistry(SEED_SOURCES);
+// O BC passou a ser lido pelo provedor (17/12/2026); aqui ele segue como fonte de feed direto, o caminho que este teste exercita.
+const registry = new SourceRegistry(SEED_SOURCES.map((s) => (s.id === 'bcb' ? { ...s, acesso: undefined } : s)));
 const BCB = registry.get('bcb')!;
 const PAGE = 'https://www.bcb.gov.br/noticias/alfa-parceria';
 const ALL_ON: readonly FlagName[] = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'publicacaoPortal'];

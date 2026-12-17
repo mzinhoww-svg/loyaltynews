@@ -35,15 +35,15 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
   assert.ok(decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId));
 });
 
-test('lista: as fontes das decisões DP-59, DP-117, DP-120, DP-121 e DP-130, secundárias no cadastro e com o mesmo host', () => {
+test('lista: as fontes das decisões DP-59, DP-117, DP-120, DP-121, DP-130 e do refino de 17/12, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121', 'DP-130']);
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo', 'panrotas', 'mobile-time', 'startse']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121', 'DP-130', 'editorias-2026-12-17']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo', 'panrotas', 'mobile-time', 'startse', 'infomoney-cartoes', 'brazil-journal']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);
     // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117); Consumidor Moderno (CRM & CX) sem escopo (DP-120)
-    if (s.kind === 'blog' || a.decisionId === 'DP-120' || a.decisionId === 'DP-130') assert.equal(a.escopo, undefined);
+    if (s.kind === 'blog' || a.decisionId === 'DP-120' || a.decisionId === 'DP-130' || a.decisionId === 'editorias-2026-12-17') assert.equal(a.escopo, undefined);
     else { assert.equal(s.kind, 'trade_media'); assert.equal(a.escopo, 'fidelidade'); }
   }
 });
