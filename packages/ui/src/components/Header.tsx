@@ -42,6 +42,8 @@ export interface HeaderProps {
   menu?: HeaderMenu;
   /** Nome do landmark da barra de links. */
   navLabel?: string;
+  /** Conteúdo extra no fim do painel do menu móvel (ex.: escolha de tema claro/escuro). */
+  panelExtra?: ReactNode;
   /** Ações à direita, sempre visíveis (ícone de busca, The Loyal…). Use poucas. */
   actions?: ReactNode;
   /** Link "Entrar" (login da redação/Studio): texto no cabeçalho do desktop, à esquerda do CTA, e item no painel do menu móvel. */
@@ -65,6 +67,7 @@ export function Header({
   menu,
   navLabel = "Seções do portal",
   actions,
+  panelExtra,
   entrar,
   cta,
   textLinks = [],
@@ -261,6 +264,7 @@ export function Header({
               </li> : null}
             </ul>
           ) : null}
+          {panelExtra ? <div className="ln-header__panel-extra">{panelExtra}</div> : null}
           {cta ? (
             <Link href={cta.href} className="ln-btn ln-btn--primary ln-header__panel-cta" onClick={close}>
               {cta.label}
