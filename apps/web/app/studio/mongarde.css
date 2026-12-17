@@ -1,8 +1,8 @@
 /*
  * LN Studio no estilo de Matheus Mongarde (visual do ZapFlow OS, https://github.com/matheusmongarde/zapflow, licença MIT;
  * empacotado como skill em https://github.com/xCONEx/estilo-mongarde). Licença: app/studio/LICENSE-ZapFlow.txt.
- * Painel sóbrio em preto, branco e cinza; cartões muito arredondados; menu lateral solto da borda; ação principal preta em pílula;
- * um acento coral só para progresso e "agora"; temas claro e escuro. Cor de estado (verde, âmbar, vermelho, azul) só para estado.
+ * Painel sóbrio em branco e cinza; cartões muito arredondados; menu lateral solto da borda; ação principal no verde LN em pílula;
+ * um acento dourado só para progresso e "agora"; temas claro e escuro. Cor de estado (verde, âmbar, vermelho, azul) só para estado.
  *
  * Como funciona: este arquivo NÃO troca a marcação nem as regras das telas. Ele redefine os tokens --ln-* DENTRO do .studio (o portal não
  * muda) e restiliza a casca e as peças comuns (cartões, tabelas, botões, campos, selos). Carregado depois de studio.css e entrada.css.
@@ -20,10 +20,11 @@
   --mg-linha: #e4e6ea;
   --mg-linha-forte: #868c96;
   --mg-suave: #f1f2f4;
-  --mg-acao: #111318;
+  /* LN 2027 (dono, 16/12): verde LN no Studio inteiro no lugar do preto e do coral originais; acento dourado LN só para progresso e "agora". */
+  --mg-acao: #153c3c;
   --mg-acao-tinta: #ffffff;
-  --mg-acento: #ef5a3c;
-  --mg-acento-suave: #fbd3c8;
+  --mg-acento: #b8862b;
+  --mg-acento-suave: #f1ddb0;
   --mg-sombra: 0 1px 2px rgba(17, 19, 24, 0.04), 0 18px 40px -22px rgba(17, 19, 24, 0.18);
   --mg-sombra-leve: 0 1px 2px rgba(17, 19, 24, 0.05);
 
@@ -61,9 +62,10 @@
   --mg-linha: #272a31;
   --mg-linha-forte: #6b717c;
   --mg-suave: #23262c;
-  --mg-acao: #f3f4f6;
-  --mg-acao-tinta: #111318;
-  --mg-acento-suave: #4a2219;
+  --mg-acao: #7fd1c7;
+  --mg-acao-tinta: #111215;
+  --mg-acento: #d4a13d;
+  --mg-acento-suave: #3d3018;
   --mg-sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -22px rgba(0, 0, 0, 0.7);
   --mg-sombra-leve: 0 1px 2px rgba(0, 0, 0, 0.3);
 
@@ -323,6 +325,7 @@
 .studio .st-bento__meta dt { font-weight: 500; }
 .studio .st-bento__meta dd { margin: 0; color: var(--mg-tinta); }
 .studio .st-bento__cartao.is-escuro { background: var(--mg-acao); color: var(--mg-acao-tinta); border-color: var(--mg-acao); }
+[data-studio-tema='dark'] .studio .st-bento__cartao.is-escuro { --mg-acao-tinta: #f4f6f5; background: #12302f; color: #f4f6f5; border-color: #1f4645; } /* no escuro, o cartão de destaque é petróleo escuro; a menta fica só nos botões e no item ativo (acento pontual) */
 .studio .st-bento__cartao.is-escuro :is(.st-bento__titulo, .st-bento__meta dd) { color: var(--mg-acao-tinta); }
 .studio .st-bento__cartao.is-escuro :is(.st-bento__sub, .st-bento__meta) { color: color-mix(in srgb, var(--mg-acao-tinta) 72%, transparent); }
 .studio .st-bento__cartao.is-escuro .st-bento__meta { border-top-color: color-mix(in srgb, var(--mg-acao-tinta) 20%, transparent); }

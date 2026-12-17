@@ -1,0 +1,256 @@
+/**
+ * Modelos de dados LN 2027 — referência em TypeScript.
+ * Adapte ao ORM/banco/CMS que o projeto já usa (Prisma, Drizzle, Supabase, Sanity etc.).
+ * Os nomes podem ser traduzidos para o padrão do código, mas mantenha os campos e as regras.
+ *
+ * Regras gerais:
+ * - Todo registro factual tem fonte (Source) e data de verificação.
+ * - Só `status_editorial = 'publicado'` aparece no site.
+ * - Datas em UTC no banco; exibição em America/Sao_Paulo.
+ * - Nenhum seed com dado real inventado. Seeds de desenvolvimento usam `exemplo: true`
+ *   e são bloqueados em produção.
+ */
+
+export type ID = string;               // uuid ou cuid, conforme o projeto
+export type ISODate = string;          // '2026-12-16'
+export type ISODateTime = string;      // '2026-12-16T13:00:00Z'
+
+export type StatusEditorial = 'rascunho' | 'em_revisao' | 'publicado' | 'despublicado';
+export type Papel = 'leitor' | 'redator' | 'editor' | 'comercial' | 'admin';
+
+// ---------------------------------------------------------------------------
+// Fontes e auditoria
+// ---------------------------------------------------------------------------
+
+export interface Source {
+  id: ID;
+  url: string;                 // página oficial usada
+  titulo: string;              // título da página ou do documento
+  verificado_em: ISODateTime;
+  verificado_por: ID;          // usuário do Studio
+  observacao?: string;
+}
+
+/** Liga uma fonte a um bloco de dados de qualquer entidade. */
+export interface SourceLink {
+  source_id: ID;
+  entidade: 'program' | 'campaign' | 'program_change';
+  entidade_id: ID;
+  bloco: string;               // ex.: 'clube', 'acumulo', 'resgate', 'parceiros', 'validade', 'geral'
+}
+
+export interface Revisao {
+  id: ID;
+  entidade: 'program' | 'campaign' | 'brand';
+  entidade_id: ID;
+  autor_id: ID;
+  de: StatusEditorial;
+  para: StatusEditorial;
+  comentario?: string;
+  criado_em: ISODateTime;
+  diff?: Record<string, { antes: unknown; depois: unknown }>;
+}
+
+// ---------------------------------------------------------------------------
+// Marcas e logos
+// ---------------------------------------------------------------------------
+
+export type StatusMarca = 'pendente' | 'aprovado' | 'retirado';
+
+export interface Brand {
+  id: ID;
+  slug: string;                       // 'latam-pass'
+  nome_oficial: string;
+  site_oficial?: string;
+  logo_svg?: string;                  // '/brands/latam-pass/logo.svg'
+  logo_negativo_svg?: string;
+  logo_mono_svg?: string;
+  url_origem_logo?: string;           // obrigatório para status 'aprovado'
+  baixado_em?: ISODate;               // obrigatório para status 'aprovado'
+  baixado_por?: ID;
+  regras_manual?: string;             // área de proteção, tamanho mínimo, cores
+  tamanho_minimo_px?: number;
+  status: StatusMarca;
+  criado_em: ISODateTime;
+  atualizado_em: ISODateTime;
+}
+
+// ---------------------------------------------------------------------------
+// Programas
+// ---------------------------------------------------------------------------
+
+export type TipoPrograma =
+  | 'aerea' | 'banco' | 'coalizao' | 'varejo' | 'cashback' | 'hotelaria' | 'cartao' | 'outro';
+
+export interface Program {
+  id: ID;
+  slug: string;
+  nome: string;
+  brand_id?: ID;
+  empresa_responsavel?: string;
+  tipo: TipoPrograma;
+  site_oficial?: string;
+  resumo?: string;                    // até 280 caracteres, escrito pela redação
+  tem_clube?: boolean | null;         // null = não informado
+  nome_clube?: string;
+  niveis?: string[];                  // nomes dos níveis/categorias
+  parceiros_transferencia?: ID[];     // outros Program.id
+  regras_acumulo?: string;            // texto rico curto
+  regras_resgate?: string;
+  validade_pontos?: string;
+  observacoes?: string;
+  status_editorial: StatusEditorial;
+  responsavel_id?: ID;
+  publicado_em?: ISODateTime;
+  atualizado_em: ISODateTime;         // última edição de conteúdo
+  verificado_em?: ISODateTime;        // última verificação completa (mostrado como "Atualizado em")
+  exemplo?: boolean;                  // true só em desenvolvimento
+}
+
+export type CategoriaMudanca = 'regras' | 'parceiros' | 'clube' | 'validade' | 'nome_marca' | 'outro';
+
+export interface ProgramChange {
+  id: ID;
+  program_id: ID;
+  data: ISODate;                      // data em que a mudança passou a valer (ou foi anunciada)
+  categoria: CategoriaMudanca;
+  resumo: string;                     // 1 a 2 frases
+  source_id: ID;                      // obrigatório
+  noticia_id?: ID;                    // notícia da LN relacionada
+  status_editorial: StatusEditorial;
+}
+
+// ---------------------------------------------------------------------------
+// Campanhas
+// ---------------------------------------------------------------------------
+
+export type TipoCampanha =
+  | 'transferencia_bonificada'
+  | 'compra_pontos_desconto'
+  | 'clube_bonus'
+  | 'acumulo_turbinado'
+  | 'resgate_desconto'
+  | 'outro';
+
+export type StatusCampanha = 'prevista' | 'ativa' | 'encerrada';   // sempre CALCULADO, nunca salvo à mão
+
+export interface Campaign {
+  id: ID;
+  slug: string;
+  titulo: string;
+  tipo: TipoCampanha;
+  programa_origem_id: ID;
+  programa_destino_id?: ID;           // transferências
+  bonus_min_pct?: number;             // 0–1000
+  bonus_max_pct?: number;
+  condicoes?: string;                 // texto curto, com limites e regras
+  inicio: ISODateTime;
+  fim: ISODateTime;
+  source_id: ID;                      // obrigatório
+  verificado_por: ID;
+  verificado_em: ISODateTime;
+  patrocinado: boolean;
+  patrocinador_brand_id?: ID;         // obrigatório se patrocinado = true
+  segmentos?: string[];               // reaproveitar os segmentos da Agenda
+  status_editorial: StatusEditorial;
+  exemplo?: boolean;
+}
+
+/** Status calculado a partir da data atual (fuso America/Sao_Paulo). */
+export function statusCampanha(c: Pick<Campaign, 'inicio' | 'fim'>, agora: Date): StatusCampanha {
+  const ini = new Date(c.inicio), fim = new Date(c.fim);
+  if (agora < ini) return 'prevista';
+  if (agora > fim) return 'encerrada';
+  return 'ativa';
+}
+
+export interface PrevisaoCampanha {
+  programa_origem_id: ID;
+  programa_destino_id?: ID;
+  tipo: TipoCampanha;
+  n_ocorrencias: number;              // >= 3 para existir
+  intervalo_mediano_dias: number;
+  ultima_inicio: ISODate;
+  janela_inicio: ISODate;             // ver 04-dados/previsao-campanhas.md
+  janela_fim: ISODate;
+  desde: ISODate;                     // data da ocorrência mais antiga usada
+  calculado_em: ISODateTime;
+}
+
+// ---------------------------------------------------------------------------
+// Conta, preferências, alertas e consentimentos
+// ---------------------------------------------------------------------------
+
+export type Perfil = 'consumidor' | 'profissional';
+
+export interface Usuario {
+  id: ID;
+  email: string;
+  nome?: string;
+  perfil?: Perfil;
+  cargo?: string;                     // só profissional
+  empresa?: string;                   // só profissional
+  area?: 'programa_fidelidade' | 'banco_emissor' | 'varejo' | 'viagem' | 'tecnologia' | 'agencia' | 'consultoria' | 'outro';
+  papel: Papel;                       // 'leitor' para o público
+  criado_em: ISODateTime;
+  excluido_em?: ISODateTime;          // exclusão lógica + rotina de anonimização
+}
+
+export interface Favorito { usuario_id: ID; program_id: ID; criado_em: ISODateTime; }
+
+export interface Alerta {
+  id: ID;
+  usuario_id: ID;
+  program_id?: ID;                    // por programa
+  tipo?: TipoCampanha;                // e/ou por tipo
+  ativo: boolean;
+  criado_em: ISODateTime;
+}
+
+export type Finalidade =
+  | 'newsletter_the_loyal'
+  | 'newsletter_the_loyal_pro'
+  | 'alertas_campanhas'
+  | 'compartilhar_com_patrocinador';  // sempre por evento/webinar específico
+
+export interface Consentimento {
+  id: ID;
+  usuario_id: ID;
+  finalidade: Finalidade;
+  contexto_id?: ID;                   // ex.: id do webinar, para 'compartilhar_com_patrocinador'
+  aceito: boolean;
+  texto_versao: string;               // ex.: 'consent-newsletter-v1'
+  texto_exibido: string;              // cópia do texto mostrado
+  origem: 'cadastro' | 'conta' | 'webinar' | 'bloco_newsletter';
+  ip_hash?: string;
+  criado_em: ISODateTime;             // registros são imutáveis; revogar = novo registro aceito=false
+}
+
+// ---------------------------------------------------------------------------
+// Newsletter
+// ---------------------------------------------------------------------------
+
+export type Newsletter = 'the_loyal' | 'the_loyal_pro';
+
+export interface EdicaoNewsletter {
+  id: ID;
+  newsletter: Newsletter;
+  assunto: string;
+  pre_cabecalho: string;
+  blocos: Array<
+    | { tipo: 'campanhas_ativas'; campaign_ids: ID[] }
+    | { tipo: 'mudancas_programas'; change_ids: ID[] }
+    | { tipo: 'noticias'; noticia_ids: ID[] }
+    | { tipo: 'agenda'; evento_ids: ID[] }
+    | { tipo: 'dado_semana'; texto: string; source_id: ID }
+    | { tipo: 'webinar'; webinar_id: ID }
+    | { tipo: 'patrocinio'; espaco_id: ID }
+    | { tipo: 'texto_livre'; html: string }
+  >;
+  agendada_para?: ISODateTime;
+  enviada_em?: ISODateTime;
+  status: 'rascunho' | 'agendada' | 'enviada' | 'cancelada';
+}
+
+
+// Modelos das fases 4 e 5 ficam fora do repositório público (decisão do dono, 16/12/2026).

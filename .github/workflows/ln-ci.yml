@@ -6,7 +6,7 @@
 name: ci
 on:
   pull_request:
-    branches: [main, staging]
+    branches: [main, staging, "fase-*"]   # fase-*: PRs empilhados do LN 2027 (lint, tipos e testes obrigatórios, ruleset ln-2027-fases)
   push:
     branches: [staging]
   workflow_dispatch:

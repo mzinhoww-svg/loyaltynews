@@ -19,6 +19,20 @@ const inter = localFont({
   adjustFontFallback: 'Arial',
 });
 
+/**
+ * Plus Jakarta Sans variável (subset latin, auto-hospedada, OFL 1.1): fonte do estilo LN no portal (LoyaltyNews 2027, LN-0.06).
+ * Mesmo arquivo que o Studio já usa e a mesma política da Inter: `optional` sem preload (sem CLS e sem disputar banda com o LCP).
+ */
+const jakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin-wght-normal.woff2',
+  weight: '200 800',
+  style: 'normal',
+  display: 'optional',
+  variable: '--ln-font-jakarta',
+  preload: false,
+  adjustFontFallback: 'Arial',
+});
+
 export const metadata: Metadata = {
   title: { default: 'Loyalty News', template: '%s · Loyalty News' },
   description: 'Notícias e inteligência do mercado brasileiro de fidelização.',
@@ -26,7 +40,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
+    // suppressHydrationWarning: o script do tema do portal grava data-theme no <html> antes da hidratação (LN-0.08).
+    <html lang="pt-BR" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

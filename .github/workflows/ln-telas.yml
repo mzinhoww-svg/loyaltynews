@@ -1,0 +1,36 @@
+# LN 2027, Fase 0: acessibilidade e capturas de tela. NÃO bloqueia merge (decisão do dono, 16/12/2026):
+# o job inteiro tem continue-on-error e não deve entrar nas checagens obrigatórias do ruleset.
+# Roda os testes de contraste e axe dos componentes LN e gera capturas 360/768/1440 claro/escuro com dados de exemplo.
+name: telas-ln
+on:
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: telas-ln-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  telas:
+    if: ${{ vars.LN_ACTIONS_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: "26.13.1", cache: npm}
+      - run: npm ci
+      - name: Contraste e axe dos componentes LN
+        run: npx vitest run --project ui packages/ui/src/__tests__/contraste-ln.test.ts packages/ui/src/__tests__/ln-componentes.test.tsx
+      - name: Capturas 360/768/1440, claro e escuro (build de e2e com dados de exemplo)
+        working-directory: apps/web
+        run: |
+          npx playwright install --with-deps chromium
+          node e2e/telas-ln.mjs ../../telas / /noticias /indicadores /agenda
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with: {name: telas-ln, path: telas/, retention-days: 14, if-no-files-found: ignore}

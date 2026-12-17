@@ -1,0 +1,128 @@
+/*
+ * Tema "ln" — LoyaltyNews sobre o estilo Mongarde
+ * --------------------------------------------------------------
+ * Carregue DEPOIS de styles.css e kit.css do estilo Mongarde
+ * (estilo de Matheus Mongarde, ZapFlow OS, licença MIT — mantenha
+ * o comentário de crédito e o LICENSE-ZapFlow.txt desses arquivos).
+ *
+ * Ative com: <html data-estilo="ln">            (tema claro)
+ *            <html data-estilo="ln" data-theme="dark">  (tema escuro)
+ *
+ * Esta camada troca SÓ os papéis de marca. Neutros (fundo, superfície,
+ * tintas, linhas) e cores de estado (ok, alerta, erro, info) continuam
+ * os do estilo original.
+ *
+ * IMPORTANTE: se os dashboards do Studio já tiverem tokens de cor da LN
+ * aplicados, ELES são a fonte da verdade. Ajuste os valores abaixo para
+ * bater com eles antes de usar este arquivo.
+ *
+ * Contrastes verificados (WCAG):
+ *   branco sobre #153C3C ............ 12,0:1
+ *   branco sobre #1E4F4F (hover) ....  9,2:1
+ *   #153C3C sobre #E7EFEE ........... 10,3:1
+ *   #111215 sobre #7FD1C7 (escuro) .. 10,6:1
+ *   #111318 sobre #D4A13D ...........  7,9:1
+ *   #8A5C10 sobre branco ............  5,8:1
+ */
+
+/* ---------- Tema claro ---------- */
+:root[data-estilo='ln'] {
+  /* Ação principal: verde-petróleo da LN no lugar do preto carvão */
+  --acao: #153C3C;
+  --acao-hover: #1E4F4F;
+  --acao-suave: #E7EFEE;
+  --acao-texto: #FFFFFF;
+
+  /* Marca LN (uso pontual: logotipo, links de destaque, foco) */
+  --ln-marca: #153C3C;
+  --ln-marca-media: #2E6B66;
+  --ln-marca-clara: #E7EFEE;
+  --ln-foco: #2E6B66;
+
+  /* Acento dos medidores: progresso, "agora" e pico.
+     Troque pelo acento que os dashboards já usam, se houver. */
+  --ci-acento: #D4A13D;
+  --ci-acento-claro: #F1DDB0;
+
+  /* Destaque em texto sobre fundo claro (rótulos, números-chave) */
+  --ln-destaque-texto: #8A5C10;
+
+  /* Fundo levemente esverdeado, para conversar com a marca */
+  --fundo: #F4F6F5;
+  --sidebar-bg: #F9FBFA;
+  --k-fundo: #F4F6F5;
+}
+
+/* ---------- Tema escuro ---------- */
+:root[data-estilo='ln'][data-theme='dark'] {
+  --acao: #7FD1C7;
+  --acao-hover: #A7E3DB;
+  --acao-suave: #16302E;
+  --acao-texto: #111215;
+
+  --ln-marca: #7FD1C7;
+  --ln-marca-media: #5FB8AD;
+  --ln-marca-clara: #16302E;
+  --ln-foco: #7FD1C7;
+
+  --ci-acento: #E2B65A;
+  --ci-acento-claro: #5A4520;
+
+  --ln-destaque-texto: #E2B65A;
+}
+
+/* ---------- Ajustes de componentes da LN ---------- */
+
+/* Foco visível e consistente em tudo que é clicável */
+:root[data-estilo='ln'] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ln-foco);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+/* Selo de logo: quadrado neutro onde vivem os logos reais das marcas */
+.ln-selo-logo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ln-selo-tam, 40px);
+  height: var(--ln-selo-tam, 40px);
+  padding: calc(var(--ln-selo-tam, 40px) * 0.15);
+  border-radius: var(--raio-controle, 12px);
+  background: #FFFFFF;            /* branco nos dois temas: logos foram feitos para fundo claro */
+  border: 1px solid var(--linha);
+  box-sizing: border-box;
+}
+.ln-selo-logo img { width: 100%; height: 100%; object-fit: contain; }
+.ln-selo-logo.is-grande { --ln-selo-tam: 64px; }
+.ln-selo-logo.is-monograma {
+  background: var(--rebaixo);
+  color: var(--tinta-2);
+  font-weight: 600;
+  font-size: calc(var(--ln-selo-tam, 40px) * 0.36);
+  letter-spacing: -0.02em;
+}
+
+/* Selos de transparência e de dado */
+.ln-selo { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+  border-radius: var(--raio-pilula, 999px); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ln-selo.is-patrocinado { background: var(--pastel-sol-soft); color: var(--pastel-sol-ink); }
+.ln-selo.is-afiliado    { background: var(--pastel-lilas-soft); color: var(--pastel-lilas-ink); }
+.ln-selo.is-estimativa  { background: var(--pastel-azul-soft); color: var(--pastel-azul-ink); }
+.ln-selo.is-atualizado  { background: var(--rebaixo); color: var(--tinta-2); font-weight: 500; }
+
+/* Estados de campanha (sempre com o texto junto) */
+.ln-status { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px;
+  border-radius: var(--raio-pilula, 999px); font-size: 12.5px; font-weight: 600; }
+.ln-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ln-status.is-ativa     { background: var(--ok-suave);   color: var(--ok); }
+.ln-status.is-prevista  { background: var(--info-suave); color: var(--info); }
+.ln-status.is-encerrada { background: var(--rebaixo);    color: var(--tinta-3); }
+
+/* Respeito a "reduzir movimento" em tudo que a LN adicionar */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-estilo='ln'] *, :root[data-estilo='ln'] *::before, :root[data-estilo='ln'] *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}

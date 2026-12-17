@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
+import { AlternarTema, Header, type HeaderLink, type HeaderMenu } from '@ln/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
@@ -13,6 +13,10 @@ export interface NavFlags {
   podcast: boolean;
   /** Diretório do Intelligence (Moves, Empresas, Pessoas): flag `intelligenceDiretorio`. */
   intelligence: boolean;
+  /** LN 2027: base de programas (/programas), flag `lnProgramas`. */
+  programas?: boolean;
+  /** LN 2027: calendário de campanhas (/campanhas), flag `lnCampanhas`. */
+  campanhas?: boolean;
   /** Executivos do setor (/executivos): flag `intelligencePessoas`. Opcional para não quebrar quem monta o cabeçalho sem ela. */
   executivos?: boolean;
 }
@@ -44,15 +48,19 @@ export function SiteHeader({
     ...(flags.podcast ? [L('/podcast', 'Podcast')] : []),
   ];
 
+  // LN 2027: Programas e Campanhas entram na barra quando as flags ligarem, também por cima de um menu publicado no Studio.
+  const novos = [...(flags.programas ? [L('/programas', 'Programas')] : []), ...(flags.campanhas ? [L('/campanhas', 'Campanhas')] : [])];
+
   // Menu publicado: cada item de topo vira um link da barra (os `filhos` não cabem na barra única; ficam no rodapé se este os publicar).
-  const links: HeaderLink[] = mainMenu?.length
+  const base: HeaderLink[] = mainMenu?.length
     ? mainMenu.filter((i) => flags.intelligence || !ehLinkDoDiretorio(i.href)).map((i) => L(i.href, i.label))
     : [L('/agenda', 'Agenda'), L('/entrevistas', 'Entrevistas'), ...optional, ...(flags.intelligence ? [L('/moves', 'Moves'), L('/intelligence', 'Intelligence')] : [])];
+  const links: HeaderLink[] = [...novos.filter((n) => !base.some((b) => b.href === n.href)), ...base];
   const menu: HeaderMenu = {
     label: 'Notícias',
     position: 0,
     contentTitle: 'Conteúdo',
-    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises')],
+    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
   };
 
   return (
@@ -66,15 +74,13 @@ export function SiteHeader({
       links={links}
       menu={menu}
       entrar={{ href: '/studio/entrar', label: 'Entrar' }}
-      cta={{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
+      // LN 2027 (ajuste do dono, 16/12): o botão preenchido é "Assinar The Loyal"; "Anuncie" vira link de texto ao lado de Entrar.
+      cta={flags.theLoyal ? { href: '/the-loyal', label: 'Assinar The Loyal', current: on('/the-loyal') } : { href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
+      textLinks={flags.theLoyal ? [{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }] : []}
       actions={
         <>
-          {flags.theLoyal && (
-            <Button href="/the-loyal" linkAs={Link} variant="secondary">
-              The Loyal
-            </Button>
-          )}
           <HeaderSearch />
+          <AlternarTema />
         </>
       }
     />
