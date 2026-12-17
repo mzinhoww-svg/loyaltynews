@@ -597,7 +597,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     }
     // 3) acervo retroativo (17/12/2026): barradas antigas de nota alta, com Haiku na redação, data original e sem LinkedIn
     if (!publishHalted && !report.haltedBy) {
-      try { await acervo(cfg); } catch (e) { log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}`); }
+      try { await acervo(cfg); } catch (e) { log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`); }
     }
     // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
     const counts = {
@@ -628,7 +628,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (!release) return false;
       try { await acervo(cfg); return true; } finally { await release(); }
     } catch (e) {
-      log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}`);
+      log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`);
       return false;
     } finally {
       running = false;
