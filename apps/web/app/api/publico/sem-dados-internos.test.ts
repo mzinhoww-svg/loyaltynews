@@ -36,6 +36,20 @@ import * as alertas from './alertas/route';
 import * as executivos from './executivos/route';
 import * as executivo from './executivos/[id]/route';
 import * as alertasCancelar from './alertas/cancelar/route';
+import * as conta from './conta/route';
+import * as contaEntrar from './conta/entrar/route';
+import * as contaSenha from './conta/entrar/senha/route';
+import * as contaLink from './conta/link/route';
+import * as contaSair from './conta/sair/route';
+import * as contaDados from './conta/dados/route';
+import * as contaConsent from './conta/consentimentos/route';
+import * as contaFavs from './conta/favoritos/route';
+import * as contaFav from './conta/favoritos/[programa]/route';
+import * as contaProgramas from './conta/programas/route';
+import * as contaAlertas from './conta/alertas/route';
+import * as contaAlerta from './conta/alertas/[id]/route';
+import * as contaDescadastro from './conta/descadastro/route';
+import { tokenDescadastro } from '@/lib/ln/conta';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
@@ -76,7 +90,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true, lnConta: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -164,6 +178,17 @@ afterAll(async () => {
 });
 
 type Resposta = { status: number; body: any; headers: Headers };
+// LN 2027, Fase 3: um leitor com sessão para as rotas da Conta LN (a conta só devolve dados do próprio leitor)
+process.env.LN_CONTA_SEGREDO ??= 'segredo-de-teste-da-conta-ln-com-32-ou-mais';
+let sessaoLeitor: Promise<{ cookie: string; id: string }> | null = null;
+const leitorDeTeste = () => (sessaoLeitor ??= (async () => {
+  const r = await call(contaEntrar.POST, 'POST', { path: '/api/publico/conta/entrar', body: { email: 'conta@example.org' } });
+  const token = new URL(r.body.link_de_teste, 'http://x').searchParams.get('t')!;
+  const u = await call(contaLink.POST, 'POST', { path: '/api/publico/conta/link', body: { token } });
+  const [l] = await app.db.select().from(schema.lnLeitores);
+  return { cookie: (u.headers.get('set-cookie') ?? '').split(';')[0]!, id: l!.id };
+})());
+const comoLeitor = async () => ({ cookie: (await leitorDeTeste()).cookie }) as unknown as Actor;
 const get = (h: any, path: string, extra: { params?: Record<string, string> } = {}) => call(h.GET, 'GET', { path: `/api/publico/${path}`, ...extra });
 /** Um caso por arquivo de rota: chama e devolve a resposta mais a prova de que ela veio com conteúdo (senão o teste não provaria nada). */
 const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) => unknown }> = {
@@ -204,6 +229,63 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   'alertas/cancelar': {
     chamar: () => call(alertasCancelar.POST, 'POST', { path: '/api/publico/alertas/cancelar', body: { email: 'leitor@example.org' } }),
     prova: (b) => b,
+  },
+  'conta': { chamar: async () => call(conta.GET, 'GET', { path: '/api/publico/conta', as: await comoLeitor() }), prova: (b) => b.perfil },
+  'conta/entrar': { chamar: () => call(contaEntrar.POST, 'POST', { path: '/api/publico/conta/entrar', body: { email: 'outra@example.org' } }), prova: (b) => b.status },
+  'conta/entrar/senha': {
+    chamar: async () => {
+      await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: await comoLeitor(), body: { senha: 'senha longa de teste' } });
+      return call(contaSenha.POST, 'POST', { path: '/api/publico/conta/entrar/senha', body: { email: 'conta@example.org', senha: 'senha longa de teste' } });
+    },
+    prova: (b) => b.destino,
+  },
+  'conta/link': {
+    chamar: async () => {
+      const r = await call(contaEntrar.POST, 'POST', { path: '/api/publico/conta/entrar', body: { email: 'conta@example.org' } });
+      return call(contaLink.POST, 'POST', { path: '/api/publico/conta/link', body: { token: new URL(r.body.link_de_teste, 'http://x').searchParams.get('t') } });
+    },
+    prova: (b) => b.destino,
+  },
+  'conta/sair': {
+    chamar: async () => {
+      const r = await call(contaEntrar.POST, 'POST', { path: '/api/publico/conta/entrar', body: { email: 'sair@example.org' } });
+      const u = await call(contaLink.POST, 'POST', { path: '/api/publico/conta/link', body: { token: new URL(r.body.link_de_teste, 'http://x').searchParams.get('t') } });
+      return call(contaSair.POST, 'POST', { path: '/api/publico/conta/sair', body: {}, as: { cookie: (u.headers.get('set-cookie') ?? '').split(';')[0] } as unknown as Actor });
+    },
+    prova: (b) => b.status,
+  },
+  'conta/dados': {
+    chamar: async () => {
+      const r = await contaDados.GET(new Request('http://localhost:3000/api/publico/conta/dados', { headers: { cookie: (await leitorDeTeste()).cookie } }), { params: Promise.resolve({}) });
+      return { status: r.status, body: await r.json(), headers: r.headers };
+    },
+    prova: (b) => b.conta,
+  },
+  'conta/consentimentos': {
+    chamar: async () => call(contaConsent.POST, 'POST', { path: '/api/publico/conta/consentimentos', as: await comoLeitor(), body: { finalidade: 'newsletter_the_loyal', aceito: true } }),
+    prova: (b) => b,
+  },
+  'conta/favoritos': { chamar: async () => call(contaFavs.PUT, 'PUT', { path: '/api/publico/conta/favoritos', as: await comoLeitor(), body: { programas: ['programa-publico'] } }), prova: (b) => b.programas[0] },
+  'conta/favoritos/[programa]': {
+    chamar: async () => call(contaFav.PUT, 'PUT', { path: '/api/publico/conta/favoritos/programa-publico', as: await comoLeitor(), params: { programa: 'programa-publico' } }),
+    prova: (b) => b.seguindo,
+  },
+  'conta/programas': { chamar: () => get(contaProgramas, 'conta/programas'), prova: (b) => b.programas[0] },
+  'conta/alertas': { chamar: async () => call(contaAlertas.POST, 'POST', { path: '/api/publico/conta/alertas', as: await comoLeitor(), body: { tipo: 'transfer_bonus' } }), prova: (b) => b.id },
+  'conta/alertas/[id]': {
+    chamar: async () => {
+      const a = await call(contaAlertas.POST, 'POST', { path: '/api/publico/conta/alertas', as: await comoLeitor(), body: { programa: 'programa-publico' } });
+      return call(contaAlerta.PATCH, 'PATCH', { path: '/x', as: await comoLeitor(), params: { id: a.body.id }, body: { ativo: false } });
+    },
+    prova: (b) => b.id,
+  },
+  'conta/descadastro': {
+    chamar: async () => {
+      const t = tokenDescadastro((await leitorDeTeste()).id, 'the_loyal');
+      const r = await contaDescadastro.POST(new Request(`http://localhost:3000/api/publico/conta/descadastro?t=${t}`, { method: 'POST', headers: { 'x-forwarded-for': '10.9.0.3' } }), { params: Promise.resolve({}) });
+      return { status: r.status, body: await r.json(), headers: r.headers };
+    },
+    prova: (b) => b.status,
   },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
