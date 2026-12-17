@@ -19,7 +19,7 @@ export type SocialHook = { channel: 'linkedin' | 'instagram'; run: (article: Aut
 export function socialResultLine(channel: string, r: LinkedInAutoPostResult | AutoPostResult): string {
   let why = r.status === 'posted' ? `agendado=${r.scheduledAt} recibo=${r.receipt.id}` : `motivo=${r.reason}`;
   // LinkedIn: forma do post (card T01 ou preview de link) e, se o card não saiu como pedido, o código do motivo
-  if (r.status === 'posted' && 'format' in r) why += ` formato=${r.format}${r.photo ? `/${r.photo}` : ''}${r.imageFallback ? ` plano_b=${r.imageFallback}` : ''}`;
+  if (r.status === 'posted' && 'format' in r) why += ` formato=${r.format}${r.photo ? `/${r.photo}` : ''}${r.imageFallback ? ` plano_b=${r.imageFallback}` : ''}${'via' in r && r.via ? ` via=${r.via}` : ''}${'mentions' in r && r.mentions ? ` mencoes=${r.mentions}` : ''}${'directFallback' in r && r.directFallback ? ` reserva=${r.directFallback}` : ''}`;
   return `[workers] social ${channel}: ${r.articleId || '-'} ${r.status} ${why}`;
 }
 

@@ -33,20 +33,28 @@ describe('little text', () => {
 });
 
 describe('marcação das empresas citadas', () => {
+  const PAGES_P: CompanyPage[] = [{ ...PAGES[0]!, naoAntesDe: ['Pass'] }, PAGES[1]!];
   const post = (body: string, title = 'Manchete') => `${title}\n\n${body}\n\n\nLeia a matéria completa: https://www.loyaltynews.com.br/noticia/latam-e-smiles?utm_source=linkedin\n\nRedação Loyalty News · #Fidelidade`;
 
-  test('empresa citada no corpo vira a linha "Na matéria" antes do link; o texto da matéria não muda', () => {
-    const { commentary, mentioned } = buildCommentary(post('A Latam avisa assinantes do Clube Latam Pass.'), PAGES);
+  test('marca na primeira citação natural, dentro do texto; nome de produto e manchete ficam como estão', () => {
+    const { commentary, mentioned } = buildCommentary(post('A Latam avisa assinantes do Clube Latam Pass.', 'Clube Latam Pass muda'), PAGES_P);
     assert.deepEqual(mentioned, [{ name: 'LATAM Airlines', orgId: '10116844' }]);
-    assert.ok(commentary.includes('A Latam avisa assinantes do Clube Latam Pass.'));
-    assert.ok(commentary.includes('\n\nNa matéria: @[LATAM Airlines](urn:li:organization:10116844)\n\nLeia a matéria completa: https://www.loyaltynews.com.br/noticia/latam-e-smiles?utm\\_source=linkedin'));
+    assert.ok(commentary.startsWith('Clube Latam Pass muda\n\nA @[LATAM Airlines](urn:li:organization:10116844) avisa assinantes do Clube Latam Pass.'));
+    assert.ok(!commentary.includes('Na matéria'));
+    assert.ok(commentary.includes('https://www.loyaltynews.com.br/noticia/latam-e-smiles?utm\\_source=linkedin'));
     assert.ok(commentary.endsWith('#Fidelidade'));
   });
 
-  test('citação só na manchete também marca; ordem do texto; URL não conta', () => {
-    assert.deepEqual(findCompanies(post('Nada aqui.', 'Smiles e Latam mudam regra'), PAGES).map((p) => p.name), ['Smiles', 'LATAM Airlines']);
-    assert.deepEqual(findCompanies(post('Sem empresa.'), PAGES), []);
-    assert.deepEqual(findCompanies('Texto #Latam e @Smiles e latamairlines', PAGES), []);
+  test('"Latam Pass" sozinho não marca; várias empresas na ordem; URL, hashtag e @ não contam', () => {
+    assert.deepEqual(findCompanies(post('O Latam Pass muda.'), PAGES_P), []);
+    assert.deepEqual(findCompanies(post('Smiles e Latam mudam regra.'), PAGES_P).map((p) => p.name), ['Smiles', 'LATAM Airlines']);
+    assert.deepEqual(findCompanies('Manchete\nTexto #Latam e @Smiles e latamairlines', PAGES_P), []);
+    assert.deepEqual(findCompanies(post('Nada aqui.', 'Smiles e Latam'), PAGES_P), []);
+  });
+
+  test('nome completo da página é trocado inteiro', () => {
+    const { commentary } = buildCommentary('M\nA Latam Airlines avisa.', PAGES);
+    assert.equal(commentary, 'M\nA @[LATAM Airlines](urn:li:organization:10116844) avisa.');
   });
 
   test('sem empresa do mapa: mesmo texto, só escapado', () => {
@@ -132,7 +140,7 @@ describe('auto-post: API direta com a mLabs de reserva', () => {
     assert.equal(body.author, 'urn:li:organization:145482856');
     assert.deepEqual(body.content.media.id, 'urn:li:image:C4E10AQ');
     assert.equal(body.visibility, 'PUBLIC');
-    assert.match(body.commentary, /Na matéria: @\[LATAM Airlines\]\(urn:li:organization:10116844\)/);
+    assert.match(body.commentary, /A @\[LATAM Airlines\]\(urn:li:organization:10116844\) avisa/);
     assert.doesNotMatch(body.commentary, /\bIA\b/);
     assert.equal(r.mentions, 1);
   });
