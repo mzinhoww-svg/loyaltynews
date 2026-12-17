@@ -46,7 +46,9 @@ afterAll(async () => { await t.close(); });
 
 describe('acervo retroativo', () => {
   it('configuração: ligado por padrão, lote 5, nota 60, para em 82%, Haiku redige e Sonnet checa', () => {
-    expect(acervoConfig({})).toEqual({ ligado: true, porRodada: 5, notaMin: 60, paraEmPct: 82, tetoMesMicro: 2_000_000, draftModel: 'claude-haiku-5-5', checkModel: 'claude-sonnet-5-5' });
+    expect(acervoConfig({})).toEqual({ ligado: true, porRodada: 5, notaMin: 60, paraEmPct: 82, tetoMesMicro: 2_000_000, draftModel: 'claude-haiku-5-5', checkModel: 'claude-sonnet-5-5', gratis: false, intervaloMin: 0 });
+    expect(acervoConfig({ LN_OPENCODE_API_KEY: 'x' })).toMatchObject({ gratis: true, porRodada: 10, intervaloMin: 20, draftModel: 'deepseek-v4.1-flash', checkModel: 'deepseek-v4-pro', triageModel: 'deepseek-v4.1-flash' });
+    expect(acervoConfig({ LN_OPENCODE_API_KEY: 'x', LN_ACERVO_MODEL_CHECK: 'claude-haiku-5-5' }).gratis).toBe(false);
     expect(acervoConfig({ LN_ACERVO_RETROATIVO: 'off' }).ligado).toBe(false);
     expect(acervoConfig({ LN_ACERVO_POR_RODADA: '0' }).ligado).toBe(false);
     expect(acervoConfig({ LN_ACERVO_POR_RODADA: '99' }).porRodada).toBe(20);

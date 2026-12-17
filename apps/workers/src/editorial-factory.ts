@@ -104,7 +104,42 @@ export interface AnthropicTransportOptions {
   triageModel?: string;
   /** Opcional: transporte de OUTRO provedor só para rascunho legado que exclui o provedor inteiro. Ausente = recusa. */
   independent?: ChatTransport;
+  /** Modelos que não começam por `claude-` vão ao OpenCode Go (assinatura do dono, 17/12/2026; ex.: DeepSeek). Ausente = recusa. */
+  opencode?: OpenCodeOptions;
   now?: () => Date;
+}
+
+// OpenCode Go (pedido do proprietário 17/12/2026): assinatura mensal com franquia própria; a chamada não tem custo marginal (usage.cost 0),
+// então não reserva no BudgetGate da Anthropic e entra no ledger da Fábrica como US$ 0. Endpoint compatível com OpenAI; a chave fica só
+// em env (LN_OPENCODE_API_KEY): o repositório é público. Franquia esgotada (429/402) para a rodada como orçamento esgotado.
+export const OPENCODE_PROVIDER = 'opencode-go';
+export const OPENCODE_BASE_URL = 'https://opencode.ai/zen/go/v1';
+export interface OpenCodeOptions { apiKey: string; baseUrl?: string; fetchImpl?: typeof fetch; session?: string; timeoutMs?: number }
+export const ehModeloOpenCode = (model: string): boolean => !normalizeModelId(model).startsWith('claude-');
+
+async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest, maxTokens: number): Promise<ChatResult> {
+  const f = o.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await f(`${(o.baseUrl ?? OPENCODE_BASE_URL).replace(/\/$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${o.apiKey}`, 'content-type': 'application/json', 'x-opencode-session': o.session ?? 'ln-fabrica' },
+      body: JSON.stringify({ model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: maxTokens }),
+      signal: AbortSignal.timeout(o.timeoutMs ?? 300_000),
+    });
+  } catch {
+    // rede/tempo: a matéria fica bloqueada pelo estágio (saída vazia), a rodada segue
+    return { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
+  }
+  if (res.status === 429 || res.status === 402) return { ok: false, refusal: 'budget_exhausted', detail: `OpenCode Go: franquia ou limite atingido (HTTP ${res.status})` };
+  if (res.status === 401 || res.status === 403) return { ok: false, refusal: 'model_disabled', detail: `OpenCode Go: chave recusada (HTTP ${res.status})` };
+  if (!res.ok) return { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
+  const j = await res.json().catch(() => null) as { model?: string; choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } } | null;
+  const text = j?.choices?.[0]?.message?.content ?? '';
+  return {
+    ok: true, provider: OPENCODE_PROVIDER, model: j?.model ?? model, text,
+    usage: { inputTokens: j?.usage?.prompt_tokens ?? 0, outputTokens: j?.usage?.completion_tokens ?? 0, costMicrosUsd: Math.round((j?.usage?.cost ?? 0) * 1_000_000) },
+  };
 }
 
 const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);
@@ -123,6 +158,10 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
       const model = triage ? (o.triageModel ?? DEFAULT_TRIAGE_MODEL) : CHECK_TASKS.has(req.taskClass) ? (o.checkModel ?? DEFAULT_CHECK_MODEL) : (o.draftModel ?? DEFAULT_DRAFT_MODEL);
       if ((req.excludeModels ?? []).some((x) => normalizeModelId(x) === normalizeModelId(model))) {
         return { ok: false, refusal: 'no_independent_provider', detail: `${req.taskClass} precisa de modelo distinto do redator (${model}); ajuste LN_MODEL_CHECK` };
+      }
+      if (ehModeloOpenCode(model)) {
+        if (!o.opencode) return { ok: false, refusal: 'model_disabled', detail: `${model} exige LN_OPENCODE_API_KEY (OpenCode Go)` };
+        return callOpenCode(o.opencode, model, req, triage ? Math.max(req.estimate.maxOutputTokens, 4_000) : Math.max(req.estimate.maxOutputTokens, 16_000));
       }
       const out = await callAnthropic(o.deps, {
         task, model,

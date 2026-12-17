@@ -546,6 +546,34 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     await s.client.close();
   });
 
+  it('OpenCode Go (LN_OPENCODE_API_KEY): DeepSeek Flash tria e redige, DeepSeek Pro checa e revisa; ignora o limite de uso; nada na Anthropic', async () => {
+    const sdk = new FakeAnthropic();
+    const { s, id } = await barradaAntiga({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
+    const chamadas: Array<{ model: string; auth: string; sessao: string }> = [];
+    const opencodeFetch = (async (_url: string, init: { headers: Record<string, string>; body: string }) => {
+      const b = JSON.parse(init.body) as { model: string; messages: Array<{ role: string; content: string }> };
+      chamadas.push({ model: b.model, auth: init.headers['authorization']!, sessao: init.headers['x-opencode-session']! });
+      const system = b.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+      const ev = /"id":"(ev_[0-9a-f]+)"/.exec(b.messages.filter((m) => m.role !== 'system').map((m) => m.content).join('\n'))?.[1] ?? 'ev_x';
+      const out = system.includes('Tarefa: triagem') ? { relevant: true, editoria: 'mercado' }
+        : system.includes('Tarefa: contexto') ? { notes: [] }
+        : system.includes('Tarefa: checagem') ? { verdicts: ['c1', 'c2', 'c3', 'c4'].map((claimId) => ({ claimId, verdict: 'pass' })) }
+        : system.includes('Tarefa: revis') ? { approve: true, issues: [] }
+        : { ...goodDraftOutput(ev), resumo: 'Programa fictício de teste fecha acordo de acúmulo com uma varejista.' };
+      return new Response(JSON.stringify({ model: b.model, choices: [{ message: { content: JSON.stringify(out) } }], usage: { prompt_tokens: 900, completion_tokens: 300, cost: 0 } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const ap = startEditorialAutopilot({ ...s.opts, env: { ...s.opts.env, LN_ACERVO_RETROATIVO: 'on', LN_OPENCODE_API_KEY: 'oc-teste' }, collector: collector(), usoOrcamento: async () => 0.99, opencodeFetch }, false)!;
+    expect(await ap.acervoAgora()).toBe(true);
+    expect(sdk.calls).toHaveLength(0);
+    expect(chamadas.map((c) => c.model)).toEqual(['deepseek-v4.1-flash', 'deepseek-v4.1-flash', 'deepseek-v4.1-flash', 'deepseek-v4-pro', 'deepseek-v4-pro']);
+    expect(chamadas.every((c) => c.auth === 'Bearer oc-teste' && c.sessao === 'ln-acervo')).toBe(true);
+    const rec = (await s.store.getArticle(id))!;
+    expect(rec.status).toBe('publicado');
+    expect(rec.draft).toMatchObject({ modelProvider: 'opencode-go', modelId: 'deepseek-v4.1-flash' });
+    expect(rec.factcheck).toMatchObject({ model: 'deepseek-v4-pro' });
+    await s.client.close();
+  });
+
   it('para no limite de uso do orçamento: nada redigido', async () => {
     const { s, id } = await barradaAntiga({});
     const antes = s.llm.calls.length;

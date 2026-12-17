@@ -22,12 +22,22 @@ export const ACERVO_AUTOR = 'sistema:acervo';
 export const ACERVO_DECISAO = 'PUBLICAR_IMEDIATAMENTE';
 export const ACERVO_MODEL_DRAFT = 'claude-haiku-5-5';
 export const ACERVO_MODEL_CHECK = 'claude-sonnet-5-5';
+/** Com LN_OPENCODE_API_KEY (OpenCode Go, assinatura do dono, 17/12/2026): DeepSeek Flash tria e redige, DeepSeek Pro checa e revisa (DP-116). */
+export const ACERVO_OPENCODE_DRAFT = 'deepseek-v4.1-flash';
+export const ACERVO_OPENCODE_CHECK = 'deepseek-v4-pro';
+const ehClaude = (m: string): boolean => m.trim().toLowerCase().startsWith('claude-');
 
 type Env = Record<string, string | undefined>;
 type DrizzleLike = { execute: (q: ReturnType<typeof sql>) => Promise<unknown> };
 const linhas = async <R>(db: DrizzleLike, q: ReturnType<typeof sql>): Promise<R[]> => ((await db.execute(q)) as { rows: R[] }).rows;
 
-export interface AcervoConfig { ligado: boolean; porRodada: number; notaMin: number; paraEmPct: number; tetoMesMicro: number; draftModel: string; checkModel: string }
+export interface AcervoConfig {
+  ligado: boolean; porRodada: number; notaMin: number; paraEmPct: number; tetoMesMicro: number; draftModel: string; checkModel: string; triageModel?: string;
+  /** Todos os modelos no OpenCode Go: sem custo marginal, então a parada por uso do orçamento e a verba do mês não se aplicam. */
+  gratis: boolean;
+  /** Intervalo do lote próprio do acervo, fora da rodada da Fábrica (0 = só no fim da rodada e na subida). */
+  intervaloMin: number;
+}
 
 /**
  * Verba do acervo por mês (US$). Decisão do proprietário (card de 17/12/2026): US$ 30 só em janeiro de 2027; nos demais meses, US$ 2.
@@ -48,15 +58,21 @@ export function acervoConfig(env: Env, mes = ''): AcervoConfig {
     const n = raw === '' ? padrao : Number(raw);
     return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : padrao;
   };
-  const porRodada = num('LN_ACERVO_POR_RODADA', 5, 0, 20);
+  const opencode = !!env['LN_OPENCODE_API_KEY']?.trim();
+  const draftModel = env['LN_ACERVO_MODEL_DRAFT']?.trim() || (opencode ? ACERVO_OPENCODE_DRAFT : ACERVO_MODEL_DRAFT);
+  const checkModel = env['LN_ACERVO_MODEL_CHECK']?.trim() || (opencode ? ACERVO_OPENCODE_CHECK : ACERVO_MODEL_CHECK);
+  const triageModel = env['LN_ACERVO_MODEL_TRIAGE']?.trim() || (opencode ? ACERVO_OPENCODE_DRAFT : undefined);
+  const gratis = opencode && !ehClaude(draftModel) && !ehClaude(checkModel) && !!triageModel && !ehClaude(triageModel);
+  const porRodada = num('LN_ACERVO_POR_RODADA', gratis ? 10 : 5, 0, 20);
   return {
     ligado: (env['LN_ACERVO_RETROATIVO'] ?? '').trim().toLowerCase() !== 'off' && porRodada > 0,
     porRodada,
     notaMin: num('LN_ACERVO_NOTA_MIN', 60, 0, 100),
     paraEmPct: num('LN_ACERVO_PARA_EM_PCT', 82, 0, 100),
     tetoMesMicro: Math.round(tetoDoMes(env, mes) * 1_000_000),
-    draftModel: env['LN_ACERVO_MODEL_DRAFT']?.trim() || ACERVO_MODEL_DRAFT,
-    checkModel: env['LN_ACERVO_MODEL_CHECK']?.trim() || ACERVO_MODEL_CHECK,
+    draftModel, checkModel, ...(triageModel ? { triageModel } : {}),
+    gratis,
+    intervaloMin: num('LN_ACERVO_INTERVALO_MIN', gratis ? 20 : 0, 0, 1440),
   };
 }
 

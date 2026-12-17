@@ -39,7 +39,7 @@ import {
 } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
 import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
-import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
+import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
 import { acervoConfig, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
@@ -271,6 +271,8 @@ export interface EditorialAutopilotOptions {
   log?: (line: string) => void;
   now?: () => Date;
   fetchImpl?: typeof fetch;
+  /** Só teste: rede do OpenCode Go (acervo). */
+  opencodeFetch?: typeof fetch;
   // ---- injeções de teste (o main não passa nenhuma) ----
   store?: EditorialStore;
   /** Gateway pronto do Editorial (teste). Em produção: Anthropic (SDK oficial) + BudgetGate com ledger PostgreSQL. */
@@ -369,19 +371,25 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       try { await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [a.articleId] }); }
       catch (e) { log(`[workers] acervo retroativo: nova tentativa de publicação falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
     }
-    const verba = await podeGastar(ac, uso);
+    // OpenCode Go (assinatura): sem custo marginal, o limite é a franquia do plano (429 para o lote como budget_exhausted)
+    const verba = ac.gratis ? { ok: true, usoPct: null as number | null } : await podeGastar(ac, uso);
     if (!verba.ok) { log(`[workers] acervo retroativo: parado pelo orçamento (uso ${verba.usoPct ?? '?'}%, limite ${ac.paraEmPct}%)`); return; }
     const gasto = await gastoDoAcervo(o.db as never, monthKey(now()));
     const media = gasto.materias ? ` (média US$ ${(gasto.micro / gasto.materias / 1_000_000).toFixed(3)} por matéria)` : '';
-    if (gasto.micro >= ac.tetoMesMicro) { log(`[workers] acervo retroativo: verba do mês esgotada (US$ ${(gasto.micro / 1_000_000).toFixed(2)} de ${(ac.tetoMesMicro / 1_000_000).toFixed(2)}, ${gasto.materias} matéria(s)${media})`); return; }
+    if (!ac.gratis && gasto.micro >= ac.tetoMesMicro) { log(`[workers] acervo retroativo: verba do mês esgotada (US$ ${(gasto.micro / 1_000_000).toFixed(2)} de ${(ac.tetoMesMicro / 1_000_000).toFixed(2)}, ${gasto.materias} matéria(s)${media})`); return; }
     let anthropic: AnthropicTransportOptions | undefined;
     if (!o.modelGateway) {
       const comp = productionComposition(o, env);
       if (!comp.anthropic) { log(`[workers] acervo retroativo: ${comp.skip ?? 'no_provider'}; nada redigido`); return; }
-      if (!ANTHROPIC_PRICES[ac.draftModel] || !ANTHROPIC_PRICES[ac.checkModel] || normalizeModelId(ac.draftModel) === normalizeModelId(ac.checkModel)) {
-        log('[workers] acervo retroativo: bad_model_config (LN_ACERVO_MODEL_DRAFT/LN_ACERVO_MODEL_CHECK sem preço ou iguais); nada redigido'); return;
+      const opencodeKey = env['LN_OPENCODE_API_KEY']?.trim();
+      const conhecido = (m: string): boolean => (ehModeloOpenCode(m) ? !!opencodeKey : !!ANTHROPIC_PRICES[m]);
+      if (!conhecido(ac.draftModel) || !conhecido(ac.checkModel) || (ac.triageModel && !conhecido(ac.triageModel)) || normalizeModelId(ac.draftModel) === normalizeModelId(ac.checkModel)) {
+        log('[workers] acervo retroativo: bad_model_config (LN_ACERVO_MODEL_DRAFT/LN_ACERVO_MODEL_CHECK sem preço, sem chave do OpenCode ou iguais); nada redigido'); return;
       }
-      anthropic = { ...comp.anthropic, draftModel: ac.draftModel, checkModel: ac.checkModel };
+      anthropic = {
+        ...comp.anthropic, draftModel: ac.draftModel, checkModel: ac.checkModel, ...(ac.triageModel ? { triageModel: ac.triageModel } : {}),
+        ...(opencodeKey ? { opencode: { apiKey: opencodeKey, session: 'ln-acervo', ...(o.opencodeFetch ? { fetchImpl: o.opencodeFetch } : {}) } } : {}),
+      };
     }
     const lote = await montarLoteAcervo({
       db: o.db as never, cfg: ac,
@@ -628,6 +636,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   };
 
   let acervoFirst: ReturnType<typeof setTimeout> | null = null;
+  let acervoInterval: ReturnType<typeof setInterval> | null = null;
   if (schedule) {
     const cfg = autopilotConfig(env); // valida os números já na subida
     first = setTimeout(() => {
@@ -639,6 +648,9 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const espera = Math.max(0, Number(env['LN_ACERVO_SUBIDA_MIN'] ?? 1) || 0) * 60_000;
       if (espera < cfg.firstDelayMs) acervoFirst = setTimeout(() => { log('[workers] acervo retroativo: lote da subida'); void acervoAgora(); }, espera);
     }
+    // lote próprio do acervo em intervalo (padrão 20 min no OpenCode Go): não depende da rodada da Fábrica, que para no degrau do orçamento
+    const acIntervalo = acervoConfig(env, monthKey(now())).intervaloMin;
+    if (acIntervalo > 0) acervoInterval = setInterval(() => void acervoAgora(), acIntervalo * 60_000);
   }
   return {
     tick,
@@ -647,6 +659,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       stopped = true;
       if (first) clearTimeout(first);
       if (acervoFirst) clearTimeout(acervoFirst);
+      if (acervoInterval) clearInterval(acervoInterval);
       if (interval) clearInterval(interval);
     },
   };
