@@ -44,6 +44,11 @@ export interface ArticleRecord {
     /** Versões anteriores (recibo + hash), da mais antiga para a mais nova. */
     previous?: Array<{ receiptId: string; contentSha256: string; at: string }>;
   };
+  /**
+   * Acervo retroativo (17/12/2026): matéria recuperada da fila de reavaliação sobre fato antigo. Publicada com `dataOriginal` (data do fato
+   * na fonte) em articles.publicado_em, sem LinkedIn e sem disputar o topo da home. `origem`: 'acervo' (lote automático) ou 'reentrada'.
+   */
+  retroativa?: { dataOriginal: string; origem: 'acervo' | 'reentrada' };
   /** Avisos publicados no corpo (errata/resposta), em ordem. Avisos anteriores nunca saem. */
   notices?: Array<{ caseId: string; kind: 'erratum' | 'right_of_reply'; text: string; at: string }>;
 }

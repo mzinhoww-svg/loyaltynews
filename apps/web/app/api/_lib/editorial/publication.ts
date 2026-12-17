@@ -100,14 +100,18 @@ export async function registerPublication(ctx: PublicationCtx, input: unknown): 
     throw new HttpError(409, 'PROJECTION_NOT_APPROVED', 'A projeção em articles não está aprovada para este id; emita o recibo antes.');
   }
   if (proj.status === 'aprovado' && pub) {
+    // Acervo retroativo (17/12/2026, pedido do proprietário): matéria recuperada de fato antigo vai ao ar com a DATA ORIGINAL do fato
+    // (fica no histórico e fora do topo da home). A marca vem do registro da Fábrica no banco, nunca do corpo da requisição.
+    const original = dataOriginalDe(rec, ctx.now());
     await ctx.db
       .update(schema.articles)
-      .set({ status: 'publicado', publicadoEm: new Date(pub.publishedAt) })
+      .set({ status: 'publicado', publicadoEm: original ?? new Date(pub.publishedAt) })
       .where(and(eq(schema.articles.id, articleId), inArray(schema.articles.status, ['aprovado'])));
     await ctx.db.insert(schema.articleTransitions).values({
       id: newId(), articleId, de: 'aprovado', para: 'publicado', actorId: actor.userId, nota: null, receiptId, at: new Date(pub.publishedAt),
     });
   }
+
   if (!r.alreadyPublished && pub) {
     await recordPublisher(ctx.db, {
       publicadoPor: actor.userId, role: actor.roles[0], aprovador: receipt.aprovador, receiptId, articleId, action: 'materia.publicada', sha: pub.contentSha256,
@@ -124,4 +128,10 @@ export async function registerPublication(ctx: PublicationCtx, input: unknown): 
       alreadyPublished: r.alreadyPublished,
     },
   };
+}
+
+/** Data original do fato para matéria do acervo retroativo: só se for válida e anterior a agora; senão, null (vale a data de hoje). */
+export function dataOriginalDe(rec: { retroativa?: { dataOriginal?: string } | undefined }, agora: Date): Date | null {
+  const t = Date.parse(rec.retroativa?.dataOriginal ?? '');
+  return Number.isFinite(t) && t < agora.getTime() ? new Date(t) : null;
 }

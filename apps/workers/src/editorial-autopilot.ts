@@ -35,13 +35,14 @@ import {
 import policyRaw from '@ln/modelops/policy-producao';
 import {
   ANTHROPIC_PRICES, BudgetGate, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, PostgresLedgerStore, createAnthropicMessages, gateConfigFromPolicy,
-  loadPolicyFile, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
+  loadPolicyFile, monthKey, readMonthSpend, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
 } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
 import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
+import { acervoConfig, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
 
 const EDITORIA_SLUGS: ReadonlySet<string> = new Set(EDITORIAS.map((e) => e.slug));
 
@@ -273,6 +274,8 @@ export interface EditorialAutopilotOptions {
   registry?: SourceRegistry;
   /** Serviço de leitura falso (teste). Produção: TavilyReader com LN_TAVILY_API_KEYS / LN_TAVILY_API_KEY. */
   reader?: ReaderPort;
+  /** Fração do teto mensal usada (teste). Produção: ledger do mês (budget_reservations + OpenBot) sobre o teto da política. */
+  usoOrcamento?: LerUsoOrcamento;
 }
 
 /**
@@ -341,6 +344,76 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     } catch (e) {
       log(`[workers] fábrica autônoma: vigia falhou: ${e instanceof Error ? e.message : String(e)}`);
     }
+  };
+
+  /** Acervo retroativo: um lote por rodada, depois das novas, só abaixo do limite de uso do orçamento. */
+  const acervo = async (cfg: ReturnType<typeof autopilotConfig>): Promise<void> => {
+    const ac = acervoConfig(env);
+    if (!ac.ligado) return;
+    const uso: LerUsoOrcamento = o.usoOrcamento ?? (async () => {
+      const cap = gateConfigFromPolicy(loadProductionPolicy(env)).capMicro;
+      const s = await readMonthSpend(o.db as unknown as SqlDatabase, monthKey(now()));
+      return cap > 0 ? s.totalMicro / cap : null;
+    });
+    // aprovadas do acervo que não chegaram ao ar numa rodada anterior (web fora do ar, p. ex.): publicar não gasta modelo
+    const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
+    for (const a of (await articlesWhere(store, { statuses: ['aprovado'] })).filter((x) => x.retroativa)) {
+      try { await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [a.articleId] }); }
+      catch (e) { log(`[workers] acervo retroativo: nova tentativa de publicação falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+    }
+    const verba = await podeGastar(ac, uso);
+    if (!verba.ok) { log(`[workers] acervo retroativo: parado pelo orçamento (uso ${verba.usoPct ?? '?'}%, limite ${ac.paraEmPct}%)`); return; }
+    const gasto = await gastoDoAcervo(o.db as never, monthKey(now()));
+    const media = gasto.materias ? ` (média US$ ${(gasto.micro / gasto.materias / 1_000_000).toFixed(3)} por matéria)` : '';
+    if (gasto.micro >= ac.tetoMesMicro) { log(`[workers] acervo retroativo: verba do mês esgotada (US$ ${(gasto.micro / 1_000_000).toFixed(2)} de ${(ac.tetoMesMicro / 1_000_000).toFixed(2)}, ${gasto.materias} matéria(s)${media})`); return; }
+    let anthropic: AnthropicTransportOptions | undefined;
+    if (!o.modelGateway) {
+      const comp = productionComposition(o, env);
+      if (!comp.anthropic) { log(`[workers] acervo retroativo: ${comp.skip ?? 'no_provider'}; nada redigido`); return; }
+      if (!ANTHROPIC_PRICES[ac.draftModel] || !ANTHROPIC_PRICES[ac.checkModel] || normalizeModelId(ac.draftModel) === normalizeModelId(ac.checkModel)) {
+        log('[workers] acervo retroativo: bad_model_config (LN_ACERVO_MODEL_DRAFT/LN_ACERVO_MODEL_CHECK sem preço ou iguais); nada redigido'); return;
+      }
+      anthropic = { ...comp.anthropic, draftModel: ac.draftModel, checkModel: ac.checkModel };
+    }
+    const lote = await montarLoteAcervo({
+      db: o.db as never, cfg: ac,
+      getEvidences: async (id) => { const r = await store.getArticle(id); return r?.status === 'bloqueado' && r.evidences.length ? r.evidences : null; },
+    });
+    for (const r of lote.repetidas) await decidirAcervo(o.db as never, r.articleId, 'recusar', r.motivo, now());
+    for (const r of lote.semAncora) await decidirAcervo(o.db as never, r.articleId, 'recusar', 'acervo: fonte secundária sem âncora autorizada', now());
+    if (!lote.retomar.length) { if (lote.repetidas.length || lote.semAncora.length) log(`[workers] acervo retroativo: 0 no lote (${lote.repetidas.length} repetida(s), ${lote.semAncora.length} sem âncora)`); return; }
+    for (const r of lote.retomar) {
+      const rec = await store.getArticle(r.articleId);
+      if (rec) await store.putArticle({ ...rec, retroativa: { dataOriginal: r.dataOriginal, origem: 'acervo' } });
+    }
+    const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
+    const fr = await runEditorialFactory({
+      db: o.db, flags, dryRun: false,
+      options: {
+        semColeta: true, maxArticles: lote.retomar.length, ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}),
+        retomar: lote.retomar.map((r) => ({ articleId: r.articleId, editoria: (EDITORIA_SLUGS.has(r.editoria) ? r.editoria : 'pontos') as Editoria, evidences: r.evidences })),
+      },
+      ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
+      ...(o.registry ? { registry: o.registry } : {}), ...(o.now ? { now: o.now } : {}),
+    });
+    let publicadas = 0;
+    for (const a of fr.articles.filter((x) => x.retomada)) {
+      let resultado = a.status;
+      if (a.status === 'aprovado') {
+        const rec = await store.getArticle(a.articleId);
+        if (rec && o.hooks?.illustrate) await illustrateSafely(store, rec, o.hooks.illustrate, log);
+        try {
+          const pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [a.articleId] });
+          const pr = pub.rows[0];
+          resultado = pr?.outcome === 'published' ? 'publicado' : `aprovado; publicação ${pr?.outcome ?? 'sem_resultado'}${pr?.code ? ` ${pr.code}` : ''}`;
+          if (pr?.outcome === 'published') publicadas++;
+        } catch (e) { resultado = `aprovado; publicacao_falhou:${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`; }
+      }
+      await store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.acervo', target: a.articleId, detail: `${resultado}; estágios ${a.stages.join('>') || '-'}` });
+      await decidirAcervo(o.db as never, a.articleId, a.stages.length ? 'reentrou' : 'reentrada_falhou', `acervo: ${resultado}; estágios ${a.stages.join('>') || '-'}`, now());
+    }
+    const bloqueadas = fr.articles.filter((x) => x.retomada && x.status === 'bloqueado').map((x) => (x.blockers[0] ?? 'sem_codigo'));
+    log(`[workers] acervo retroativo: lote ${lote.retomar.length}, publicadas ${publicadas}, bloqueadas ${bloqueadas.length}${bloqueadas.length ? ` (${[...new Set(bloqueadas)].join(',')})` : ''}, repetidas ${lote.repetidas.length}, sem âncora ${lote.semAncora.length}; uso do orçamento antes ${verba.usoPct}%, acervo no mês antes US$ ${(gasto.micro / 1_000_000).toFixed(2)}${media}${fr.haltedBy ? `; parada ${fr.haltedBy}` : ''}`);
   };
 
   const tick = async (): Promise<AutopilotTickReport> => {
@@ -417,7 +490,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         const pr = pub.rows[0];
         if (pr) {
           row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
-          if (pr.outcome === 'published' && o.hooks?.onPublished) {
+          if (pr.outcome === 'published' && o.hooks?.onPublished && !rec.retroativa) {
             const after = await store.getArticle(c.articleId);
             try { await o.hooks.onPublished(after ?? rec, pr); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${c.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
           }
@@ -445,7 +518,14 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         try {
           for (const p of await aprovadasParaReentrada(o.db as never, Math.min(limiteReentrada(env), remaining))) {
             const rec = await store.getArticle(p.articleId);
-            if (rec?.status === 'bloqueado' && rec.evidences.length) retomar.push({ articleId: p.articleId, editoria: (EDITORIA_SLUGS.has(p.editoria) ? p.editoria : rec.editoria) as Editoria, evidences: rec.evidences });
+            if (rec?.status === 'bloqueado' && rec.evidences.length) {
+              // fato antigo aprovado por pessoa: vai ao ar com a data original, sem LinkedIn (acervo retroativo, 17/12/2026)
+              const t = Date.parse(rec.evidences[0]?.publishedAt ?? '');
+              if (cfg.maxAgeDays > 0 && Number.isFinite(t) && now().getTime() - t > cfg.maxAgeDays * 86_400_000 && !rec.retroativa) {
+                await store.putArticle({ ...rec, retroativa: { dataOriginal: new Date(t).toISOString(), origem: 'reentrada' } });
+              }
+              retomar.push({ articleId: p.articleId, editoria: (EDITORIA_SLUGS.has(p.editoria) ? p.editoria : rec.editoria) as Editoria, evidences: rec.evidences });
+            }
             else await marcarReentrada(o.db as never, p.articleId, 'reentrada_falhou', `status ${rec?.status ?? 'ausente'}`, now());
           }
         } catch (e) { log(`[workers] fábrica autônoma: leitura da fila de reavaliação falhou: ${e instanceof Error ? e.message : String(e)}`); }
@@ -498,6 +578,10 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       if (handled.has(c.articleId)) continue;
       if (publishHalted) break;
       await handle(c);
+    }
+    // 3) acervo retroativo (17/12/2026): barradas antigas de nota alta, com Haiku na redação, data original e sem LinkedIn
+    if (!publishHalted && !report.haltedBy) {
+      try { await acervo(cfg); } catch (e) { log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}`); }
     }
     // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
     const counts = {

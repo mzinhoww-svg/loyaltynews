@@ -54,3 +54,17 @@ test('blog retomado sem página oficial ganha o aviso blog_unconfirmed para a re
   assert.equal(rep.articles[0]!.retomada, true);
   assert.ok(rep.articles[0]!.findings.some((f) => f.startsWith('blog_unconfirmed')));
 });
+
+test('acervo (semColeta): roda só as retomadas, sem chamar o coletor', async () => {
+  const sala = ok({ ...MOCK_SOURCE, id: 'sala', kind: 'press_room', host: 'sala.example', feedUrl: 'https://sala.example/feed' });
+  let coletas = 0;
+  const collector = { collectFeed: async () => { coletas++; return { evidences: [ev('sala', 'nova', '2026-12-17T10:00:00Z')], skipped: [] }; } } as unknown as Collector;
+  const gateway = { invoke: async () => ({ ok: false as const, refusal: 'budget_exhausted' as const, detail: 'teste' }) };
+  const store = new InMemoryEditorialStore();
+  const rep = await runFactory({ store, registry: new SourceRegistry([sala]), collector, gateway: gateway as never, audit: new InMemoryAuditLog(), flags: { editorialCollector: true, editorialPipeline: true }, now: () => NOW },
+    { semColeta: true, maxArticles: 1, retomar: [{ articleId: 'art_acervo', editoria: 'pontos', evidences: [ev('sala', 'velha', '2026-10-01T00:00:00Z')] }] });
+  assert.equal(coletas, 0);
+  assert.deepEqual(rep.sources, []);
+  assert.deepEqual(rep.articles.map((a) => a.articleId), ['art_acervo']);
+  assert.equal(rep.articles[0]!.retomada, true);
+});
