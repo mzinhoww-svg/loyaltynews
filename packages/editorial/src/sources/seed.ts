@@ -197,7 +197,7 @@ export const SEED_BASE_SOURCES: Source[] = [
     "host": "www.bcb.gov.br",
     "pathPrefix": null,
     "listingUrl": "https://www.bcb.gov.br/noticias",
-    "feedUrl": "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias?ano=2026",
+    "feedUrl": "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias",
     "termsUrl": "https://www.bcb.gov.br/acessoinformacao/politicaprivacidade",
     "termsStatus": "pending",
     "urlVerified": false,

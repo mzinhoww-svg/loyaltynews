@@ -44,6 +44,14 @@ export const APROVACOES: readonly AprovacaoFontes[] = [
     ids: ['infomoney'],
     reRevisar: true,
   },
+  {
+    decisao: 'editorias-2026-12-17',
+    revisor: 'proprietario-editorias-1712',
+    nota: 'Refino das editorias (17/12/2026): o proprietário pediu mais matérias em Bancos & Cartões e deu autonomia para executar. Banco Central: termos permitem reprodução citada a fonte; robots Allow /; feed oficial lido em 17/12 (Pix, Open Finance, crédito); feed sem ano fixo para não parar na virada.',
+    em: '2026-12-17T11:30:00Z',
+    ids: ['bcb'],
+    reRevisar: true,
+  },
 ];
 
 export async function aplicarAprovacoes(store: EditorialStore, aprovacoes: readonly AprovacaoFontes[] = APROVACOES, registry = new SourceRegistry(SEED_SOURCES)): Promise<SourcesEnableRow[]> {
