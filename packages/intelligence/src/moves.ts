@@ -13,7 +13,7 @@ export type ObservationResult =
   | { outcome: 'baseline'; personId: Uuid; roleId: Uuid }
   | { outcome: 'unchanged'; personId: Uuid; roleId: Uuid }
   | { outcome: 'move'; personId: Uuid; move: MoveRow }
-  | { outcome: 'ignored'; reason: 'stale_observation' | 'no_open_role_to_close' | 'subject_suppressed' | 'secondary_source_unconfirmed' };
+  | { outcome: 'ignored'; reason: 'stale_observation' | 'no_open_role_to_close' | 'subject_suppressed' | 'secondary_source_unconfirmed'; personId?: Uuid };
 
 /** Base gravada nos cargos vindos de fonte secundária (LinkedIn/The Org): "a confirmar", nunca fato. */
 export const SECONDARY_BASIS = 'a confirmar: fonte secundária (rede profissional/organograma público), sem confirmação em página oficial';
@@ -63,7 +63,8 @@ export async function processObservation(
     ).rows;
     const same2 = anyOpen.find((r) => r.normalized_title === normalizeTitle(obs.title));
     if (same2) return { outcome: 'unchanged', personId: person.id, roleId: same2.id };
-    if (anyOpen.some((r) => r.certainty === 'declared')) return { outcome: 'ignored', reason: 'secondary_source_unconfirmed' };
+    // Já tem cargo declarado (fonte oficial) nessa organização: a fonte secundária não muda nada, mas a pessoa é conhecida.
+    if (anyOpen.some((r) => r.certainty === 'declared')) return { outcome: 'ignored', reason: 'secondary_source_unconfirmed', personId: person.id };
     const roleId = await addRole(db, {
       personId: person.id, organizationId: orgId, title: obs.title, validFrom: observedOn, certainty: 'inferred', inferenceBasis: SECONDARY_BASIS,
       evidenceId: obs.evidenceId, observedAt: obs.observedAt,

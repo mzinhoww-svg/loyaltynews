@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
 import { formatDate } from '../../_lib/format';
+import { SeloLogo } from '@ln/ui';
 import { lerExecutivo, mesTxt } from '../../_lib/executivos';
+import { logoEmpresa } from '../../_lib/executivos-marcas';
 import { Foto } from '../_foto';
 import s from '../executivos.module.css';
 
@@ -31,13 +33,18 @@ export default async function ExecutivoPage({ params }: Props) {
       <PageHead title={x.nome} crumbs={[{ label: 'Executivos', href: '/executivos' }, { label: x.nome }]} />
       <div className={s.perfil}>
         <aside className={`${s.painel} ${s.lado}`}>
-          <Foto nome={x.nome} foto={x.foto} grande />
+          <Foto nome={x.nome} foto={x.foto} grande logo={logoEmpresa(x.empresa)} empresa={x.empresa} />
           {x.cargo ? <strong className={s.cargo}>{x.cargo}</strong> : null}
-          {x.empresa ? <span className={s.empresa}>{x.empresa}</span> : null}
-          {x.segmento ? <span className={s.resumo}>{x.segmento}</span> : null}
+          {x.empresa ? (
+            <Link className={s.empresaPerfil} href={`/executivos?empresa=${encodeURIComponent(x.empresa)}`}>
+              <SeloLogo nome={x.empresa} src={logoEmpresa(x.empresa)} />
+              {x.empresa}
+            </Link>
+          ) : null}
+          {x.segmento ? <span className={s.sub}>{x.segmento}</span> : null}
           {x.aConfirmar ? <span className={s.selo}>cargo a confirmar</span> : null}
           {x.perfil ? <a className={s.link} href={x.perfil} target="_blank" rel="noopener noreferrer nofollow">Perfil público no LinkedIn</a> : null}
-          {x.coletadoEm ? <span className={s.nota}>Dados de {mesTxt(x.coletadoEm)}</span> : null}
+          {x.coletadoEm ? <span className={s.sub}>Dados de {mesTxt(x.coletadoEm)}</span> : null}
         </aside>
         <div>
           {x.resumo ? (
@@ -52,10 +59,12 @@ export default async function ExecutivoPage({ params }: Props) {
               <ol className={s.tempo}>
                 {x.trajetoria.map((t, i) => (
                   <li key={`${t.org}-${t.from ?? i}`}>
-                    <strong>{t.title}</strong>
-                    <span>{t.org}</span>
-                    <br />
-                    <small>{mesTxt(t.from)} – {mesTxt(t.to, true)}</small>
+                    <SeloLogo nome={t.org} src={logoEmpresa(t.org)} />
+                    <div>
+                      <strong>{t.title}</strong>
+                      <span>{t.org}</span>
+                      <small>{mesTxt(t.from)} – {mesTxt(t.to, true)}</small>
+                    </div>
                   </li>
                 ))}
               </ol>

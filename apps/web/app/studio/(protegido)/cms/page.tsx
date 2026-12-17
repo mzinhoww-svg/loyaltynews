@@ -62,6 +62,11 @@ export default async function CmsList({ searchParams }: { searchParams: Promise<
         <Link className="st-btn sec" href="/studio/cms/correcoes">
           Correções e direito de resposta
         </Link>
+        {podeRevisar || podeEditar ? (
+          <Link className="st-btn sec" href="/studio/cms/reavaliacao">
+            Recuperação de barradas
+          </Link>
+        ) : null}
       </div>
 
       {paraRevisar !== null || paraPublicar !== null ? (

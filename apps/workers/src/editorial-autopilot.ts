@@ -26,10 +26,11 @@
 // Duas instâncias do worker: trava consultiva de sessão no PostgreSQL; quem não pega a trava pula a rodada.
 import type { Db } from '@ln/auth';
 import type { FlagName, FlagState } from '@ln/contracts';
+import { EDITORIAS } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
   type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
-  auditWhere,
+  auditWhere, articlesWhere, type Editoria, type Evidence,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -40,6 +41,9 @@ import { PgEditorialStore } from './editorial-store';
 import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
+import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
+
+const EDITORIA_SLUGS: ReadonlySet<string> = new Set(EDITORIAS.map((e) => e.slug));
 
 /**
  * Qual sub-checagem de cópia barrou (campo e tamanho/taxa), para diagnóstico pelo log. Só mensagens do gate no formato fixo, que
@@ -376,7 +380,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const remaining = Math.min(cfg.maxDaily - published.count, cfg.maxDailyAttempts - attempts.count);
     const report: AutopilotTickReport = { ran: true, articles: [] };
     // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
-    const pending = (await store.listArticles()).filter((a) => a.status === 'aprovado' && attempts.targets.has(a.articleId)).map((a) => a.articleId);
+    const pending = (await articlesWhere(store, { statuses: ['aprovado'] })).filter((a) => attempts.targets.has(a.articleId)).map((a) => a.articleId);
     const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
     /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
     const handled = new Set<string>();
@@ -436,8 +440,18 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const { anthropic } = comp;
       if (anthropic || o.modelGateway) {
         const flags: Partial<FlagState> = { editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoPortal: true, publicacaoAutonoma: true };
+        // recuperação de barradas (17/12/2026): as aprovadas por pessoa na fila de reavaliação voltam primeiro, dentro do teto
+        const retomar: Array<{ articleId: string; editoria: Editoria; evidences: Evidence[] }> = [];
+        try {
+          for (const p of await aprovadasParaReentrada(o.db as never, Math.min(limiteReentrada(env), remaining))) {
+            const rec = await store.getArticle(p.articleId);
+            if (rec?.status === 'bloqueado' && rec.evidences.length) retomar.push({ articleId: p.articleId, editoria: (EDITORIA_SLUGS.has(p.editoria) ? p.editoria : rec.editoria) as Editoria, evidences: rec.evidences });
+            else await marcarReentrada(o.db as never, p.articleId, 'reentrada_falhou', `status ${rec?.status ?? 'ausente'}`, now());
+          }
+        } catch (e) { log(`[workers] fábrica autônoma: leitura da fila de reavaliação falhou: ${e instanceof Error ? e.message : String(e)}`); }
         const fr = await runEditorialFactory({
           db: o.db, flags, dryRun: false, options: {
+            ...(retomar.length ? { retomar } : {}),
             maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}),
             // caminho rápido (10/12/2026): a aprovada vai ao ar na hora, sem esperar o fim do lote (a rodada leva ~1 h)
             onArticle: async (a) => {
@@ -450,6 +464,10 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           ...providerReading(env, o.reader),
         });
         report.haltedBy = fr.haltedBy;
+        for (const a of fr.articles.filter((x) => x.retomada)) {
+          try { await marcarReentrada(o.db as never, a.articleId, 'reentrou', `${a.status}; estágios ${a.stages.join('>') || '-'}`, now()); } catch { /* fica aprovada e volta na próxima */ }
+        }
+        if (retomar.length) log(`[workers] fábrica autônoma: ${fr.articles.filter((x) => x.retomada).length} de ${retomar.length} recuperada(s) da reavaliação voltaram à Fábrica`);
         for (const a of fr.articles) {
           await store.appendAudit({ at: now().toISOString(), userId: null, action: a.stages.length ? AUTOPILOT_ARTICLE_ACTION : AUTOPILOT_PREMODEL_ACTION, target: a.articleId, detail: `${a.status}; fonte ${a.sourceId}` });
           fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });

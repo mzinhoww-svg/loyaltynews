@@ -1,7 +1,7 @@
 {
  "schemaVersion": "executive-cards/1",
  "datasetId": "executivos-fidelidade-v1",
- "collectedAt": "2026-12-17T03:00:00Z",
+ "collectedAt": "2026-12-17T12:00:00Z",
  "collectedVia": "Crustdata, Monid/Data Legion e Exa (bases de perfis profissionais públicos do LinkedIn)",
  "decision": "DP-138",
  "people": [

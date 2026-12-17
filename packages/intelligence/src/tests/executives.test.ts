@@ -69,6 +69,19 @@ describe('cards de executivos (DP-138)', () => {
     expect(cards[0]!.profileUrl).toBe('https://www.linkedin.com/in/ana-teste');
   });
 
+  it('pessoa com cargo declarado em página oficial (ex.: alta administração) também ganha card', async () => {
+    await ingestBatch(db, {
+      schemaVersion: INGEST_SCHEMA_VERSION,
+      evidence: { sourceUrl: 'https://empresa-alfa.test/diretoria', sourceName: 'Página oficial', retrievedAt: '2026-11-01T00:00:00Z', contentHash: 'sha256:' + 'b'.repeat(64), excerpt: 'Ana Teste Silva, Diretora Geral' },
+      observations: [{ personName: 'Ana Teste Silva', orgName: 'Empresa Alfa', title: 'Diretora Geral', kind: 'present', observedAt: '2026-11-01T00:00:00Z' }],
+    }, ON);
+    const r = await loadExecutiveCards(db, ds(), ON);
+    expect(r).toMatchObject({ attributes: 1, skipped: 0 });
+    const cards = await listExecutiveCards(db);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ title: 'Diretora Geral', profileUrl: 'https://www.linkedin.com/in/ana-teste' });
+  });
+
   it('resumo da trajetória sai só de dados estruturados', () => {
     expect(careerSummary(ds().people[0]!.career, new Date('2026-12-16T00:00:00Z'))).toBe('2 anos no cargo atual; antes: Empresa Beta');
     expect(careerSummary([])).toBeNull();
