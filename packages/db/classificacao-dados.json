@@ -70,13 +70,13 @@
     ]
   },
   "totais": {
-    "tabelas": 134,
+    "tabelas": 136,
     "views": 2,
-    "objetos": 136,
-    "campos": 1201,
+    "objetos": 138,
+    "campos": 1218,
     "porClasse": {
       "publico": 13,
-      "interno": 73,
+      "interno": 75,
       "restrito": 50
     }
   },
@@ -2640,6 +2640,43 @@
         "ordem": "interno",
         "atualizado_por": "interno",
         "atualizado_em": "interno"
+      }
+    },
+    "public.editorial_reavaliacao": {
+      "schema": "public",
+      "tabela": "editorial_reavaliacao",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Nota 0–100 e justificativa de cada matéria barrada (somente-acréscimo); título e link públicos da fonte, sem dado pessoal.",
+      "fonte": "Reavaliação não destrutiva das matérias barradas (apps/workers/src/reavaliacao-editorial.ts) e fila do Studio /studio/cms/reavaliacao",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "versao": "interno",
+        "at": "interno",
+        "nota": "interno",
+        "faixa": "interno",
+        "proposta": "interno",
+        "editoria": "interno",
+        "source_id": "interno",
+        "motivo_original": "interno",
+        "record": "interno"
+      }
+    },
+    "public.editorial_reavaliacao_decisao": {
+      "schema": "public",
+      "tabela": "editorial_reavaliacao_decisao",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Decisões da redação sobre a fila de reavaliação (somente-acréscimo); usuario é o id interno de quem decidiu.",
+      "fonte": "Reavaliação não destrutiva das matérias barradas (apps/workers/src/reavaliacao-editorial.ts) e fila do Studio /studio/cms/reavaliacao",
+      "campos": {
+        "id": "interno",
+        "article_id": "interno",
+        "decisao": "interno",
+        "usuario": "interno",
+        "motivo": "interno",
+        "at": "interno"
       }
     }
   }

@@ -56,12 +56,21 @@ export interface FactoryOptions {
    * para o worker publicar a aprovada na hora em vez de esperar o lote inteiro. Falha aqui não derruba a rodada.
    */
   onArticle?: (row: ArticleRunReport) => Promise<void>;
+  /**
+   * Recuperação de barradas (17/12/2026): matérias que uma PESSOA aprovou na fila de reavaliação do Studio. Entram antes das novas e
+   * ocupam vaga de `maxArticles`; pulam só os filtros sem modelo que as barraram (antiga, fora do tema, blog sem âncora), porque a
+   * decisão humana os substitui. Triagem, redação, checagem de fatos e revisão final rodam como em qualquer matéria. Blog sem página
+   * oficial ganha o aviso `blog_unconfirmed` para a revisão.
+   */
+  retomar?: ReadonlyArray<{ articleId: string; editoria: ArticleJob['editoria']; evidences: ArticleJob['evidences'] }>;
 }
 
 export interface ArticleRunReport {
   articleId: string; sourceId: string; url: string; status: string; stages: Stage[]; blockers: BlockerCode[]; findings: string[];
   /** Páginas de fonte primária coletadas pelos links do post para ancorar uma matéria de fonte secundária (blog). */
   anchors?: string[];
+  /** Matéria barrada antes e devolvida à Fábrica por decisão humana na fila de reavaliação (17/12/2026). */
+  retomada?: boolean;
   /** Itens de outras fontes sobre o mesmo assunto que entraram nesta matéria (11/12/2026): ids e fontes. */
   juntos?: Array<{ articleId: string; sourceId: string }>;
 }
@@ -130,7 +139,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   fresh.sort((a, b) => hot(a) - hot(b) || prio(a) - prio(b) || tier(a) - tier(b) || (recent(b) - recent(a) || 0));
   // `maxArticles` conta só o que entra no pipeline de modelo; o barrado antes (blog sem âncora) não ocupa vaga nem tem teto por rodada
   // (MAX_PREMODEL_BLOCKS, sem teto desde 11/12/2026; cada um custa só uma busca das páginas linkadas, sem modelo)
-  const max = opts.maxArticles ?? fresh.length;
+  const max = opts.maxArticles ?? fresh.length + (opts.retomar?.length ?? 0);
   let modelSlots = 0; let premodel = 0; let offTopic = 0;
   const stageDeps: StageDeps = {
     gateway: deps.gateway, registry: collected.effective, audit: deps.audit, ...(deps.flags ? { flags: deps.flags } : {}),
@@ -142,7 +151,43 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   };
   // Matéria com várias fontes (11/12/2026): itens de fontes diferentes sobre o mesmo assunto entram juntos, liderados pelo primeiro
   // na ordem acima. O juntado não vira matéria própria: sua URL fica nas evidências do líder e não volta na próxima coleta.
-  const grupos = agruparPorAssunto(fresh);
+  // Recuperação de barradas (17/12/2026): as aprovadas por pessoa vão primeiro, com vaga de modelo, e pulam só os filtros sem modelo
+  const retomadas = new Set<string>();
+  for (const r of opts.retomar ?? []) {
+    if (retomadas.has(r.articleId) || !r.evidences.length) continue;
+    retomadas.add(r.articleId);
+    if (report.haltedBy || modelSlots >= max) { report.deferred.push(r.articleId); continue; }
+    const ev = r.evidences[0]!;
+    const row: ArticleRunReport = { articleId: r.articleId, sourceId: ev.sourceId, url: ev.url, status: 'rascunho', stages: [], blockers: [], findings: [], retomada: true };
+    report.articles.push(row);
+    const queue = new InMemoryQueue();
+    const processor = makeProcessor(stageDeps, queue);
+    const persisting = async (spec: Parameters<typeof processor>[0]) => {
+      const out = await processor(spec);
+      row.stages.push(spec.stage);
+      const rec = await applyOutcome(deps.store, spec.data, out, now().toISOString());
+      row.status = rec.status;
+      if (out.kind === 'blocked') {
+        row.blockers = out.blocked.blockers; row.findings = out.blocked.findings.map((f) => `${f.code}: ${f.message}`);
+        if (out.blocked.findings.some((f) => HALTING.has(f.code))) report.haltedBy = out.blocked.findings.find((f) => HALTING.has(f.code))!.code;
+      }
+      return out;
+    };
+    const job: ArticleJob = { articleId: r.articleId, editoria: r.editoria, evidences: [...r.evidences], attempt: 0 };
+    const semOficial = ev.sourceTier === 'secondary' && !r.evidences.some((e) => e.sourceTier !== 'secondary');
+    modelSlots++;
+    await queue.enqueue({ stage: 'triage', jobId: `${r.articleId}:triage:retomada`, data: job });
+    await queue.drain(persisting);
+    if (semOficial) {
+      const unconfirmed: Finding = { code: 'blog_unconfirmed', message: 'recuperada da fila de reavaliação sem página oficial: confirmar no programa antes de publicar' };
+      const rec = await deps.store.getArticle(r.articleId);
+      if (rec) await deps.store.putArticle({ ...rec, findings: [...rec.findings, unconfirmed] });
+      row.findings = [...row.findings, `${unconfirmed.code}: ${unconfirmed.message}`];
+    }
+    await deps.store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.article', target: r.articleId, detail: `${row.status}; retomada da reavaliação; estágios: ${row.stages.join('>')}` });
+    if (opts.onArticle) await opts.onArticle(row).catch(() => undefined);
+  }
+  const grupos = agruparPorAssunto(fresh.filter((i) => !retomadas.has(i.articleId)));
   const anteriores = await deps.store.listArticles();
   const juntosDe = new Map(grupos.map((g) => [g.lider.articleId, g.juntos] as const));
   const ordem = grupos.map((g) => g.lider);

@@ -69,6 +69,8 @@ import type { LinhaComTratamento, Tratada } from '@/lib/studio/piloto-violacoes'
 import type { AcaoDecisao, PedidoDetalhe, PedidoLinha } from '@/lib/studio/titular-view';
 import type { Achado, Checklist, Fechamento, Leitura, MateriaId, MateriaPiloto } from '@/lib/studio/piloto-view';
 import { dispatchEditorial } from '@/app/api/_lib/editorial';
+import type { Indicadores as IndicadoresReavaliacao, ItemReavaliacao } from '@/app/api/_lib/editorial/reavaliacao';
+export type RespostaReavaliacao = { indicadores: IndicadoresReavaliacao; items: ItemReavaliacao[]; total: number; limit: number; offset: number };
 import { chamar, type Despachante } from './backend';
 
 type Handler = (req: Request, ctx?: { params?: Promise<Record<string, string>> }) => Promise<Response>;
@@ -422,6 +424,10 @@ export const api = {
     fontesRegistro: () => chamar(dispatchEditorial, `${E}/sources`),
     /** Pautas autorais (DP-29): fila com o estado e o resultado do worker. */
     pautas: () => chamar<{ items: PautaVista[] }>(dispatchEditorial, `${E}/pautas`),
+    /** Reavaliação das barradas (17/12/2026): fila com nota 0–100, indicadores e decisões em lote. */
+    reavaliacao: (query: Record<string, string | undefined> = {}) => chamar<RespostaReavaliacao>(dispatchEditorial, `${E}/reavaliacao`, { query }),
+    decidirReavaliacao: (corpo: { articleIds: string[]; decisao: 'aprovar' | 'recusar' | 'monitorar'; motivo?: string }) =>
+      chamar<{ registradas: number; ignoradas: string[] }>(dispatchEditorial, `${E}/reavaliacao/decisao`, { metodo: 'POST', corpo }),
     enviarPauta: (corpo: unknown) => chamar<{ id: string; estado: 'pendente' }>(dispatchEditorial, `${E}/pautas`, { metodo: 'POST', corpo }),
     abrirCorrecao: (corpo: unknown) => chamar(dispatchEditorial, `${E}/corrections`, { metodo: 'POST', corpo }),
     /** Passos do caso: verify-requester, preserve-evidence, triage, ack-legal, publish-notice, reconcile-social, entities-rebuilt, close. */

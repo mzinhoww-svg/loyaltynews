@@ -12,6 +12,8 @@ export { MemoryReadBudget, StopGuard, ChainedReader } from './collector/collecto
 export { StoreReadBudget, StoreHostBudget, HOST_READ_ACTION, HOST_PAUSE_ACTION, HOST_PAUSE_MS, registeredCollectorGuards } from './factory/read-budget';
 export { purgeRawText, withdrawCollected, RAW_TEXT_RETENTION_DAYS, RAW_TEXT_ACTION } from './factory/raw-text';
 export { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './rules/blog-anchor';
+export { NOTA_VERSAO, notaEditorial, semAcento } from './rules/nota-editorial';
+export type { NotaEditorial, FaixaNota, PropostaNota, ItemParaNota, FonteParaNota, CriterioNota } from './rules/nota-editorial';
 export { EXCLUDED_SOURCES, RESTRICTED_BLOGS, isExcludedSource, isRestrictedBlog } from './collector/restricted';
 export { TavilyReader, parseTavilyKeys } from './collector/tavily-reader';
 export { FirecrawlReader, parseFirecrawlKey } from './collector/firecrawl-reader';
@@ -43,6 +45,7 @@ export * from './corrections/corrections';
 
 export const PACKAGE_NAME = '@ln/editorial' as const;
 export * from './api/handlers';
+export { authorize as authorizeEditorial, isErr as isEditorialErr } from './api/common';
 export * from './api/store';
 export * from './api/source-handlers';
 export * from './api/pauta-handlers';
