@@ -41,7 +41,7 @@ Hoje as inscrições ficam em `newsletter_subscribers` (DP-132): e-mail, nome op
 
 ## Testes
 - Novos: conta (11), e-mails (4), fila de alertas (2) e Newsletter do Studio (4). Também inventários de dados internos (13 rotas novas), origem da escrita (descadastro sem sessão), política de cache (`/conta`), RBAC e módulos do Studio.
-- Bateria das áreas tocadas (`lib/ln`, `api/publico`, `api/studio/newsletter`, `api/studio/promocoes`, `lib/studio`, `packages/auth`, `packages/db`, cache e origem): **719 passando**, 0 falhas.
+- `npx vitest run` na raiz, com a `main` de hoje mesclada: **5.629 passando**, 0 falhas (54 ignorados, 1 falha esperada já existente).
 - `tsc --noEmit` limpo em `apps/web`, e eslint limpo nos arquivos tocados.
 
 ## Capturas
