@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Botao, useAviso } from '@ln/ui';
 import { enviarEvento } from '@/lib/ln/eventos';
-import type { TipoCampanha } from '@/lib/ln/campanhas';
+import type { TipoCampanha } from '@/lib/ln/tipos-campanha';
 import { chamarConta } from './api';
 
 type Estado = 'carregando' | 'visitante' | 'nao' | 'sim';

@@ -5,7 +5,7 @@ import { Botao, BotaoLink, CampoTexto, Painel, Radio, Selecao, useAviso } from '
 import {
   AREAS, NEWSLETTERS, NOMES_AREA, NOMES_FINALIDADE, NOMES_NEWSLETTER, RITMO_NEWSLETTER, FINALIDADE_DA_NEWSLETTER, type Finalidade, type Perfil,
 } from '@/lib/ln/conta';
-import { ROTULO_TIPO, type TipoCampanha } from '@/lib/ln/campanhas';
+import { ROTULO_TIPO, type TipoCampanha } from '@/lib/ln/tipos-campanha';
 import { enviarEvento } from '@/lib/ln/eventos';
 import type { ResumoConta } from '../../_lib/conta-ln';
 import { chamarConta, mensagemDeErro } from './api';

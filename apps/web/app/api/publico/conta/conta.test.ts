@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { schema } from '@ln/db';
-import { tokenDescadastro } from '@/lib/ln/conta';
+import { tokenDescadastro } from '@/lib/ln/conta-segredos';
 import { call, makeApp, type Actor } from '../../_lib/testkit';
 import { mostraLinkDeTeste } from '../../_lib/ln-conta';
 import * as conta from './route';
@@ -115,15 +115,16 @@ describe('cadastro e conta', () => {
     expect(r.body.newsletters).toEqual({ the_loyal: false, the_loyal_pro: false });
     expect(r.body.alertas_consentidos).toBe(false);
     expect(r.body.consentimentos).toEqual([]);
-    expect((await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: leitor(c), body: { concluiu_etapa: 1 } })).body.etapa).toBe(2);
+    expect((await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: leitor(c), body: { nome: 'Davi', concluiu_etapa: 1 } })).body.etapa).toBe(2);
     expect((await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: leitor(c), body: { perfil: 'consumidor', cargo: 'Gerente', concluiu_etapa: 2 } })).body.etapa).toBe(4);
     r = await call(conta.GET, 'GET', { path: '/api/publico/conta', as: leitor(c) });
-    expect(r.body.perfil).toMatchObject({ perfil: 'consumidor', cargo: null });
+    expect(r.body.perfil).toMatchObject({ perfil: 'consumidor', cargo: null, nome: 'Davi' }); // etapa que não manda o nome não o apaga
     await call(favs.PUT, 'PUT', { path: '/api/publico/conta/favoritos', as: leitor(c), body: { programas: ['livelo', 'rascunho-x', 'livelo'] } });
     await call(consent.POST, 'POST', { path: '/api/publico/conta/consentimentos', as: leitor(c), body: { finalidade: 'newsletter_the_loyal', aceito: true, origem: 'cadastro' } });
     expect((await call(consent.POST, 'POST', { path: '/api/publico/conta/consentimentos', as: leitor(c), body: { finalidade: 'compartilhar_com_patrocinador', aceito: true } })).status).toBe(400);
     expect((await call(conta.PATCH, 'PATCH', { path: '/api/publico/conta', as: leitor(c), body: { concluiu_etapa: 4 } })).body.etapa).toBe(5);
     r = await call(conta.GET, 'GET', { path: '/api/publico/conta', as: leitor(c) });
+    expect(r.body.perfil.nome).toBe('Davi');
     expect(r.body.favoritos).toEqual([{ slug: 'livelo', nome: 'Livelo' }]);
     expect(r.body.newsletters).toEqual({ the_loyal: true, the_loyal_pro: false });
     expect(r.body.consentimentos).toHaveLength(1);

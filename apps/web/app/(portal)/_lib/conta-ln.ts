@@ -2,7 +2,8 @@
 import { cookies } from 'next/headers';
 import { getDeps } from '@/app/api/_lib/deps';
 import { leitorDaSessao, programasPublicados, resumoDaConta, type Leitor } from '@/app/api/_lib/ln-conta';
-import { COOKIE_LEITOR, tokenValido } from '@/lib/ln/conta';
+import { COOKIE_LEITOR } from '@/lib/ln/conta';
+import { tokenValido } from '@/lib/ln/conta-segredos';
 import { runtimeFlags } from '@/lib/runtime-flags';
 
 export const contaLigada = (): boolean => runtimeFlags().lnConta === true;

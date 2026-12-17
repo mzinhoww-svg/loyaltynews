@@ -3,15 +3,8 @@
 // errada e acrescenta condições, link de participação, segmentos e patrocínio. Status e previsão são sempre calculados.
 import { diaSP, statusCampanha, type Previsao, type StatusCampanha } from '@ln/intelligence';
 
-export const TIPOS_CAMPANHA = ['transfer_bonus', 'points_purchase', 'club', 'award_sale', 'accrual'] as const;
-export type TipoCampanha = (typeof TIPOS_CAMPANHA)[number];
-export const ROTULO_TIPO: Record<TipoCampanha, string> = {
-  transfer_bonus: 'Transferência bonificada',
-  points_purchase: 'Compra de pontos',
-  club: 'Clube',
-  award_sale: 'Resgate com desconto',
-  accrual: 'Acúmulo turbinado',
-};
+export { TIPOS_CAMPANHA, ROTULO_TIPO, type TipoCampanha } from './tipos-campanha';
+import { TIPOS_CAMPANHA, ROTULO_TIPO, type TipoCampanha } from './tipos-campanha';
 export const ESTADOS_CURADORIA = ['para_verificar', 'verificada', 'descartada'] as const;
 export type EstadoCuradoria = (typeof ESTADOS_CURADORIA)[number];
 export const ROTULO_ESTADO: Record<EstadoCuradoria, string> = { para_verificar: 'Para verificar', verificada: 'Verificada', descartada: 'Descartada' };

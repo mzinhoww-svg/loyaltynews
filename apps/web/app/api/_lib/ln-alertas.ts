@@ -6,7 +6,8 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import { programName, programById } from '@ln/intelligence';
-import { aceitou, diaSaoPaulo, tokenDescadastro } from '@/lib/ln/conta';
+import { aceitou, diaSaoPaulo } from '@/lib/ln/conta';
+import { tokenDescadastro } from '@/lib/ln/conta-segredos';
 import { ROTULO_TIPO, type TipoCampanha } from '@/lib/ln/campanhas';
 import { emailAlerta, type EmailPronto } from '@/lib/ln/emails';
 

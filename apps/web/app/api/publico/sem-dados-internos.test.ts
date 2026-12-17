@@ -49,7 +49,7 @@ import * as contaProgramas from './conta/programas/route';
 import * as contaAlertas from './conta/alertas/route';
 import * as contaAlerta from './conta/alertas/[id]/route';
 import * as contaDescadastro from './conta/descadastro/route';
-import { tokenDescadastro } from '@/lib/ln/conta';
+import { tokenDescadastro } from '@/lib/ln/conta-segredos';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));

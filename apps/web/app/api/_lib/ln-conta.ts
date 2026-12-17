@@ -10,9 +10,10 @@ import { acquireAttempt, releaseAttempt, type Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
   AREAS, COOKIE_LEITOR, FINALIDADES, FINALIDADE_DA_NEWSLETTER, LINK_MINUTOS, NEWSLETTERS, PERFIS, SESSAO_DIAS, TEXTOS_CONSENTIMENTO,
-  aceitou, confereSenha, consentimentosVigentes, destinoSeguro, hashSenha, hashToken, lerTokenDescadastro, novoToken, proximaEtapa, tokenValido,
+  aceitou, consentimentosVigentes, destinoSeguro, proximaEtapa,
   type Finalidade, type OrigemConsentimento, type Perfil,
 } from '@/lib/ln/conta';
+import { confereSenha, hashSenha, hashToken, lerTokenDescadastro, novoToken, tokenValido } from '@/lib/ln/conta-segredos';
 import { TIPOS_CAMPANHA } from '@/lib/ln/campanhas';
 import { HttpError, exigirEscritaDoProprioSite, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
 
@@ -31,7 +32,8 @@ const naoAutenticado = () => new HttpError(401, 'UNAUTHENTICATED', 'Entre na sua
 
 const Email = z.string().trim().toLowerCase().email().max(320);
 const Senha = z.string().min(12).max(128);
-const TextoOpc = (max: number) => z.string().trim().max(max).nullable().optional().transform((v) => (v ? v : null));
+/** Texto opcional: vazio vira null (apaga); AUSENTE continua undefined (não mexe no que já está salvo). */
+const TextoOpc = (max: number) => z.string().trim().max(max).nullable().optional().transform((v) => (v === undefined ? undefined : v ? v : null));
 
 function portao(req: Request, c: RouteCtx, escrita = true): void {
   if (!contaAtiva(c)) throw naoEncontrado();
