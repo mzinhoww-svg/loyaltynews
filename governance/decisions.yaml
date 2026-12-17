@@ -1737,5 +1737,18 @@
       "DP-132",
       "DP-139"
     ]
+  },
+  {
+    "id": "DP-141",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) ligou em produção, em 17/12/2026, as páginas /programas (Fase 1) e /campanhas (Fase 2) do LN 2027, com a frase '/programas e /campanhas podem ser ligados', depois de aprovar as duas fases e o cálculo único do próximo bônus (Fase 2). Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread '/programas', 17/12/2026",
+    "data": "2026-12-17",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnProgramas e lnCampanhas com production DP-141 e em PRODUCTION_FLAGS_ON; /programas, /campanhas, blocos de campanhas na home e no programa, Agenda no visual LN e /indicadores com o cálculo único.",
+    "vinculo": [
+      "DP-139",
+      "DP-140"
+    ]
   }
 ]

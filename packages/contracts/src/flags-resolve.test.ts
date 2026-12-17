@@ -133,13 +133,13 @@ describe('ADR-022 resolveFlags', () => {
     for (const APP_ENV of ['production', 'PRODUCAO', ' producao ']) {
       const r = resolveFlags({ APP_ENV });
       expect(r.ambiente).toBe('production');
-      expect(r.on).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor', 'portalMarketData', 'intelligenceAssinantes', 'analytics', 'lnMarketData']);
-      expect(r.state).toEqual({ ...FLAG_DEFAULTS, portalFormularios: true, publicacaoPortal: true, editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoAutonoma: true, instagram: true, linkedin: true, intelligencePessoas: true, adServerVendas: true, agendaColetor: true, portalMarketData: true, intelligenceAssinantes: true, analytics: true, lnMarketData: true });
-      expect(r.logLine).toBe('flags ligadas: portalFormularios (DP-57, production, por commit), publicacaoPortal (DP-76, production, por commit), editorialCollector (DP-115, production, por commit), editorialPipeline (DP-115, production, por commit), modelosHabilitados (DP-115, production, por commit), publicacaoAutonoma (DP-115, production, por commit), instagram (DP-115, production, por commit), linkedin (DP-115, production, por commit), intelligencePessoas (DP-118, production, por commit), adServerVendas (DP-118, production, por commit), agendaColetor (DP-126, production, por commit), portalMarketData (DP-132, production, por commit), intelligenceAssinantes (DP-136, production, por commit), analytics (DP-137, production, por commit), lnMarketData (DP-140, production, por commit)');
+      expect(r.on).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor', 'portalMarketData', 'intelligenceAssinantes', 'analytics', 'lnMarketData', 'lnProgramas', 'lnCampanhas']);
+      expect(r.state).toEqual({ ...FLAG_DEFAULTS, portalFormularios: true, publicacaoPortal: true, editorialCollector: true, editorialPipeline: true, modelosHabilitados: true, publicacaoAutonoma: true, instagram: true, linkedin: true, intelligencePessoas: true, adServerVendas: true, agendaColetor: true, portalMarketData: true, intelligenceAssinantes: true, analytics: true, lnMarketData: true, lnProgramas: true, lnCampanhas: true });
+      expect(r.logLine).toBe('flags ligadas: portalFormularios (DP-57, production, por commit), publicacaoPortal (DP-76, production, por commit), editorialCollector (DP-115, production, por commit), editorialPipeline (DP-115, production, por commit), modelosHabilitados (DP-115, production, por commit), publicacaoAutonoma (DP-115, production, por commit), instagram (DP-115, production, por commit), linkedin (DP-115, production, por commit), intelligencePessoas (DP-118, production, por commit), adServerVendas (DP-118, production, por commit), agendaColetor (DP-126, production, por commit), portalMarketData (DP-132, production, por commit), intelligenceAssinantes (DP-136, production, por commit), analytics (DP-137, production, por commit), lnMarketData (DP-140, production, por commit), lnProgramas (DP-141, production, por commit), lnCampanhas (DP-141, production, por commit)');
       expect(r.warnings).toEqual([]);
     }
     expect(FLAG_RELEASES.portalFormularios).toEqual({ staging: 'DP-57', production: 'DP-57' });
-    expect([...PRODUCTION_FLAGS_ON]).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor', 'portalMarketData', 'intelligenceAssinantes', 'analytics', 'lnMarketData']);
+    expect([...PRODUCTION_FLAGS_ON]).toEqual(['portalFormularios', 'publicacaoPortal', 'editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma', 'instagram', 'linkedin', 'intelligencePessoas', 'adServerVendas', 'agendaColetor', 'portalMarketData', 'intelligenceAssinantes', 'analytics', 'lnMarketData', 'lnProgramas', 'lnCampanhas']);
     expect(FLAG_DEFAULTS.portalFormularios).toBe(false); // o padrão do código continua desligado
   });
 
@@ -221,6 +221,8 @@ describe('ADR-022 resolveFlags', () => {
       { nome: 'intelligenceAssinantes', decisao: 'DP-136' },
       { nome: 'analytics', decisao: 'DP-137' },
       { nome: 'lnMarketData', decisao: 'DP-140' },
+      { nome: 'lnProgramas', decisao: 'DP-141' },
+      { nome: 'lnCampanhas', decisao: 'DP-141' },
     ]);
     expect(productionFlagsByCommit([])).toEqual([]);
     expect(() => productionFlagsByCommit(['openbotDispatch'])).toThrow(
