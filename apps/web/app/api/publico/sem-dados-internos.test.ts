@@ -54,6 +54,9 @@ import * as contaDescadastro from './conta/descadastro/route';
 import * as estudosPub from './estudos/route';
 import * as estudoPub from './estudos/[slug]/route';
 import * as estudoBaixar from './estudos/[slug]/baixar/route';
+import * as fornecedoresPub from './fornecedores/route';
+import * as fornecedorPub from './fornecedores/[slug]/route';
+import * as fornecedorApresentacao from './fornecedores/[slug]/apresentacao/route';
 import { tokenDescadastro } from '@/lib/ln/conta-segredos';
 import * as proInteresse from './pro/interesse/route';
 import * as proPlanos from './pro/planos/route';
@@ -99,7 +102,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true, lnConta: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true, lnCampanhas: true, lnConta: true, lnPro: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -180,6 +183,13 @@ beforeAll(async () => {
   expect((await call(programaFontes.POST, 'POST', { params: { id: pid }, body: { bloco: 'geral', url: 'https://programa.example/regulamento', titulo: 'Regulamento' }, as: chefe })).status).toBe(201);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
+
+  // LN 2027, Fase 5: um fornecedor publicado no diretório (ligado a uma marca)
+  await app.db.insert(schema.lnBrands).values({ id: 'marca-fornecedor', slug: 'fornecedor-publico', officialName: 'Fornecedor Público', status: 'pendente', createdAt: new Date(T), updatedAt: new Date(T) });
+  await app.db.insert(schema.lnFornecedores).values({
+    id: 'forn-1', slug: 'fornecedor-publico', brandId: 'marca-fornecedor', descricao: 'Plataforma de fidelidade.', solucoes: ['cashback'], cases: [{ titulo: 'Case', resumo: 'Resumo.' }],
+    status: 'publicado', criadoPor: 'teste', criadoEm: new Date(T), atualizadoEm: new Date(T),
+  });
 }, 180_000);
 // LN 2027, Fase 5 (flag lnPro): um estudo publicado com o PDF (o hash do arquivo nunca sai em rota pública)
 beforeAll(async () => {
@@ -348,6 +358,12 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
       return { status: r.status, body: Buffer.from(await r.arrayBuffer()).toString('latin1'), headers: r.headers };
     },
     prova: (b) => (b as string).startsWith('%PDF-'),
+  },
+  'fornecedores': { chamar: () => get(fornecedoresPub, 'fornecedores'), prova: (b) => b.data.fornecedores[0] },
+  'fornecedores/[slug]': { chamar: () => get(fornecedorPub, 'fornecedores/fornecedor-publico', { params: { slug: 'fornecedor-publico' } }), prova: (b) => b.data.cases[0] },
+  'fornecedores/[slug]/apresentacao': {
+    chamar: () => call(fornecedorApresentacao.POST, 'POST', { path: '/api/publico/fornecedores/fornecedor-publico/apresentacao', params: { slug: 'fornecedor-publico' }, body: { nome: 'Pessoa Exemplo', email: 'pessoa@example.org', mensagem: 'Quero uma apresentação.' } }),
+    prova: (b) => b.status,
   },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),

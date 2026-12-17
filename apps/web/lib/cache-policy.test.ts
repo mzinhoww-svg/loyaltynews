@@ -41,6 +41,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/conta/entrar/link': 'no-store',
   '/pro/estudos': 'no-store', // LN 2027 (flag lnPro): formulário de download e sessão do leitor
   '/pro/estudos/:slug': 'no-store',
+  '/pro/fornecedores': 'no-store', // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores; o detalhe tem o formulário de pedido de apresentação
+  '/pro/fornecedores/:slug': 'no-store',
   '/campanhas': 'padrao-next', // LN 2027 (flag lnCampanhas): force-dynamic, sem dado de pessoa
   '/campanhas/:slug': 'padrao-next',
   '/busca/sugestoes': 'padrao-next', // JSON de sugestões da busca do cabeçalho; o handler define o próprio Cache-Control (60 s na resposta boa, no-store no 400 e no indisponível)
@@ -116,10 +118,11 @@ describe('política de cache do portal: páginas com pessoas e matéria ficam em
     '/intelligence', '/intelligence/empresas', '/intelligence/empresas/123', '/intelligence/pessoas', '/intelligence/pessoas/abc',
     '/moves', '/moves/1', '/executivos', '/executivos/abc', '/noticia/qualquer-slug', '/studio', '/studio/cms/materia', '/sitemap.xml', '/agenda/evento-x', '/agenda/evento-x/ics', '/assinante/um-token', '/conta', '/conta/cadastro', '/conta/entrar/link',
     '/pro/estudos', '/pro/estudos/um-estudo',
+    '/pro/fornecedores', '/pro/fornecedores/x',
   ];
   it('lista fechada: todas saem com no-store, por regra explícita', () => {
     for (const p of COM_PESSOAS) expect(cacheControlDe(p), p).toBe(semCacheDe(p));
-    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*', '/pro/estudos/:path*']);
+    expect([...PAGINAS_NO_STORE]).toEqual(['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*', '/pro/estudos/:path*', '/pro/fornecedores/:path*']);
   });
   it('nenhuma regra de cache público alcança uma página com pessoas', () => {
     for (const p of COM_PESSOAS) {

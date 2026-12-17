@@ -41,6 +41,8 @@ export const PAGINAS_CACHEAVEIS = ['/', '/editoria/:slug', '/noticias', '/flash'
 export const PAGINAS_NO_STORE = ['/intelligence/:path*', '/moves/:path*', '/executivos/:path*', '/noticia/:path*', '/studio/:path*', '/sitemap.xml', '/agenda/:slug', '/agenda/:slug/ics', '/assinante/:path*', '/conta/:path*',
   // LN 2027, Fase 5 (flag lnPro): estudos com formulário de download e a sessão do leitor
   '/pro/estudos/:path*',
+  // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores com formulário de pedido de apresentação
+  '/pro/fornecedores/:path*',
 ] as const;
 
 export interface PortalHeaderRule {
