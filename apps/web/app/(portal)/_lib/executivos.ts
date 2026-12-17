@@ -42,7 +42,7 @@ export async function lerExecutivo(id: string): Promise<ExecutivoDetalhePublico 
       const r = await fetch(`${base}/api/publico/executivos/${encodeURIComponent(id)}`, { cache: 'no-store', headers: { accept: 'application/json' } });
       if (!r.ok) return null;
       const d = ((await r.json()) as { data: ExecutivoDetalhePublico }).data;
-      return { ...d, foto: d.foto?.startsWith('/') ? base + d.foto : d.foto };
+      return { ...d, imprensa: d.imprensa ?? [], foto: d.foto?.startsWith('/') ? base + d.foto : d.foto };
     } catch { return null; }
   }
   try {

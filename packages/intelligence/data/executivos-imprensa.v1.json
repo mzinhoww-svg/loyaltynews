@@ -1,0 +1,2806 @@
+{
+ "schemaVersion": "executive-press/1",
+ "collectedAt": "2026-12-17T13:00:00Z",
+ "collectedVia": "Exa (busca web), conferido por nome e empresa",
+ "escopo": "Diretores e CEOs de programas de fidelidade e aéreas",
+ "pessoas": {
+  "https://www.linkedin.com/in/debora-franchim-61010250": [
+   {
+    "titulo": "Smiles muda regras para atrair quem prioriza a Gol e sobe tarifa especial após 6 anos",
+    "url": "https://exame.com/invest/mercados/smiles-muda-regras-para-atrair-quem-prioriza-a-gol-e-sobe-tarifa-especial-apos-6-anos/",
+    "fonte": "Exame",
+    "data": "2026-12-14"
+   },
+   {
+    "titulo": "Smiles lança categoria vitalícia para reconhecer clientes mais fiéis: entenda",
+    "url": "https://www.mercadoeeventos.com.br/noticias/smiles-lanca-categoria-vitalicia-para-reconhecer-clientes-mais-fieis/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-12-10"
+   },
+   {
+    "titulo": "Smiles muda regras do programa, facilita acesso ao Magno e anuncia novidades",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/smiles-muda-regras-do-programa-facilita-acesso-ao-magno-e-anuncia-novidades/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-12-10"
+   }
+  ],
+  "https://www.linkedin.com/in/carlosgatto": [
+   {
+    "titulo": "Americanas: juíza vê indícios de apagamento de provas",
+    "url": "https://www1.folha.uol.com.br/mercado/2026/07/juiza-ve-indicios-de-apagamento-de-provas-em-computadores-que-americanas-entregou-a-policia.shtml",
+    "fonte": "Folha de S.Paulo",
+    "data": "2026-07-31"
+   },
+   {
+    "titulo": "Ame Digital adota Data Lake no Microsoft Azure para inteligência analítica",
+    "url": "https://abes.org.br/en/ame-digital-adota-data-lake-no-microsoft-azure-para-inteligencia-analitica/",
+    "fonte": "ABES",
+    "data": "2022-02-03"
+   },
+   {
+    "titulo": "Ame Digital adota Data Lake no Microsoft Azure",
+    "url": "https://portalerp.com/br/noticia/amedigital-adota-data-lake-no-microsoft-azure",
+    "fonte": "Portal ERP",
+    "data": "2022-01-07"
+   },
+   {
+    "titulo": "Ame Digital: data lake na Microsoft Azure",
+    "url": "https://www.baguete.com.br/noticias/ame-digital-data-lake-na-microsoft-azure",
+    "fonte": "Baguete",
+    "data": "2021-12-21"
+   },
+   {
+    "titulo": "Com crescimento de três dígitos, Ame Digital adota Data Lake no Microsoft Azure para inteligência analítica",
+    "url": "https://news.microsoft.com/source/latam/company-news-pt-br/com-crescimento-de-tres-digitos-ame-digital-adota-data-lake-no-microsoft-azure-para-inteligencia-analitica/?lang=pt-br",
+    "fonte": "Microsoft Source LATAM",
+    "data": "2021-12-21"
+   }
+  ],
+  "https://www.linkedin.com/in/daniel-marino-bicudo": [
+   {
+    "titulo": "Azul reorganiza liderança e redefine áreas comerciais e de negócios",
+    "url": "https://brasilturis.com.br/2026/09/01/azul-reorganiza-lideranca-e-redefine-areas-comerciais-e-de-negocios/",
+    "fonte": "Brasilturis",
+    "data": "2026-09-01"
+   },
+   {
+    "titulo": "Azul anuncia mudanças na liderança executiva",
+    "url": "https://aeromagazine.uol.com.br/artigo/azul-reestrutura-lideranca-area-comercial-fidelidade-negocios.html",
+    "fonte": "Aero Magazine",
+    "data": "2026-09-01"
+   },
+   {
+    "titulo": "Fábio Campos assume Comercial da Azul e Bicudo fica com Azul Viagens e Logística; entenda",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/08/fabio-campos-assume-comercial-da-azul-e-bicudo-fica-com-azul-viagens-e-logistica-entenda_231592.html",
+    "fonte": "Panrotas",
+    "data": "2026-08-31"
+   },
+   {
+    "titulo": "Daniel Bicudo e Giulliana Mesquita comentam premiação do Azul Fidelidade",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/05/daniel-bicudo-e-giulliana-mesquita-comentam-premiacao-do-azul-fidelidade_228851.html",
+    "fonte": "Panrotas",
+    "data": "2026-05-25"
+   }
+  ],
+  "https://www.linkedin.com/in/jason-ward-": [
+   {
+    "titulo": "Azul EVP marketing: 'We focus very much on having a great operation and on time performance'",
+    "url": "https://centreforaviation.com/news/azul-evp-marketing-we-focus-very-much-on-having-a-great-operation-and-on-time-performance-1373862",
+    "fonte": "CAPA",
+    "data": "2026-09-29"
+   },
+   {
+    "titulo": "Azul dispara ofertas na Semana do Cliente com passagens a partir de R$ 199,90",
+    "url": "https://nordestemagazine.com.br/azul-dispara-ofertas-na-semana-do-cliente-com-passagens-a-partir-de-r-19990/",
+    "fonte": "Nordeste Magazine",
+    "data": "2026-09-15"
+   },
+   {
+    "titulo": "Mais chances de se aproximar do público",
+    "url": "https://valor.globo.com/empresas/noticia/2026/07/20/mais-chances-de-se-aproximar-do-publico.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-07-20"
+   },
+   {
+    "titulo": "Azul reposiciona programa de fidelidade após reestruturação e quase saída do Chapter 11",
+    "url": "https://brazileconomy.com.br/empresas/2026/01/azul-reposiciona-programa-de-fidelidade-apos-reestruturacao-e-quase-saida-do-chapter-11/",
+    "fonte": "Brazil Economy",
+    "data": "2026-01-28"
+   },
+   {
+    "titulo": "Azul tem novo diretor de marketing",
+    "url": "https://valor.globo.com/empresas/marketing/noticia/2026/01/13/azul-tem-novo-diretor-de-marketing.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-01-13"
+   }
+  ],
+  "https://www.linkedin.com/in/thais-haberli-b711482b": [
+   {
+    "titulo": "Azul (AZUL) Q3 2026 Earnings Call Transcript",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/11/13/azul-azul-q3-2026-earnings-call-transcript/",
+    "fonte": "The Motley Fool",
+    "data": "2026-11-13"
+   },
+   {
+    "titulo": "Earnings call transcript: Azul posts record q2 2026 revenue as stock slips By Investing.com",
+    "url": "https://www.investing.com/news/transcripts/earnings-call-transcript-azul-posts-record-q2-2026-revenue-as-stock-slips-93CH-4861087",
+    "fonte": "Investing.com",
+    "data": "2026-08-14"
+   },
+   {
+    "titulo": "Azul S.A. (AZUL) Analyst/Investor Day Transcript",
+    "url": "https://seekingalpha.com/article/4920994-azul-s-a-azul-analyst-investor-day-transcript",
+    "fonte": "Seeking Alpha",
+    "data": "2026-07-09"
+   },
+   {
+    "titulo": "Desalavancagem orgânica: como a Azul (AZUL4) reduzirá endividamento",
+    "url": "https://www.suno.com.br/noticias/azul-azul4-desalavancagem-organica-endividamento/",
+    "fonte": "Suno Notícias",
+    "data": "2023-02-17"
+   }
+  ],
+  "https://www.linkedin.com/in/césar-grandolfo-3b8a1129": [
+   {
+    "titulo": "Azul Conecta fecha acordo com Auren para compensação de emissões de todos os voos de 2026",
+    "url": "https://umsoplaneta.globo.com/financas/negocios/noticia/2026/10/07/azul-conecta-fecha-acordo-com-auren-para-compensacao-de-emissoes-de-todos-os-voos-de-2026.ghtml",
+    "fonte": "Um Só Planeta (Globo)",
+    "data": "2026-10-07"
+   },
+   {
+    "titulo": "César Grandolfo assume diretoria Institucional e Tributária da Azul",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2026/05/cesar-grandolfo-assume-diretoria-institucional-e-tributaria-da-azul_228969.html",
+    "fonte": "Panrotas",
+    "data": "2026-05-28"
+   },
+   {
+    "titulo": "Aeroporto de Mossoró retoma voos para Recife a partir de setembro",
+    "url": "https://g1.globo.com/rn/rio-grande-do-norte/noticia/2026/04/02/aeroporto-mossoro-voos-recife.ghtml",
+    "fonte": "G1",
+    "data": "2026-04-02"
+   },
+   {
+    "titulo": "Transporte de cargas é essencial para consolidar novos voos do NE para Porto, diz executivo da Azul",
+    "url": "https://www.opovo.com.br/noticias/economia/2025/06/06/transporte-de-cargas-e-essencial-para-consolidar-novos-voos-do-ne-para-porto-diz-executivo-da-azul.html",
+    "fonte": "O Povo",
+    "data": "2025-06-06"
+   },
+   {
+    "titulo": "Azul anuncia voos diretos de Campinas para Porto e Montevidéu",
+    "url": "https://www.panrotas.com.br/aviacao/novas-rotas/2025/02/azul-anuncia-voos-de-campinas-para-porto-portugal-e-montevideu-uruguai_214789.html",
+    "fonte": "Panrotas",
+    "data": "2025-02-26"
+   }
+  ],
+  "https://www.linkedin.com/in/jose-maluf-5671893a": [
+   {
+    "titulo": "Azul hires airline veteran",
+    "url": "https://platform.ishkaairfinance.com/Widget/SaveAsPDF/3596751",
+    "fonte": "Ishka / Airfinance Global",
+    "data": "2025-05-01"
+   }
+  ],
+  "https://www.linkedin.com/in/monica-t-afonso": [
+   {
+    "titulo": "Copa Airlines amplia ‘stopover’ no Panamá",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/copa-airlines-amplia-stopover-no-panama-01122026/",
+    "fonte": "R7",
+    "data": "2026-12-01"
+   },
+   {
+    "titulo": "Brasil se consolida como segundo mercado global da Copa Airlines",
+    "url": "https://prontopraviajar.com.br/copa-airlines-amplia-frequencias-brasil-frota-nova-entrevista-monica-afonso/",
+    "fonte": "Pronto Pra Viajar",
+    "data": "2026-10-21"
+   },
+   {
+    "titulo": "'Voar no Brasil não é mais desafiante que em outros países', diz CEO da Copa Airlines no Brasil",
+    "url": "https://oglobo.globo.com/economia/negocios/noticia/2026/07/27/voar-no-brasil-nao-e-mais-desafiante-que-em-outros-paises-diz-ceo-da-copa-airlines-no-brasil.ghtml",
+    "fonte": "O Globo",
+    "data": "2026-07-27"
+   },
+   {
+    "titulo": "Copa Airlines completa 20 anos em Manaus e projeta crescimento",
+    "url": "https://diariodoturismo.com.br/monica-afonso-da-copa-airlines-20-anos-em-manaus-reforcam-estrategia-de-expansao-nas-americas/",
+    "fonte": "Diário do Turismo",
+    "data": "2026-07-27"
+   },
+   {
+    "titulo": "Nova Country Manager da Copa no Brasil revela planos e anuncia recorde de voos para 2026",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/04/nova-country-manager-da-copa-no-brasil-revela-planos-e-anuncia-recorde-de-voos-para-2026_227565.html",
+    "fonte": "Panrotas",
+    "data": "2026-04-13"
+   }
+  ],
+  "https://www.linkedin.com/in/murilo-oranges-749197b5": [
+   {
+    "titulo": "Dotz reformula diretoria e reforça crédito e riscos",
+    "url": "https://www.spacemoney.com.br/investimentos/acoes/dotz-reformula-diretoria-credito-riscos/",
+    "fonte": "SpaceMoney",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Dotz (DOTZ3) elege ex-diretor do Sem Parar para áreas de crédito e riscos",
+    "url": "https://monitordomercado.com.br/noticias/430174-dotz-dotz3-elege-ex-diretor-do-sem-parar-para-areas-de-credito-e-riscos/",
+    "fonte": "Monitor do Mercado",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Fato relevante Dotz (DOTZ3): conselho reformula diretoria e elege novo CFO",
+    "url": "https://www.ativovirtual.com.br/avnews/artigos/fato-relevante-dotz-dotz3-conselho-reformula-diretoria-e-elege-novo-cfo",
+    "fonte": "Ativo Virtual",
+    "data": "2026-10-08"
+   }
+  ],
+  "https://www.linkedin.com/in/alexandre-chade-b29467": [
+   {
+    "titulo": "Ant International’s CEO Says the Four-Party Payment Model Needs to Evolve",
+    "url": "https://fintechnews.sg/142091/payments/agentic-commerce-trust-layer-ant-international-peng-yang/",
+    "fonte": "Fintech Singapore",
+    "data": "2026-11-27"
+   },
+   {
+    "titulo": "Zahlungsinfrastruktur neu denken, Vertrauen stärken und KI für alle zugänglich machen - IT-Management.today",
+    "url": "https://www.it-management.today/zahlungsinfrastruktur-neu-denken-vertrauen-staerken-und-ki-fuer-alle-zugaenglich-machen/",
+    "fonte": "IT-Management.today",
+    "data": "2026-11-23"
+   },
+   {
+    "titulo": "Qual é a hora de o fundador deixar o posto de CEO?",
+    "url": "https://pipelinevalor.globo.com/mercado/noticia/qual-e-a-hora-de-o-fundador-deixar-o-posto-de-ceo.ghtml",
+    "fonte": "Pipeline Valor",
+    "data": "2024-06-17"
+   },
+   {
+    "titulo": "Em estreia na B3, executivos da Dotz agradecem parceria da Ant Financial",
+    "url": "https://valor.globo.com/financas/noticia/2021/05/31/em-estreia-na-b3-executivos-da-dotz-agradecem-parceria-da-ant-financial.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2021-05-31"
+   }
+  ],
+  "https://www.linkedin.com/in/andre-fehlauer-2241268": [
+   {
+    "titulo": "André Fehlauer assume oficialmente como CEO da Gol: \"Total confiança em nosso futuro\"",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/09/andre-fehlauer-assume-oficialmente-como-ceo-da-gol-total-confianca-em-nosso-futuro_231638.html",
+    "fonte": "Panrotas",
+    "data": "2026-09-01"
+   },
+   {
+    "titulo": "Gol nomeia André Fehlauer como novo CEO e Albert Perez como presidente e COO",
+    "url": "https://www.estadao.com.br/economia/negocios/gol-nomeia-andre-fehlauer-como-novo-ceo-e-albert-perez-como-presidente-e-coo/",
+    "fonte": "Estadão",
+    "data": "2026-08-13"
+   },
+   {
+    "titulo": "André Fehlauer é nomeado novo CEO da Gol; veja trajetória do executivo",
+    "url": "https://exame.com/invest/mercados/andre-fehlauer-e-nomeado-novo-ceo-da-gol-veja-trajetoria-do-executivo/",
+    "fonte": "Exame",
+    "data": "2026-08-13"
+   },
+   {
+    "titulo": "Gol appoints new chief executive and president",
+    "url": "https://www.flightglobal.com/airlines/2026/08/gol-appoints-new-chief-executive-and-president/",
+    "fonte": "FlightGlobal",
+    "data": "2026-08-13"
+   },
+   {
+    "titulo": "Gol anuncia mudanças na liderança: nomeia André Fehlauer como novo CEO e Albert Perez como Presidente e COO",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/gol-anuncia-mudancas-na-lideranca-nomeia-andre-fehlauer-como-novo-ceo-e-albert-perez-como-presidente-e-coo",
+    "fonte": "GOL (sala de imprensa)",
+    "data": "2026-08-13"
+   }
+  ],
+  "https://www.linkedin.com/in/pedro-carvalho-da-silva": [
+   {
+    "titulo": "O Executivo Completo: o que o caixa exige de quem o comanda",
+    "url": "https://datanomik.com/entre-tesoureiros/caixa-e-rei-t2-02-o-executivo-completo-pedro-carvalho-gol",
+    "fonte": "Datanomik (Entre Tesoureiros)",
+    "data": "2026-07-13"
+   }
+  ],
+  "https://www.linkedin.com/in/julio-sattamini-": [
+   {
+    "titulo": "Rock in Rio: quais são os brindes distribuídos pelos patrocinadores",
+    "url": "https://propmark.com.br/anunciantes/rock-in-rio-quais-sao-os-brindes-distribuidos-pelos-patrocinadores/",
+    "fonte": "Propmark",
+    "data": "2026-08-28"
+   },
+   {
+    "titulo": "Ipimax Pro Gasolina combina alta octanagem, apenas 25% de etanol e tecnologia para cuidar do motor",
+    "url": "https://oglobo.globo.com/conteudo-de-marca/ipiranga/noticia/2026/08/13/ipimax-pro-gasolina-combina-alta-octanagem-apenas-25percent-de-etanol-e-tecnologia-para-cuidar-do-motor.ghtml",
+    "fonte": "O Globo (conteúdo de marca)",
+    "data": "2026-08-13"
+   },
+   {
+    "titulo": "Ipiranga renova parceria com o Rock in Rio e preparou ações especiais para edição de 2026",
+    "url": "https://www.expressocarioca.com.br/ipiranga-renova-parceria-com-o-rock-in-rio-e-preparou-acoes-especiais-para-edicao-de-2026/",
+    "fonte": "Expresso Carioca",
+    "data": "2026-06-22"
+   },
+   {
+    "titulo": "Ipiranga resgata bordão icônico em meio a crise de combustíveis adulterados",
+    "url": "https://economia.uol.com.br/noticias/redacao/2025/10/17/ipiranga-resgata-bordao-iconico-em-meio-a-crise-de-combustiveis-adulterados.htm",
+    "fonte": "UOL",
+    "data": "2025-10-17"
+   },
+   {
+    "titulo": "Ipiranga volta à mídia para ressaltar confiabilidade",
+    "url": "https://www.meioemensagem.com.br/marketing/ipiranga-volta-a-midia-para-ressaltar-confiabilidade",
+    "fonte": "Meio & Mensagem",
+    "data": "2025-10-14"
+   }
+  ],
+  "https://www.linkedin.com/in/mariomgm": [
+   {
+    "titulo": "Latam Media conecta marcas a viajantes de alto valor",
+    "url": "https://marketingfuturetoday.com/eventos/latam-media-conecta-marcas-a-viajantes-de-alto-valor/",
+    "fonte": "Marketing Future Today",
+    "data": "2026-12-07"
+   },
+   {
+    "titulo": "MMA Innovate 2026 debate integração e retail no varejo",
+    "url": "https://propmark.com.br/mercado/mma-innovate-2026-debate-integracao-e-retail-no-varejo/",
+    "fonte": "Propmark",
+    "data": "2026-10-27"
+   },
+   {
+    "titulo": "LATAM Media estrutura equipe de marketing, parcerias e vendas",
+    "url": "https://retailmediafc.com.br/pt/gente/latam-media-estrutura-equipe-de-marketing-parcerias-e-vendas-151915",
+    "fonte": "Retail Media FC",
+    "data": null
+   }
+  ],
+  "https://www.linkedin.com/in/ramiro-alfonsín-balza-7a101090": [
+   {
+    "titulo": "Investor Day LATAM 2026: resiliencia y creación de valor a largo plazo",
+    "url": "https://www.notimerica.com/economia/noticia-investor-day-latam-2026-resiliencia-creacion-valor-largo-plazo-20261215141604.html",
+    "fonte": "Notimérica",
+    "data": "2026-12-15"
+   },
+   {
+    "titulo": "Latam tem até 4,7 vezes mais voos que seus concorrentes em hubs da América do Sul",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/12/latam-tem-ate-47-vezes-mais-voos-que-seus-concorrentes-em-hubs-da-america-do-sul_234488.html",
+    "fonte": "Panrotas",
+    "data": "2026-12-14"
+   },
+   {
+    "titulo": "Latam Airlines anuncia plan de inversiones de US$ 3.400 millones para los próximos dos años y pone foco en clientes premium",
+    "url": "https://www.latercera.com/pulso/noticia/latam-airlines-anuncia-plan-de-inversiones-de-us-3400-millones-para-los-proximos-dos-anos-y-pone-foco-en-clientes-premium/",
+    "fonte": "La Tercera",
+    "data": "2025-12-09"
+   },
+   {
+    "titulo": "Ramiro Alfonsín, los números que deja en Latam y los desafíos que vienen",
+    "url": "https://www.df.cl/senal-df/el-deal/ramiro-alfonsin-los-numeros-que-deja-en-latam-y-los-desafios-que-vienen",
+    "fonte": "Diario Financiero",
+    "data": "2024-08-09"
+   },
+   {
+    "titulo": "Latam Airlines designa a Ramiro Alfonsín como director comercial",
+    "url": "https://www.europapress.es/economia/noticia-latam-airlines-designa-ramiro-alfonsin-director-comercial-20240807132418.html",
+    "fonte": "Europa Press",
+    "data": "2024-08-07"
+   }
+  ],
+  "https://www.linkedin.com/in/bruno-macarenco-alessio-2876656a": [
+   {
+    "titulo": "LATAM celebra liderança e reforça compromisso com o Brasil",
+    "url": "https://turisnews.com.br/latam-celebra-lideranca-e-reforca-compromisso-com-o-brasil/",
+    "fonte": "Turisnews",
+    "data": "2024-03-14"
+   }
+  ],
+  "https://www.linkedin.com/in/marcela-mejia-tascon-4b1931105": [
+   {
+    "titulo": "Aramco y Latam Pass: cómo acumular millas al cargar combustible",
+    "url": "https://www.elmostrador.cl/datos-utiles/2026/09/20/aramco-y-latam-pass-como-acumular-millas-al-cargar-combustible/",
+    "fonte": "El Mostrador",
+    "data": "2026-09-20"
+   },
+   {
+    "titulo": "Aramco y LATAM Pass cumplen un año sumando beneficios para sus clientes",
+    "url": "https://www.t13.cl/noticia/negocios/aramco-latam-pass-cumplen-ano-sumando-beneficios-para-sus-clientes",
+    "fonte": "T13",
+    "data": "2026-09-15"
+   },
+   {
+    "titulo": "Aramco y LATAM Pass cumplen un año de alianza y anuncian que compras en tiendas sumarán millas: “Ya no se acumulan solo volando”",
+    "url": "https://www.cnnchile.com/tendencias/aramco-y-latam-pass-cumplen-un-ano-de-alianza-y-anuncian-que-compras-en-tiendas-sumaran-millas-ya-no-se-acumulan-solo-volando/",
+    "fonte": "CNN Chile",
+    "data": "2026-09-14"
+   },
+   {
+    "titulo": "Top 10 mundial de lealtad: LATAM Pass revela estrategias tras su crecimiento",
+    "url": "https://tele13radio.cl/article/top-10-mundial-de-lealtad-latam-pass-revela-estrategias-tras-su-crecimiento",
+    "fonte": "Tele13 Radio",
+    "data": "2026-08-20"
+   },
+   {
+    "titulo": "LATAM Perú y BCP facilitan comprar pasajes en cuotas",
+    "url": "https://t21.pe/latam-peru-bcp-facilitan-comprar-pasajes-cuotas",
+    "fonte": "T21",
+    "data": "2024-02-27"
+   }
+  ],
+  "https://www.linkedin.com/in/maiconfguerra": [
+   {
+    "titulo": "Muito além do preço: como os meios de pagamento definem o crescimento e a margem dos negócios",
+    "url": "https://inovativos.com.br/2026/11/24/alem-preco-meios-de-pagamento-margem-negocios/",
+    "fonte": "Inovativos",
+    "data": "2026-11-24"
+   },
+   {
+    "titulo": "Com Modo IA, Livelo cria um agente de IA para cada cliente",
+    "url": "https://itforum.com.br/noticias/modo-ia-livelo-um-agente-de-ia-para-cada-cliente/",
+    "fonte": "IT Forum",
+    "data": "2026-09-23"
+   },
+   {
+    "titulo": "Livelo alcança 92% de adesão ao uso da inteligência artificial corporativa",
+    "url": "https://itforum.com.br/noticias/livelo-92-adesao-ia/",
+    "fonte": "IT Forum",
+    "data": "2026-08-28"
+   }
+  ],
+  "https://www.linkedin.com/in/marcelino-cruz": [
+   {
+    "titulo": "Pagamentos com pontos na Livelo sobem 25% até outubro",
+    "url": "https://www.letsmoney.com.br/noticias/livelo-pagamento-com-pontos-cresce-25-ate-outubro/",
+    "fonte": "Let's Money",
+    "data": "2026-12-08"
+   },
+   {
+    "titulo": "Light passa a aceitar pontos Livelo na conta de energia",
+    "url": "https://www.letsmoney.com.br/noticias/light-livelo-pontos-conta-energia/",
+    "fonte": "Let's Money",
+    "data": "2026-11-09"
+   },
+   {
+    "titulo": "Light amplia parceria com Livelo e passa a aceitar pontos no pagamento de contas de energia",
+    "url": "https://br.advfn.com/noticias/PAPERBR/2026/artigo/99654461",
+    "fonte": "ADVFN",
+    "data": "2026-11-06"
+   },
+   {
+    "titulo": "Dotz e Livelo se unem para ampliar uso de pontos no varejo",
+    "url": "https://portal.clientesa.com.br/dotz-e-livelo-se-unem-para-ampliar-uso-de-pontos-no-varejo/",
+    "fonte": "Portal ClienteSA",
+    "data": "2026-02-24"
+   },
+   {
+    "titulo": "XP One agora acumula pontos com a Livelo",
+    "url": "https://bpmoney.com.br/economia/xp-one-agora-acumula-pontos-com-a-livelo/",
+    "fonte": "BPMoney",
+    "data": "2026-01-31"
+   }
+  ],
+  "https://www.linkedin.com/in/fernanda-neder-14682861": [
+   {
+    "titulo": "Dados bem estruturados ajudam empresas a alinhar estratégias",
+    "url": "https://marketingfuturetoday.com/eventos/dados-bem-estruturados-ajudam-empresas-a-alinhar-estrategias/",
+    "fonte": "Marketing Future Today",
+    "data": "2026-09-21"
+   },
+   {
+    "titulo": "Veja como foi o AI4M Summit Brasil",
+    "url": "https://marketingfuturetoday.com/eventos/veja-como-foi-o-ai4m-summit-brasil/",
+    "fonte": "Marketing Future Today",
+    "data": "2026-09-10"
+   },
+   {
+    "titulo": "Livelo reforça estratégia institucional com novo filme",
+    "url": "https://grandesnomesdapropaganda.com.br/mercado-digital/livelo-reforca-estrategia-institucional-com-novo-filme/",
+    "fonte": "Grandes Nomes da Propaganda",
+    "data": "2026-07-23"
+   },
+   {
+    "titulo": "Lançamento da campanha Viva. Pontue. Repita.",
+    "url": "https://www.livelo.com.br/imprensa/release-lancamento-campanha-viva-pontue-repita",
+    "fonte": "Livelo (sala de imprensa)",
+    "data": "2026-05-14"
+   }
+  ],
+  "https://www.linkedin.com/in/andreamaralr": [
+   {
+    "titulo": "adjoe Expands in Latin America Following 140% Revenue Growth, Appoints Ricardo Feldman as Regional Lead",
+    "url": "https://www.businesswire.com/news/home/20260609707871/en/adjoe-Expands-in-Latin-America-Following-140-Revenue-Growth-Appoints-Ricardo-Feldman-as-Regional-Lead",
+    "fonte": "Business Wire",
+    "data": "2026-06-09"
+   },
+   {
+    "titulo": "Méliuz (CASH3) quer reduzir custos para atingir ponto de equilíbrio operacional este ano; ações recuam 2,5% após balanço",
+    "url": "https://www.infomoney.com.br/mercados/meliuz-cash3-quer-reduzir-custos-para-atingir-ponto-de-equilibrio-operacional-este-ano-acoes-recuam-25-apos-balanco/",
+    "fonte": "InfoMoney",
+    "data": "2023-08-09"
+   },
+   {
+    "titulo": "BV fecha acordo de compra de participação no Méliuz e controle do Bankly",
+    "url": "https://valor.globo.com/financas/noticia/2022/12/30/bv-fecha-acordo-de-compra-de-participao-no-mliuz-e-controle-do-bankly.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2022-12-30"
+   },
+   {
+    "titulo": "Méliuz (CASH3) quer crescer de forma prudente e com foco em rentabilidade; ação cai 5,7%, com analistas vendo desafios",
+    "url": "https://www.infomoney.com.br/mercados/meliuz-cash3-quer-crescer-de-forma-prudente-e-com-foco-em-rentabilidade-acao-cai-forte-com-analistas-vendo-desafios/",
+    "fonte": "InfoMoney",
+    "data": "2022-11-09"
+   }
+  ],
+  "https://www.linkedin.com/in/malu-tolentino-49697b7a": [
+   {
+    "titulo": "Gouvêa Experience promove Retail Executive Summit 2026",
+    "url": "https://overbr.com.br/palestras-eventos/gouvea-experience-promove-retail-executive-summit-2026",
+    "fonte": "OverBR",
+    "data": "2026-01-14"
+   },
+   {
+    "titulo": "Netshoes revitaliza programa de afiliação",
+    "url": "https://afiliadosmagazine.com.br/netshoes-revitaliza-programa-de-afiliacao/",
+    "fonte": "Afiliados Magazine",
+    "data": "2023-09-16"
+   },
+   {
+    "titulo": "Pensando em viajar? Parceria entre a Decolar e o Méliuz oferta cashback para suas viagens",
+    "url": "https://fdr.com.br/financas/pensando-em-viajar-parceria-entre-decolar-e-o-meliuz-oferta-cashback-para-suas-viagens/",
+    "fonte": "FDR",
+    "data": "2022-12-23"
+   },
+   {
+    "titulo": "Parceria entre Méliuz e Decolar pode te ajudar a viajar: confira!",
+    "url": "https://seucreditodigital.com.br/parceria-entre-meliuz-e-decolar-pode-te-ajudar-a-viajar-confira/",
+    "fonte": "Seu Crédito Digital",
+    "data": "2022-12-23"
+   },
+   {
+    "titulo": "Méliuz Viagens: Parceria entre Méliuz e Decolar oferece cashback em serviços para viagens",
+    "url": "https://brasilturis.com.br/2022/12/22/rascunho-automatico-84/",
+    "fonte": "Brasilturis",
+    "data": "2022-12-22"
+   }
+  ],
+  "https://www.linkedin.com/in/marcio-loures-penna-96238461": [
+   {
+    "titulo": "Méliuz (CASH3): Anuncia Redução de Participação Acionária pelo BTG Pactual",
+    "url": "https://acionista.com.br/meliuz-cash3-anuncia-reducao-de-participacao-acionaria-pelo-btg-pactual/",
+    "fonte": "Acionista.com.br",
+    "data": "2026-07-22"
+   },
+   {
+    "titulo": "Méliuz quer criar 'onda de adoção institucional' do bitcoin no Brasil após anunciar reserva",
+    "url": "https://exame.com/future-of-money/meliuz-quer-criar-onda-de-adocao-institucional-do-bitcoin-no-brasil-apos-anunciar-reserva/",
+    "fonte": "Exame",
+    "data": "2025-03-10"
+   },
+   {
+    "titulo": "O Méliuz (CASH3) quer se tornar a Strategy brasileira? Executivos da empresa revelam motivos da nova estratégia com bitcoin (BTC)",
+    "url": "https://www.moneytimes.com.br/meliuz-cash3-strategy-brasileira-bitcoin-btc-executivos-rens/",
+    "fonte": "Money Times",
+    "data": "2025-03-06"
+   },
+   {
+    "titulo": "Conselho de administração do Méliuz (CASH3) aprova novos diretores",
+    "url": "https://financenews.com.br/2023/03/conselho-de-administracao-do-meliuz-cash3-aprova-novos-diretores/",
+    "fonte": "Finance News",
+    "data": "2023-03-24"
+   }
+  ],
+  "https://www.linkedin.com/in/cpcfonseca": [
+   {
+    "titulo": "Smiles muda regras para atrair quem prioriza a Gol e sobe tarifa especial após 6 anos",
+    "url": "https://exame.com/invest/mercados/smiles-muda-regras-para-atrair-quem-prioriza-a-gol-e-sobe-tarifa-especial-apos-6-anos/",
+    "fonte": "Exame",
+    "data": "2026-12-14"
+   },
+   {
+    "titulo": "Smiles muda regras do programa, facilita acesso ao Magno e anuncia novidades",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/smiles-muda-regras-do-programa-facilita-acesso-ao-magno-e-anuncia-novidades/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-12-10"
+   },
+   {
+    "titulo": "Não Existe 'Estilo Feminino' de Liderança, Defende Carla Fonseca, CEO da Smiles",
+    "url": "https://forbes.com.br/forbes-money/2026/10/nao-existe-estilo-feminino-de-lideranca-defende-carla-fonseca-ceo-da-smiles/",
+    "fonte": "Forbes Brasil",
+    "data": "2026-10-22"
+   },
+   {
+    "titulo": "Carla Fonseca, CEO da Smiles, assume como diretora interina da Smiles Viagens",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2026/06/carla-fonseca-ceo-da-smiles-assume-como-diretora-interina-da-smiles-viagens_229295.html",
+    "fonte": "Panrotas",
+    "data": "2026-06-09"
+   },
+   {
+    "titulo": "Smiles cresce em ano desafiador da Gol e aposta em hotéis e empresas, diz CEO",
+    "url": "https://www.bloomberglinea.com.br/negocios/smiles-cresce-apesar-de-desafios-da-gol-e-aposta-em-beneficios-corporativos-diz-ceo/",
+    "fonte": "Bloomberg Línea",
+    "data": "2025-04-07"
+   }
+  ],
+  "https://www.linkedin.com/in/neihenckes": [
+   {
+    "titulo": "Inteligência artificial na experiência do cliente: avanços, desafios e oportunidades",
+    "url": "https://consumidormoderno.com.br/inteligencia-artificial-experiencia-cliente-avancos-oportunidades/",
+    "fonte": "Consumidor Moderno",
+    "data": "2023-09-18"
+   },
+   {
+    "titulo": "A Inteligência Artificial transformando o atendimento ao cliente: oportunidades e tendências",
+    "url": "https://sbtnews.sbt.com.br/noticia/tecnologia/257338-a-inteligencia-artificial-transformando-o-atendimento-ao-cliente-oportunidades-e-tendencias",
+    "fonte": "SBT News",
+    "data": "2023-08-22"
+   },
+   {
+    "titulo": "Smiles moderniza canais digitais",
+    "url": "https://portal.clientesa.com.br/smiles-moderniza-canais-digitais/",
+    "fonte": "Portal ClienteSA",
+    "data": "2023-07-06"
+   }
+  ],
+  "https://www.linkedin.com/in/jorgeproenca10": [
+   {
+    "titulo": "IT Forum premia líderes com o Prêmio Executivo de TI de 2025",
+    "url": "https://overbr.com.br/premiacoes/it-forum-premia-lideres-com-o-premio-executivo-de-ti-de-2025",
+    "fonte": "OverBR",
+    "data": "2025-11-05"
+   },
+   {
+    "titulo": "Conheça os vencedores do prêmio Executivo de TI do Ano 2025",
+    "url": "https://itforum.com.br/noticias/vencedores-executivo-ti-ano-2025/",
+    "fonte": "IT Forum",
+    "data": "2025-11-04"
+   },
+   {
+    "titulo": "Stix impulsiona ecossistemas de fidelidade no Brasil com inovação e foco no cliente",
+    "url": "https://itforum.com.br/noticias/stix-fidelidade-inovacao-foco-cliente/",
+    "fonte": "IT Forum",
+    "data": "2024-11-06"
+   },
+   {
+    "titulo": "Stix faz nova plataforma com Compass",
+    "url": "https://www.baguete.com.br/noticias/stix-faz-nova-plataforma-com-compass",
+    "fonte": "Baguete",
+    "data": "2022-01-07"
+   }
+  ],
+  "https://www.linkedin.com/in/camilacrib": [
+   {
+    "titulo": "Caixa Premmiada: Vibra distribui R$ 2,7 milhões em prêmios",
+    "url": "https://livemarketing.com.br/vibra-caixa-premmiada",
+    "fonte": "Live Marketing",
+    "data": "2026-11-11"
+   },
+   {
+    "titulo": "Vibra lança promoção ‘Caixa Premmiada’ com mais de R$ 2,7 milhões em prêmios instantâneos no app Premmia",
+    "url": "https://revistalivemarketing.com.br/vibra-lanca-promocao-caixa-premmiada-com-mais-de-r-27-milhoes-em-premios-instantaneos-no-app-premmia/",
+    "fonte": "Revista Live Marketing",
+    "data": "2026-11-11"
+   },
+   {
+    "titulo": "Vibra promove Mariana Santarém a vice-presidente de marketing",
+    "url": "https://www.meioemensagem.com.br/gente/vibra-promove-mariana-santarem-a-vice-presidente-de-marketing",
+    "fonte": "Meio & Mensagem",
+    "data": "2025-12-08"
+   },
+   {
+    "titulo": "Vibra Anuncia Mariana Santarém Como Vice-Presidente de Marketing e Experiência do Cliente",
+    "url": "https://forbes.com.br/forbes-mulher/2025/12/vibra-anuncia-mariana-santarem-como-vice-presidente-de-marketing-e-experiencia-do-cliente/",
+    "fonte": "Forbes Brasil",
+    "data": "2025-12-08"
+   },
+   {
+    "titulo": "Vibra tem nova estrutura e nova diretora na liderança da área de Marketing",
+    "url": "https://janela.com.br/2025/12/08/vibra-tem-nova-estrutura-e-nova-diretora-na-lideranca-da-area-de-marketing/",
+    "fonte": "Janela Publicitária",
+    "data": "2025-12-08"
+   }
+  ],
+  "https://www.linkedin.com/in/ralph-piket-a960401b": [
+   {
+    "titulo": "GLO Featured: Ralph Piket, Abra Group on Loyalty in 2035.",
+    "url": "https://globalloyalty.org/article/30613/glo-featured-ralph-piket-abra-group-on-loyalty-in-2035/",
+    "fonte": "Global Loyalty Organisation",
+    "data": "2026-11-12"
+   },
+   {
+    "titulo": "Lifemiles, programa de fidelidade da Avianca, celebra 15 anos e consolida atuação com mais de 16 milhões de sócios",
+    "url": "https://voenews.com.br/lifemiles-programa-de-fidelidade-da-avianca-celebra-15-anos-e-consolida-atuacao-com-mais-de-16-milhoes-de-socios/",
+    "fonte": "VOENEWS",
+    "data": "2026-04-07"
+   },
+   {
+    "titulo": "Avianca abre sala VIP Diamond en El Dorado con meta de usuarios en 2026",
+    "url": "https://www.portafolio.co/negocios/empresas/avianca-inaugura-sala-vip-diamond-internacional-en-el-dorado-con-meta-de-150-000-usuarios-en-490215",
+    "fonte": "Portafolio",
+    "data": "2026-03-17"
+   },
+   {
+    "titulo": "Grupo Abra busca convertir su programa de fidelidad en el más grande de América Latina hacia el año 2031",
+    "url": "https://www.df.cl/empresas/industria/grupo-abra-busca-convertir-su-programa-de-fidelidad-en-el-mas-grande-de",
+    "fonte": "Diario Financiero",
+    "data": "2025-12-23"
+   },
+   {
+    "titulo": "Grupo Abra: creando el programa de lealtad más grande de América Latina",
+    "url": "https://chile.ladevi.info/negocios/grupo-abra-creando-el-programa-lealtad-mas-grande-america-latina-n93218",
+    "fonte": "Ladevi",
+    "data": "2025-12-09"
+   }
+  ],
+  "https://www.linkedin.com/in/mauricio-angulo-72516b6": [
+   {
+    "titulo": "Avianca actualiza su programa de lealtad - Aero-Naves",
+    "url": "https://aero-naves.com/avianca-actualiza-su-programa-de-lealtad/",
+    "fonte": "Aero-Naves",
+    "data": "2022-01-18"
+   },
+   {
+    "titulo": "Avianca anunció la reducción de requisitos para mantener estatus Élite en LifeMiles",
+    "url": "https://www.larepublica.co/empresas/avianca-anuncio-la-reduccion-de-requisitos-para-mantener-estatus-elite-en-lifemiles-3286337",
+    "fonte": "La República",
+    "data": "2022-01-14"
+   },
+   {
+    "titulo": "LifeMiles implementa “Elite Points”, una nueva manera de premiar a sus socios al volar con Avianca",
+    "url": "https://www.colaerospotters.co/news/lifemiles-implementa-%E2%80%9Celite-points%E2%80%9D%2C-una-nueva-manera-de-premiar-a-sus-socios-al-volar-con-avianca",
+    "fonte": "colaerospotters",
+    "data": null
+   }
+  ],
+  "https://www.linkedin.com/in/giulliana-mesquita-269ba83b": [
+   {
+    "titulo": "Lab Turismo participa do Festuris 2026 com entrevistas e apoio estratégico a destinos",
+    "url": "https://brasilturis.com.br/2026/11/16/lab-turismo-participa-do-festuris-2026-com-entrevistas-e-apoio-estrategico-a-destinos/",
+    "fonte": "Brasilturis",
+    "data": "2026-11-16"
+   },
+   {
+    "titulo": "Azul Viagens terá voos dedicados entre Confins e Punta del Este",
+    "url": "https://brasilturis.com.br/2026/10/09/azul-viagens-tera-voos-dedicados-entre-confins-e-punta-del-este/",
+    "fonte": "Brasilturis",
+    "data": "2026-10-09"
+   },
+   {
+    "titulo": "Azul Viagens cresce 70% na Argentina e avalia novos produtos para próxima temporada",
+    "url": "https://www.mercadoeeventos.com.br/feiras-e-eventos/azul-viagens-cresce-70-na-argentina-e-avalia-novos-produtos-para-proxima-temporada/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-09-29"
+   },
+   {
+    "titulo": "Giulliana Mesquita destaca papel das agências na estratégia da Azul Viagens",
+    "url": "https://www.mercadoeeventos.com.br/feiras-e-eventos/giulliana-mesquita-destaca-papel-das-agencias-na-estrategia-da-azul-viagens/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-06-19"
+   },
+   {
+    "titulo": "Giulliana Mesquita assume como diretora da Azul Viagens",
+    "url": "https://www.panrotas.com.br/mercado/operadoras/2026/05/giulliana-mesquita-assume-como-diretora-da-azul-viagens_228772.html",
+    "fonte": "Panrotas",
+    "data": "2026-05-22"
+   }
+  ],
+  "https://www.linkedin.com/in/renata-bandeira-cpa-usa": [
+   {
+    "titulo": "CANC discute norma do Iasb sobre instrumentos financeiros conversíveis em ações",
+    "url": "https://www.abrasca.org.br/noticias/sia-cia-1663-canc-discute-norma-do-iasb-sobre-instrumentos-financeiros-conversiveis-em-acoes",
+    "fonte": "Abrasca",
+    "data": "2023-08-21"
+   },
+   {
+    "titulo": "Internacional: Renata Bandeira é reconduzida ao Comitê de Interpretações da IFRS",
+    "url": "https://cfc.org.br/noticias/internacional-renata-bandeira-e-reconduzida-ao-comite-de-interpretacoes-da-ifrs/",
+    "fonte": "CFC",
+    "data": "2023-04-20"
+   },
+   {
+    "titulo": "Diretora da Azul analisa na CANC os 20 anos da Lei Sarbanes Oxley",
+    "url": "https://www.abrasca.org.br/noticias/sia-cia-1620-diretora-da-azul-analisa-na-canc-os-20-anos-da-lei-sarbanes-oxley",
+    "fonte": "Abrasca",
+    "data": "2022-10-17"
+   },
+   {
+    "titulo": "CANC debate as normas do IFRS 16 sobre arrendamentos",
+    "url": "https://www.abrasca.org.br/noticias/sia-cia-1603-canc-debate-as-normas-do-ifrs-16-sobre-arrendamentos",
+    "fonte": "Abrasca",
+    "data": "2022-06-20"
+   }
+  ],
+  "https://www.linkedin.com/in/edson-massuda-sugimoto-901a121b8": [
+   {
+    "titulo": "Multiple firms advised on Azul's public offering of preferred shares",
+    "url": "https://thelatinamericanlawyer.com/multiple-firms-advised-on-azuls-public-offering-of-preferred-shares/",
+    "fonte": "The Latin American Lawyer",
+    "data": "2025-05-09"
+   }
+  ],
+  "https://www.linkedin.com/in/natalie-orillac-1b63ba15": [
+   {
+    "titulo": "Banco Popular, Copa Airlines y Visa le apuestan a la reactivación del turismo en Colombia",
+    "url": "https://www.radiodigitalamerica.com/post/banco-popular-copa-airlines-y-visa-le-apuestan-a-la-reactivaci%C3%B3n-del-turismo-en-colombia",
+    "fonte": "Radio Digital América",
+    "data": "2022-11-06"
+   },
+   {
+    "titulo": "Copa Airlines introduces option for ConnectMiles members to",
+    "url": "https://www.globenewswire.com/news-release/2021/10/25/2319702/0/en/copa-airlines-introduces-option-for-connectmiles-members-to-multiply-their-miles-powered-by-points-international.html",
+    "fonte": "GlobeNewswire",
+    "data": "2021-10-25"
+   },
+   {
+    "titulo": "Avianca y Copa amplían beneficios con sus programas de millas",
+    "url": "https://www.reportur.com/aerolineas/2021/08/18/avianca-copa-amplian-beneficios-programas-millas/",
+    "fonte": "Reportur",
+    "data": "2021-08-19"
+   },
+   {
+    "titulo": "Alianza de Banco Popular, Copa Airlines y Visa busca la reactivación del sector turismo",
+    "url": "https://www.larepublica.co/finanzas/alianza-de-banco-popular-copa-airlines-y-visa-busca-la-reactivacion-del-sector-turismo-3218890",
+    "fonte": "La República",
+    "data": "2021-08-18"
+   }
+  ],
+  "https://www.linkedin.com/in/ivan-zeredo-pereira-63543313": [
+   {
+    "titulo": "11.11 cresce no e-commerce brasileiro e antecipa as vendas da Black Friday | SEGS Portal Nacional de Seguros, Saúde, Info, Ti, Educação",
+    "url": "https://www.segs.com.br/seguros/458864-11-11-cresce-no-e-commerce-brasileiro-e-antecipa-as-vendas-da-black-friday",
+    "fonte": "SEGS",
+    "data": "2026-11-06"
+   },
+   {
+    "titulo": "Cuponomia completa 14 anos e oferece cashback de até 42% em lojas parceiras",
+    "url": "https://tv7.com.br/negocios/cuponomia-completa-14-anos-e-oferece-cashback-em-lojas-parceiras/",
+    "fonte": "TV7",
+    "data": "2026-08-18"
+   },
+   {
+    "titulo": "Frio e turismo de inverno aquecem o e-commerce: confira as roupas e itens de casa que viraram tendência",
+    "url": "https://www.gazetasp.com.br/estilo-de-vida/frio-e-turismo-de-inverno-aquecem-o-e-commerce-confira-as-roupas-e-itens-de-casa-que-viraram-tendencia/",
+    "fonte": "Gazeta de São Paulo",
+    "data": "2026-07-28"
+   },
+   {
+    "titulo": "Natal 2025: E-commerce lidera com moda, beleza e eletro no foco dos consumidores",
+    "url": "https://www.terra.com.br/economia/e-commerce/e-commerce-mira-em-moda-eletro-e-beleza-no-natal-2025,da17ee494448309878c51c9d419e2762rzaonj73.html",
+    "fonte": "Terra",
+    "data": "2025-12-17"
+   },
+   {
+    "titulo": "66% dos consumidores devem antecipar compras de Natal na Black Friday",
+    "url": "https://exame.com/negocios/66-dos-consumidores-devem-antecipar-compras-de-natal-na-black-friday/",
+    "fonte": "Exame",
+    "data": "2023-11-22"
+   }
+  ],
+  "https://www.linkedin.com/in/otávio-araujo-83339893": [
+   {
+    "titulo": "Dotz (DOTZ3): resultado 2T26, evolução e perspectivas",
+    "url": "https://monitormercantil.com.br/dotz-dotz3-resultado-2t26-evolucao-e-perspectivas/",
+    "fonte": "Monitor Mercantil",
+    "data": "2026-08-14"
+   },
+   {
+    "titulo": "Dotz reverte prejuízo de um ano antes e tem lucro recorde no 1º trimestre",
+    "url": "https://valor.globo.com/financas/noticia/2026/05/15/dotz-reverte-prejuzo-de-um-ano-antes-e-tem-lucro-recorde-no-1-trimestre.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-05-15"
+   },
+   {
+    "titulo": "Dotz (DOTZ3): resultado do 3T25, Techfin e perspectivas",
+    "url": "https://monitormercantil.com.br/dotz-dotz3-resultado-do-3t25-techfin-e-perspectivas/",
+    "fonte": "Monitor Mercantil",
+    "data": "2025-11-14"
+   },
+   {
+    "titulo": "Na Dotz, tese do IPO ganha tração e frente de crédito ‘escala’ e gera resultado",
+    "url": "https://www.bloomberglinea.com.br/negocios/na-dotz-tese-do-ipo-ganha-tracao-e-frente-de-credito-escala-e-gera-resultado/",
+    "fonte": "Bloomberg Línea",
+    "data": "2025-08-15"
+   },
+   {
+    "titulo": "Dotz (DOTZ3) divulga balanço de 2024 e diz que virada já chegou",
+    "url": "https://www.seudinheiro.com/2025/empresas/dotz-dotz3-divulga-balanco-de-2024-e-tenta-convencer-o-mercado-que-a-virada-ja-chegou-mabe/",
+    "fonte": "Seu Dinheiro",
+    "data": "2025-03-28"
+   }
+  ],
+  "https://www.linkedin.com/in/gustavo-freitas-9748211a6": [
+   {
+    "titulo": "Fato relevante Dotz (DOTZ3): conselho reformula diretoria e elege novo CFO",
+    "url": "https://www.ativovirtual.com.br/avnews/artigos/fato-relevante-dotz-dotz3-conselho-reformula-diretoria-e-elege-novo-cfo-1",
+    "fonte": "Ativo Virtual",
+    "data": "2026-10-14"
+   },
+   {
+    "titulo": "Dotz reformula diretoria e reforça crédito e riscos",
+    "url": "https://www.spacemoney.com.br/investimentos/acoes/dotz-reformula-diretoria-credito-riscos/",
+    "fonte": "SpaceMoney",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Dotz (DOTZ3) tem novo diretor financeiro",
+    "url": "https://financenews.com.br/2024/07/dotz-dotz3-tem-novo-diretor-financeiro/",
+    "fonte": "Finance News",
+    "data": "2024-07-03"
+   },
+   {
+    "titulo": "Dotz (DOTZ3) anuncia Gustavo Wanderley Freitas como novo diretor financeiro e de RI",
+    "url": "https://www.spacemoney.com.br/investimentos/acoes/dotz-dotz3-anuncia-gustavo-wanderley-freitas-como-novo-diretor-financeiro-e-de-ri/",
+    "fonte": "SpaceMoney",
+    "data": "2024-07-03"
+   }
+  ],
+  "https://www.linkedin.com/in/luizborrego": [
+   {
+    "titulo": "Gol Linhas Aéreas concede passagens para startups cariocas irem ao Web Summit Lisboa",
+    "url": "https://brasilemfolhas.com.br/2026/10/gol-linhas-aereas-concede-passagens-para-startups-cariocas-irem-ao-web-summit-lisboa/",
+    "fonte": "Jornal Brasil em Folhas",
+    "data": "2026-10-24"
+   },
+   {
+    "titulo": "Gol Linhas Aéreas lança check-in integrado com ChatGPT; saiba mais",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/10/gol-linhas-aereas-lanca-check-in-integrado-com-chatgpt-saiba-mais_232765.html",
+    "fonte": "Panrotas",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Gol é primeira companhia aérea da América Latina a lançar  check-in integrado com ChatGPT",
+    "url": "https://www.tiinside.com.br/en/08/10/2026/gol-e-primeira-companhia-aerea-da-america-latina-a-lancar-check-in-integrado-com-chatgpt/",
+    "fonte": "TI Inside",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Como a governança eficiente da IA acelera os processos inovadores da GOL?",
+    "url": "https://tiinside.com.br/23/09/2026/como-a-governanca-eficiente-da-ia-acelera-os-processos-inovadores-da-gol/",
+    "fonte": "TI Inside",
+    "data": "2026-09-23"
+   },
+   {
+    "titulo": "Como a Gol acelerou a adoção da IA por meio de estudos de caso e parcerias com startups",
+    "url": "https://epocanegocios.globo.com/inteligencia-artificial/ia-na-pratica/noticia/2026/01/como-a-gol-acelerou-a-adocao-da-ia-por-meio-de-estudos-de-caso-e-parcerias-com-startups.ghtml",
+    "fonte": "Época Negócios",
+    "data": "2026-01-16"
+   }
+  ],
+  "https://www.linkedin.com/in/cristiana-lapa": [
+   {
+    "titulo": "GOL inicia voos diretos e com experiência premium para Nova York a partir do Rio de Janeiro",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/gol-inicia-voos-diretos-e-com-experiencia-premium-para-nova-york-a-partir-do-rio-de-janeiro",
+    "fonte": "GOL Linhas Aéreas (sala de imprensa)",
+    "data": "2026-07-08"
+   },
+   {
+    "titulo": "Industry Leaders Examine Brazil’s Evolving Aviation Landscape at ISTAT Connect São Paulo",
+    "url": "https://www.istat.org/ISTAT-Online/ISTAT-Online/Format/Jetrader/ArtMID/1214/ArticleID/1730/Industry-Leaders-Examine-Brazil%E2%80%99s-Evolving-Aviation-Landscape-at-ISTAT-Connect-S227o-Paulo",
+    "fonte": "ISTAT Jetrader",
+    "data": "2026-06-16"
+   }
+  ],
+  "https://www.linkedin.com/in/mateus-pongeluppi": [
+   {
+    "titulo": "Marcas dos Cariocas 2026: companhias aéreas",
+    "url": "https://oglobo.globo.com/economia/noticia/2026/12/13/marcas-dos-cariocas-2026-companhias-aereas.ghtml",
+    "fonte": "O Globo",
+    "data": "2026-12-13"
+   },
+   {
+    "titulo": "Mateus Pongeluppi deixa Gol após quase 14 anos de trajetória: \"sentimento é de gratidão\"",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2026/12/mateus-pongeluppi-deixa-gol-apos-quase-14-anos-de-trajetoria-sentimento-e-de-gratidao_234118.html",
+    "fonte": "Panrotas",
+    "data": "2026-12-01"
+   },
+   {
+    "titulo": "Gol e Alaska Airlines ampliam opções de conexão entre América Latina e Estados Unidos",
+    "url": "https://circuitomundo.com/2026/11/26/gol-e-alaska-airlines-ampliam-opcoes-de-conexao-entre-america-latina-e-estados-unidos/",
+    "fonte": "Circuito Mundo",
+    "data": "2026-11-26"
+   },
+   {
+    "titulo": "GOL takes over Avianca's commercial representation in Brazil",
+    "url": "https://www.aviacionline.com/english/commercial-aviation/latin-america-and-caribbean/brazil/gol-takes-over-avianca-s-commercial-representation-in-brazil_a6a908e0b96b74c9ffdeae807",
+    "fonte": "Aviacionline",
+    "data": "2026-08-27"
+   },
+   {
+    "titulo": "Novos voos: ‘Diversificar destino é porto seguro para alta renda’, diz vice-presidente da Gol Linhas Aéreas",
+    "url": "https://oglobo.globo.com/economia/negocios/noticia/2026/07/03/novos-voos-diversificar-destino-e-porto-seguro-para-alta-renda-diz-vice-presidente-da-gol-linhas-aereas.ghtml",
+    "fonte": "O Globo",
+    "data": "2026-07-03"
+   }
+  ],
+  "https://www.linkedin.com/in/daniela-guillen-30848b12": [
+   {
+    "titulo": "Gol anuncia Daniela Guillen para diretoria de experiência",
+    "url": "https://www.meioemensagem.com.br/gente/gol-apresenta-diretora-de-experiencia-do-cliente",
+    "fonte": "Meio & Mensagem",
+    "data": "2026-07-08"
+   },
+   {
+    "titulo": "Gol anuncia nova diretora de Experiência do Cliente",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2026/07/gol-anuncia-nova-diretora-de-experiencia-do-cliente_229986.html",
+    "fonte": "Panrotas",
+    "data": "2026-07-03"
+   },
+   {
+    "titulo": "Gol anuncia Daniela Guillen como nova diretora de Experiência do Cliente",
+    "url": "https://www.mercadoeeventos.com.br/noticias/vai-e-vem/gol-anuncia-daniela-guillen-como-nova-diretora-de-experiencia-do-cliente/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-07-03"
+   },
+   {
+    "titulo": "Gol anuncia Daniela Guillen como nova diretora de Experiência do Cliente",
+    "url": "https://brasilturis.com.br/2026/07/03/gol-anuncia-daniela-guillen-como-nova-diretora-de-experiencia-do-cliente/",
+    "fonte": "Brasilturis",
+    "data": "2026-07-03"
+   },
+   {
+    "titulo": "Daniela Guillen assume diretoria de Experiência do Cliente da Gol",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2026/06/daniela-guillen-assume-diretoria-de-experiencia-do-cliente-da-gol_229588.html",
+    "fonte": "Panrotas",
+    "data": "2026-06-19"
+   }
+  ],
+  "https://www.linkedin.com/in/mirelacustodiosiani": [
+   {
+    "titulo": "Digital Transformation at Ipiranga",
+    "url": "https://news.sap.com/2026/08/ipiranga-digital-transformation-strong-foundation/",
+    "fonte": "SAP News Center",
+    "data": "2026-08-04"
+   },
+   {
+    "titulo": "Engine é destaque no ISG Paragon Awards 2025",
+    "url": "https://www.baguete.com.br/noticias/engine-e-destaque-no-isg-paragon-awards-2025",
+    "fonte": "Baguete",
+    "data": "2025-11-04"
+   },
+   {
+    "titulo": "Paragon Awards LatAm 2025 expande premiação e estreia a categoria \"Parceria do Ano\"",
+    "url": "https://cafecombytes.com.br/2025/08/12/paragon-awards-latam-2025-expande-premiacao-e-estreia-a-categoria-parceria-do-ano/",
+    "fonte": "Café com Bytes",
+    "data": "2025-08-12"
+   },
+   {
+    "titulo": "Paragon Awards LatAm 2025 expande premiação e estreia a categoria \"Parceria do Ano\"",
+    "url": "https://newly.com.br/2025/07/23/paragon-awards-latam-2025-expande-premiacao-e-estreia-a-categoria-parceria-do-ano/",
+    "fonte": "Newly",
+    "data": "2025-07-23"
+   }
+  ],
+  "https://www.linkedin.com/in/rodrigo-padilla83": [
+   {
+    "titulo": "LATAM destaca conexão do Paraná com Brasil e exterior em nova campanha",
+    "url": "https://adnews.com.br/post/latam-destaca-conexao-do-parana-com-brasil-e-exterior-em-nova-campanha",
+    "fonte": "Adnews",
+    "data": "2026-11-17"
+   },
+   {
+    "titulo": "LATAM conquista prêmio no Effie Awards Latin America com campanha inspirada em fã de Katy Perry no The Town",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/latam-conquista-premio-no-effie-awards-latin-america-com-campanha-inspirada-em-fa-de-katy-perry-no-the-town-09112026/",
+    "fonte": "R7",
+    "data": "2026-11-09"
+   },
+   {
+    "titulo": "Latam leva Rock in Rio 2026 dos voos ao festival",
+    "url": "https://www.meioemensagem.com.br/marketing/latam-leva-rock-in-rio-2026-dos-voos-ao-festival",
+    "fonte": "Meio & Mensagem",
+    "data": "2026-08-28"
+   },
+   {
+    "titulo": "Latam lança campanha para marcar novo ciclo de expansão no Brasil",
+    "url": "https://propmark.com.br/anunciantes/latam-lanca-campanha-para-marcar-novo-ciclo-de-expansao-no-brasil/",
+    "fonte": "Propmark",
+    "data": "2026-08-05"
+   },
+   {
+    "titulo": "De Cabo Frio a Ji-Paraná: como os novos jatos da Embraer impulsionam a expansão da LATAM",
+    "url": "https://exame.com/invest/mercados/de-cabo-frio-a-ji-parana-como-os-novos-jatos-da-embraer-impulsionam-a-expansao-da-latam/",
+    "fonte": "Exame",
+    "data": "2026-08-04"
+   }
+  ],
+  "https://www.linkedin.com/in/mariana-zaparolli-martins": [
+   {
+    "titulo": "LATAM homenageia trabalhadores que se destacaram no Mantra",
+    "url": "https://www.saocarlosagora.com.br/cidade/2025/12/11/latam-homenageia-trabalhadores-que-se-destacaram-no-mantra.html",
+    "fonte": "São Carlos Agora",
+    "data": "2025-12-11"
+   }
+  ],
+  "https://www.linkedin.com/in/maveloso": [
+   {
+    "titulo": "Latam Launches Premium Business on Narrowbody Jets",
+    "url": "https://www.businesstravelnews.com/Distribution/latam-to-introduce-premium-business-on-narrowbody-jets",
+    "fonte": "Business Travel News",
+    "data": "2026-11-24"
+   },
+   {
+    "titulo": "LATAM Airlines Doubles Down on Corporate Travel Growth, Delta Joint Venture and Premium Investment as Business Demand: Insights from GBTA Convention 2026, Chicago, United States",
+    "url": "https://www.travelandtourworld.com/news/article/g815u19fqbmg/",
+    "fonte": "Travel And Tour World",
+    "data": "2026-08-03"
+   },
+   {
+    "titulo": "El auge del “bleisure” impulsa los viajes corporativos en la región",
+    "url": "https://www.df.cl/america/el-auge-del-bleisure-impulsa-los-viajes-corporativos-en-la-region",
+    "fonte": "Diario Financiero",
+    "data": "2026-01-14"
+   },
+   {
+    "titulo": "Mauricio Veloso Discusses Definitive Aspects of LATAM Airlines at GBTA 2025",
+    "url": "https://www.travelandtourworld.com/news/article/mauricio-rolim-amaro-discusses-new-definitive-aspects-of-latam-airlines-at-gbta-2025/",
+    "fonte": "Travel And Tour World",
+    "data": "2025-07-22"
+   },
+   {
+    "titulo": "LATAM Brasil anuncia mudanças na equipe de vendas",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/latam-brasil-anuncia-mudancas-na-equipe-de-vendas-02062025/",
+    "fonte": "R7",
+    "data": "2025-06-02"
+   }
+  ],
+  "https://www.linkedin.com/in/martin-holdschmidt-26265b3": [
+   {
+    "titulo": "LATAM Pass oferece transferência de pontos para clientes Croma",
+    "url": "https://nu.com/pt/sala-de-imprensa/consumidores/latam-pass-amplia-parceria-com-nubank-e-passa-a-oferecer-transferencia-de-pontos-para-clientes-croma",
+    "fonte": "Nubank (sala de imprensa)",
+    "data": "2026-10-26"
+   },
+   {
+    "titulo": "LATAM sinaliza expansão na Europa",
+    "url": "https://pontospravoar.com/latam-expansao-europa-novidades-latam-pass/",
+    "fonte": "Pontos pra Voar",
+    "data": "2026-10-24"
+   },
+   {
+    "titulo": "PicPay agora permite transferir cashback para o LATAM Pass",
+    "url": "https://pontospravoar.com/picpay-transferencia-cashback-latam-pass/",
+    "fonte": "Pontos pra Voar",
+    "data": "2026-09-08"
+   },
+   {
+    "titulo": "LATAM Pass lança Missões para oferecer milhas extras aos clientes",
+    "url": "https://passageirodeprimeira.com/latam-pass-lanca-missoes-oferecer-milhas-extras-clientes/",
+    "fonte": "Passageiro de Primeira",
+    "data": "2026-07-23"
+   },
+   {
+    "titulo": "Latam Pass ultrapassa 52 milhões de membros e lança novos benefícios",
+    "url": "https://brasilturis.com.br/2025/10/30/latam-pass-ultrapassa-52-milhoes-de-membros-e-lanca-novos-beneficios/",
+    "fonte": "Brasilturis",
+    "data": "2025-10-30"
+   }
+  ],
+  "https://www.linkedin.com/in/michaelswiatek": [
+   {
+    "titulo": "INTERVIEW: Abra Group's accessibility chief Michael Swiatek on his blindness journey",
+    "url": "https://airlinergs.com/interview-abra-groups-accessibility-chief-michael-swiatek-on-his-blindness-journey/",
+    "fonte": "ARGS",
+    "data": "2024-09-12"
+   },
+   {
+    "titulo": "Grupo Abra, controlador de Gol e Avianca, anuncia diretor de Acessibilidade",
+    "url": "https://www.panrotas.com.br/gente/movimentacao/2024/09/grupo-abra-controlador-de-gol-e-avianca-anuncia-diretor-de-acessibilidade_208924.html",
+    "fonte": "Panrotas",
+    "data": "2024-09-04"
+   },
+   {
+    "titulo": "Abra Group expands Michael Swiatek's role",
+    "url": "https://www.traveldailynews.com/people/new-appointments/abra-group-expands-michael-swiatek-039-s-role-to-chief-strategy-amp-accessibility-officer-bolstering-commitment-to-inclusive-air-travel-across-the-business/",
+    "fonte": "TravelDailyNews",
+    "data": "2024-09-04"
+   },
+   {
+    "titulo": "Avianca Airline Executive Calls For Dignity For Disabled Travelers",
+    "url": "https://www.forbes.com/sites/marisagarcia/2023/11/15/avianca-airline-executive-calls-for-dignity-for-disabled-travelers/",
+    "fonte": "Forbes",
+    "data": "2023-11-15"
+   },
+   {
+    "titulo": "How Abra Group chief strategy officer is making flying more accessible",
+    "url": "https://www.aerotime.aero/articles/how-abras-chief-strategist-aims-to-make-flying-more-accessible-for-1-billion-people",
+    "fonte": "AeroTime",
+    "data": "2023-10-15"
+   }
+  ],
+  "https://www.linkedin.com/in/priscilla-costa-26b0851b": [
+   {
+    "titulo": "Pontos e milhas movimentam R$ 6,6 bilhões no Brasil: como juntar e aproveitar",
+    "url": "https://exame.com/invest/minhas-financas/pontos-e-milhas-movimentam-r-66-bilhoes-no-brasil-como-juntar-e-aproveitar/",
+    "fonte": "Exame",
+    "data": "2026-11-24"
+   },
+   {
+    "titulo": "Livelo cresce 20% no lucro em 2025 e mira quase dobrar receita até 2029",
+    "url": "https://www.mercadoeeventos.com.br/noticias/tecnologia/livelo-cresce-20-no-lucro-em-2025-e-mira-quase-dobrar-receita-ate-2029/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-03-31"
+   },
+   {
+    "titulo": "Livelo cresce 10% em receita, avança no B2B e projeta dobrar faturamento até 2029",
+    "url": "https://www.livelo.com.br/imprensa/balanco-livelo-2025",
+    "fonte": "Livelo (sala de imprensa)",
+    "data": "2026-03-30"
+   },
+   {
+    "titulo": "Liderança feminina: nós mulheres estamos no caminho certo, mas ainda muito longe da linha de chegada",
+    "url": "https://exame.com/bussola/lideranca-feminina-nos-mulheres-estamos-no-caminho-certo-mas-ainda-muito-longe-da-linha-de-chegada/",
+    "fonte": "Exame",
+    "data": "2024-03-08"
+   },
+   {
+    "titulo": "Livelo bate lucro recorde e já planeja dobrar o resultado deste ano",
+    "url": "https://www.inewsbr.com/2022/04/livelo-bate-lucro-recorde-e-ja-planeja-dobrar-o-resultado-deste-ano/",
+    "fonte": "iNewsBR",
+    "data": "2022-04-02"
+   }
+  ],
+  "https://www.linkedin.com/in/danielfmotta": [
+   {
+    "titulo": "O fim da persona: como o Méliuz personaliza campanhas",
+    "url": "https://mundodomarketing.com.br/o-fim-da-persona-como-o-meliuz-personaliza-campanhas",
+    "fonte": "Mundo do Marketing",
+    "data": "2026-07-27"
+   }
+  ],
+  "https://www.linkedin.com/in/dúnia-neves-ruas-mourão-9b652621": [
+   {
+    "titulo": "‘Acreditamos que é possível construir parcerias que sejam ganha-ganha-ganha’",
+    "url": "https://www.decisorbrasil.com.br/acreditamos-que-e-possivel-construir-parcerias-que-sejam-ganha-ganha-ganha/",
+    "fonte": "Decisor Brasil",
+    "data": "2023-07-03"
+   },
+   {
+    "titulo": "Méliuz terá nova head jurídica para implementação do departamento",
+    "url": "https://analise.com/mercado-em-movimento/meliuz-tera-nova-head-juridica-para-implementacao-do-departamento",
+    "fonte": "Análise",
+    "data": "2020-12-24"
+   }
+  ],
+  "https://www.linkedin.com/in/rodrigopatuzzo": [
+   {
+    "titulo": "Marcas dos Cariocas 2026: postos de combustível",
+    "url": "https://oglobo.globo.com/economia/noticia/2026/12/13/marcas-dos-cariocas-2026-postos-de-combustivel.ghtml",
+    "fonte": "O Globo",
+    "data": "2026-12-13"
+   },
+   {
+    "titulo": "Ingresso esgotado em uma hora e 20 mil visitantes: o saldo das marcas no GP de São Paulo 2026",
+    "url": "https://www.promoview.com.br/balanco-ativacoes-gp-sao-paulo-2026/",
+    "fonte": "Promoview",
+    "data": "2026-11-10"
+   },
+   {
+    "titulo": "'A F1 é uma alavanca de conexão com a nova geração', diz CMO da Raízen",
+    "url": "https://exame.com/marketing/a-f1-e-uma-alavanca-de-conexao-com-a-nova-geracao-diz-cmo-da-raizen/",
+    "fonte": "Exame",
+    "data": "2026-11-03"
+   },
+   {
+    "titulo": "Shell Box faz 10 anos com sorteio de carro",
+    "url": "https://mobilidadesampa.com.br/2026/10/shell-box-comemora-10-anos-sorteio-carro/",
+    "fonte": "Mobilidade Sampa",
+    "data": "2026-10-24"
+   },
+   {
+    "titulo": "Shell muda estratégia para falar do comportamento do consumidor",
+    "url": "https://valor.globo.com/empresas/marketing/noticia/2026/10/14/shell-muda-estrategia-para-falar-do-comportamento-do-consumidor.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-10-14"
+   }
+  ],
+  "https://www.linkedin.com/in/diogo-lopes-44278330": [
+   {
+    "titulo": "GOL busca expandir sua atuação no mercado argentino",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/gol-busca-expandir-sua-atuacao-no-mercado-argentino",
+    "fonte": "GOL Linhas Aéreas (sala de imprensa)",
+    "data": "2025-05-12"
+   },
+   {
+    "titulo": "GOL amplia meios de pagamento para compra de passagens",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/gol-amplia-meios-de-pagamento-para-compra-de-passagens",
+    "fonte": "GOL Linhas Aéreas (sala de imprensa)",
+    "data": "2025-03-18"
+   },
+   {
+    "titulo": "GOL é a primeira aérea a aceitar PIX nos aeroportos em parceria com a Adyen",
+    "url": "https://jornalturismoeeventos.com.br/gol-e-a-primeira-aerea-a-aceitar-pix-nos-aeroportos-em-parceria-com-a-adyen/",
+    "fonte": "Turismo&Eventos",
+    "data": "2023-05-08"
+   },
+   {
+    "titulo": "Smiles divulga mudanças em cúpula de diretorias",
+    "url": "https://www.moneytimes.com.br/smiles-divulga-mudancas-em-cupula-de-diretorias/",
+    "fonte": "Money Times",
+    "data": "2021-05-28"
+   },
+   {
+    "titulo": "Smiles (SMLS3): Diretor Financeiro e de RI renuncia ao cargo",
+    "url": "https://www.suno.com.br/noticias/smiles-smls3-diretor-ri-renuncia/",
+    "fonte": "Suno",
+    "data": "2021-05-27"
+   }
+  ],
+  "https://www.linkedin.com/in/alexandremrodrigues": [
+   {
+    "titulo": "Livelo anuncia nas caixas de entrega sa Amazon.",
+    "url": "https://www.livelo.com.br/imprensa/release-stix-livelo-drogasil-e-raia",
+    "fonte": "Livelo (sala de imprensa)",
+    "data": "2025-01-06"
+   },
+   {
+    "titulo": "C&A renova programa de fidelidade e fecha parceria com Stix",
+    "url": "https://mercadoeconsumo.com.br/16/03/2023/noticias-varejo/ca-renova-programa-de-fidelidade-e-fecha-parceria-com-stix/",
+    "fonte": "Mercado&Consumo",
+    "data": "2023-03-16"
+   },
+   {
+    "titulo": "Stix: o ecossistema de fidelidade que deu certo",
+    "url": "https://consumidormoderno.com.br/stix-fidelidade/",
+    "fonte": "Consumidor Moderno",
+    "data": "2022-12-06"
+   },
+   {
+    "titulo": "\"Na Stix, ponto foi feito para ser usado de verdade\", afirma diretor",
+    "url": "https://mercadoeconsumo.com.br/13/05/2021/destaque-do-dia/na-stix-ponto-foi-feito-para-ser-usado-de-verdade-afirma-diretor/",
+    "fonte": "Mercado&Consumo",
+    "data": "2021-05-13"
+   },
+   {
+    "titulo": "Programa de fidelidade Stix atinge mais de 1 milhão de cadastrados em três meses",
+    "url": "https://consumidormoderno.com.br/programa-de-fidelidade-stix-1-milhao-cadastrados-tres-meses/",
+    "fonte": "Consumidor Moderno",
+    "data": "2021-02-09"
+   }
+  ],
+  "https://www.linkedin.com/in/carlosmascarenhasantunes": [
+   {
+    "titulo": "Tap Air Portugal prevê alta de até 12% nas passagens com reforma tributária",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/12/tap-air-portugal-preve-alta-de-ate-12-nas-passagens-com-reforma-tributaria_234504.html",
+    "fonte": "Panrotas",
+    "data": "2026-12-14"
+   },
+   {
+    "titulo": "TAP diz que passagens internacionais devem subir 12%",
+    "url": "https://www1.folha.uol.com.br/colunas/painel/2026/12/diretor-da-tap-diz-que-passagens-internacionais-devem-subir-12-por-causa-da-reforma-tributaria.shtml",
+    "fonte": "Folha de S.Paulo",
+    "data": "2026-12-12"
+   },
+   {
+    "titulo": "TAP, 60 anos de Brasil | The President",
+    "url": "https://thepresident.com.br/tap-60-anos-de-brasil/",
+    "fonte": "The President",
+    "data": "2026-12-10"
+   },
+   {
+    "titulo": "Carlos Antunes: “A TAP já não é a companhia que transportava só emigrantes de e para a América”",
+    "url": "https://presstur.com/carlos-antunes-a-tap-ja-nao-e-a-companhia-que-transportava-so-emigrantes-de-e-para-a-america/",
+    "fonte": "Presstur",
+    "data": "2026-11-17"
+   },
+   {
+    "titulo": "\"Nordeste continua sendo a nossa grande estrela\", diz diretor da TAP",
+    "url": "https://atarde.com.br/entrevistas/nordeste-continua-sendo-a-nossa-grande-estrela-diz-diretor-da-tap-1387000",
+    "fonte": "A Tarde",
+    "data": "2026-04-27"
+   }
+  ],
+  "https://www.linkedin.com/in/renataguberfain": [
+   {
+    "titulo": "Gol, Getnet, Grupo Heineken e mais movimentam a liderança das empresas",
+    "url": "https://consumidormoderno.com.br/gol-getnet-grupo-heineken-e-mais-movimentam-a-lideranca-das-empresas/",
+    "fonte": "Consumidor Moderno",
+    "data": "2026-08-20"
+   },
+   {
+    "titulo": "Alto Escalão: Bancas movimentam a semana com contratações e promoções",
+    "url": "https://www.estadao.com.br/economia/alto-escalao/alto-escalao-bancos-movimentam-a-semana-com-contratacoes-e-promocoes/",
+    "fonte": "Estadão",
+    "data": "2026-08-16"
+   },
+   {
+    "titulo": "Vibra reforça áreas de produtos e experiência do cliente",
+    "url": "https://www.meioemensagem.com.br/gente/vibra-reforca-areas-de-produtos-e-experiencia-do-cliente",
+    "fonte": "Meio & Mensagem",
+    "data": "2026-08-12"
+   }
+  ],
+  "https://www.linkedin.com/in/cristina-yoshida-26a82": [
+   {
+    "titulo": "Azul Fidelidade quer dobrar operação internacional e reforça parcerias com companhias aéreas",
+    "url": "https://www.mercadoeeventos.com.br/feiras-e-eventos/azul-fidelidade-quer-dobrar-operacao-internacional-e-reforca-parcerias-com-companhias-aereas/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-10-01"
+   },
+   {
+    "titulo": "Azul Fidelidade celebra 17 anos com 21 milhões de clientes e avanço em voos internacionais",
+    "url": "https://brasilturis.com.br/2026/08/21/azul-fidelidade-celebra-17-anos-com-21-milhoes-de-clientes/",
+    "fonte": "Brasilturis",
+    "data": "2026-08-21"
+   },
+   {
+    "titulo": "Com mais de 20 milhões de clientes, Azul Fidelidade aposta em personalização, expansão comercial e novos benefícios",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/com-mais-de-20-milhoes-de-clientes-azul-fidelidade-aposta-em-personalizacao-expansao-comercial-e-novos-beneficios/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-05-26"
+   },
+   {
+    "titulo": "Azul Fidelidade lança nova modalidade de pagamento com uso de pontos e dinheiro",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/05/azul-fidelidade-lanca-nova-modalidade-de-pagamento-com-uso-de-pontos-e-dinheiro_228412.html",
+    "fonte": "Panrotas",
+    "data": "2026-05-12"
+   },
+   {
+    "titulo": "Azul Fidelidade lança novos níveis com benefícios inéditos; confira as novidades",
+    "url": "https://www.folhape.com.br/economia/azul-fidelidade-lanca-novos-niveis-com-beneficios-ineditos-confira-as/464158/",
+    "fonte": "Folha de Pernambuco",
+    "data": "2026-01-28"
+   }
+  ],
+  "https://www.linkedin.com/in/andremamerico": [
+   {
+    "titulo": "Azul Looks To Revisit AI for MRO Planning, Post-Chapter 11",
+    "url": "https://aviationweek.com/mro/emerging-technologies/azul-looks-revisit-ai-mro-planning-post-chapter-11",
+    "fonte": "Aviation Week",
+    "data": "2026-02-27"
+   },
+   {
+    "titulo": "How Azul Airlines leverages Fetcherr’s LMM for revenue surge",
+    "url": "https://www.aerotime.aero/articles/how-azul-airlines-is-leveraging-fetcherrs-lmm-for-sudden-revenue-surge",
+    "fonte": "AeroTime",
+    "data": "2025-12-18"
+   },
+   {
+    "titulo": "Azul Estimates AI Strategy Is Yielding $6M A Week",
+    "url": "https://aviationweek.com/air-transport/airlines-lessors/azul-estimates-ai-strategy-yielding-6m-week",
+    "fonte": "Aviation Week",
+    "data": "2025-12-15"
+   },
+   {
+    "titulo": "Azul director of network and strategic planning: AI plays a role but 'we are still in control'",
+    "url": "https://centreforaviation.com/news/azul-director-of-network-and-strategic-planning-ai-plays-a-role-but-we-are-still-in-control-1342224",
+    "fonte": "CAPA - Centre for Aviation",
+    "data": "2025-12-11"
+   },
+   {
+    "titulo": "Azul strategic planning director: New technology and processes helping us to capture premium demand",
+    "url": "https://centreforaviation.com/news/azul-strategic-planning-director-new-technology-and-processes-helping-us-to-capture-premium-demand-1342223",
+    "fonte": "CAPA - Centre for Aviation",
+    "data": "2025-12-11"
+   }
+  ],
+  "https://www.linkedin.com/in/antoniocgarcia": [
+   {
+    "titulo": "Brazil’s Azul sees longer recovery as fuel costs squeeze margins after Chapter 11 By Reuters",
+    "url": "https://www.investing.com/news/stock-market-news/brazils-azul-sees-longer-recovery-as-fuel-costs-squeeze-margins-after-chapter-11-4959241",
+    "fonte": "Reuters (via Investing.com)",
+    "data": "2026-10-20"
+   },
+   {
+    "titulo": "Azul encerra 2º tri com prejuízo de R$ 1 bilhão",
+    "url": "https://www1.folha.uol.com.br/mercado/2026/08/azul-reverte-lucro-e-encerra-2o-tri-com-prejuizo-de-r-1-bilhao-apos-alta-dos-combustiveis.shtml",
+    "fonte": "Folha de S.Paulo",
+    "data": "2026-08-14"
+   },
+   {
+    "titulo": "Azul prevê reduzir oferta de assentos em 4,8% este ano",
+    "url": "https://valor.globo.com/empresas/noticia/2026/07/09/azul-preve-reduzir-oferta-de-assentos-em-48percent-este-ano.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-07-09"
+   },
+   {
+    "titulo": "Exclusive-Brazil’s Azul sees $200 million fuel hit this year; restructuring to cushion blow By Reuters",
+    "url": "https://www.investing.com/news/stock-market-news/exclusivebrazils-azul-sees-200-million-fuel-hit-this-year-restructuring-to-cushion-blow-4674072",
+    "fonte": "Reuters (via Investing.com)",
+    "data": "2026-05-08"
+   },
+   {
+    "titulo": "Azul aumentará frota com responsabilidade para gerar caixa, diz CFO",
+    "url": "https://valor.globo.com/empresas/noticia/2026/04/30/azul-aumentara-frota-com-responsabilidade-para-gerar-caixa-diz-cfo.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-04-30"
+   }
+  ],
+  "https://www.linkedin.com/in/henriquerabenhorst": [
+   {
+    "titulo": "Henrique Rabenhorst é o novo diretor de TI da Azul",
+    "url": "https://itforum.com.br/noticias/henrique-rabenhorst-diretor-de-ti-da-azul/",
+    "fonte": "IT Forum",
+    "data": "2025-08-06"
+   },
+   {
+    "titulo": "Azul anuncia novo diretor de TI",
+    "url": "https://www.baguete.com.br/noticias/azul-anuncia-novo-diretor-de-ti",
+    "fonte": "Baguete",
+    "data": "2025-08-06"
+   },
+   {
+    "titulo": "Azul reforça área de TI com nomeação de Henrique Rabenhorst",
+    "url": "https://www.aeroflap.com.br/azul-reforca-area-de-ti-com-nomeacao-de-henrique-rabenhorst/",
+    "fonte": "Aeroflap",
+    "data": "2025-08-06"
+   },
+   {
+    "titulo": "Henrique Rabenhorst é o novo diretor de TI da Azul",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/henrique-rabenhorst-como-novo-diretor-de-ti-da-azul/",
+    "fonte": "Mercado & Eventos",
+    "data": "2025-08-06"
+   },
+   {
+    "titulo": "Uma jornada toda Azul",
+    "url": "https://portal.megabrasil.com.br/anuario/noticias/ler/12940/uma-jornada-toda-azul",
+    "fonte": "Mega Brasil",
+    "data": null
+   }
+  ],
+  "https://www.linkedin.com/in/renato-achoa-7836b448": [
+   {
+    "titulo": "O acordo de US$ 375 milhões que prevê a revisão de até 58 motores da Avianca no Rio",
+    "url": "https://www.bloomberglinea.com.br/2026/12/15/o-acordo-de-us-375-milhoes-que-preve-a-revisao-de-ate-58-motores-da-avianca-no-rio/",
+    "fonte": "Bloomberg Línea",
+    "data": "2026-12-15"
+   },
+   {
+    "titulo": "Azul seminar discusses safety and quality in air operations",
+    "url": "https://aeroflap.com.br/en/Azul-seminar-discusses-safety-and-quality-in-air-operations/",
+    "fonte": "Aeroflap",
+    "data": "2025-09-29"
+   },
+   {
+    "titulo": "Azul realiza 13º Seminário da Qualidade e Segurança com foco em fatores humanos e cibersegurança",
+    "url": "https://voenews.com.br/azul-realiza-13o-seminario-da-qualidade-e-seguranca-com-foco-em-fatores-humanos-e-ciberseguranca/",
+    "fonte": "Voenews",
+    "data": "2025-09-26"
+   },
+   {
+    "titulo": "Azul realiza 12º Seminário da Qualidade e Segurança",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/azul-realiza-12-seminario-da-qualidade-e-seguranca-19092024/",
+    "fonte": "R7",
+    "data": "2024-09-19"
+   },
+   {
+    "titulo": "Azul debate melhores práticas em qualidade e segurança operacional",
+    "url": "https://www.panrotas.com.br/aviacao/eventos/2024/09/azul-debate-melhores-praticas-em-qualidade-e-seguranca-operacional_209515.html",
+    "fonte": "Panrotas",
+    "data": "2024-09-19"
+   }
+  ],
+  "https://www.linkedin.com/in/antoniojorgemiranda": [
+   {
+    "titulo": "Mercado de cupons e cashback gera mais de R$ 10 bilhões",
+    "url": "https://www.jornaldocomercio.com/_conteudo/colunas/mercado_digital/2022/04/841987-mercado-de-cupons-e-cashback-gera-mais-de-r-10-bilhoes.html",
+    "fonte": "Jornal do Comércio",
+    "data": "2022-04-12"
+   },
+   {
+    "titulo": "Do Vale para o Brasil - spriomais",
+    "url": "https://spriomais.com.br/2021/09/15/do-vale-para-o-brasil/",
+    "fonte": "SP Rio+",
+    "data": "2021-09-15"
+   }
+  ],
+  "https://www.linkedin.com/in/renatolfmendonca": [
+   {
+    "titulo": "Gol se suma a la guerra de precios en la Argentina: lanza tarifas para volar más barato al exterior",
+    "url": "https://www.cronista.com/negocios/gol-se-suma-a-la-guerra-de-precios-en-la-argentina-lanza-tarifas-para-volar-mas-barato-al-exterior/",
+    "fonte": "El Cronista",
+    "data": "2025-09-26"
+   }
+  ],
+  "https://www.linkedin.com/in/julien-imbert-br": [
+   {
+    "titulo": "Gol Airlines recrute un ex-BCG comme directeur financier",
+    "url": "https://www.consultor.fr/articles/un-ex-bcg-pour-accompagner-le-redecollage-de-la-compagnie-aerienne-bresilienne-gol",
+    "fonte": "Consultor",
+    "data": "2025-08-25"
+   },
+   {
+    "titulo": "People moves: Julien Imbert takes off as CFO and head of IR at Brazilian airline GOL",
+    "url": "https://www.ir-impact.com/2025/07/people-moves-julien-imbert-takes-off-as-cfo-and-head-of-ir-at-brazilian-airline-gol/",
+    "fonte": "IR Impact",
+    "data": "2025-07-31"
+   },
+   {
+    "titulo": "Gol nomeia Julien Imbert como novo diretor financeiro e de relações com investidores",
+    "url": "https://valor.globo.com/empresas/noticia/2025/07/29/gol-nomeia-julien-imbert-como-novo-diretor-financeiro-e-de-relaes-com-investidores.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2025-07-29"
+   },
+   {
+    "titulo": "Gol Approves Julien Pascal Francois Imbert as CFO",
+    "url": "https://news.bloomberglaw.com/bankruptcy-law/gol-approves-julien-pascal-francois-imbert-as-cfo",
+    "fonte": "Bloomberg Law",
+    "data": "2025-07-29"
+   },
+   {
+    "titulo": "GOL apresenta Julien Imbert como vice-presidente de Finanças e Relações com Investidores",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/gol-apresenta-julien-imbert-como-vice-presidente-de-financas-e-relacoes-com-investidores",
+    "fonte": "GOL (sala de imprensa)",
+    "data": "2025-07-29"
+   }
+  ],
+  "https://www.linkedin.com/in/alberto-fajerman-2a5b97260": [
+   {
+    "titulo": "Entrevista| Alberto Fajerman, de Gol Líneas Aéreas: \"regresamos con fuerza a Venezuela\"",
+    "url": "https://negociosydestinos.com/2026/03/17/entrevista-alberto-fajerman-de-gol-airlines-regresamos-con-fuerza-a-venezuela/",
+    "fonte": "Negocios y Destinos",
+    "data": "2026-03-17"
+   },
+   {
+    "titulo": "\"Gol se destaca por su puntualidad y el WhatsApp gratuito a bordo\"",
+    "url": "https://www.reportur.com/argentina/2026/01/09/gol-se-destaca-por-su-puntualidad-y-el-whatsapp-gratuito-a-bordo/",
+    "fonte": "Reportur",
+    "data": "2026-01-09"
+   },
+   {
+    "titulo": "Abra ends merger talks and codeshare between Gol, Azul",
+    "url": "https://valorinternational.globo.com/business/news/2025/09/26/abra-ends-merger-talks-and-codeshare-between-gol-azul.ghtml",
+    "fonte": "Valor International",
+    "data": "2025-09-26"
+   },
+   {
+    "titulo": "É oficial! Azul e Gol desistem de fusão e de acordo para compartilhar voos",
+    "url": "https://www.melhoresdestinos.com.br/azul-gol-desistem-fusao.html",
+    "fonte": "Melhores Destinos",
+    "data": "2025-09-26"
+   }
+  ],
+  "https://www.linkedin.com/in/cristiane-leite-3876b7267": [
+   {
+    "titulo": "Conheça os executivos financeiros Mais Admirados em 2024",
+    "url": "https://analise.com/analise-executivos/conheca-os-executivos-financeiros-mais-admirados-em-2024",
+    "fonte": "Análise",
+    "data": "2024-06-21"
+   },
+   {
+    "titulo": "Liderança feminina: 5 gigantes energéticas que se destacam pela presença de mulheres na chefia",
+    "url": "https://exame.com/bussola/lideranca-feminina-5-gigantes-energeticas-que-se-destacam-pela-presenca-de-mulheres-na-chefia/",
+    "fonte": "Exame",
+    "data": "2024-03-07"
+   }
+  ],
+  "https://www.linkedin.com/in/stephanheinz": [
+   {
+    "titulo": "LATAM’s New Business-Class Amenity Kits Embody Conscious Luxury",
+    "url": "https://apex.aero/articles/latam-airlines-business-class-amenity-kit-december-2025/",
+    "fonte": "APEX",
+    "data": "2025-12-10"
+   },
+   {
+    "titulo": "LATAM Airlines’ focus on product partnerships and monetisation",
+    "url": "https://www.futuretravelexperience.com/2025/06/latam-airlines-focus-on-driving-value-across-the-customer-journey-through-product-partnerships-and-monetisation/",
+    "fonte": "Future Travel Experience",
+    "data": "2025-06-25"
+   },
+   {
+    "titulo": "APEX FTE EMEA and Ancillary & Retailing 2025 in pictures",
+    "url": "https://www.futuretravelexperience.com/2025/06/apex-fte-emea-and-ancillary-retailing-2025-in-pictures-innovate-to-elevate/",
+    "fonte": "Future Travel Experience",
+    "data": "2025-06-17"
+   },
+   {
+    "titulo": "Apex Best Awards 2025: Latam é eleita a melhor companhia aérea da América do Sul",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2025/06/apex-best-awards-2025-latam-e-eleita-a-melhor-companhia-aerea-da-america-do-sul_218459.html",
+    "fonte": "Panrotas",
+    "data": "2025-06-11"
+   },
+   {
+    "titulo": "Passageiros elegem LATAM como melhor companhia aérea da América do Sul",
+    "url": "https://www.latamairlines.com/br/pt/imprensa/noticias/apex-20250",
+    "fonte": "LATAM (sala de imprensa)",
+    "data": "2025-06-11"
+   }
+  ],
+  "https://www.linkedin.com/in/cristian-ortiz-latam": [
+   {
+    "titulo": "Hilton e LATAM Pass fazem parceria para transformar pontos de hotéis em milhas",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/hilton-e-latam-pass-fazem-parceria-para-transformar-pontos-de-hoteis-em-milhas/",
+    "fonte": "Times Brasil | CNBC",
+    "data": "2026-12-01"
+   },
+   {
+    "titulo": "Hilton y LATAM Airlines conectan sus programas de beneficios en la región",
+    "url": "https://www.aviacionnews.com/2026/12/hilton-y-latam-airlines-conectan-sus-programas-de-beneficios-en-la-region/",
+    "fonte": "Aviación News",
+    "data": "2026-12-01"
+   },
+   {
+    "titulo": "Cristián Ortiz, CEO de LATAM Pass: \"Estamos tratando de buscar un partner por rubro\"",
+    "url": "https://chocale.cl/2026/09/cristian-ortiz-ceo-de-latam-pass-estamos-tratando-de-buscar-un-partner-por-rubro/",
+    "fonte": "Chócale",
+    "data": "2026-09-07"
+   },
+   {
+    "titulo": "CEO de LATAM Pass destaca estabilidad de canjes y adelanta nuevas promociones con millas",
+    "url": "https://www.pauta.cl/economia/2026/08/19/ceo-de-latam-pass-destaca-estabilidad-del-valor-de-los-canjes-en-los-ultimos-8-anos-practicamente-no-se-han-movido.html",
+    "fonte": "Pauta",
+    "data": "2026-08-19"
+   },
+   {
+    "titulo": "Cristian Ortiz, CEO de LATAM Pass: “La satisfacción de nuestros socios ha crecido más de 30 puntos; estamos en niveles históricos”",
+    "url": "https://www.pauta.cl/actualidad/2026/07/31/cristian-ortiz-ceo-de-latam-pass-la-satisfaccion-de-nuestros-socios-ha-crecido-mas-de-30-puntos-estamos-en-niveles-historicos.html",
+    "fonte": "Pauta",
+    "data": "2026-07-31"
+   }
+  ],
+  "https://www.linkedin.com/in/henrique-duda-b66a3135": [
+   {
+    "titulo": "Por que bancos estão apostando em experiências para serem lembrados?",
+    "url": "https://www.promoview.com.br/bancos-experiencia-de-marca-bradesco-bb-livelo-porto-bank/",
+    "fonte": "Promoview",
+    "data": "2026-10-05"
+   },
+   {
+    "titulo": "Febraban Tech 2026: IA já é usada por mais de 85% dos funcionários da Livelo, diz CMO Henrique Duda",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/febraban-tech-2026-ia-ja-e-usada-por-mais-de-85-dos-funcionarios-da-livelo-diz-cmo-henrique-duda/",
+    "fonte": "Times Brasil | CNBC",
+    "data": "2026-08-25"
+   },
+   {
+    "titulo": "Livelo lança nova etapa da campanha 'Viva. Pontue. Repita.' e usa IA para se aproximar dos consumidores",
+    "url": "https://janela.com.br/2026/07/23/livelo-lanca-nova-etapa-da-campanha-viva-pontue-repita-e-usa-ia-para-se-aproximar-dos-consumidores/",
+    "fonte": "Janela Publicitária",
+    "data": "2026-07-23"
+   },
+   {
+    "titulo": "‘Não existe o cliente de cada canal, ele é único’",
+    "url": "https://valor.globo.com/empresas/noticia/2026/06/29/nao-existe-o-cliente-de-cada-canal-ele-e-unico.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-06-29"
+   },
+   {
+    "titulo": "Com 58 milhões de clientes e 600 parceiros, Livelo mira R$ 11 bi em faturamento até 2029",
+    "url": "https://exame.com/revista-exame/o-tamanho-da-lealdade/",
+    "fonte": "Exame",
+    "data": "2026-04-23"
+   }
+  ],
+  "https://www.linkedin.com/in/carlanesi": [
+   {
+    "titulo": "Livelo nomeia Carla Nesi como CEO",
+    "url": "https://startups.com.br/danca-das-cadeiras/livelo-nomeia-carla-nesi-como-ceo/",
+    "fonte": "Startups",
+    "data": "2026-11-03"
+   },
+   {
+    "titulo": "Livelo nomeia Carla Nesi como CEO",
+    "url": "https://www.meioemensagem.com.br/gente/livelo-nomeia-carla-nesi-como-ceo",
+    "fonte": "Meio & Mensagem",
+    "data": "2026-10-30"
+   },
+   {
+    "titulo": "Livelo anuncia Carla Nesi como nova CEO após saída de Andre Fehlauer",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/livelo-anuncia-carla-nesi-como-nova-ceo-apos-saida-de-andre-fehlauer/",
+    "fonte": "Times Brasil | CNBC",
+    "data": "2026-10-30"
+   },
+   {
+    "titulo": "Carla Nesi, ex-VP de varejo do BB, torna-se CEO da Livelo",
+    "url": "https://valor.globo.com/financas/noticia/2026/10/30/carla-nesi-ex-vp-de-varejo-do-bb-torna-se-ceo-da-livelo.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-10-30"
+   },
+   {
+    "titulo": "Livelo anuncia primeira mulher CEO após 10 anos; conheça a trajetória de Carla Nesi",
+    "url": "https://exame.com/carreira/livelo-anuncia-primeira-mulher-ceo-apos-10-anos-conheca-a-trajetoria-de-carla-nesi/",
+    "fonte": "Exame",
+    "data": "2026-10-30"
+   }
+  ],
+  "https://www.linkedin.com/in/ferzilio": [
+   {
+    "titulo": "Retail media e a terceira onda da publicidade digital: o que os números mostram sobre o mercado",
+    "url": "https://samais.com.br/publicacoes/retail-media-e-a-terceira-onda-da-publicidade-digital-o-que-os-numeros-mostram-sobre-o-mercado",
+    "fonte": "SA+",
+    "data": "2026-10-22"
+   },
+   {
+    "titulo": "Retail media e a terceira onda da publicidade digital: o que os números dizem sobre o momento do mercado",
+    "url": "https://mercadoeconsumo.com.br/20/10/2026/artigos/retail-media-e-a-terceira-onda-da-publicidade-digital-o-que-os-numeros-dizem-sobre-o-momento-do-mercado/",
+    "fonte": "Mercado&Consumo",
+    "data": "2026-10-20"
+   }
+  ],
+  "https://www.linkedin.com/in/michelle-m-986837138": [
+   {
+    "titulo": "Conselho de administração do Méliuz (CASH3) aprova novos diretores",
+    "url": "https://financenews.com.br/2023/03/conselho-de-administracao-do-meliuz-cash3-aprova-novos-diretores/",
+    "fonte": "Finance News",
+    "data": "2023-03-24"
+   },
+   {
+    "titulo": "Méliuz announces new Executive Officers",
+    "url": "https://mzgroup.com.br/fatosrelevantes/meliuz-announces-new-executive-officers/",
+    "fonte": "MZ Group (fato relevante Méliuz)",
+    "data": "2023-03-23"
+   }
+  ],
+  "https://www.linkedin.com/in/michelle-freires": [
+   {
+    "titulo": "Usando stock options para atrair talentos",
+    "url": "https://cajuina.org/principais/mergulho/stock-options-ajudam-a-atrair-e-reter-talentos-mas-complexidade-e-ponto-de-atencao/",
+    "fonte": "Cajuína",
+    "data": "2023-06-29"
+   }
+  ],
+  "https://www.linkedin.com/in/ricardoberni": [
+   {
+    "titulo": "Raízen e iD\\TBWA mostram estratégia B2B2C da Shell",
+    "url": "https://marketingfuturetoday.com/entrevistas/raizen-e-idtbwa-mostram-estrategia-b2b2c-da-shell/",
+    "fonte": "Marketing Future Today",
+    "data": "2025-12-24"
+   },
+   {
+    "titulo": "Redes cativam clientes com benefícios pós-abastecimento",
+    "url": "https://www1.folha.uol.com.br/o-melhor-de-sao-paulo/2025/04/postos-cativam-clientes-com-beneficios-pos-abastecimento.shtml",
+    "fonte": "Folha de S.Paulo",
+    "data": "2025-04-28"
+   },
+   {
+    "titulo": "Shell lança promoções exclusivas no aplicativo Shell Box",
+    "url": "https://www.promoview.com.br/shell-lanca-promocoes-exclusivas-no-app-shell-box/",
+    "fonte": "Promoview",
+    "data": "2024-11-25"
+   },
+   {
+    "titulo": "Shell apresenta seu novo programa de fidelidade Shell Box Clube",
+    "url": "https://marcaspelomundo.com.br/destaques-em-video/shell-apresenta-seu-novo-programa-de-fidelidade-shell-box-clube-2/",
+    "fonte": "Marcas pelo Mundo",
+    "data": "2024-07-17"
+   },
+   {
+    "titulo": "Shell traça estratégias para os próximos dez anos » Brasil Postos",
+    "url": "https://www.brasilpostos.com.br/noticias/gestao-pessoas/vendas-e-marketing/shell-traca-estrategias-para-os-proximos-dez-anos/",
+    "fonte": "Brasil Postos",
+    "data": "2024-05-13"
+   }
+  ],
+  "https://www.linkedin.com/in/estela-quiaratto-brandao-14713223": [
+   {
+    "titulo": "Executivos celebram 30 anos: “Inovação e pioneirismo marcam trajetória da Smiles”",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/executivos-celebram-30-anos-inovacao-e-pioneirismo-marcam-trajetoria-da-smiles/",
+    "fonte": "Mercado & Eventos",
+    "data": "2024-10-21"
+   },
+   {
+    "titulo": "Smiles introduz o conceito de gamificação para fidelizar os clientes",
+    "url": "https://pontospravoar.com/entrevista-como-smiles-gamificacao-fidelizar-membros-programa/",
+    "fonte": "Pontos pra Voar",
+    "data": "2023-12-11"
+   },
+   {
+    "titulo": "Smiles utiliza big data para ampliar modelos preditivos e melhorar experiência de clientes",
+    "url": "https://ipnews.com.br/smiles-utiliza-big-data-para-ampliar-modelos-preditivos-e-melhorar-experiencia-de-clientes/",
+    "fonte": "IPNews",
+    "data": "2020-06-10"
+   },
+   {
+    "titulo": "Smiles utiliza Automated Machine Learning para ampliar modelos preditivos e gerar insights",
+    "url": "https://tiinside.com.br/08/06/2020/smiles-utiliza-automated-machine-learning-para-ampliar-modelos-preditivos-e-gerar-insights/",
+    "fonte": "TI Inside",
+    "data": "2020-06-09"
+   },
+   {
+    "titulo": "Smiles analisa dados com DataRobot",
+    "url": "https://www.baguete.com.br/noticias/smiles-analisa-dados-com-datarobot",
+    "fonte": "Baguete",
+    "data": "2020-06-08"
+   }
+  ],
+  "https://www.linkedin.com/in/davidalves1732": [
+   {
+    "titulo": "Stix anuncia novas diretrizes de cultura interna",
+    "url": "https://portal.clientesa.com.br/stix-anuncia-novas-diretrizes-de-cultura-interna/",
+    "fonte": "ClienteSA",
+    "data": "2026-07-20"
+   },
+   {
+    "titulo": "Stix lança identidade cultural após rebranding e aquisição pela RD",
+    "url": "https://centraldovarejo.com.br/stix-lanca-identidade-cultural-apos-rebranding-e-aquisicao-pela-rd/",
+    "fonte": "Central do Varejo",
+    "data": "2026-07-17"
+   },
+   {
+    "titulo": "Stix adota B1 com Alfa - Baguete",
+    "url": "https://www.baguete.com.br/noticias/stix-adota-b1-com-alfa",
+    "fonte": "Baguete",
+    "data": "2022-06-02"
+   },
+   {
+    "titulo": "Stix implementa SAP Business One",
+    "url": "https://tiinside.com.br/31/05/2022/stix-implementa-sap-business-one/",
+    "fonte": "TI Inside",
+    "data": "2022-05-31"
+   }
+  ],
+  "https://www.linkedin.com/in/izabella-batista-oreiro-639ba018": [
+   {
+    "titulo": "Vibra escala inteligência arti ficial e protagonismo social no Web Summit Rio 2026",
+    "url": "https://www.vibraenergia.com.br/sites/default/files/2026-06/08.06.2026_Release%20Vibra%20no%20WebSummitRio2026_V4.docx_.pdf",
+    "fonte": "Vibra (sala de imprensa)",
+    "data": "2026-06-08"
+   },
+   {
+    "titulo": "Vibra reforça protagonismo em inovação no Web Summit Rio 2025",
+    "url": "https://www.vibraenergia.com.br/sites/default/files/2025-04/24042025_RELASE_Vibra%20no%20Web%20Summit%20Rio_25.4.25.pdf",
+    "fonte": "Vibra (sala de imprensa)",
+    "data": "2025-04-24"
+   }
+  ],
+  "https://www.linkedin.com/in/paulogeraldovilarinho": [
+   {
+    "titulo": "Folha de Pernambuco recebe visita da Vibra Energia",
+    "url": "https://www.folhape.com.br/economia/folha-de-pernambuco-recebe-visita-do-grupo-vibra-energia/336038/",
+    "fonte": "Folha de Pernambuco",
+    "data": "2024-05-16"
+   }
+  ],
+  "https://www.linkedin.com/in/davidpinzone": [
+   {
+    "titulo": "SpeedNews - June 20, 2025",
+    "url": "https://aviationweek.com/speednews/2025-06-20",
+    "fonte": "Aviation Week",
+    "data": "2025-06-20"
+   },
+   {
+    "titulo": "WHO'SNEWS: GOL | Aviation Week",
+    "url": "https://aviationweek.com/air-transport/whosnews-gol-1",
+    "fonte": "Aviation Week",
+    "data": "2025-06-19"
+   }
+  ],
+  "https://www.linkedin.com/in/abhishah-": [
+   {
+    "titulo": "Azul prevê reduzir oferta de assentos em 4,8% este ano",
+    "url": "https://valor.globo.com/empresas/noticia/2026/07/09/azul-preve-reduzir-oferta-de-assentos-em-48percent-este-ano.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-07-09"
+   },
+   {
+    "titulo": "Azul president: Exit from Chapter 11 was a 'much needed reset'",
+    "url": "https://centreforaviation.com/news/azul-president-exit-from-chapter-11-was-a-much-needed-reset-1362087",
+    "fonte": "CAPA",
+    "data": "2026-06-09"
+   },
+   {
+    "titulo": "Azul, American Airlines Prepare For Imminent Antitrust Partnership",
+    "url": "https://aviationweek.com/air-transport/airlines-lessors/azul-american-airlines-prepare-imminent-antitrust-partnership",
+    "fonte": "Aviation Week",
+    "data": "2026-05-27"
+   },
+   {
+    "titulo": "Brazilian airlines cut flights as jet fuel prices double",
+    "url": "https://valorinternational.globo.com/business/news/2026/05/18/brazilian-airlines-cut-flights-as-jet-fuel-prices-double.ghtml",
+    "fonte": "Valor International",
+    "data": "2026-05-18"
+   },
+   {
+    "titulo": "Guerra faz Azul reduzir oferta de assentos prevista para maio e junho",
+    "url": "https://valor.globo.com/empresas/noticia/2026/05/07/guerra-faz-azul-reduzir-oferta-de-assentos-prevista-para-maio-e-junho.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-05-07"
+   }
+  ],
+  "https://www.linkedin.com/in/john-rodgerson": [
+   {
+    "titulo": "Azul volta à Bolsa de NY após reestruturação e mira nova fase de crescimento: “De volta ao jogo”",
+    "url": "https://www.estadao.com.br/einvestidor/cenarios-e-mercado/azul-estreia-na-bolsa-de-ny-apos-concluir-reestruturacao-veja-como-estao-as-acoes-hoje/",
+    "fonte": "Estadão",
+    "data": "2026-07-09"
+   },
+   {
+    "titulo": "Azul prepara listagem na NYSE e quer ganhar visibilidade diante do investidor global",
+    "url": "https://www.bloomberglinea.com.br/negocios/azul-prepara-listagem-na-nyse-e-quer-ganhar-visibilidade-diante-do-investidor-global/",
+    "fonte": "Bloomberg Línea",
+    "data": "2026-07-06"
+   },
+   {
+    "titulo": "Corte de voos segue em análise, especialmente em rotas no interior, diz CEO da Azul",
+    "url": "https://exame.com/economia/corte-de-voos-segue-em-analise-especialmente-em-rotas-no-interior-diz-ceo-da-azul/",
+    "fonte": "Exame",
+    "data": "2026-06-07"
+   },
+   {
+    "titulo": "Se a guerra continuar, algumas rotas podem não fazer mais sentido, diz CEO da Azul",
+    "url": "https://www.estadao.com.br/economia/entrevista-john-rodgerson-azul-guerra-reducao-rotas/",
+    "fonte": "Estadão",
+    "data": "2026-06-06"
+   },
+   {
+    "titulo": "Brazil's Azul shifts focus to 'responsible growth,' rules out M&A after Chapter 11",
+    "url": "https://www.reuters.com/legal/litigation/brazils-azul-shifts-focus-responsible-growth-rules-out-ma-after-chapter-11-2026-02-23/",
+    "fonte": "Reuters",
+    "data": "2026-02-23"
+   }
+  ],
+  "https://www.linkedin.com/in/danieltkacz": [
+   {
+    "titulo": "Azul leva programa APU Zero para Maceió e amplia ações de eficiência operacional",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/azul-leva-programa-apu-zero-para-maceio-e-amplia-acoes-de-eficiencia-operacional-25102026/",
+    "fonte": "R7",
+    "data": "2026-10-25"
+   },
+   {
+    "titulo": "Azul é a companhia aérea mais pontual do Brasil e da América Latina em julho",
+    "url": "https://revistapilotoribeirao.com.br/noticia/azul-e-a-companhia-aerea-mais-pontual-do-brasil-e-da-america-latina-em-julho",
+    "fonte": "Revista Piloto Ribeirão",
+    "data": "2026-08-08"
+   },
+   {
+    "titulo": "Azul no B2B Summit: o que a companhia ensina sobre eficiência operacional que gera resultado",
+    "url": "https://mundodomarketing.com.br/azul-no-b2b-summit-o-que-a-companhia-ensina-sobre-eficiencia-operacional-que-gera-resultado",
+    "fonte": "Mundo do Marketing",
+    "data": "2026-07-23"
+   },
+   {
+    "titulo": "Azul abre 186 vagas para pilotos e anuncia novo ciclo de expansão",
+    "url": "https://exame.com/carreira/azul-abre-186-vagas-para-pilotos-e-anuncia-novo-ciclo-de-expansao/",
+    "fonte": "Exame",
+    "data": "2025-11-05"
+   },
+   {
+    "titulo": "Azul planeja economizar R$ 29 milhões com software que encurta voos em 2025",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2025/04/azul-planeja-economizar-r-29-milhoes-com-software-que-encurta-voos-em-2025_216256.html",
+    "fonte": "Panrotas",
+    "data": "2025-04-10"
+   }
+  ],
+  "https://www.linkedin.com/in/antoniodibai": [
+   {
+    "titulo": "Azul abre inscrições para 72 vagas de estágio em Campinas e Barueri",
+    "url": "https://g1.globo.com/sp/campinas-regiao/concursos-e-emprego/noticia/2026/10/07/azul-abre-inscricoes-para-72-vagas-de-estagio-em-campinas-barueri-e-jundiai-veja-como-participar.ghtml",
+    "fonte": "G1",
+    "data": "2026-10-07"
+   },
+   {
+    "titulo": "Uma das maiores companhias aéreas do Brasil fará centros comunitários no RS",
+    "url": "https://gauchazh.clicrbs.com.br/colunistas/giane-guerra/noticia/2025/06/uma-das-maiores-companhias-aereas-do-brasil-fara-centros-comunitarios-no-rs-cmbqttr8z001u013wc6ymy0lx.html",
+    "fonte": "GZH",
+    "data": "2025-06-11"
+   },
+   {
+    "titulo": "Programa da Azul para gestantes já beneficiou mais de 970 futuras mamães",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/programa-da-azul-para-gestantes-ja-beneficiou-mais-de-970-futuras-mamaes-13062024/",
+    "fonte": "R7",
+    "data": "2024-06-13"
+   },
+   {
+    "titulo": "Antonio Dibai é o novo diretor de Pessoas da Azul",
+    "url": "https://turisnews.com.br/antonio-dibai-e-o-novo-diretor-de-pessoas-da-azul/",
+    "fonte": "Turisnews",
+    "data": "2023-12-07"
+   },
+   {
+    "titulo": "Companhia aérea Azul tem novo diretor de Pessoas; saiba quem é e o seu estilo de gestão",
+    "url": "https://exame.com/carreira/companhia-aerea-azul-tem-novo-diretor-de-pessoas-saiba-quem-e-e-o-seu-estilo-de-gestao/",
+    "fonte": "Exame",
+    "data": "2023-11-24"
+   }
+  ],
+  "https://www.linkedin.com/in/izabel-reis": [
+   {
+    "titulo": "Azul Logística amplia transporte aéreo de cargas com operação semanal para Lima, no Peru. E lança nova campanha",
+    "url": "https://logweb.com.br/azul-logistica-operacao-cargueira-lima-nova-fase-marca/",
+    "fonte": "Logweb",
+    "data": "2026-08-18"
+   },
+   {
+    "titulo": "Azul eyes intra-American growth with A321 freighter expansion",
+    "url": "https://www.aircargonews.net/gssa/2026/07/azul-eyes-intra-american-growth-with-a321-freighter-expansion/",
+    "fonte": "Air Cargo News",
+    "data": "2026-07-22"
+   },
+   {
+    "titulo": "“Hoje transportamos produtos que nunca imaginei ver no aéreo\", diz diretora da Azul Logística",
+    "url": "https://transportemoderno.com.br/2026/05/07/hoje-transportamos-produtos-que-nunca-imaginei-ver-no-aereo/",
+    "fonte": "Transporte Moderno",
+    "data": "2026-05-07"
+   },
+   {
+    "titulo": "Azul Cargo vira Azul Logística para oferecer operação multimodal",
+    "url": "https://www.cartadelogistica.com.br/azul-cargo-vira-azul-logistica-para-oferecer-operacao-multimodal/",
+    "fonte": "Carta de Logística",
+    "data": "2026-05-07"
+   },
+   {
+    "titulo": "Para chegar mais rápido, gigantes do e-commerce fazem parcerias com aéreas",
+    "url": "https://oglobo.globo.com/economia/noticia/2026/03/24/para-chegar-mais-rapido-gigantes-do-e-commerce-fazem-parcerias-com-aereas.ghtml",
+    "fonte": "O Globo",
+    "data": "2026-03-24"
+   }
+  ],
+  "https://www.linkedin.com/in/dornela": [
+   {
+    "titulo": "Startup de SJC, Cuponomia abre vagas em áreas como tecnologia, design e finanças",
+    "url": "https://spriomais.com.br/2026/03/24/startup-de-sjc-cuponomia-abre-vagas-em-areas-como-tecnologia-design-e-financas/",
+    "fonte": "SP Rio+",
+    "data": "2026-03-24"
+   },
+   {
+    "titulo": "Mercado de cupons e cashback gera mais de R$ 10 bilhões",
+    "url": "https://www.jornaldocomercio.com/_conteudo/colunas/mercado_digital/2022/04/841987-mercado-de-cupons-e-cashback-gera-mais-de-r-10-bilhoes.html",
+    "fonte": "Jornal do Comércio",
+    "data": "2022-04-12"
+   },
+   {
+    "titulo": "Entraves no comércio digital",
+    "url": "https://jcam.com.br/noticias/entraves-no-comercio-digital/",
+    "fonte": "Jornal do Commercio",
+    "data": "2021-02-02"
+   }
+  ],
+  "https://www.linkedin.com/in/leonardo-soares-748146": [
+   {
+    "titulo": "Fato relevante Dotz (DOTZ3): conselho reformula diretoria e elege novo CFO",
+    "url": "https://www.ativovirtual.com.br/avnews/artigos/fato-relevante-dotz-dotz3-conselho-reformula-diretoria-e-elege-novo-cfo-1",
+    "fonte": "Ativo Virtual",
+    "data": "2026-10-14"
+   },
+   {
+    "titulo": "Dotz reformula diretoria e reforça crédito e riscos",
+    "url": "https://www.spacemoney.com.br/investimentos/acoes/dotz-reformula-diretoria-credito-riscos/",
+    "fonte": "SpaceMoney",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Dotz (DOTZ3) elege ex-diretor do Sem Parar para áreas de crédito e riscos",
+    "url": "https://monitordomercado.com.br/noticias/430174-dotz-dotz3-elege-ex-diretor-do-sem-parar-para-areas-de-credito-e-riscos/",
+    "fonte": "Monitor do Mercado",
+    "data": "2026-10-08"
+   },
+   {
+    "titulo": "Dotz (DOTZ3): Anuncia mudanças na Diretoria em Fato Relevante",
+    "url": "https://acionista.com.br/dotz-dotz3-anuncia-mudancas-na-diretoria-em-fato-relevante/",
+    "fonte": "Acionista",
+    "data": "2026-10-08"
+   }
+  ],
+  "https://www.linkedin.com/in/ricardo-magalh%C3%A3es-almeida-71433052": [
+   {
+    "titulo": "Supermercados Asun passam a aceitar pontos de fidelidade como pagamento no caixa · Varejo News",
+    "url": "https://varejonews.com.br/artigo/supermercados-asun-passam-a-aceitar-pontos-de-fidelidade-como-pagamento-no-caixa",
+    "fonte": "Varejo News",
+    "data": "2026-10-14"
+   },
+   {
+    "titulo": "Dotz e Livelo se unem para ampliar uso de pontos no varejo",
+    "url": "https://portal.clientesa.com.br/dotz-e-livelo-se-unem-para-ampliar-uso-de-pontos-no-varejo/",
+    "fonte": "ClienteSA",
+    "data": "2026-02-24"
+   },
+   {
+    "titulo": "Dotz fecha parceria com C6 Bank e amplia coalizão pelo país",
+    "url": "https://businessmoment.com.br/dotz-fecha-parceria-com-c6-bank-e-amplia-coalizao-pelo-pais/",
+    "fonte": "Business Moment",
+    "data": "2023-11-30"
+   },
+   {
+    "titulo": "Dotz fecha parceria com fintech Clara na área de programas de fidelidade",
+    "url": "https://valor.globo.com/financas/noticia/2023/05/22/dotz-fecha-parceria-com-fintech-clara-na-area-de-programas-de-fidelidade.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2023-05-22"
+   },
+   {
+    "titulo": "Sistema de gestão da TOTVS integra solução da Dotz de engajamento e fidelização para supermercados",
+    "url": "https://tiinside.com.br/03/01/2023/sistema-de-gestao-da-totvs-integra-solucao-de-engajamento-e-fidelizacao-para-supermercados/",
+    "fonte": "TI Inside",
+    "data": "2023-01-03"
+   }
+  ],
+  "https://www.linkedin.com/in/ricardo-faustino-82965556": [
+   {
+    "titulo": "Smiles lança ferramenta que permite multiplicar milhas acumuladas em até 12 vezes",
+    "url": "https://www.mercadoeeventos.com.br/noticias/aviacao/smiles-lanca-ferramenta-que-permite-multiplicar-milhas-acumuladas-em-ate-12-vezes/",
+    "fonte": "Mercado & Eventos",
+    "data": "2026-11-10"
+   },
+   {
+    "titulo": "Novidade: Smiles lança multiplicador de milhas",
+    "url": "https://passageirodeprimeira.com/novidade-smiles-lanca-multiplicador-de-milhas/",
+    "fonte": "Passageiro de Primeira",
+    "data": "2026-11-09"
+   },
+   {
+    "titulo": "Smiles lança funcionalidade que permite aumentar milhas acumuladas no último ano em até 12 vezes",
+    "url": "https://noticias.r7.com/prisma/luiz-fara-monteiro/smiles-lanca-funcionalidade-que-permite-aumentar-milhas-acumuladas-no-ultimo-ano-em-ate-12-vezes-09112026/",
+    "fonte": "R7",
+    "data": "2026-11-09"
+   },
+   {
+    "titulo": "Smiles lança Clube Smiles+ com acessos a serviços de streaming",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/06/smiles-lanca-clube-smiles-com-acessos-a-servicos-de-streaming_229465.html",
+    "fonte": "Panrotas",
+    "data": "2026-06-16"
+   },
+   {
+    "titulo": "Em iniciativa inédita, Smiles transforma assinaturas de streamings em milhas para viajar",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/em-iniciativa-inedita-smiles-transforma-assinaturas-de-streamings-em-milhas-para-viajar",
+    "fonte": "GOL (sala de imprensa)",
+    "data": "2026-06-15"
+   }
+  ],
+  "https://www.linkedin.com/in/danillo-barbizan-723a3138": [
+   {
+    "titulo": "MOVE Case: Gol destaca parceria com Air France-KLM e Grupo Abra para viagens corporativas",
+    "url": "https://www.panrotas.com.br/viagens-corporativas/aviacao/2026/10/move-case-gol-destaca-parceria-com-air-france-klm-e-grupo-abra-para-viagens-corporativas_232645.html",
+    "fonte": "Panrotas",
+    "data": "2026-10-05"
+   },
+   {
+    "titulo": "Gol vai superar marca de 1 milhão de passageiros entre Brasil e Argentina em 2026",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/09/gol-vai-superar-marca-de-1-milhao-de-passageiros-entre-brasil-e-argentina-em-2026_232335.html",
+    "fonte": "Panrotas",
+    "data": "2026-09-28"
+   },
+   {
+    "titulo": "GOL takes over Avianca’s commercial operations in Brazil",
+    "url": "https://www.air-journal.fr/en/2026-08-27-gol-takes-over-aviancas-commercial-operations-in-brazil-5281910.html",
+    "fonte": "Air Journal",
+    "data": "2026-08-27"
+   },
+   {
+    "titulo": "Gol garante produto “confiável e rentável” às agências de viagens em Portugal",
+    "url": "https://presstur.com/gol-garante-produto-confiavel-e-rentavel-as-agencias-de-viagens-em-portugal/",
+    "fonte": "Presstur",
+    "data": "2026-06-23"
+   },
+   {
+    "titulo": "Gol confirma datas de estreia dos voos para Nova York e Lisboa",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/04/gol-confirma-datas-de-estreia-dos-voos-para-nova-york-e-lisboa_227698.html",
+    "fonte": "Panrotas",
+    "data": "2026-04-15"
+   }
+  ],
+  "https://www.linkedin.com/in/renata-fonseca-a476971b7": [
+   {
+    "titulo": "ALTA dio a conocer los oradores de Aviation Law Americas 2026",
+    "url": "https://www.aviacionnews.com/2026/09/alta-dio-a-conocer-los-oradores-de-aviation-law-americas-2026/",
+    "fonte": "Aviación News",
+    "data": "2026-09-01"
+   },
+   {
+    "titulo": "Empresas aéreas Gol e Azul criticam projeto que libera voos estrangeiros na Amazônia",
+    "url": "https://18horas.com.br/noticias/empresas-aereas-gol-e-azul-criticam-projeto-que-libera-voos-estrangeiros-na-amazonia/",
+    "fonte": "18Horas",
+    "data": "2026-05-11"
+   },
+   {
+    "titulo": "Salvador tem voos para 24 destinos no Brasil e seis internacionais; confira",
+    "url": "https://www.correio24horas.com.br/minha-bahia/salvador-tem-voos-para-24-destinos-no-brasil-e-seis-internacionais-confira-0426",
+    "fonte": "Correio",
+    "data": "2026-04-01"
+   },
+   {
+    "titulo": "GOL leva aeronave verde ao evento de sanção da Lei do Combustível do Futuro",
+    "url": "https://turisnews.com.br/gol-leva-aeronave-verde-ao-evento-de-sancao-da-lei-do-combustivel-do-futuro/",
+    "fonte": "Turisnews",
+    "data": "2024-10-09"
+   },
+   {
+    "titulo": "Diretora da Gol Linhas Aéreas ressalta importância de rever precificação da Petrobras",
+    "url": "https://muitainformacao.com.br/negocios/diretora-da-gol-linhas-aereas-ressalta-importancia-de-rever-precificacao-da-petrobras/",
+    "fonte": "Muita Informação",
+    "data": "2024-06-18"
+   }
+  ],
+  "https://www.linkedin.com/in/jeancarlonogueira": [
+   {
+    "titulo": "Entrevista: Jean Carlo Nogueira, CPO da Gol",
+    "url": "https://vocerh.abril.com.br/lideranca/entrevista-jean-carlo-nogueira-cpo-da-gol/",
+    "fonte": "Você RH",
+    "data": "2026-02-03"
+   },
+   {
+    "titulo": "Gol inaugura a sua nova sede em São Paulo; PANROTAS já conheceu",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2025/04/gol-linhas-aereas-inaugura-oficialmente-a-sua-nova-sede-em-sao-paulo_216529.html",
+    "fonte": "Panrotas",
+    "data": "2025-04-16"
+   },
+   {
+    "titulo": "Funcionários da Gol estão autorizados a trabalhar de tênis (personalizado)",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2023/04/funcionarios-da-gol-estao-autorizados-a-trabalhar-de-tenis_196021.html",
+    "fonte": "Panrotas",
+    "data": "2023-04-10"
+   },
+   {
+    "titulo": "Gol vai permitir que tripulantes usem tênis como parte do uniforme de voo",
+    "url": "https://www1.folha.uol.com.br/mercado/2023/04/gol-vai-permitir-que-tripulantes-usem-tenis-como-parte-do-uniforme-de-voo.shtml",
+    "fonte": "Folha de S.Paulo",
+    "data": "2023-04-09"
+   },
+   {
+    "titulo": "Tripulantes de tênis? Na Gol, calçado sustentável vira opção no uniforme",
+    "url": "https://www.estadao.com.br/viagem/nathalia-molina/tripulantes-de-tenis-na-gol-calcado-sustentavel-vira-opcao-no-uniforme/",
+    "fonte": "Estadão",
+    "data": "2023-04-09"
+   }
+  ],
+  "https://www.linkedin.com/in/marcos-fabio-faria-10601810": [
+   {
+    "titulo": "IA traz riscos, mas também impulsiona mecanismos de cibersegurança",
+    "url": "https://consumidormoderno.com.br/ia-riscos-impulsiona-ciberseguranca/",
+    "fonte": "Consumidor Moderno",
+    "data": "2025-09-17"
+   },
+   {
+    "titulo": "GOL melhora 35% a performance em TI e reduz em 50% custos com suporte e operação de dados",
+    "url": "https://www.datacenterdynamics.com/br/not%C3%ADcias/gol-melhora-35-a-performance-em-ti-e-reduz-em-50-custos-com-suporte-e-operacao-de-dados/",
+    "fonte": "DCD",
+    "data": "2023-12-15"
+   },
+   {
+    "titulo": "Gol migra parque tecnológico e melhora 35% da performance em TI",
+    "url": "https://itforum.com.br/noticias/gol-migra-parque-tecnologico/",
+    "fonte": "IT Forum",
+    "data": "2023-12-12"
+   },
+   {
+    "titulo": "Após migrar dados para nuvem Oracle, GOL melhora desempenho de TI em 35%",
+    "url": "https://tiinside.com.br/05/12/2023/apos-migrar-dados-para-a-nuvem-oracle-gol-melhora-desempenho-de-ti-em-35/",
+    "fonte": "TI Inside",
+    "data": "2023-12-05"
+   }
+  ],
+  "https://www.linkedin.com/in/priscila-falcao-74893680": [
+   {
+    "titulo": "Ipiranga unveils predictive system for fuel demand across Brazil",
+    "url": "https://www.mobilityplaza.com/news/ipiranga-unveils-predictive-system-for-fuel-demand-across-brazil",
+    "fonte": "MobilityPlaza",
+    "data": "2026-02-06"
+   },
+   {
+    "titulo": "Com inteligência de dados, Ipiranga antecipa demanda de combustíveis com precisão de quase 98%",
+    "url": "https://epocanegocios.globo.com/empresas/inovacao-de-resultado/noticia/2026/02/com-inteligencia-de-dados-ipiranga-antecipa-demanda-de-combustiveis-e-amplia-receita-financeira.ghtml",
+    "fonte": "Época Negócios",
+    "data": "2026-02-02"
+   },
+   {
+    "titulo": "Com inteligência de dados, Ipiranga prevê demanda com 98% de precisão",
+    "url": "https://www.brasilpostos.com.br/noticias/mercado/noticias-mercado/ipiranga-inteligencia-dados-previsao-demanda-combustiveis/",
+    "fonte": "Brasil Postos",
+    "data": "2026-02-02"
+   },
+   {
+    "titulo": "Ipiranga registra ganhos de R$ 94,8 milhões por mês com sistema próprio de dados",
+    "url": "https://n4news.com.br/ipiranga-registra-ganhos-de-r-948-milhoes-por-mes-com-sistema-proprio-de-dados/",
+    "fonte": "N4News",
+    "data": "2026-01-23"
+   },
+   {
+    "titulo": "Ipiranga transforma dados em decisões",
+    "url": "https://tiinside.com.br/19/01/2026/ipiranga-transforma-dados-em-decisoes/",
+    "fonte": "TI Inside",
+    "data": "2026-01-19"
+   }
+  ],
+  "https://www.linkedin.com/in/celiagoldstein": [
+   {
+    "titulo": "Latam Media conecta marcas a viajantes de alto valor",
+    "url": "https://marketingfuturetoday.com/eventos/latam-media-conecta-marcas-a-viajantes-de-alto-valor/",
+    "fonte": "Marketing Future Today",
+    "data": "2026-12-07"
+   },
+   {
+    "titulo": "RMFC Summit: cinco movimentos que mudam a disputa pela verba das marcas",
+    "url": "https://retailmediafc.com.br/pt/noticias/rmfc-summit-cinco-movimentos-que-mudam-a-disputa-pela-verba-das-marcas",
+    "fonte": "Retail Media FC",
+    "data": "2026-11-15"
+   },
+   {
+    "titulo": "MMA Innovate 2026 debate integração e retail no varejo",
+    "url": "https://propmark.com.br/mercado/mma-innovate-2026-debate-integracao-e-retail-no-varejo/",
+    "fonte": "Propmark",
+    "data": "2026-10-27"
+   },
+   {
+    "titulo": "Colgate-Palmolive tem nova diretora sênior; confira",
+    "url": "https://mercadoeconsumo.com.br/12/09/2026/gestao/colgate-palmolive-tem-nova-diretora-senior-de-global-people-confira-outras-mudancas/",
+    "fonte": "Mercado&Consumo",
+    "data": "2026-09-12"
+   },
+   {
+    "titulo": "Célia Goldstein deixa Magalu Ads e assume diretoria de mídia da LATAM",
+    "url": "https://adnews.com.br/post/celia-goldstein-deixa-magalu-ads-e-assume-diretoria-regional-de-midia-da-latam-airlines",
+    "fonte": "Adnews",
+    "data": "2026-09-08"
+   }
+  ],
+  "https://www.linkedin.com/in/jefferson-cestari-31504798": [
+   {
+    "titulo": "“O desafio é construir ambientes em que as pessoas queiram trabalhar, crescer e contribuir”, diz Jefferson Cestari, da LATAM",
+    "url": "https://cajuina.org/principais/tim-tim/jefferson-cestari-latam/",
+    "fonte": "Cajuína",
+    "data": "2026-12-03"
+   },
+   {
+    "titulo": "Com novos Embraer E2, Latam prepara 200 mecânicos para atender frota",
+    "url": "https://www.cnnbrasil.com.br/infra/com-novos-embraer-e2-latam-prepara-200-mecanicos-para-atender-frota/",
+    "fonte": "CNN Brasil",
+    "data": "2026-09-08"
+   },
+   {
+    "titulo": "Quadro de tripulantes da Latam sobe 20% em 2 anos em meio a disputa por pessoal",
+    "url": "https://www.estadao.com.br/economia/coluna-da-broad/quadro-de-tripulantes-da-latam-sobe-20-em-2-anos-em-meio-a-disputa-por-pessoal/",
+    "fonte": "Estadão",
+    "data": "2025-12-04"
+   },
+   {
+    "titulo": "Latam Brasil abre processo seletivo para tripulantes. Veja requisitos",
+    "url": "https://exame.com/carreira/latam-brasil-abre-processo-seletivo-para-tripulantes-veja-requisitos/",
+    "fonte": "Exame",
+    "data": "2025-10-28"
+   },
+   {
+    "titulo": "LATAM Brasil é reconhecida com Prêmio Diversidade em Prática",
+    "url": "https://turisnews.com.br/latam-brasil-e-reconhecida-com-premio-diversidade-em-pratica/",
+    "fonte": "Turisnews",
+    "data": "2025-10-09"
+   }
+  ],
+  "https://www.linkedin.com/in/tomas-covarrubias-322b5925": [
+   {
+    "titulo": "Tomás Covarrubias analiza el presente y futuro del Revenue Management - Reportrip - Información turística líder en Latam",
+    "url": "https://reportrip.com/Article/jose-tomas-covarrubias-analizo-el-presente-y-futuro-del-revenue-management-aaa?culture=es-MX",
+    "fonte": "Reportrip",
+    "data": "2026-05-26"
+   },
+   {
+    "titulo": "Master Latam Airlines 2025: aerolínea celebra crecimiento del 6% en ventas indirectas junto al trade",
+    "url": "https://chile.ladevi.info/negocios/master-latam-airlines-2025-aerolinea-celebra-crecimiento-del-6-ventas-indirectas-junto-al-trade-n94005",
+    "fonte": "Ladevi",
+    "data": "2025-12-18"
+   },
+   {
+    "titulo": "Conectividad aérea de regiones se toma el debate en el desarrollo turístico de Chile del futuro",
+    "url": "https://elaereo.com/2025/08/conectividad-aerea-de-regiones-se-toma-el-debate-en-el-desarrollo-turistico-de-chile-del-futuro/",
+    "fonte": "El Aéreo",
+    "data": "2025-08-01"
+   },
+   {
+    "titulo": "LATAM agrees NDC content deal with Sabre",
+    "url": "https://www.businesstravelnewseurope.com/TMC-Distribution/LATAM-agrees-NDC-content-deal-with-Sabre",
+    "fonte": "Business Travel News Europe",
+    "data": "2025-03-03"
+   },
+   {
+    "titulo": "Sabre integrates LATAM’s NDC tool for enhanced travel access",
+    "url": "https://www.aviationbusinessnews.com/industry-news/sabre-integrates-latams-ndc-tool-for-enhanced-travel-access",
+    "fonte": "Aviation Business News",
+    "data": "2025-02-28"
+   }
+  ],
+  "https://www.linkedin.com/in/jerome-cadier": [
+   {
+    "titulo": "LATAM Brasil says initial E195-E2 route sales running above expectations",
+    "url": "https://www.aol.com/articles/latam-brasil-says-initial-e195-152027000.html",
+    "fonte": "Reuters (AOL)",
+    "data": "2026-11-26"
+   },
+   {
+    "titulo": "EXCLUSIVO: Latam investe até US$ 1 bilhão por ano no Brasil e vê país como potência no turismo, diz CEO Jerome Cadier",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/latam-investe-ate-us-1-bilhao-por-ano-no-brasil-e-ve-pais-como-potencia-no-turismo-diz-ceo-jerome-cadier/",
+    "fonte": "Times Brasil | CNBC",
+    "data": "2026-11-03"
+   },
+   {
+    "titulo": "Como Jerome Cadier Tirou a Latam da Crise e Preparou a Companhia para Crescer",
+    "url": "https://forbes.com.br/carreira/2026/11/como-jerome-cadier-tirou-a-latam-da-crise-e-preparou-a-companhia-para-crescer/",
+    "fonte": "Forbes Brasil",
+    "data": "2026-11-03"
+   },
+   {
+    "titulo": "“O Brasil É Magnífico no Agro, Mas Também Poderia Ser no Turismo”, Diz CEO da Latam",
+    "url": "https://forbes.com.br/carreira/2026/10/o-brasil-e-magnifico-no-agro-mas-tambem-poderia-ser-no-turismo-diz-ceo-da-latam/",
+    "fonte": "Forbes Brasil",
+    "data": "2026-10-21"
+   },
+   {
+    "titulo": "CEO da Latam vê no radar, além de efeitos da guerra, outro impacto para aéreas: a reforma tributária",
+    "url": "https://www.estadao.com.br/economia/negocios/ceo-da-latam-ve-no-radar-alem-de-efeitos-da-guerra-outro-impacto-para-aereas-a-reforma-tributaria-npr/",
+    "fonte": "Estadão",
+    "data": "2026-06-08"
+   }
+  ],
+  "https://www.linkedin.com/in/levibertolino": [
+   {
+    "titulo": "300: Por dentro do Modo IA da Livelo: memória, personalização e autonomia",
+    "url": "https://www.iasobcontrole.tech/300-por-dentro-do-modo-ia-da-livelo-memoria-personalizacao-e-autonomia/",
+    "fonte": "IA Sob Controle",
+    "data": "2026-11-04"
+   },
+   {
+    "titulo": "N8N e Lovable são o Fim do Dev Júnior?",
+    "url": "https://pptnaocompila.com.br/episodios/n8n-e-lovable-sao-o-fim-do-dev-junior",
+    "fonte": "PPT Não Compila",
+    "data": "2025-10-22"
+   }
+  ],
+  "https://www.linkedin.com/in/felipe-avila": [
+   {
+    "titulo": "Engenharia da Livelo ganha até 50% de produtividade com IA",
+    "url": "https://www.letsmoney.com.br/ia/livelo-ai-r-aws-kiro-produtividade-engenharia/",
+    "fonte": "Let's Money",
+    "data": "2026-10-28"
+   },
+   {
+    "titulo": "Como a Livelo usa gêmeos digitais para mudar o consumo de pontos",
+    "url": "https://consumidormoderno.com.br/livelo-ia-gemeo-digital-consumo/",
+    "fonte": "Consumidor Moderno",
+    "data": "2026-10-21"
+   },
+   {
+    "titulo": "Livelo lança modo AI e testa compras realizadas por agentes autônomos",
+    "url": "https://tiinside.com.br/20/10/2026/livelo-lanca-modo-ai-e-testa-compras-realizadas-por-agentes-autonomos/",
+    "fonte": "TI Inside",
+    "data": "2026-10-20"
+   },
+   {
+    "titulo": "Com Modo IA, Livelo cria um agente de IA para cada cliente",
+    "url": "https://itforum.com.br/noticias/modo-ia-livelo-um-agente-de-ia-para-cada-cliente/",
+    "fonte": "IT Forum",
+    "data": "2026-09-23"
+   },
+   {
+    "titulo": "Inovação agiliza transações nos serviços financeiros",
+    "url": "https://valor.globo.com/inovacao/noticia/2026/08/18/inovacao-agiliza-transacoes-nos-servicos-financeiros.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2026-08-18"
+   }
+  ],
+  "https://www.linkedin.com/in/danielle-corgozinho-lopes": [
+   {
+    "titulo": "Mês sabático como prêmio, 4 dias de home office e pontos para viajar: como é trabalhar na Livelo",
+    "url": "https://exame.com/carreira/sabatico-como-premio-home-office-pontos-para-viajar-e-promocao-publica-como-e-trabalhar-na-livelo/",
+    "fonte": "Exame",
+    "data": "2026-11-26"
+   },
+   {
+    "titulo": "Como vagas afirmativas podem fortalecer os negócios das empresas",
+    "url": "https://exame.com/bussola/empresas-investem-em-vagas-afirmativas-para-fortalecer-estrategias-de-negocio/",
+    "fonte": "Exame",
+    "data": "2026-10-27"
+   },
+   {
+    "titulo": "Career Insights 2026: o futuro do trabalho exige menos estereótipos e mais atenção às pessoas",
+    "url": "https://www.rhpravoce.com.br/canal/career-insights-2026-futuro-do-trabalho-atencao-as-pessoas",
+    "fonte": "RH Pra Você",
+    "data": "2026-10-09"
+   },
+   {
+    "titulo": "Conheça os cases vencedores de “Engajamento e conexão” no prêmio da Você RH",
+    "url": "https://vocerh.abril.com.br/melhores-empresas/conheca-os-cases-vencedores-de-engajamento-e-conexao-no-premio-da-voce-rh-2/",
+    "fonte": "Você RH",
+    "data": "2026-09-30"
+   },
+   {
+    "titulo": "Na Livelo, funcionários podem converter tempo de casa em sabático remunerado",
+    "url": "https://exame.com/carreira/na-livelo-funcionarios-podem-converter-tempo-de-casa-em-sabatico-remunerado/",
+    "fonte": "Exame",
+    "data": "2026-06-09"
+   }
+  ],
+  "https://www.linkedin.com/in/gabriel-loures-araújo-bab62336": [
+   {
+    "titulo": "Do cupom aos dados: os dez últimos anos de Méliuz que pude acompanhar",
+    "url": "https://www.infomoney.com.br/colunistas/terapia-de-ideias/do-cupom-aos-dados-os-dez-ultimos-anos-de-meliuz-que-pude-acompanhar/",
+    "fonte": "InfoMoney",
+    "data": "2026-12-11"
+   },
+   {
+    "titulo": "Brasileira Méliuz vende 78 bitcoin e lucro dispara 701%",
+    "url": "https://bitnoticias.com.br/mercado/meliuz-vende-78-bitcoin-ganho-contabil-78-5-milhoes/",
+    "fonte": "BitNotícias",
+    "data": "2026-11-06"
+   },
+   {
+    "titulo": "Hiperpersonalização exige conhecer o consumidor",
+    "url": "https://mercadoeconsumo.com.br/19/10/2026/noticias-varejo/conhecer-o-consumidor-para-alem-da-persona-e-o-desafio-da-hiperpersonalizacao/",
+    "fonte": "Mercado&Consumo",
+    "data": "2026-10-19"
+   },
+   {
+    "titulo": "Méliuz: XP vê crescimento voltar ao foco e amplia caminhos de monetização",
+    "url": "https://br.advfn.com/jornal/2026/09/meliuz-xp-ve-crescimento-voltar-ao-foco-e-amplia-caminhos-de-monetizacao",
+    "fonte": "ADVFN News",
+    "data": "2026-09-17"
+   },
+   {
+    "titulo": "Exclusivo: CEO do Méliuz (CASH3) explica prejuízo de R$ 76 milhões com Bitcoin (BTC); ‘convicção no ativo segue inalterada’",
+    "url": "https://www.moneytimes.com.br/exclusivo-ceo-do-meliuz-cash3-explica-prejuizo-de-r-76-milhoes-com-bitcoin-btc-conviccao-no-ativo-segue-inalterada-rens/",
+    "fonte": "Money Times",
+    "data": "2026-05-14"
+   }
+  ],
+  "https://www.linkedin.com/in/israelsalmen": [
+   {
+    "titulo": "Entenda a estratégia com bitcoin que fez as ações da Méliuz saltarem 100% em 2025",
+    "url": "https://exame.com/future-of-money/entenda-a-estrategia-com-bitcoin-que-fez-as-acoes-da-meliuz-saltarem-100-em-2025/",
+    "fonte": "Exame",
+    "data": "2025-08-04"
+   },
+   {
+    "titulo": "“O Méliuz mudou”, diz fundador. Entenda a nova estratégia da empresa",
+    "url": "https://borainvestir.b3.com.br/entrevistas/o-meliuz-mudou-diz-fundador-entenda-a-nova-estrategia-da-empresa/",
+    "fonte": "Bora Investir (B3)",
+    "data": "2025-06-18"
+   },
+   {
+    "titulo": "Méliuz compra mais R$ 160 milhões em bitcoin, alocando quase todo o caixa",
+    "url": "https://braziljournal.com/meliuz-compra-mais-r-160-milhoes-em-bitcoin-alocando-quase-todo-o-caixa",
+    "fonte": "Brazil Journal",
+    "data": "2025-05-15"
+   },
+   {
+    "titulo": "Méliuz: Israel Salmen, fundador e conselheiro, eleva participação na companhia",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/meliuz-israel-salmen/",
+    "fonte": "Times Brasil",
+    "data": "2025-04-17"
+   },
+   {
+    "titulo": "Méliuz quer criar 'onda de adoção institucional' do bitcoin no Brasil após anunciar reserva",
+    "url": "https://exame.com/future-of-money/meliuz-quer-criar-onda-de-adocao-institucional-do-bitcoin-no-brasil-apos-anunciar-reserva/",
+    "fonte": "Exame",
+    "data": "2025-03-10"
+   }
+  ],
+  "https://www.linkedin.com/in/arilo-claudio-dias-neto-60a9061": [
+   {
+    "titulo": "Ex-Méliuz é novo CTO na Saks",
+    "url": "https://www.baguete.com.br/noticias/ex-meliuz-e-novo-cto-na-saks",
+    "fonte": "Baguete",
+    "data": "2022-05-02"
+   },
+   {
+    "titulo": "Saks contrata ex-CTO da Méliuz",
+    "url": "https://www.mobiletime.com.br/noticias/20/04/2022/saks-contrata-ex-cto-da-meliuz/",
+    "fonte": "Mobile Time",
+    "data": "2022-04-20"
+   },
+   {
+    "titulo": "Méliuz abre mais de 60 de vagas para diversas áreas",
+    "url": "https://www.em.com.br/app/noticia/emprego/2021/01/05/interna_emprego,1226075/meliuz-abre-mais-de-60-de-vagas-para-diversas-areas.shtml",
+    "fonte": "Estado de Minas",
+    "data": "2021-01-05"
+   }
+  ],
+  "https://www.linkedin.com/in/javier-alemandi-90b97a5": [
+   {
+    "titulo": "Raízen e Simarelli formam joint venture para ampliar distribuição de combustíveis em Mato Grosso » Brasil Postos",
+    "url": "https://www.brasilpostos.com.br/noticias/mercado/noticias-mercado/raizen-e-simarelli-formam-joint-venture-para-ampliar-distribuicao-de-combustiveis-em-mato-grosso/",
+    "fonte": "Brasil Postos",
+    "data": "2024-03-23"
+   },
+   {
+    "titulo": "Shell Box Empresas descomplica a gestão de frotas e ajuda empresários a impulsionarem seus negócios",
+    "url": "https://logweb.com.br/shell-box-empresas-descomplica-a-gestao-de-frotas-e-ajuda-empresarios-a-impulsionarem-seus-negocios/",
+    "fonte": "Logweb",
+    "data": "2023-06-06"
+   },
+   {
+    "titulo": "PayPal e Raízen: uma revolução nos postos",
+    "url": "https://www.cidademarketing.com.br/marketing/2021/10/28/paypal-e-raizen-uma-revolucao-nos-postos/",
+    "fonte": "CidadeMarketing",
+    "data": "2021-10-29"
+   },
+   {
+    "titulo": "Pagar gasolina pelo celular? Com o C6 Bank é possível",
+    "url": "https://www.moneytimes.com.br/pagar-gasolina-pelo-celular-com-o-c6-bank-e-possivel/",
+    "fonte": "Money Times",
+    "data": "2021-08-25"
+   },
+   {
+    "titulo": "Shell Box e PicPay vão dar descontos a clientes no aplicativo",
+    "url": "https://veja.abril.com.br/coluna/radar/shell-box-e-picpay-vao-dar-descontos-a-clientes-no-aplicativo/",
+    "fonte": "Veja",
+    "data": "2021-04-01"
+   }
+  ],
+  "https://www.linkedin.com/in/bftonon": [
+   {
+    "titulo": "Smiles lança transferência direta de pontos Livelo pelo próprio site",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2026/11/smiles-lanca-transferencia-direta-de-pontos-livelo-pelo-proprio-site_233388.html",
+    "fonte": "Panrotas",
+    "data": "2026-11-05"
+   },
+   {
+    "titulo": "Smiles lança transferência direta de pontos Livelo e facilita conversão em milhas",
+    "url": "https://brasilturis.com.br/2026/11/05/smiles-lanca-transferencia-direta-de-pontos-livelo-e-facilita-conversao-em-milhas/",
+    "fonte": "Brasilturis",
+    "data": "2026-11-05"
+   },
+   {
+    "titulo": "Smiles lança transferência direta de pontos Livelo para milhas no próprio portal",
+    "url": "https://www.tudodeviagem.com/2026/11/smiles-lanca-transferencia-direta-de-pontos-livelo-para-milhas-no-proprio-portal/",
+    "fonte": "Tudo de Viagem",
+    "data": "2026-11-04"
+   },
+   {
+    "titulo": "Smiles anuncia parceria com a Karta, garantindo aos clientes mais oportunidades de juntar milhas para viajar",
+    "url": "https://www.voegol.com.br/w/sobre-a-gol/imprensa/smiles-anuncia-parceria-com-a-karta-garantindo-aos-clientes-mais-oportunidades-de-juntar-milhas-para-viajar",
+    "fonte": "GOL (sala de imprensa)",
+    "data": "2026-08-10"
+   },
+   {
+    "titulo": "Smiles lança funcionalidade de créditos programados para Uber",
+    "url": "https://www.panrotas.com.br/aviacao/empresas/2024/12/smiles-lanca-funcionalidade-de-creditos-programados-para-uber_212896.html",
+    "fonte": "Panrotas",
+    "data": "2024-12-20"
+   }
+  ],
+  "https://www.linkedin.com/in/leonidas-eduardo": [
+   {
+    "titulo": "Mercado de fidelidade enfrenta desafio de criar experiências relevantes",
+    "url": "https://www.moneyreport.com.br/lifestyle/mercado-de-fidelidade-enfrenta-desafio-de-criar-experiencias-relevantes/",
+    "fonte": "Money Report",
+    "data": "2026-07-22"
+   },
+   {
+    "titulo": "Record R$22bn in loyalty revenue reflects corporate focus",
+    "url": "https://valorinternational.globo.com/business/news/2025/05/12/record-r22bn-in-loyalty-revenue-reflects-corporate-focus.ghtml",
+    "fonte": "Valor International",
+    "data": "2025-05-12"
+   },
+   {
+    "titulo": "Stix fatura R$ 550 milhões em 2024 e está em negociação para entrar no varejo de itens para pets, alimentação e beleza",
+    "url": "https://timesbrasil.com.br/empresas-e-negocios/servicos-e-varejo/stix-fatura-r-550-milhoes-em-2024-e-esta-em-negociacao-para-entrar-no-varejo-de-itens-para-pets-alimentacao-e-beleza/",
+    "fonte": "Times Brasil",
+    "data": "2025-04-11"
+   },
+   {
+    "titulo": "Joint venture do GPA e RD Saúde, Stix espera faturar R$ 500 mi",
+    "url": "https://veja.abril.com.br/coluna/radar-economico/joint-venture-do-gpa-e-raiadrogasil-stix-espera-faturar-r-500-mi/",
+    "fonte": "Veja",
+    "data": "2024-07-10"
+   },
+   {
+    "titulo": "Decola a parceria entre Livelo e Stix, programa de pontos do GPA com Raia Drogasil",
+    "url": "https://valor.globo.com/financas/noticia/2024/02/02/decola-a-parceria-entre-livelo-e-stix-programa-de-pontos-do-gpa-com-raia-drogasil.ghtml",
+    "fonte": "Valor Econômico",
+    "data": "2024-02-02"
+   }
+  ],
+  "https://www.linkedin.com/in/paula-lagreca": [
+   {
+    "titulo": "Vibra reforça protagonismo em inovação no Web Summit Rio 2025 Carioca News",
+    "url": "https://cariocanews.com.br/noticia/3256/vibra-reforca-protagonismo-em-inovacao-no-web-summit-rio-2025",
+    "fonte": "Carioca News",
+    "data": "2025-04-29"
+   },
+   {
+    "titulo": "Expopostos 2024: Vibra apresenta o app Bora! e celebra 30 anos de BR Mania - Revista Caminhoneiro | Portal de Notícias sobre Transporte Rodoviário de Cargas",
+    "url": "https://www.revistacaminhoneiro.com.br/expopostos-2024-vibra-apresenta-o-app-bora-e-celebra-30-anos-de-br-mania",
+    "fonte": "Revista Caminhoneiro",
+    "data": "2024-09-12"
+   }
+  ],
+  "https://www.linkedin.com/in/saulo-brazil-91031139": [
+   {
+    "titulo": "É Tempo de Lubrax: inovação e tecnologia impulsionam nova fase da marca",
+    "url": "https://revistacarro.com.br/e-tempo-de-lubrax-inovacao-e-tecnologia-impulsionam-nova-fase-da-marca/",
+    "fonte": "Revista Carro",
+    "data": "2025-12-01"
+   },
+   {
+    "titulo": "A Vibra lançou sua nova linha de lubrificantes, que atende aos rigorosos padrões da norma API SQ",
+    "url": "https://www.balcaoautomotivo.com/2025/04/30/a-vibra-ja-disponibilizou-ao-mercado-sua-nova-linha-de-lubrificantes-que-atende-aos-rigorosos-padroes-da-norma-api-sq/",
+    "fonte": "Balcão Automotivo",
+    "data": "2025-04-30"
+   },
+   {
+    "titulo": "Óleo de motor tem novas regras no Brasil; veja mitos e verdades",
+    "url": "https://autoesporte.globo.com/servicos/manutencao-de-automoveis/noticia/2025/04/oleo-motor-novas-regras-mitos-verdades.ghtml",
+    "fonte": "Autoesporte",
+    "data": "2025-04-01"
+   },
+   {
+    "titulo": "Vibra lança lubrificante e quer liderança na América Latina",
+    "url": "https://www.automotivebusiness.com.br/noticias/vibra-lanca-lubrificante-com-nova-norma-internacional-e-quer-lideranca-na-america-latina",
+    "fonte": "Automotive Business",
+    "data": "2025-03-31"
+   },
+   {
+    "titulo": "Vibra lança lubrificante para caminhões e parceria com a VWCO",
+    "url": "https://frotacia.com.br/vibra-lanca-lubrificante-para-caminhoes-e-parceria-com-a-vwco/",
+    "fonte": "Frota&Cia",
+    "data": "2024-11-18"
+   }
+  ]
+ }
+}

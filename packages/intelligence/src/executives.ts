@@ -292,18 +292,28 @@ export async function reviewChangeSignal(db: Db, id: string, status: 'confirmado
 export interface RelatedArticle { slug: string; title: string; publishedAt: string | null; match: 'pessoa' | 'empresa' }
 
 /** Matérias PUBLICADAS do próprio portal que citam o nome completo da pessoa (e, à parte, a empresa atual). Sem a tabela (pacote isolado), lista vazia. */
+const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'del', 'la']);
+/** Nome completo e a forma curta que a imprensa usa (primeiro + último sobrenome): "Carla Patricia Cabral Da Fonseca" → "Carla Fonseca". */
+export function nameVariants(name: string): string[] {
+  const full = name.trim().replace(/\s+/g, ' ');
+  const partes = full.split(' ').filter((p) => !PARTICULAS.has(p.toLowerCase()) && !/\.$/.test(p) && p.length > 1);
+  const curto = partes.length >= 2 ? `${partes[0]} ${partes[partes.length - 1]}` : null;
+  return curto && curto.toLowerCase() !== full.toLowerCase() ? [full, curto] : [full];
+}
+
 export async function relatedArticles(db: Db, name: string, organization: string | null, limit = 6): Promise<RelatedArticle[]> {
   const has = await db.query<{ t: string | null }>(`SELECT to_regclass('public.articles')::text AS t`);
   if (!has.rows[0]?.t) return [];
-  const q = async (term: string, match: RelatedArticle['match']) =>
+  const like = (t: string) => `%${t.replace(/[%_\\]/g, (c) => '\\' + c)}%`;
+  const q = async (terms: string[], match: RelatedArticle['match']) =>
     (await db.query<{ slug: string; titulo: string; publicado_em: string | null }>(
       `SELECT slug, titulo, publicado_em::text FROM public.articles
-        WHERE status = 'publicado' AND (titulo ILIKE $1 OR resumo ILIKE $1 OR corpo ILIKE $1)
+        WHERE status = 'publicado' AND (titulo ILIKE ANY($1) OR resumo ILIKE ANY($1) OR corpo ILIKE ANY($1))
         ORDER BY publicado_em DESC NULLS LAST LIMIT $2`,
-      [`%${term.replace(/[%_\\]/g, (c) => '\\' + c)}%`, limit],
+      [terms.map(like), limit],
     )).rows.map((r) => ({ slug: r.slug, title: r.titulo, publishedAt: r.publicado_em, match }));
-  const pessoa = fullName(name) ? await q(name.trim(), 'pessoa') : [];
-  const empresa = organization && organization.trim().length >= 3 ? await q(organization.trim(), 'empresa') : [];
+  const pessoa = fullName(name) ? await q(nameVariants(name), 'pessoa') : [];
+  const empresa = organization && organization.trim().length >= 3 ? await q([organization.trim()], 'empresa') : [];
   const seen = new Set(pessoa.map((a) => a.slug));
   return [...pessoa, ...empresa.filter((a) => !seen.has(a.slug))].slice(0, limit * 2);
 }
