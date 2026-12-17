@@ -536,6 +536,12 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 [data-estilo='ln'] .ln-header__actions .ln-btn { white-space: nowrap; }
 @media (max-width: 479px) { [data-estilo='ln'] .ln-header__actions .lnk-tema { display: none; } }
 
+/* Escolha de tema no painel do Menu (celular e tablet): título à esquerda, Claro / Escuro / Automático à direita. */
+.ln-header__panel-extra { padding: 12px 0 4px; border-top: 1px solid var(--linha, var(--ln-color-border)); margin-top: 8px; }
+.lnk-tema-escolha { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lnk-tema-escolha__titulo { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-3); }
+.lnk-tema-escolha .lnk-seg__aba { min-height: 44px; padding: 0 14px; }
+
 /* Faixas de destaque (The Loyal, mídia kit) no escuro: fundo petróleo escuro e texto claro; só o botão leva a menta (acento pontual). */
 :root[data-theme='dark'] [data-estilo='ln'] .pt-hero-band, [data-estilo='ln'][data-theme='dark'] .pt-hero-band { background: #12302f; color: #f4f6f5; border: 1px solid #1f4645; }
 :root[data-theme='dark'] [data-estilo='ln'] .pt-hero-band :is(h1, h2), [data-estilo='ln'][data-theme='dark'] .pt-hero-band :is(h1, h2) { color: #f4f6f5; }
