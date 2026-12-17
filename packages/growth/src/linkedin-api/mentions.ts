@@ -5,13 +5,17 @@ import { EMPRESAS } from './empresas';
 // post a quem segue a empresa. Só PÁGINAS de empresa: o LinkedIn não deixa app de terceiro marcar perfil de pessoa (exige o URN do
 // membro, que só o próprio membro entrega). O mapa nome → id da página fica em `empresas.ts`.
 //
-// O texto da matéria NÃO é reescrito: o LinkedIn só liga a menção quando o nome entre colchetes bate com o nome da página, e trocar
-// "Latam" por "LATAM Airlines" no meio de "Latam Pass" estragaria a frase. As empresas citadas entram numa linha própria antes do link:
-// "Na matéria: @LATAM Airlines, @Smiles".
+// A marcação entra NO PRÓPRIO TEXTO, na primeira citação natural da empresa (proprietário, 17/12/2026: "a @latam avisa
+// assinantes..."; nada de linha separada "Na matéria:"). O LinkedIn só liga a menção quando o nome bate com o da página, então a
+// citação vira o nome da página ("A Latam avisa" → "A @LATAM Airlines avisa"). Citação que é nome de produto ("Clube Latam Pass") não
+// é trocada: `naoAntesDe` lista as palavras que, logo depois do apelido, indicam produto. A manchete (1ª linha), URLs e hashtags
+// ficam intactas.
 
 export interface CompanyPage extends OrgMention {
   /** Como a empresa aparece nas matérias (sem diferenciar maiúsculas). O nome da página já conta. */
   aliases: string[];
+  /** Palavras que, logo depois do apelido, fazem dele nome de produto (ex.: "Latam Pass"): essa citação não é marcada. */
+  naoAntesDe?: string[];
 }
 
 export const LINKEDIN_COMPANY_PAGES: readonly CompanyPage[] = Object.freeze(EMPRESAS);
@@ -19,26 +23,61 @@ export const LINKEDIN_COMPANY_PAGES: readonly CompanyPage[] = Object.freeze(EMPR
 /** No máximo tantas marcações por post (mais que isso parece spam). */
 export const MAX_MENTIONS = 5;
 
-export const MENTION_LINE_PREFIX = 'Na matéria:';
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 
-function aliasRegex(alias: string): RegExp {
-  const esc = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  return new RegExp(`(?<![\\p{L}\\p{N}_@#/.])${esc}(?![\\p{L}\\p{N}_])`, 'iu');
+function aliasRegex(alias: string, notBefore: readonly string[]): RegExp {
+  const product = notBefore.length ? `(?!\\s+(?:${notBefore.map(escRe).join('|')})(?![\\p{L}\\p{N}_]))` : '';
+  return new RegExp(`(?<![\\p{L}\\p{N}_@#/.])${escRe(alias)}(?![\\p{L}\\p{N}_])${product}`, 'giu');
 }
 
-/** Empresas do mapa citadas no texto (fora de URLs), na ordem da primeira citação. */
-export function findCompanies(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): CompanyPage[] {
-  const readable = text.replace(/https?:\/\/\S+/g, ' ');
-  const found: Array<{ at: number; page: CompanyPage }> = [];
+/** Pedaço do texto: texto comum ou a citação marcada (o nome da página). */
+export type MentionPart = string | OrgMention;
+
+/**
+ * Divide o texto nas citações a marcar: a PRIMEIRA citação natural de cada empresa do mapa (fora da manchete, de URLs e hashtags, e
+ * que não seja nome de produto), no máximo `MAX_MENTIONS`. Sem empresa, devolve o texto inteiro num pedaço só.
+ */
+export function splitMentions(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): MentionPart[] {
+  const firstBreak = text.indexOf('\n');
+  const blocked: Array<[number, number]> = [[0, firstBreak < 0 ? text.length : firstBreak]];
+  for (const m of text.matchAll(/https?:\/\/\S+|#[\p{L}\p{N}_]+/gu)) blocked.push([m.index, m.index + m[0].length]);
+  const inBlocked = (a: number, b: number) => blocked.some(([x, y]) => a < y && b > x);
+
+  const hits: Array<{ at: number; end: number; page: CompanyPage }> = [];
   for (const page of pages) {
-    let at = -1;
+    let best: { at: number; end: number } | null = null;
     for (const alias of new Set([page.name, ...page.aliases])) {
-      const m = aliasRegex(alias).exec(readable);
-      if (m && (at < 0 || m.index < at)) at = m.index;
+      for (const m of text.matchAll(aliasRegex(alias, page.naoAntesDe ?? []))) {
+        const at = m.index, end = at + m[0].length;
+        if (inBlocked(at, end)) continue;
+        if (!best || at < best.at || (at === best.at && end > best.end)) best = { at, end };
+        break;
+      }
     }
-    if (at >= 0) found.push({ at, page });
+    if (best) hits.push({ ...best, page });
   }
-  return found.sort((a, b) => a.at - b.at).map((f) => f.page).slice(0, MAX_MENTIONS);
+  hits.sort((a, b) => a.at - b.at);
+  const chosen: typeof hits = [];
+  for (const h of hits) {
+    if (chosen.length < MAX_MENTIONS && !chosen.some((c) => h.at < c.end && h.end > c.at)) chosen.push(h);
+  }
+
+  const parts: MentionPart[] = [];
+  let pos = 0;
+  for (const h of chosen) {
+    if (h.at > pos) parts.push(text.slice(pos, h.at));
+    parts.push({ name: h.page.name, orgId: h.page.orgId });
+    pos = h.end;
+  }
+  if (pos < text.length || !parts.length) parts.push(text.slice(pos));
+  return parts;
+}
+
+const isMention = (p: MentionPart): p is OrgMention => typeof p !== 'string';
+
+/** Empresas que serão marcadas, na ordem do texto. */
+export function findCompanies(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): OrgMention[] {
+  return splitMentions(text, pages).filter(isMention);
 }
 
 export interface CommentaryResult {
@@ -48,19 +87,9 @@ export interface CommentaryResult {
   mentioned: OrgMention[];
 }
 
-/**
- * Converte o texto do post (o mesmo que iria à mLabs) em little text, com a linha "Na matéria: @Empresa, …" antes da linha do link
- * quando alguma empresa do mapa é citada. Sem empresa do mapa, sai só o texto escapado (o mesmo post de antes).
- */
+/** Texto do post (o mesmo da mLabs) em little text, com a marcação na primeira citação de cada empresa. */
 export function buildCommentary(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): CommentaryResult {
-  const companies = findCompanies(text, pages);
-  if (!companies.length) return { commentary: escapeKeepingHashtags(text), mentioned: [] };
-  const lines = text.split('\n');
-  let at = lines.findIndex((l) => /https?:\/\//.test(l));
-  if (at < 0) at = lines.length;
-  const head = escapeKeepingHashtags(lines.slice(0, at).join('\n')).replace(/\n+$/, '');
-  const tail = escapeKeepingHashtags(lines.slice(at).join('\n'));
-  const mention = `${MENTION_LINE_PREFIX} ${companies.map((c) => mentionElement(c)).join(', ')}`;
-  const commentary = (tail ? `${head}\n\n${mention}\n\n${tail}` : `${head}\n\n${mention}`).replace(/\n+$/, '');
-  return { commentary, mentioned: companies.map((c) => ({ name: c.name, orgId: c.orgId })) };
+  const parts = splitMentions(text, pages);
+  const commentary = parts.map((p) => (typeof p === 'string' ? escapeKeepingHashtags(p) : mentionElement(p))).join('');
+  return { commentary, mentioned: parts.filter(isMention) };
 }
