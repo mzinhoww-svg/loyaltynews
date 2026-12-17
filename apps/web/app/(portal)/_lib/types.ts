@@ -93,6 +93,8 @@ export interface EventItem {
   /** Só quando a fonte informa; o Studio publica apenas datas. */
   timezone?: string;
   city?: string;
+  /** País lido do local publicado (agenda-filtros.ts); `undefined` = a fonte não informa. */
+  country?: string;
   /** Local como publicado (texto livre do Studio). */
   place?: string;
   /** Lido do local publicado (ver agenda-filtros.ts); `undefined` = a fonte não informa. */

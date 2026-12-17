@@ -13,8 +13,8 @@ const ev = (over: Partial<EventItem>): EventItem => ({
 describe('P31: modalidade e cidade lidas do local publicado', () => {
   it('controle positivo: o local publicado define a classificação', () => {
     expect(lerLocal('São Paulo (MOCK)')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo' });
-    expect(lerLocal('São Paulo, SP')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo' });
-    expect(lerLocal('Rio de Janeiro - RJ')).toEqual({ modalidade: 'presencial', cidade: 'Rio de Janeiro' });
+    expect(lerLocal('São Paulo, SP')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo', pais: 'Brasil' });
+    expect(lerLocal('Rio de Janeiro - RJ')).toEqual({ modalidade: 'presencial', cidade: 'Rio de Janeiro', pais: 'Brasil' });
     expect(lerLocal('Online')).toEqual({ modalidade: 'online', declarado: true });
     expect(lerLocal('Ao vivo pelo YouTube')).toEqual({ modalidade: 'online', declarado: true });
     expect(lerLocal('https://evento.example/sala')).toEqual({ modalidade: 'online', declarado: true });
@@ -31,6 +31,32 @@ describe('P31: modalidade e cidade lidas do local publicado', () => {
     expect(cidadeDoLocal('Auditório, São Paulo')).toBe('São Paulo');
     expect(cidadeDoLocal('Hotel Fasano, Rio de Janeiro - RJ')).toBe('Rio de Janeiro');
     expect(cidadeDoLocal('São Paulo, SP')).toBe('São Paulo');
+  });
+});
+
+describe('17/12: cidade e país dos locais reais da agenda (lugar do evento não vira cidade)', () => {
+  it('cidade é o trecho antes do país ou da UF', () => {
+    expect(lerLocal('Pro Magno Centro de Eventos, São Paulo, SP')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo', pais: 'Brasil' });
+    expect(lerLocal('Distrito Anhembi, São Paulo, SP')).toMatchObject({ cidade: 'São Paulo', pais: 'Brasil' });
+    expect(lerLocal('RAI, Amsterdã, Holanda')).toMatchObject({ cidade: 'Amsterdã', pais: 'Holanda' });
+    expect(lerLocal('Porte Versailles, Paris, França')).toMatchObject({ cidade: 'Paris', pais: 'França' });
+    expect(lerLocal('Orlando, FL, Estados Unidos')).toMatchObject({ cidade: 'Orlando', pais: 'Estados Unidos' });
+    expect(lerLocal('Nova York, Estados Unidos')).toMatchObject({ cidade: 'Nova York', pais: 'Estados Unidos' });
+  });
+  it('cidade-estado e complexos conhecidos', () => {
+    expect(lerLocal('Marina Bay Sands, Cingapura')).toMatchObject({ cidade: 'Singapura', pais: 'Singapura' });
+    expect(lerLocal('Singapura, Singapura')).toMatchObject({ cidade: 'Singapura', pais: 'Singapura' });
+    expect(lerLocal('Baha Mar, Bahamas')).toMatchObject({ cidade: 'Nassau', pais: 'Bahamas' });
+  });
+  it('sem país nem UF, o país fica ausente (não é palpite)', () => {
+    expect(lerLocal('Auditório, São Paulo')).toEqual({ modalidade: 'presencial', cidade: 'São Paulo' });
+  });
+  it('região: Brasil x exterior pelo país; sem país, só em "Todos"', () => {
+    const l = [ev({ slug: 'br', country: 'Brasil' }), ev({ slug: 'us', country: 'Estados Unidos' }), ev({ slug: 'x' })];
+    expect(l.filter((e) => casaFiltro(e, { regiao: 'brasil' })).map((e) => e.slug)).toEqual(['br']);
+    expect(l.filter((e) => casaFiltro(e, { regiao: 'exterior' })).map((e) => e.slug)).toEqual(['us']);
+    expect(facetas(l).regioes).toEqual(['brasil', 'exterior']);
+    expect(hrefFiltro({}, { regiao: 'exterior' })).toBe('/agenda?regiao=exterior');
   });
 });
 
