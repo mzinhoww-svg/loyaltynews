@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { FiltroGrupo, Filtros } from '../_components/Filtros';
 import { WithSidebar } from '../_components/Sidebar';
 import { EmptyState, PageHead, RankedList } from '../_components/ui';
 import { getSource } from '../_lib/source';
@@ -30,15 +30,14 @@ export default async function EmAltaPage({ searchParams }: { searchParams: Promi
         lead="Mais lidas, por leituras qualificadas e deduplicadas. Quando o histórico é insuficiente, não simulamos popularidade."
         crumbs={[{ label: 'Em alta' }]}
       />
-      <ul className="pt-chips" aria-label="Janela de tempo">
-        {WINDOWS.map((w) => (
-          <li key={w.id}>
-            <Link className="pt-chip" href={w.id === '24h' ? '/em-alta' : `/em-alta?janela=${w.id}`} aria-current={w.id === win ? 'true' : undefined}>
-              {w.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <Filtros rotulo="Período do ranking">
+        <FiltroGrupo
+          rotulo="Período"
+          rotuloLista="Janela de tempo"
+          atual="true"
+          opcoes={WINDOWS.map((w) => ({ rotulo: w.label, href: w.id === '24h' ? '/em-alta' : `/em-alta?janela=${w.id}`, ativo: w.id === win, padrao: w.id === '24h' }))}
+        />
+      </Filtros>
       <WithSidebar trending={false}>
         <div>
           {items.length ? (

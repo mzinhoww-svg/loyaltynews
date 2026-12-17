@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FiltroGrupo, Filtros } from './Filtros';
 import { EDITORIAS } from '../_lib/editorias';
 import { getSource } from '../_lib/source';
 import type { ContentType } from '../_lib/types';
@@ -41,15 +42,15 @@ export async function Listing(p: ListingProps) {
       <AdSlot slot="topo" />
       <PageHead title={p.title} lead={p.lead} crumbs={p.crumbs ?? [{ label: p.title }]} />
       {(p.showEditoriaChips || p.editoriaSlug) && (
-        <ul className="pt-chips" aria-label={p.editoriaSlug ? 'Outras editorias' : 'Editorias'}>
-          {EDITORIAS.map((e) => (
-            <li key={e.slug}>
-              <Link className="pt-chip" href={`/editoria/${e.slug}`} aria-current={e.slug === p.editoriaSlug ? 'page' : undefined}>
-                {e.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <Filtros rotulo="Editorias">
+          <FiltroGrupo
+            rotulo="Editoria"
+            opcoes={[
+              { rotulo: 'Todas', href: '/noticias', ativo: !p.editoriaSlug, padrao: true },
+              ...EDITORIAS.map((e) => ({ rotulo: e.name, href: `/editoria/${e.slug}`, ativo: e.slug === p.editoriaSlug })),
+            ]}
+          />
+        </Filtros>
       )}
       <WithSidebar>
         <div>

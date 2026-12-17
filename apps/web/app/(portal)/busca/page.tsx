@@ -3,7 +3,7 @@ import { parsePage } from '../_components/Listing';
 import { SearchInput } from '../_components/ds-client';
 import { ProgramasNaBusca } from '../_components/ProgramasNaBusca';
 import { WithSidebar } from '../_components/Sidebar';
-import Link from 'next/link';
+import { FiltroGrupo, Filtros } from '../_components/Filtros';
 import { EDITORIAS } from '../_lib/editorias';
 import { ErrorState } from '../_components/states';
 import { ArticleGrid, EmptyState, PageHead, Pager } from '../_components/ui';
@@ -32,11 +32,9 @@ export default async function BuscaPage({ searchParams }: { searchParams: Promis
           {!result ? (
             <>
               <EmptyState title="Digite um termo para buscar">Os resultados vêm da busca no título e no resumo das matérias publicadas, da mais recente para a mais antiga.</EmptyState>
-              <ul className="pt-chips" aria-label="Ou navegue pelas editorias">
-                {EDITORIAS.map((e) => (
-                  <li key={e.slug}><Link className="pt-chip" href={`/editoria/${e.slug}`}>{e.name}</Link></li>
-                ))}
-              </ul>
+              <Filtros rotulo="Editorias">
+                <FiltroGrupo rotulo="Ou navegue pelas editorias" opcoes={EDITORIAS.map((e) => ({ rotulo: e.name, href: `/editoria/${e.slug}`, ativo: false }))} />
+              </Filtros>
             </>
           ) : result.unavailable ? (
             <ErrorState title="Não conseguimos buscar agora" retryHref={`/busca?q=${encodeURIComponent(q)}`}>

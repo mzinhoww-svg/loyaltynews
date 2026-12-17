@@ -3,7 +3,7 @@
  * (packages/ui/src/tokens/tokens.css: primária #153C3C, secundária #34877A, menta #DDEFE8, sinal #A7DDC9). */
 .studio .ln-exec {
   --lx-primaria: #153c3c;
-  --lx-secundaria: #34877a;
+  --lx-secundaria: #1f5d55; /* 17/12: #34877a dava 4,3:1 no branco (abaixo de AA em texto pequeno); este dá 7,6:1 (AAA) */
   --lx-menta: #ddefe8;
   --lx-sinal: #a7ddc9;
   --lx-tinta: #101c1c;
@@ -66,3 +66,18 @@
 .studio .ln-exec .lx-lista li { padding: 10px 12px; border-radius: 14px; background: var(--lx-fundo); }
 .studio .ln-exec .lx-acoes { display: flex; gap: 8px; margin-top: 8px; }
 .studio .ln-exec .lx-nota { font-size: 12.5px; color: var(--lx-cinza); }
+
+/* 17/12: filtros no padrão do portal (filtros-ln.css): ativo com ✓ (não só cor), alvo de 44px e, no celular, uma linha que rola de lado. */
+.studio .ln-exec .lx-pilula { min-height: 44px; padding: 0 16px; border-color: var(--lx-cinza); white-space: nowrap; }
+.studio .ln-exec .lx-pilula:hover { background: var(--lx-menta); }
+.studio .ln-exec .lx-pilula:focus-visible { outline: 3px solid var(--lx-secundaria); outline-offset: 2px; }
+.studio .ln-exec .lx-pilula[aria-current='page'] { font-weight: 700; }
+.studio .ln-exec .lx-pilula[aria-current='page']::before { content: '✓'; margin-right: 6px; font-weight: 700; }
+.studio .ln-exec .lx-busca { margin: 0 0 12px; max-width: 520px; }
+.studio .ln-exec .lx-busca input, .studio .ln-exec .lx-busca button { min-height: 44px; }
+.studio .ln-exec .lx-busca input { border-color: var(--lx-cinza); }
+@media (max-width: 767px) {
+  .studio .ln-exec .lx-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .studio .ln-exec .lx-filtros > * { flex: none; }
+  .studio .ln-exec .lx-busca input { flex: 1; min-width: 0; }
+}
