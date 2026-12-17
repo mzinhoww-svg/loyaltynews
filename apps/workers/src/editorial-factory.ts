@@ -10,6 +10,7 @@ import { FLAG_DEFAULTS, type FlagState } from '@ln/contracts';
 import {
   type ModelGateway, type PilotRowSink, normalizeModelId, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
   type ChatRequest, type ChatResult, type ChatTransport, type FactoryOptions, type FactoryReport, type RefusalCode, type TaskClass, type IndependenceMode, type StageDeps, type ArticleJob, type Stage,
+  auditWhere,
 } from '@ln/editorial';
 import { ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
@@ -342,7 +343,7 @@ export async function runEditorialReprocess(
   const refusal = reprocessRefusal(article);
   if (refusal.length) throw new ReprocessRefused('REFUSED', refusal.join(' | '));
   const target = `${i.articleId}:${i.stage}`;
-  const jaPedido = (await store.listAudit()).some((a) => a.action === 'editorial.reprocess' && a.target === target);
+  const jaPedido = (await auditWhere(store, { actions: ['editorial.reprocess'], target })).length > 0;
   if (jaPedido) throw new ReprocessRefused('ALREADY_REQUESTED', `${target} já foi reprocessado uma vez; a mesma etapa não duplica tarefa`);
   const now = i.now ?? (() => new Date());
   const registry = i.registry ?? new SourceRegistry(SEED_SOURCES);

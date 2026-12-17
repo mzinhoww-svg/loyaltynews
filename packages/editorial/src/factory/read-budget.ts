@@ -1,4 +1,5 @@
 import type { ReadBudget } from '../collector/collector';
+import { auditWhere } from '../api/store';
 import type { EditorialStore } from '../api/store';
 import { COLLECTOR_ALLOWLIST } from '../collector/allowlist';
 import type { CollectorAllowlist, CollectorUse } from '../collector/allowlist';
@@ -18,8 +19,8 @@ export class StoreReadBudget implements ReadBudget {
   constructor(private readonly store: EditorialStore) {}
 
   async reserve(host: string, nowMs: number, max: number, windowMs: number, spacingMs: number): Promise<{ allowed: boolean; used: number; waitMs: number }> {
-    const times = (await this.store.listAudit())
-      .filter((a) => a.action === DP31_READ_ACTION && a.target === host)
+    // só as linhas deste host na janela (antes lia a trilha inteira a cada leitura: incidente de 17/12/2026)
+    const times = (await auditWhere(this.store, { actions: [DP31_READ_ACTION], target: host, sinceIso: new Date(nowMs - windowMs).toISOString() }))
       .map((a) => Date.parse(a.at))
       .filter((t) => Number.isFinite(t) && nowMs - t < windowMs && t <= nowMs + 60_000)
       .sort((a, b) => a - b);
