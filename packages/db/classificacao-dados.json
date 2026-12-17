@@ -60,14 +60,14 @@
     ]
   },
   "totais": {
-    "tabelas": 114,
+    "tabelas": 123,
     "views": 2,
-    "objetos": 116,
-    "campos": 1016,
+    "objetos": 125,
+    "campos": 1081,
     "porClasse": {
       "publico": 13,
-      "interno": 67,
-      "restrito": 36
+      "interno": 68,
+      "restrito": 44
     }
   },
   "tabelas": {
@@ -2245,6 +2245,161 @@
         "note": "interno",
         "updated_at": "interno",
         "updated_by": "interno"
+      }
+    },
+    "public.ln_alerta_envios": {
+      "schema": "public",
+      "tabela": "ln_alerta_envios",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Fila de alertas por leitor e campanha (dedupe); envio desligado.",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "leitor_id": "restrito",
+        "campaign_id": "restrito",
+        "dia": "restrito",
+        "estado": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_alertas": {
+      "schema": "public",
+      "tabela": "ln_alertas",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Alertas de campanha do leitor (ligado a uma pessoa).",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "program_id": "restrito",
+        "tipo": "restrito",
+        "ativo": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_consentimentos": {
+      "schema": "public",
+      "tabela": "ln_consentimentos",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Consentimento por finalidade, imutável, com versão e cópia do texto exibido (LGPD).",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "finalidade": "restrito",
+        "contexto_id": "restrito",
+        "aceito": "restrito",
+        "texto_versao": "restrito",
+        "texto_exibido": "restrito",
+        "origem": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_email_saida": {
+      "schema": "public",
+      "tabela": "ln_email_saida",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Registro do que seria enviado ao leitor (modelo e destinatário, sem token nem corpo); envio desligado.",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "modelo": "restrito",
+        "estado": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_favoritos": {
+      "schema": "public",
+      "tabela": "ln_favoritos",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Programas que o leitor segue (ligado a uma pessoa).",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "leitor_id": "restrito",
+        "program_id": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_leitor_links": {
+      "schema": "public",
+      "tabela": "ln_leitor_links",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Link mágico de entrada do leitor (hash do token, 15 min, uso único).",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "token_hash": "restrito",
+        "leitor_id": "restrito",
+        "destino": "restrito",
+        "criado_em": "restrito",
+        "expira_em": "restrito",
+        "usado_em": "restrito"
+      }
+    },
+    "public.ln_leitor_sessoes": {
+      "schema": "public",
+      "tabela": "ln_leitor_sessoes",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Sessão do leitor (hash do token do cookie).",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "token_hash": "restrito",
+        "criada_em": "restrito",
+        "expira_em": "restrito",
+        "revogada_em": "restrito"
+      }
+    },
+    "public.ln_leitores": {
+      "schema": "public",
+      "tabela": "ln_leitores",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Leitor da Conta LN: e-mail, nome e perfil profissional opcional. Separado dos usuários do Studio; nunca sai em rota pública.",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "restrito",
+        "email": "restrito",
+        "nome": "restrito",
+        "perfil": "restrito",
+        "cargo": "restrito",
+        "empresa": "restrito",
+        "area": "restrito",
+        "senha_hash": "restrito",
+        "etapa": "restrito",
+        "confirmado_em": "restrito",
+        "criado_em": "restrito",
+        "atualizado_em": "restrito",
+        "excluido_em": "restrito"
+      }
+    },
+    "public.ln_newsletter_edicoes": {
+      "schema": "public",
+      "tabela": "ln_newsletter_edicoes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Edições da The Loyal e da The Loyal Pro montadas pela redação no Studio.",
+      "fonte": "LN 2027, Fase 3 (DP-139, flags lnConta/lnNewsletterPro): Conta LN do leitor",
+      "campos": {
+        "id": "interno",
+        "newsletter": "interno",
+        "assunto": "interno",
+        "pre_cabecalho": "interno",
+        "blocos": "interno",
+        "status": "interno",
+        "agendada_para": "interno",
+        "enviada_em": "interno",
+        "criada_por": "interno",
+        "criada_em": "interno",
+        "atualizada_por": "interno",
+        "atualizada_em": "interno"
       }
     }
   }

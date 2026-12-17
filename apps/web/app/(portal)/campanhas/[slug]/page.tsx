@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BotaoLink, Breadcrumb, Painel, Selo, SeloExemplo, StatusCampanha } from '@ln/ui';
+import { AvisosFlutuantes } from '@ln/ui';
+import { contaLigada } from '../../_lib/conta-ln';
+import { CriarAlerta } from '../../conta/_components/AcoesConta';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
 import { SITE_URL } from '../../_lib/site';
@@ -57,6 +60,13 @@ export default async function CampanhaPage({ params }: Props) {
             {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
             {exemplo ? <SeloExemplo /> : null}
           </div>
+          {contaLigada() ? (
+            <AvisosFlutuantes>
+              <div className="lnk-linha" style={{ gap: 8 }}>
+                <CriarAlerta programa={c.destino?.slug ?? c.origem?.slug ?? null} nomePrograma={c.destino?.slug ? c.destino.nome : c.origem?.slug ? c.origem.nome : null} tipo={c.tipo} />
+              </div>
+            </AvisosFlutuantes>
+          ) : null}
         </header>
 
         <div className="lnk-grade-2">

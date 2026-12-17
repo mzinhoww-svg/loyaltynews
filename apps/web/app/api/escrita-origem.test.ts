@@ -41,6 +41,8 @@ const SEM_SESSAO: readonly string[] = [
   'POST /api/publico/alertas', 'POST /api/publico/alertas/cancelar',
   // Medição própria (flag analytics): beacon público, sem sessão e sem cookie; outra origem é descartada sem efeito
   'POST /api/analytics/collect',
+  // Conta LN (Fase 3, flag lnConta): descadastro em um clique (RFC 8058) chega do provedor de e-mail sem Origin; vale pelo token assinado
+  'POST /api/publico/conta/descadastro',
   'POST /api/commercial/leads', 'POST /api/commercial/ads/serve', 'POST /api/commercial/ads/event',
   'POST /api/editorial/right-of-reply',
   // Fábrica autônoma (worker → web): segredo de servidor, sem sessão (servico-fabrica.ts)
