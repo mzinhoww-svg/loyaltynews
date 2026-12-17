@@ -119,6 +119,16 @@ export interface EditorialStore {
   getArticle(id: string): Promise<ArticleRecord | undefined>;
   putArticle(r: ArticleRecord): Promise<void>;
   listArticles(): Promise<ArticleRecord[]>;
+  /**
+   * Só as matérias pedidas (status e/ou atualizadas a partir de um instante), filtradas no banco. Use no lugar de `listArticles` em
+   * caminho automático: a tabela inteira, lida várias vezes por rodada, derrubava o worker por memória (incidente de 17/12/2026).
+   * Opcional para lojas antigas: `articlesWhere` cai no filtro em memória.
+   */
+  listArticlesWhere?(q: ArticleQuery): Promise<ArticleRecord[]>;
+  /** Chaves de todas as evidências (id da matéria e URL canônica), sem texto. Opcional: `evidenceKeys` cai em `listArticles`. */
+  listEvidenceKeys?(): Promise<Array<{ articleId: string; canonicalUrl: string }>>;
+  /** Algum rascunho já usa este slug? Opcional: `slugTaken` cai em `listArticles`. */
+  slugTaken?(slug: string): Promise<boolean>;
   getCorrection(id: string): Promise<CorrectionRecord | undefined>;
   putCorrection(r: CorrectionRecord): Promise<void>;
   listCorrections(): Promise<CorrectionRecord[]>;
@@ -138,6 +148,27 @@ export interface EditorialStore {
    * com `max` vagas, N chamadas simultâneas nunca aprovam mais que `max`. Aprovada, grava a linha; recusada, não grava nada.
    */
   reserveRead(r: ReadReservation): Promise<{ allowed: boolean; used: number }>;
+}
+
+export interface ArticleQuery { statuses?: readonly ArticleRecord['status'][]; /** ISO 8601; inclui `updatedAt` >= isto. */ updatedSinceIso?: string }
+
+export const matchesArticle = (a: ArticleRecord, q: ArticleQuery): boolean =>
+  (!q.statuses || q.statuses.includes(a.status)) && (q.updatedSinceIso === undefined || Date.parse(a.updatedAt) >= Date.parse(q.updatedSinceIso));
+
+export async function articlesWhere(store: EditorialStore, q: ArticleQuery): Promise<ArticleRecord[]> {
+  if (q.statuses && q.statuses.length === 0) return [];
+  if (store.listArticlesWhere) return store.listArticlesWhere(q);
+  return (await store.listArticles()).filter((a) => matchesArticle(a, q));
+}
+
+export async function evidenceKeys(store: EditorialStore): Promise<Array<{ articleId: string; canonicalUrl: string }>> {
+  if (store.listEvidenceKeys) return store.listEvidenceKeys();
+  return (await store.listArticles()).flatMap((a) => (a.evidences ?? []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl })));
+}
+
+export async function slugTaken(store: EditorialStore, slug: string): Promise<boolean> {
+  if (store.slugTaken) return store.slugTaken(slug);
+  return (await store.listArticles()).some((a) => a.draft?.slug === slug);
 }
 
 export interface AuditQuery { actions: readonly string[]; target?: string; /** ISO 8601 UTC; inclui linhas com `at` >= isto. */ sinceIso?: string }
@@ -196,6 +227,9 @@ export class InMemoryEditorialStore implements EditorialStore {
   async getArticle(id: string) { const r = this.articles.get(id); return r ? copy(r) : undefined; }
   async putArticle(r: ArticleRecord) { this.articles.set(r.articleId, copy(r)); }
   async listArticles() { return [...this.articles.values()].map(copy); }
+  async listArticlesWhere(q: ArticleQuery) { return [...this.articles.values()].filter((a) => matchesArticle(a, q)).map(copy); }
+  async listEvidenceKeys() { return [...this.articles.values()].flatMap((a) => a.evidences.map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl }))); }
+  async slugTaken(slug: string) { return [...this.articles.values()].some((a) => a.draft?.slug === slug); }
   async getCorrection(id: string) { const r = this.corrections.get(id); return r ? copy(r) : undefined; }
   async putCorrection(r: CorrectionRecord) { this.corrections.set(r.case.id, copy(r)); }
   async listCorrections() { return [...this.corrections.values()].map(copy); }

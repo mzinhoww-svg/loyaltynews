@@ -1,0 +1,46 @@
+// Consultas enxutas do PgEditorialStore contra PostgreSQL de verdade (PGlite): incidente de memória de 17/12/2026.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestDb } from '@ln/db/testing';
+import type { Db } from '@ln/auth';
+import type { ArticleRecord } from '@ln/editorial';
+import { PgEditorialStore } from './editorial-store';
+
+let t: Awaited<ReturnType<typeof createTestDb>>;
+let store: PgEditorialStore;
+beforeAll(async () => {
+  t = await createTestDb();
+  store = new PgEditorialStore(t.db as unknown as Db);
+  const rec = (id: string, status: string, updatedAt: string, slug?: string, n = 1) => ({
+    articleId: id, status, editoria: 'mercado', updatedAt, blockers: [], findings: [], reviews: [], recheckCount: 0,
+    evidences: Array.from({ length: n }, (_, i) => ({ id: `ev_${id}_${i}`, sourceId: 's', url: `https://x.example/${id}/${i}`, canonicalUrl: `https://x.example/${id}/${i}`, fetchedAt: updatedAt, contentSha256: '', title: 't', text: 'texto', publishedAt: null, suspicious: false, suspiciousReasons: [] })),
+    ...(slug ? { draft: { slug } } : {}),
+  }) as unknown as ArticleRecord;
+  await store.putArticle(rec('a', 'bloqueado', '2026-12-17T10:00:00.000Z', undefined, 2));
+  await store.putArticle(rec('b', 'aprovado', '2026-12-01T10:00:00.000Z', 'slug-b'));
+  await store.putArticle(rec('c', 'bloqueado', '2026-11-01T10:00:00.000Z'));
+  await store.appendAudit({ at: '2026-12-17T01:00:00.000Z', userId: null, action: 'x', target: 'h1' });
+  await store.appendAudit({ at: '2026-12-17T03:00:00.000Z', userId: null, action: 'x', target: 'h1' });
+  await store.appendAudit({ at: '2026-12-17T03:00:00.000Z', userId: null, action: 'y', target: 'h1' });
+});
+afterAll(async () => { await t.close(); });
+
+describe('PgEditorialStore: consultas filtradas no banco', () => {
+  it('listArticlesWhere', async () => {
+    expect((await store.listArticlesWhere({ statuses: ['bloqueado'] })).map((a) => a.articleId).sort()).toEqual(['a', 'c']);
+    expect((await store.listArticlesWhere({ statuses: ['bloqueado'], updatedSinceIso: '2026-12-10T00:00:00.000Z' })).map((a) => a.articleId)).toEqual(['a']);
+    expect((await store.listArticlesWhere({ updatedSinceIso: '2026-11-15T00:00:00.000Z' })).length).toBe(2);
+  });
+  it('listEvidenceKeys traz uma linha por evidência, sem texto', async () => {
+    const k = await store.listEvidenceKeys();
+    expect(k.length).toBe(4);
+    expect(k.find((x) => x.articleId === 'a' && x.canonicalUrl === 'https://x.example/a/1')).toBeTruthy();
+  });
+  it('slugTaken', async () => {
+    expect(await store.slugTaken('slug-b')).toBe(true);
+    expect(await store.slugTaken('nada')).toBe(false);
+  });
+  it('listAuditWhere', async () => {
+    expect((await store.listAuditWhere({ actions: ['x'], target: 'h1', sinceIso: '2026-12-17T02:00:00.000Z' })).length).toBe(1);
+    expect((await store.listAuditWhere({ actions: ['x', 'y'] })).length).toBe(3);
+  });
+});
