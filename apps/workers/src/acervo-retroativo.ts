@@ -7,7 +7,7 @@
 //    não disputa o topo da home e nunca vai ao LinkedIn (o gancho de redes não é chamado aqui).
 //  - Orçamento: antes de cada lote o gasto do mês é lido no ledger; com o uso em LN_ACERVO_PARA_EM_PCT (padrão 82) ou mais, nada roda.
 //    Assim a Fábrica do dia a dia (degrau de 84% para tarefas essenciais) nunca fica sem verba por causa do acervo. Subir o teto é do dono.
-//    Além disso, o acervo tem verba própria no mês (LN_ACERVO_TETO_MES_USD, padrão 2): soma, no ledger, o gasto real das chamadas das
+//    Além disso, o acervo tem verba própria no mês (US$ 30 em janeiro de 2027, US$ 2 nos demais; ver tetoDoMes): soma, no ledger, o gasto real das chamadas das
 //    matérias que o acervo já processou no mês (a chave de idempotência começa pelo id da matéria).
 //  - Seleção (sem modelo): nota >= LN_ACERVO_NOTA_MIN (padrão 60), motivo original "antiga" ou "falha_tecnica", data do fato conhecida,
 //    fonte primária ou blog autorizado a ancorar, nenhuma decisão de pessoa (aprovar segue pela reentrada; recusar/monitorar ficam fora),
@@ -27,7 +27,19 @@ const linhas = async <R>(db: DrizzleLike, q: ReturnType<typeof sql>): Promise<R[
 
 export interface AcervoConfig { ligado: boolean; porRodada: number; notaMin: number; paraEmPct: number; tetoMesMicro: number; draftModel: string; checkModel: string }
 
-export function acervoConfig(env: Env): AcervoConfig {
+/**
+ * Verba do acervo por mês (US$). Decisão do proprietário (card de 17/12/2026): US$ 30 só em janeiro de 2027; nos demais meses, US$ 2.
+ * `LN_ACERVO_TETO_MES_USD` troca o valor de todos os meses; `LN_ACERVO_TETO_MES_USD_AAAA_MM` troca o de um mês só.
+ */
+export const ACERVO_TETO_POR_MES_USD: Readonly<Record<string, number>> = { '2027-01': 30 };
+export const ACERVO_TETO_PADRAO_USD = 2;
+export function tetoDoMes(env: Env, mes: string): number {
+  const ler = (k: string): number | null => { const raw = (env[k] ?? '').trim(); const n = Number(raw); return raw !== '' && Number.isFinite(n) && n >= 0 ? n : null; };
+  return ler(`LN_ACERVO_TETO_MES_USD_${mes.replace('-', '_')}`) ?? ler('LN_ACERVO_TETO_MES_USD') ?? ACERVO_TETO_POR_MES_USD[mes] ?? ACERVO_TETO_PADRAO_USD;
+}
+
+/** `mes` no formato AAAA-MM (monthKey do ledger). */
+export function acervoConfig(env: Env, mes = ''): AcervoConfig {
   const num = (k: string, padrao: number, min: number, max: number): number => {
     const raw = (env[k] ?? '').trim();
     const n = raw === '' ? padrao : Number(raw);
@@ -39,7 +51,7 @@ export function acervoConfig(env: Env): AcervoConfig {
     porRodada,
     notaMin: num('LN_ACERVO_NOTA_MIN', 60, 0, 100),
     paraEmPct: num('LN_ACERVO_PARA_EM_PCT', 82, 0, 100),
-    tetoMesMicro: Math.round(Math.max(0, Number.isFinite(Number(env['LN_ACERVO_TETO_MES_USD'] ?? '2')) ? Number(env['LN_ACERVO_TETO_MES_USD'] ?? '2') : 2) * 1_000_000),
+    tetoMesMicro: Math.round(tetoDoMes(env, mes) * 1_000_000),
     draftModel: env['LN_ACERVO_MODEL_DRAFT']?.trim() || ACERVO_MODEL_DRAFT,
     checkModel: env['LN_ACERVO_MODEL_CHECK']?.trim() || ACERVO_MODEL_CHECK,
   };
@@ -65,11 +77,14 @@ export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 
   return r.filter((x) => Number.isFinite(Date.parse(x.data ?? ''))).map((x) => ({ articleId: x.article_id, editoria: x.editoria, nota: Number(x.nota), dataOriginal: new Date(x.data!).toISOString() }));
 }
 
-/** Títulos (da fonte e da manchete) das matérias já publicadas ou aprovadas, com a data do fato: base do "mesmo assunto". */
+/**
+ * Títulos (da fonte e da manchete) das matérias já publicadas ou aprovadas, com a data do fato: base do "mesmo assunto".
+ * Registro sem lista de evidências (incidente de 17/12, PR 264) conta como lista vazia: json_array_elements falharia nele.
+ */
 export async function assuntosPublicados(db: DrizzleLike): Promise<Array<Pick<Evidence, 'title' | 'publishedAt'>>> {
   const r = await linhas<{ t: string | null; p: string | null }>(db, sql`
     SELECT e->>'title' AS t, e->>'publishedAt' AS p
-      FROM editorial_article a, json_array_elements(a.record->'evidences') e
+      FROM editorial_article a, json_array_elements(CASE WHEN json_typeof(a.record->'evidences') = 'array' THEN a.record->'evidences' ELSE '[]'::json END) e
      WHERE a.status IN ('publicado', 'corrigido', 'aprovado')
     UNION ALL
     SELECT a.record->'draft'->>'headline' AS t, a.record->'evidences'->0->>'publishedAt' AS p

@@ -356,7 +356,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
 
   /** Acervo retroativo: um lote por rodada, depois das novas, só abaixo do limite de uso do orçamento. */
   const acervo = async (cfg: ReturnType<typeof autopilotConfig>): Promise<void> => {
-    const ac = acervoConfig(env);
+    const ac = acervoConfig(env, monthKey(now()));
     if (!ac.ligado) return;
     const uso: LerUsoOrcamento = o.usoOrcamento ?? (async () => {
       const cap = gateConfigFromPolicy(loadProductionPolicy(env)).capMicro;
