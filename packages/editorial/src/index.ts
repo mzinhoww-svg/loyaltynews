@@ -35,7 +35,7 @@ export { createNodeFetcher, pinnedLookup } from './collector/http-fetcher';
 export { assertNoNetworkTools, networkTools } from './collector/guard';
 export { COLLECTOR_ALLOWLIST, allowedEntry, isAllowedSource, attributionNameOf } from './collector/allowlist';
 export type { CollectorAllowlist, AllowedSource, CollectorUse } from './collector/allowlist';
-export { Deduper, canonicalUrl, clusterItems, contentHash, jaccard, shingles } from './dedupe/dedupe';
+export { Deduper, canonicalUrl, clusterItems, contentHash, jaccard, jaccardKeys, shingleKeys, shingles } from './dedupe/dedupe';
 export * from './rules/rules';
 export { isIndependentOf, exclusionFor, normalizeModelId } from './rules/independence';
 export * from './pipeline/jobs';

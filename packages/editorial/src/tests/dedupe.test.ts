@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { Deduper, canonicalUrl, clusterItems, jaccard, shingles } from '../dedupe/dedupe';
+import { Deduper, canonicalUrl, clusterItems, jaccard, jaccardKeys, shingleKeys, shingles } from '../dedupe/dedupe';
 
 const A = 'O Programa Alfa (MOCK) anunciou parceria com a Varejista Beta para acúmulo de 2 pontos por real gasto a partir de dezembro de 2026.';
 const A2 = 'Programa Alfa (MOCK) anunciou uma parceria com a Varejista Beta para acúmulo de 2 pontos por real gasto, a partir de dezembro de 2026.';
@@ -35,4 +35,12 @@ test('clusters mantêm o primeiro como representante', () => {
 test('jaccard: textos disjuntos ~0, idênticos 1', () => {
   assert.equal(jaccard(shingles(A), shingles(A)), 1);
   assert.ok(jaccard(shingles(A), shingles(B)) < 0.1);
+});
+
+test('shingleKeys/jaccardKeys dão a mesma semelhança que shingles/jaccard (memória, 17/12/2026)', () => {
+  const textos = [A, B, `${A} ${B}`, A.split(' ').slice(0, 30).join(' '), 'um dois', '', 'Smiles dá 100% de bônus na transferência de pontos do Itaú até domingo'];
+  for (const x of textos) {
+    assert.equal(shingleKeys(x).length, shingles(x).size);
+    for (const y of textos) assert.ok(Math.abs(jaccardKeys(shingleKeys(x), shingleKeys(y)) - jaccard(shingles(x), shingles(y))) < 1e-12, `${x.slice(0, 20)} × ${y.slice(0, 20)}`);
+  }
 });
