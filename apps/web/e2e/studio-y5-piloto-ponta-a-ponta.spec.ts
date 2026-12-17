@@ -4,13 +4,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { api, entrar, enviar } from './helpers';
+import { api, comFlags, entrar, enviar } from './helpers';
 
 // Linha 13 (proximas-tarefas-2026-11-24-0920): ponta a ponta do piloto no build da int/019.
 // leitura do editor-chefe (leitor 1) → exportação CSV em /studio/piloto/planilha → cabeçalho coluna a coluna = PILOT_SHEET_COLUMNS (32) + as 7 do Studio
 // → o avaliador do AgentOps (packages/agents/bin/avaliar-piloto.mjs --csv, sem rede, sem banco) ACEITA o arquivo.
 // Dados MOCK: artigos sampleArticle e linhas da trilha da seed ?seed=piloto e ?seed=piloto-violacoes. Roda isolado ou depois dos outros specs do piloto.
 test.describe.configure({ mode: 'serial' });
+
+// o módulo Piloto só existe com a flag openbotDispatch (ocultoSem; só no staging, DP-41)
+comFlags('openbotDispatch');
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const AVALIADOR = join(RAIZ, 'packages/agents/bin/avaliar-piloto.mjs');

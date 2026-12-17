@@ -1,13 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { entrar } from './helpers';
+import { comFlags, entrar } from './helpers';
 
 test.describe('Organização agêntica (@ln/agents)', () => {
+  // Organização, Reuniões e Decisões só existem com a flag `rituais` (ocultoSem; desligada em produção, onde respondem 404).
+  comFlags('rituais');
+
   test('organização: 7 diretorias, 10 redações e 64 agentes dos registros oficiais; nada executa', async ({ page, context }) => {
     await entrar(context, 'ana', 'editor_chefe');
     await page.goto('/studio/organizacao');
     await expect(page.getByRole('heading', { level: 1, name: 'Organização agêntica' })).toBeVisible();
     await expect(page.getByText(/64 perfis, 19 workflows e 28 rituais/)).toBeVisible();
-    await expect(page.getByText('Rituais: desligados e chamadas de modelo', { exact: false })).toBeVisible();
+    await expect(page.getByText('Rituais: ligados e chamadas de modelo', { exact: false })).toBeVisible();
     await expect(page.locator('tr[data-diretoria]')).toHaveCount(7);
     await expect(page.locator('tr[data-redacao]')).toHaveCount(10);
     await expect(page.locator('tr[data-agente]')).toHaveCount(64);
@@ -38,7 +41,7 @@ test.describe('Organização agêntica (@ln/agents)', () => {
     const linhas = page.locator('tr[data-ritual]');
     expect(await linhas.count()).toBeGreaterThan(5);
     await expect(linhas.first()).toContainText('não executada');
-    await expect(page.getByText('Execução dos rituais: desligada')).toBeVisible();
+    await expect(page.getByText('Execução automática dos rituais: ligada')).toBeVisible();
 
     await page.goto('/studio/reunioes?data=2026-11-22'); // domingo
     await expect(page.getByRole('heading', { name: 'Nenhum ritual neste dia' })).toBeVisible();
@@ -58,7 +61,7 @@ test.describe('Organização agêntica (@ln/agents)', () => {
     await page.goto('/studio/decisoes');
     await expect(page.getByRole('heading', { name: 'Nenhuma decisão registrada' })).toBeVisible();
     await expect(page.locator('[data-vazio="acoes"]')).toBeVisible();
-    await expect(page.getByText('hoje desligada nesta fase')).toBeVisible();
+    await expect(page.getByText('hoje ligada', { exact: false })).toBeVisible();
     await page.goto('/studio/decisoes?status=zzz');
     await expect(page.getByText('Filtro inválido.')).toBeVisible();
     await entrar(context, 'ed', 'editor');

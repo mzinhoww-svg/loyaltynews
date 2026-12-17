@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { entrar } from './helpers';
 
-// Refino do lançamento, pacote C, item 1 (casca): menu lateral com grupos recolhíveis, item ativo claro e selo "desligado nesta fase" como StatusPill.
+// Refino do lançamento, pacote C, item 1 (casca). Radar de campanhas é o item fixo do grupo Intelligence (Acompanhamento só com a flag intelligenceDiretorio): menu lateral com grupos recolhíveis, item ativo claro e selo "desligado nesta fase" como StatusPill.
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Módulos do Studio' });
 const grupo = (page: Page, titulo: string) => menu(page).locator(`[data-grupo-menu="${titulo}"]`);
 
@@ -14,12 +14,12 @@ test('os grupos do menu são recolhíveis: só o grupo da tela atual abre sozinh
   await expect(editorial.getByRole('button', { name: /Editorial/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(editorial.getByRole('link', { name: 'CMS editorial' })).toBeVisible();
   await expect(inteligencia.getByRole('button', { name: /Intelligence/ })).toHaveAttribute('aria-expanded', 'false');
-  await expect(inteligencia.getByRole('link', { name: 'Watchlists' })).toBeHidden();
+  await expect(inteligencia.getByRole('link', { name: 'Radar de campanhas' })).toBeHidden();
 
   const botao = inteligencia.getByRole('button', { name: /Intelligence/ });
   await botao.click();
   await expect(botao).toHaveAttribute('aria-expanded', 'true');
-  await expect(inteligencia.getByRole('link', { name: 'Watchlists' })).toBeVisible();
+  await expect(inteligencia.getByRole('link', { name: 'Radar de campanhas' })).toBeVisible();
   // pelo teclado (Enter/Espaço no botão)
   await botao.focus();
   await page.keyboard.press('Enter');
@@ -88,7 +88,8 @@ test('o selo "desligado nesta fase" é um StatusPill neutro (glifo + texto), nã
     const probe = (v: string) => {
       const t = document.createElement('span');
       t.style.color = `var(${v})`;
-      document.body.appendChild(t);
+      // a sonda fica ao lado do selo: o Studio redefine os tokens dentro de .studio (mongarde.css), não na raiz
+      el.parentElement!.appendChild(t);
       const c = getComputedStyle(t).color;
       t.remove();
       return c;
@@ -108,7 +109,7 @@ test('celular (390 px): o menu abre e fecha, os grupos recolhem, os alvos têm 4
   await expect(menu(page)).toBeVisible();
   const botao = grupo(page, 'Intelligence').getByRole('button', { name: /Intelligence/ });
   await botao.click();
-  await expect(grupo(page, 'Intelligence').getByRole('link', { name: 'Watchlists' })).toBeVisible();
+  await expect(grupo(page, 'Intelligence').getByRole('link', { name: 'Radar de campanhas' })).toBeVisible();
   const pequenos = await menu(page).locator('a, button').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.getBoundingClientRect().height).filter((h) => h < 43.5));
   expect(pequenos, 'alvos do menu abaixo de 44 px').toEqual([]);
   const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

@@ -1,0 +1,165 @@
+// Publicação direta pela API do LinkedIn (menções a empresas) com a mLabs de reserva. Tudo simulado: fetch falso, mLabs falsa.
+import { beforeEach, describe, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { FLAG_DEFAULTS, type FlagState } from '@ln/contracts';
+import type { ArticleRecord } from '@ln/editorial';
+import { SimulatedMlabsTransport } from '../mlabs/transport.mock';
+import { InMemoryUploadLedger } from '../pipeline/raster-upload';
+import { SimulatedRasterizer } from '../pipeline/raster-upload.mock';
+import { T01_PHOTO_BOX, type T01Photo } from '../creative/news-gradient';
+import { LOYALTY_NEWS_LINKEDIN_PROFILE_ID, postPublishedArticleLinkedIn, type LinkedInAutoPostDeps } from '../pipeline/linkedin-autopost';
+import { escapeKeepingHashtags, escapeLittleText, mentionElement } from '../linkedin-api/little-text';
+import { buildCommentary, findCompanies, type CompanyPage } from '../linkedin-api/mentions';
+import { linkedinDirectFromEnv, tokenDaysLeft, type LinkedInDirectConfig } from '../linkedin-api/client';
+import { mockPublishedRecord } from '../../fixtures/published-article.mock';
+
+const NOW = new Date('2026-12-05T15:00:00.000Z');
+const LI_ON: FlagState = { ...FLAG_DEFAULTS, linkedin: true };
+const PAGES: CompanyPage[] = [
+  { name: 'LATAM Airlines', orgId: '10116844', aliases: ['Latam'] },
+  { name: 'Smiles', orgId: '3477383', aliases: [] },
+];
+
+describe('little text', () => {
+  test('escapa os reservados e preserva hashtags', () => {
+    assert.equal(escapeLittleText('a (b) [c] @d #e *f_ ~g <h> {i} |j \\'), 'a \\(b\\) \\[c\\] \\@d \\#e \\*f\\_ \\~g \\<h\\> \\{i\\} \\|j \\\\');
+    assert.equal(escapeKeepingHashtags('Redação · #Fidelidade #Milhas (x)'), 'Redação · #Fidelidade #Milhas \\(x\\)');
+    assert.equal(escapeKeepingHashtags('https://x.com/a_b?utm_source=li'), 'https://x.com/a\\_b?utm\\_source=li');
+  });
+  test('menção a página com id numérico', () => {
+    assert.equal(mentionElement({ name: 'LATAM Airlines', orgId: '10116844' }), '@[LATAM Airlines](urn:li:organization:10116844)');
+    assert.throws(() => mentionElement({ name: 'X', orgId: 'abc' }));
+  });
+});
+
+describe('marcação das empresas citadas', () => {
+  const post = (body: string, title = 'Manchete') => `${title}\n\n${body}\n\n\nLeia a matéria completa: https://www.loyaltynews.com.br/noticia/latam-e-smiles?utm_source=linkedin\n\nRedação Loyalty News · #Fidelidade`;
+
+  test('empresa citada no corpo vira a linha "Na matéria" antes do link; o texto da matéria não muda', () => {
+    const { commentary, mentioned } = buildCommentary(post('A Latam avisa assinantes do Clube Latam Pass.'), PAGES);
+    assert.deepEqual(mentioned, [{ name: 'LATAM Airlines', orgId: '10116844' }]);
+    assert.ok(commentary.includes('A Latam avisa assinantes do Clube Latam Pass.'));
+    assert.ok(commentary.includes('\n\nNa matéria: @[LATAM Airlines](urn:li:organization:10116844)\n\nLeia a matéria completa: https://www.loyaltynews.com.br/noticia/latam-e-smiles?utm\\_source=linkedin'));
+    assert.ok(commentary.endsWith('#Fidelidade'));
+  });
+
+  test('citação só na manchete também marca; ordem do texto; URL não conta', () => {
+    assert.deepEqual(findCompanies(post('Nada aqui.', 'Smiles e Latam mudam regra'), PAGES).map((p) => p.name), ['Smiles', 'LATAM Airlines']);
+    assert.deepEqual(findCompanies(post('Sem empresa.'), PAGES), []);
+    assert.deepEqual(findCompanies('Texto #Latam e @Smiles e latamairlines', PAGES), []);
+  });
+
+  test('sem empresa do mapa: mesmo texto, só escapado', () => {
+    const t = post('Programa muda regra (sem empresa).');
+    assert.deepEqual(buildCommentary(t, PAGES), { commentary: escapeKeepingHashtags(t), mentioned: [] });
+  });
+});
+
+describe('configuração', () => {
+  test('sem token, desligado ou outra página: null', () => {
+    assert.equal(linkedinDirectFromEnv({}), null);
+    assert.equal(linkedinDirectFromEnv({ LN_LINKEDIN_ACCESS_TOKEN: 't', LN_LINKEDIN_DIRECT: '0' }), null);
+    assert.equal(linkedinDirectFromEnv({ LN_LINKEDIN_ACCESS_TOKEN: 't', LN_LINKEDIN_ORG_ID: '999' }), null);
+    const c = linkedinDirectFromEnv({ LN_LINKEDIN_ACCESS_TOKEN: 't' });
+    assert.equal(c?.orgId, '145482856');
+    assert.equal(c?.apiVersion, '202611');
+  });
+  test('dias até vencer o token', () => {
+    assert.equal(tokenDaysLeft({ LN_LINKEDIN_TOKEN_EXPIRES_AT: '2026-12-10T15:00:00Z' }, NOW), 5);
+    assert.equal(tokenDaysLeft({}, NOW), null);
+  });
+});
+
+describe('auto-post: API direta com a mLabs de reserva', () => {
+  let transport: SimulatedMlabsTransport;
+  let ledger: InMemoryUploadLedger;
+  let calls: Array<{ url: string; method: string; body?: unknown }>;
+  let plan: Record<string, (n: number) => Response>;
+
+  const fakePhoto = async (url: string, credit: string): Promise<T01Photo> => ({ dataUri: `data:image/jpeg;base64,${Buffer.from(url).toString('base64')}`, width: T01_PHOTO_BOX.width, height: T01_PHOTO_BOX.height, credit });
+  const rec = (id: string): ArticleRecord => {
+    const base = mockPublishedRecord();
+    return {
+      ...base, articleId: id,
+      draft: {
+        ...base.draft!, id, slug: `latam-muda-${id.toLowerCase()}`, headline: 'Latam muda regra do clube',
+        resumo: 'A Latam avisa assinantes do clube que os planos mudam. Quem migrar mantém o preço.',
+        image: { mode: 'source_image', sourceId: 'fonte-teste', url: 'https://www.programa-exemplo.com.br/og.jpg', credit: 'Divulgação/Programa Exemplo', creditLink: 'https://www.programa-exemplo.com.br', basis: { kind: 'authorization', reference: 'DP-119-og-image', registeredAt: '2026-12-05T12:00:00.000Z', validatedBy: 'editor-teste' } },
+      },
+      evidences: [{ id: 'ev1', sourceId: 'fonte-teste', url: 'https://www.programa-exemplo.com.br/r', canonicalUrl: 'https://www.programa-exemplo.com.br/r', fetchedAt: '2026-12-05T12:00:00.000Z', contentSha256: 'c'.repeat(64), title: 'R', text: 't', publishedAt: null, suspicious: false, suspiciousReasons: [] }],
+      publication: { ...base.publication!, isMock: false, url: `https://www.loyaltynews.com.br/noticia/x-${id}` },
+    };
+  };
+  const fetchImpl = (async (url: string, init: RequestInit) => {
+    const method = init.method ?? 'GET';
+    calls.push({ url, method, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+    const n = calls.length;
+    if (url.includes('initializeUpload')) return plan.init!(n);
+    if (method === 'PUT') return plan.put!(n);
+    if (url.endsWith('/rest/posts')) return plan.post!(n);
+    throw new Error('rota inesperada');
+  }) as unknown as typeof fetch;
+  const direct = (): LinkedInDirectConfig => ({ accessToken: 'tok', orgId: '145482856', apiVersion: '202611', fetchImpl, timeoutMs: 1000 });
+  const deps = (): LinkedInAutoPostDeps => ({
+    ledger, env: {}, flags: () => LI_ON, now: () => NOW, sleep: async () => undefined, direct: direct(),
+    live: { transport, profileId: LOYALTY_NEWS_LINKEDIN_PROFILE_ID, rasterizer: new SimulatedRasterizer(), putBytes: transport.putBytes, loadPhoto: fakePhoto },
+  });
+
+  beforeEach(() => {
+    transport = new SimulatedMlabsTransport(() => NOW);
+    ledger = new InMemoryUploadLedger();
+    calls = [];
+    plan = {
+      init: () => new Response(JSON.stringify({ value: { uploadUrl: 'https://www.linkedin.com/dms-uploads/x', image: 'urn:li:image:C4E10AQ' } }), { status: 200 }),
+      put: () => new Response('', { status: 201 }),
+      post: () => new Response('', { status: 201, headers: { 'x-restli-id': 'urn:li:share:7300000000000000000' } }),
+    };
+  });
+
+  test('publica pela API com a menção e não toca a mLabs', async () => {
+    const r = await postPublishedArticleLinkedIn(rec('API-1'), deps());
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.via, 'api');
+    assert.equal(r.receipt.id, 'urn:li:share:7300000000000000000');
+    assert.equal(transport.calls.length, 0);
+    const body = calls.find((c) => c.url.endsWith('/rest/posts'))!.body as Record<string, any>;
+    assert.equal(body.author, 'urn:li:organization:145482856');
+    assert.deepEqual(body.content.media.id, 'urn:li:image:C4E10AQ');
+    assert.equal(body.visibility, 'PUBLIC');
+    assert.match(body.commentary, /Na matéria: @\[LATAM Airlines\]\(urn:li:organization:10116844\)/);
+    assert.doesNotMatch(body.commentary, /\bIA\b/);
+    assert.equal(r.mentions, 1);
+  });
+
+  test('API recusa antes de publicar (403 no upload): sai pela mLabs como antes', async () => {
+    plan.init = () => new Response('{}', { status: 403 });
+    const r = await postPublishedArticleLinkedIn(rec('API-2'), deps());
+    assert.equal(r.status, 'posted', JSON.stringify(r));
+    if (r.status !== 'posted') return;
+    assert.equal(r.via, 'mlabs');
+    assert.equal(r.directFallback, 'imagem_inicio:403');
+    assert.ok(transport.calls.some((c) => c.tool === 'create_post'));
+    assert.equal(calls.some((c) => c.url.endsWith('/rest/posts')), false);
+  });
+
+  test('post recusado com 4xx: nada publicado, cai na mLabs', async () => {
+    plan.post = () => new Response('{}', { status: 422 });
+    const r = await postPublishedArticleLinkedIn(rec('API-3'), deps());
+    assert.equal(r.status === 'posted' && r.via, 'mlabs', JSON.stringify(r));
+  });
+
+  test('post incerto (5xx): não repete pela mLabs, para não duplicar', async () => {
+    plan.post = () => new Response('{}', { status: 503 });
+    const r = await postPublishedArticleLinkedIn(rec('API-4'), deps());
+    assert.equal(r.status, 'failed');
+    assert.match(r.status === 'failed' ? r.reason : '', /^api_incerto:post:503/);
+    assert.equal(transport.calls.length, 0);
+  });
+
+  test('sem token: o fluxo de hoje (mLabs) fica igual', async () => {
+    const r = await postPublishedArticleLinkedIn(rec('API-5'), { ...deps(), direct: null });
+    assert.equal(r.status === 'posted' && r.via, 'mlabs', JSON.stringify(r));
+    assert.equal(calls.length, 0);
+  });
+});
