@@ -51,6 +51,9 @@ import * as contaProgramas from './conta/programas/route';
 import * as contaAlertas from './conta/alertas/route';
 import * as contaAlerta from './conta/alertas/[id]/route';
 import * as contaDescadastro from './conta/descadastro/route';
+import * as estudosPub from './estudos/route';
+import * as estudoPub from './estudos/[slug]/route';
+import * as estudoBaixar from './estudos/[slug]/baixar/route';
 import { tokenDescadastro } from '@/lib/ln/conta-segredos';
 import * as proInteresse from './pro/interesse/route';
 import * as proPlanos from './pro/planos/route';
@@ -178,6 +181,13 @@ beforeAll(async () => {
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
   expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
 }, 180_000);
+// LN 2027, Fase 5 (flag lnPro): um estudo publicado com o PDF (o hash do arquivo nunca sai em rota pública)
+beforeAll(async () => {
+  app.deps.flags.lnPro = true;
+  const agora = new Date(T);
+  await app.db.insert(schema.lnEstudos).values({ id: 'est-1', slug: 'estudo-publico', titulo: 'Estudo público', resumo: 'Resumo do estudo de exemplo.', acesso: 'aberto_com_cadastro', status: 'publicado', publicadoEm: agora, criadoPor: 'u-1', criadoEm: agora, atualizadoEm: agora });
+  await app.db.insert(schema.lnEstudoArquivos).values({ estudoId: 'est-1', nomeArquivo: 'estudo.pdf', tipo: 'application/pdf', tamanho: 9, sha256: HASH_EVIDENCIA, conteudo: Buffer.from('%PDF-1.7\n'), enviadoEm: agora });
+});
 afterAll(async () => {
   __forcarCampanhasPublicas(null);
   await app?.close();
@@ -327,6 +337,17 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
       return { status: r.status, body: await r.text(), headers: r.headers };
     },
     prova: (b) => (b as string).includes('programa-publico'),
+  'estudos': { chamar: () => get(estudosPub, 'estudos'), prova: (b) => b.data.estudos[0] },
+  'estudos/[slug]': { chamar: () => get(estudoPub, 'estudos/estudo-publico', { params: { slug: 'estudo-publico' } }), prova: (b) => b.data },
+  'estudos/[slug]/baixar': {
+    chamar: async () => {
+      const r = await estudoBaixar.POST(new Request('http://localhost:3000/api/publico/estudos/estudo-publico/baixar', {
+        method: 'POST', body: JSON.stringify({ nome: 'Leitor Exemplo', email: 'leitor@example.org' }),
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', host: 'localhost:3000', 'x-forwarded-for': '10.9.0.4' },
+      }), { params: Promise.resolve({ slug: 'estudo-publico' }) });
+      return { status: r.status, body: Buffer.from(await r.arrayBuffer()).toString('latin1'), headers: r.headers };
+    },
+    prova: (b) => (b as string).startsWith('%PDF-'),
   },
   'correcoes': {
     chamar: () => call(correcoes.POST, 'POST', { path: '/api/publico/correcoes', body: { nome: 'Maria Titular', contato: 'titular@example.org', url: 'https://loyaltynews.example/noticia/materia-no-ar', tipo: 'correcao', texto: 'Meu cargo atual está desatualizado desde março.' } }),
