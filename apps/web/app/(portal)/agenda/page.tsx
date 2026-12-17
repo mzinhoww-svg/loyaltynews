@@ -7,6 +7,7 @@ import { eventWhen, eventWhere, isUpcoming, noon } from '../_lib/events';
 import { dayOf, formatDate, monthAbbrev } from '../_lib/format';
 import { editoriaName } from '../_lib/editorias';
 import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
+import { SelectFiltro } from '../_components/SelectFiltro';
 import { casaFiltro, facetas, hrefFiltro, lerFiltro, temFiltro, type FiltroAgenda } from '../_lib/agenda-filtros';
 import { getSource } from '../_lib/source';
 import { metadadosPagina } from '../_seo/paginas';
@@ -33,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 interface AgendaBusca {
   filtro?: string;
+  regiao?: string;
   cidade?: string;
   mes?: string;
   segmento?: string;
@@ -84,57 +86,68 @@ function EventRow({ ev, ln }: { ev: EventItem; ln?: boolean }) {
 const rotuloMes = (mes: string) => `${formatDate(noon(`${mes}-01`), { month: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())} ${mes.slice(0, 4)}`;
 
 /**
- * Filtros por cidade, modalidade, mês e segmento (R3-04). As opções saem do que os eventos publicam; dado que a
- * fonte não informa não vira palpite — o evento aparece em "Todos" e fica fora do filtro.
- * Padrão único de filtros do portal (_components/Filtros): cada grupo com rótulo e "Todos/Todas", uma linha que rola no celular.
+ * Filtros da agenda (R3-04), revistos com os eventos reais (17/12: a cidade virou uma parede de ~60 botões).
+ * Ordem do que mais se usa: onde (Brasil/exterior), quando (mês), assunto (segmento); cidade numa lista agrupada por país;
+ * modalidade só aparece quando há eventos online e presenciais. Cada contagem já considera os outros filtros ativos e
+ * opção sem evento some (o leitor nunca cai em resultado vazio por um clique).
+ * As opções saem do que os eventos publicam; dado que a fonte não informa não vira palpite: o evento aparece em "Todos".
  */
-function FiltrosAgenda({ atual, opcoes }: { atual: FiltroAgenda; opcoes: ReturnType<typeof facetas> }) {
+function FiltrosAgenda({ atual, opcoes, todos, total }: { atual: FiltroAgenda; opcoes: ReturnType<typeof facetas>; todos: EventItem[]; total: number }) {
+  const conta = (f: FiltroAgenda) => todos.filter((e) => casaFiltro(e, f)).length;
+  const comN = <T,>(lista: T[], chave: keyof FiltroAgenda, rotulo: (v: T) => string) =>
+    lista
+      .map((v) => ({ v, n: conta({ ...atual, [chave]: v }) }))
+      .filter((x) => x.n > 0 || atual[chave] === x.v)
+      .map(({ v, n }) => ({ rotulo: rotulo(v), href: hrefFiltro(atual, { [chave]: atual[chave] === v ? undefined : v }), ativo: atual[chave] === v, n }));
+  // "Todos" sem número: a contagem do conjunto já está no resumo; repetida em cada grupo só fazia ruído.
+  const todosDe = (chave: keyof FiltroAgenda, rotulo: string) => ({ rotulo, href: hrefFiltro(atual, { [chave]: undefined }), ativo: !atual[chave], padrao: true });
+
+  // Cidades agrupadas por país (Brasil primeiro), só as que têm evento com os outros filtros.
+  const porPais = new Map<string, { valor: string; rotulo: string; n: number }[]>();
+  for (const c of opcoes.cidades) {
+    const n = conta({ ...atual, cidade: c });
+    if (!n && atual.cidade !== c) continue;
+    const pais = opcoes.paisDaCidade[c] ?? 'Outros locais';
+    porPais.set(pais, [...(porPais.get(pais) ?? []), { valor: c, rotulo: c, n }]);
+  }
+  const paises = [...porPais.keys()].sort((x, y) => (x === 'Brasil' ? -1 : y === 'Brasil' ? 1 : x.localeCompare(y, 'pt-BR')));
+
   return (
     <Filtros rotulo="Filtros da agenda" testId="agenda-filtros">
       <FiltroGrupo
+        rotulo="Onde"
+        rotuloLista="Região"
+        atual="true"
+        opcoes={[todosDe('regiao', 'Todos'), ...comN(opcoes.regioes, 'regiao', (r) => (r === 'brasil' ? 'Brasil' : 'Exterior'))]}
+      />
+      <FiltroGrupo rotulo="Quando" rotuloLista="Mês" atual="true" opcoes={[todosDe('mes', 'Todos'), ...comN(opcoes.meses, 'mes', rotuloMes)]} />
+      <FiltroGrupo rotulo="Segmento" atual="true" opcoes={[todosDe('segmento', 'Todos'), ...comN(opcoes.segmentos, 'segmento', editoriaName)]} />
+      <FiltroGrupo
         rotulo="Modalidade"
         atual="true"
-        opcoes={[
-          { rotulo: 'Todos', href: hrefFiltro(atual, { modalidade: undefined }), ativo: !atual.modalidade, padrao: true },
-          ...opcoes.modalidades.map((m) => ({ rotulo: m === 'online' ? 'Online' : 'Presencial', href: hrefFiltro(atual, { modalidade: m }), ativo: atual.modalidade === m })),
-        ]}
+        opcoes={[todosDe('modalidade', 'Todos'), ...comN(opcoes.modalidades, 'modalidade', (m) => (m === 'online' ? 'Online' : 'Presencial'))]}
       />
-      {opcoes.cidades.length > 0 && (
-        <FiltroGrupo
+      {opcoes.cidades.length > 1 && (
+        <SelectFiltro
+          id="agenda-cidade"
+          acao="/agenda"
+          nome="cidade"
           rotulo="Cidade"
-          atual="true"
-          opcoes={[
-            { rotulo: 'Todas', href: hrefFiltro(atual, { cidade: undefined }), ativo: !atual.cidade, padrao: true },
-            ...opcoes.cidades.map((c) => ({ rotulo: c, href: hrefFiltro(atual, { cidade: atual.cidade === c ? undefined : c }), ativo: atual.cidade === c })),
-          ]}
+          todos="Todas as cidades"
+          valor={atual.cidade}
+          ocultos={{ filtro: atual.modalidade, regiao: atual.regiao, mes: atual.mes, segmento: atual.segmento }}
+          grupos={paises.map((p) => ({ rotulo: p, opcoes: porPais.get(p)! }))}
         />
       )}
-      {opcoes.meses.length > 0 && (
-        <FiltroGrupo
-          rotulo="Mês"
-          atual="true"
-          opcoes={[
-            { rotulo: 'Todos', href: hrefFiltro(atual, { mes: undefined }), ativo: !atual.mes, padrao: true },
-            ...opcoes.meses.map((m) => ({ rotulo: rotuloMes(m), href: hrefFiltro(atual, { mes: atual.mes === m ? undefined : m }), ativo: atual.mes === m })),
-          ]}
-        />
-      )}
-      {opcoes.segmentos.length > 0 && (
-        <FiltroGrupo
-          rotulo="Segmento"
-          atual="true"
-          opcoes={[
-            { rotulo: 'Todos', href: hrefFiltro(atual, { segmento: undefined }), ativo: !atual.segmento, padrao: true },
-            ...opcoes.segmentos.map((x) => ({ rotulo: editoriaName(x), href: hrefFiltro(atual, { segmento: atual.segmento === x ? undefined : x }), ativo: atual.segmento === x })),
-          ]}
-        />
-      )}
-      {temFiltro(atual) && <FiltroResumo limparHref="/agenda" testId="agenda-filtro-resumo" />}
+      <FiltroResumo limparHref={temFiltro(atual) ? '/agenda' : null} testId="agenda-filtro-resumo">
+        <strong>{total}</strong> {total === 1 ? 'evento' : 'eventos'}
+        {atual.cidade ? <> em {atual.cidade}</> : null}
+      </FiltroResumo>
     </Filtros>
   );
 }
 
-async function AgendaList({ atual, ln }: { atual: FiltroAgenda; ln?: boolean }) {
+async function AgendaList({ atual, ln }: { atual: AgendaBusca; ln?: boolean }) {
   const list = await getSource().listEvents();
   const all = list.items.filter((e) => e.status === 'validado').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const opcoes = facetas(all);
@@ -156,7 +169,7 @@ async function AgendaList({ atual, ln }: { atual: FiltroAgenda; ln?: boolean }) 
         </ErrorState>
       ) : (
         <>
-          <FiltrosAgenda atual={filtro} opcoes={opcoes} />
+          <FiltrosAgenda atual={filtro} opcoes={opcoes} todos={all} total={escolhidos.length} />
           <section aria-labelledby="proximos">
             <h2 id="proximos">Próximos eventos</h2>
             {upcoming.length ? (

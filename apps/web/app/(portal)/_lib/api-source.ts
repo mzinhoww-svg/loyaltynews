@@ -210,6 +210,7 @@ export function mapEvent(r: RawEvent): EventItem {
     endsAt: r.fim,
     place: r.local,
     city: local.cidade,
+    country: local.pais,
     online: local.modalidade === undefined ? undefined : local.modalidade === 'online',
     onlineDeclared: local.declarado === true ? true : undefined,
     segments: segments.length ? segments : undefined,

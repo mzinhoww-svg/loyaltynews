@@ -39,6 +39,8 @@ export function FiltroGrupo({
   rotuloOculto?: boolean;
   testId?: string;
 }) {
+  // Grupo com uma só escolha real (ex.: todos os eventos são presenciais) não filtra nada: some, em vez de ocupar espaço.
+  if (opcoes.filter((o) => !o.padrao).length < 2 && !opcoes.some((o) => o.ativo && !o.padrao)) return null;
   return (
     <div className="lnf-grupo" data-testid={testId}>
       <span className={rotuloOculto ? 'lnf-oculto' : 'lnf-rotulo'} aria-hidden="true">{rotulo}</span>
