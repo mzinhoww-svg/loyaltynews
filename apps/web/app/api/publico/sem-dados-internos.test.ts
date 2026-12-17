@@ -52,6 +52,9 @@ import * as contaAlertas from './conta/alertas/route';
 import * as contaAlerta from './conta/alertas/[id]/route';
 import * as contaDescadastro from './conta/descadastro/route';
 import { tokenDescadastro } from '@/lib/ln/conta-segredos';
+import * as webinarsPub from './webinars/route';
+import * as webinarPub from './webinars/[slug]/route';
+import * as webinarInscricao from './webinars/[slug]/inscricao/route';
 
 // A inscrição na The Loyal (DP-132) só existe com portalFormularios ligada; explícita aqui para não depender do ambiente de quem roda.
 vi.mock('../../../lib/portal-formularios', () => ({ formulariosAtivos: () => true }));
@@ -193,7 +196,22 @@ const leitorDeTeste = () => (sessaoLeitor ??= (async () => {
 const comoLeitor = async () => ({ cookie: (await leitorDeTeste()).cookie }) as unknown as Actor;
 const get = (h: any, path: string, extra: { params?: Record<string, string> } = {}) => call(h.GET, 'GET', { path: `/api/publico/${path}`, ...extra });
 /** Um caso por arquivo de rota: chama e devolve a resposta mais a prova de que ela veio com conteúdo (senão o teste não provaria nada). */
+// LN 2027, Fase 4 (flag lnPatrocinio): um webinar agendado com patrocinador; o link da transmissão só volta na inscrição
+let webinarPronto: Promise<void> | null = null;
+const webinarDeTeste = () => (webinarPronto ??= (async () => {
+  app.deps.flags = { ...app.deps.flags, lnPatrocinio: true };
+  await app.db.insert(schema.lnWebinars).values({
+    id: 'web-1', slug: 'webinar-publico', titulo: 'Webinar público', descricao: 'Conversa sobre fidelidade.', inicio: new Date('2099-01-10T17:00:00Z'), duracaoMin: 60,
+    status: 'agendado', urlTransmissao: 'https://transmissao.example/sala', criadoPor: 'teste', criadoEm: new Date(T), atualizadoEm: new Date(T),
+  });
+})());
 const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) => unknown }> = {
+  'webinars': { chamar: async () => { await webinarDeTeste(); return get(webinarsPub, 'webinars'); }, prova: (b) => b.data.proximos[0] },
+  'webinars/[slug]': { chamar: async () => { await webinarDeTeste(); return get(webinarPub, 'webinars/webinar-publico', { params: { slug: 'webinar-publico' } }); }, prova: (b) => b.data },
+  'webinars/[slug]/inscricao': {
+    chamar: async () => { await webinarDeTeste(); return call(webinarInscricao.POST, 'POST', { path: '/api/publico/webinars/webinar-publico/inscricao', params: { slug: 'webinar-publico' }, body: { nome: 'Pessoa Teste', email: 'pessoa@example.org' } }); },
+    prova: (b) => b.status,
+  },
   'agenda': { chamar: () => get(agenda, 'agenda'), prova: (b) => b.data[0]?.fontes[0] },
   'agenda/[id]': { chamar: () => get(agendaUm, 'agenda/evt-1', { params: { id: 'evt-1' } }), prova: (b) => b.data.fontes[0] },
   'agenda/sugestoes': {
