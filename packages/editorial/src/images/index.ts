@@ -13,7 +13,9 @@ export { ILLUSTRATION_PALETTE } from './palette';
 export { rasterInfo } from './image-size';
 export type { RasterInfo, RasterMime } from './image-size';
 export {
-  BANK_BRANDS, BANK_THEMES, BANK_REUSE_COOLDOWN_MS, bankable, bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor,
-  normalizeImageUrl, pickBankImage,
+  ABSTRACT_THEMES, BANK_BRANDS, BANK_THEMES, BANK_REUSE_COOLDOWN_MS, bankable, bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor,
+  looksLikeNonPhoto, normalizeImageUrl, pickBankImage, rankBankImages,
 } from './bank';
+export { IMAGE_RELEVANCE_PROMPT_VERSION, IMAGE_RELEVANCE_SYSTEM, imageRelevanceUser, parseImageVerdict } from './relevance';
+export type { ImageJudge, ImageVerdict } from './relevance';
 export type { BankImage, BankPick, NewBankImage } from './bank';

@@ -107,7 +107,7 @@ export function imageTagsFor(a: { editoria?: string | null; headline: string; su
 }
 
 /** Endereço que não é foto de matéria: logotipo, favicon, imagem padrão do site, gráfico de rastreio. */
-const NOT_A_PHOTO = /(logo|favicon|sprite|placeholder|default[-_]?(image|og|share)|og[-_]?default|blank|pixel|avatar|icon)/i;
+const NOT_A_PHOTO = /(logo|favicon|sprite|placeholder|default[-_]?(image|og|share)|og[-_]?default|blank|pixel|avatar|icon|banner|cartaz|flyer|save[-_]?the[-_]?date|key[-_]?visual)/i;
 
 /** Normaliza o endereço para deduplicar (sem fragmento; host minúsculo). Null se não for https válido. */
 export function normalizeImageUrl(u: string): string | null {
@@ -126,7 +126,12 @@ export function bankable(img: { url: string; credit?: string | null; creditLink?
   if (!n || !img.credit?.trim() || !img.creditLink?.trim()) return false;
   const host = new URL(n).hostname;
   if (ownHosts.some((h) => host === h || host.endsWith(`.${h}`))) return false;
-  return !NOT_A_PHOTO.test(new URL(n).pathname);
+  return !looksLikeNonPhoto(n);
+}
+
+/** Endereço com cara de logotipo, banner, cartaz ou arte padrão do site (olha o caminho e a query, onde CDNs põem o arquivo original). */
+export function looksLikeNonPhoto(url: string): boolean {
+  try { const u = new URL(url); return NOT_A_PHOTO.test(decodeURIComponent(u.pathname + u.search)); } catch { return true; }
 }
 
 /** Entrada do banco a partir da imagem de uma matéria publicada pela Fábrica (registro editorial). */
@@ -182,21 +187,31 @@ export const BANK_REUSE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /**
  * Escolhe a foto do banco para a matéria. Regras:
  *  - foto com marca que a matéria NÃO cita fica de fora (nunca a foto da Smiles numa matéria da Livelo);
- *  - pontos: marca em comum 5, tema em comum 2, mesma editoria 1, mesma fonte 1; casamento FORTE com 3 ou mais (marca, ou tema + editoria);
- *    matéria de marca só casa forte com foto genérica (sem marca) se houver tema em comum;
+ *  - foto de EVENTO (banner, palco, cartaz de congresso) só ilustra matéria de evento (17/12: a arte do Fórum PANROTAS foi parar numa
+ *    matéria sobre a falha digital da Latam, casada só pelo tema "tecnologia");
+ *  - pontos: marca em comum 5, tema VISUAL em comum 2 (avião, aeroporto, hotel...), tema abstrato 1 (tecnologia, dados, regulação,
+ *    resultados, evento), mesma editoria 1, mesma fonte 1; casamento FORTE com 3 ou mais;
+ *    matéria de marca só casa forte com foto genérica (sem marca) se houver tema VISUAL em comum;
  *  - sem casamento forte, último recurso: foto genérica (sem marca) da mesma editoria. Foto real da editoria vale mais que a arte padrão;
  *  - empate: a menos usada e, depois, a usada há mais tempo; foto usada nas últimas 24 h só se não houver outra.
  */
-export function pickBankImage(candidates: readonly BankImage[], wanted: readonly string[], now: Date = new Date()): BankPick | null {
+/** Temas que não dizem o que a foto mostra: sozinhos não bastam para casar uma foto genérica com a matéria. */
+export const ABSTRACT_THEMES: ReadonlySet<string> = new Set(['tema:tecnologia', 'tema:dados', 'tema:regulacao', 'tema:resultados', 'tema:evento']);
+const EVENT_TAG = 'tema:evento';
+
+/** Todas as fotos que podem ilustrar a matéria, da melhor para a pior (a Fábrica tenta na ordem; a checagem de relevância pode recusar). */
+export function rankBankImages(candidates: readonly BankImage[], wanted: readonly string[], now: Date = new Date()): BankPick[] {
   const want = new Set(wanted);
   const wantedBrands = wanted.filter((t) => t.startsWith('marca:'));
   const scored: BankPick[] = [];
   for (const image of candidates) {
     const brands = image.tags.filter((t) => t.startsWith('marca:'));
     if (brands.length && !brands.some((b) => want.has(b))) continue;
+    if (image.tags.includes(EVENT_TAG) && !want.has(EVENT_TAG)) continue;
     const matched = image.tags.filter((t) => want.has(t));
-    const score = matched.reduce((s, t) => s + (t.startsWith('marca:') ? 5 : t.startsWith('tema:') ? 2 : 1), 0);
-    const strong = score >= 3 && !(wantedBrands.length && !brands.length && !matched.some((t) => t.startsWith('tema:')));
+    const score = matched.reduce((s, t) => s + (t.startsWith('marca:') ? 5 : t.startsWith('tema:') ? (ABSTRACT_THEMES.has(t) ? 1 : 2) : 1), 0);
+    const visualTheme = matched.some((t) => t.startsWith('tema:') && !ABSTRACT_THEMES.has(t));
+    const strong = score >= 3 && !(wantedBrands.length && !brands.length && !visualTheme);
     const sameEditoria = !brands.length && matched.some((t) => t.startsWith('editoria:'));
     if (strong || sameEditoria) scored.push({ image, score, matched, strong });
   }
@@ -208,7 +223,11 @@ export function pickBankImage(candidates: readonly BankImage[], wanted: readonly
     || a.image.useCount - b.image.useCount
     || (a.image.lastUsedAt ? Date.parse(a.image.lastUsedAt) : 0) - (b.image.lastUsedAt ? Date.parse(b.image.lastUsedAt) : 0)
     || a.image.id.localeCompare(b.image.id));
-  return scored[0] ?? null;
+  return scored;
+}
+
+export function pickBankImage(candidates: readonly BankImage[], wanted: readonly string[], now: Date = new Date()): BankPick | null {
+  return rankBankImages(candidates, wanted, now)[0] ?? null;
 }
 
 /** Decisão de imagem da matéria a partir da foto do banco: mesmo crédito, link e base de direito da origem; texto alternativo neutro. */

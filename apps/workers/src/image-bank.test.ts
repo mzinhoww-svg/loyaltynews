@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import { createTestDb } from '@ln/db/testing';
-import { DP126_BASIS, InMemoryEditorialStore, checkImage, type ArticleRecord, type ImageDecision } from '@ln/editorial';
+import { DP126_BASIS, InMemoryEditorialStore, checkImage, type ArticleRecord, type ImageDecision, type ImageJudge } from '@ln/editorial';
 import { PgEditorialStore } from './editorial-store';
 import { backfillImageBank, bankImageId, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
 
@@ -103,6 +103,44 @@ describe('banco de imagens: ganchos da Fábrica', () => {
       await s.hooks.illustrate(com);
       expect((await s.store.getArticle('a3'))!.draft!.image).toMatchObject({ url: 'https://img.fonte.example/outra.jpg' });
     } finally { await s.t.close(); }
+  });
+
+  it('relevância: foto da fonte recusada pelo juiz cai no banco; banner recusado sai do banco; sem nada, fica sem foto (imagem da editoria)', async () => {
+    const t = await createTestDb();
+    try {
+      const store = new InMemoryEditorialStore();
+      const bank = new PgImageBank(t.db as unknown as Db);
+      const lines: string[] = [];
+      const BANNER = 'https://img.fonte.example/forum-arte.jpg';
+      const judged: string[] = [];
+      const judge: ImageJudge = async (img) => {
+        judged.push(img.url);
+        if (img.url === BANNER) return { fits: false, kind: 'not_a_photo', reason: 'arte de evento' };
+        if (img.url === 'https://img.fonte.example/og-errada.jpg') return { fits: false, kind: 'off_topic', reason: 'sem relação' };
+        return { fits: true, kind: 'ok', reason: '' };
+      };
+      const hooks = createImageBankHooks({ store, bank, log: (l) => lines.push(l), now: () => NOW, judge });
+      await hooks.collect(rec('b1', 'publicado', 'Livelo abre campanha de transferência bonificada', fonteImg(BANNER)));
+      await hooks.collect(rec('b2', 'publicado', 'Livelo amplia parceria de transferência bonificada', fonteImg()));
+      const a = rec('a1', 'aprovado', 'Livelo lança campanha com bônus', fonteImg('https://img.fonte.example/og-errada.jpg'));
+      await store.putArticle(a);
+      await hooks.illustrate(a);
+      expect((await store.getArticle('a1'))!.draft!.image).toMatchObject({ mode: 'source_image', url: FOTO });
+      // na ordem do ranking o banner (menos usado/empate) pode vir antes: se veio, foi desativado
+      if (judged.includes(BANNER)) expect((await bank.candidates(['marca:livelo'])).map((x) => x.url)).not.toContain(BANNER);
+      // matéria cuja og:image é recusada e o banco não tem nada: fica sem foto
+      const b = rec('a2', 'aprovado', 'Smiles muda regra de resgate', fonteImg('https://img.fonte.example/og-errada.jpg'));
+      await store.putArticle(b);
+      await hooks.illustrate(b);
+      expect((await store.getArticle('a2'))!.draft!.image).toMatchObject({ mode: 'none' });
+      expect(lines.join('\n')).toMatch(/foto da fonte recusada em a1/);
+      // sem veredito (null): a foto da fonte fica
+      const keep = createImageBankHooks({ store, bank, log: () => {}, now: () => NOW, judge: async () => null });
+      const c = rec('a3', 'aprovado', 'Smiles de novo', fonteImg('https://img.fonte.example/og-errada.jpg'));
+      await store.putArticle(c);
+      await keep.illustrate(c);
+      expect((await store.getArticle('a3'))!.draft!.image).toMatchObject({ url: 'https://img.fonte.example/og-errada.jpg' });
+    } finally { await t.close(); }
   });
 
   it('hosts do próprio portal saem das variáveis do site', () => {

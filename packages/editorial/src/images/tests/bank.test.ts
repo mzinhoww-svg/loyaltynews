@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkImage } from '../../rules/rules';
 import { DP126_BASIS } from '../../rules/rules';
-import { bankable, bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, normalizeImageUrl, pickBankImage, type BankImage } from '../index';
+import { bankable, bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, looksLikeNonPhoto, normalizeImageUrl, parseImageVerdict, pickBankImage, rankBankImages, type BankImage } from '../index';
 
 const idOf = (u: string) => `id:${u}`;
 const img = (id: string, tags: string[], extra: Partial<BankImage> = {}): BankImage => ({
@@ -95,5 +95,40 @@ describe('banco de imagens: escolha', () => {
     const d = bankImageDecision(img('x', ['marca:livelo']));
     expect(d).toMatchObject({ mode: 'source_image', credit: 'Reprodução/Fonte', creditLink: 'https://fonte.example/materia', alt: 'Imagem de arquivo (Reprodução/Fonte)' });
     expect(checkImage(d).verdict).toBe('pass');
+  });
+});
+
+describe('banco de imagens: caso Fórum PANROTAS x falha da Latam (17/12)', () => {
+  const latam = imageTagsFor({ editoria: 'travel', headline: 'Anac recomenda chegar mais cedo ao aeroporto por falha digital da Latam', resumo: 'Com site e aplicativo da Latam instáveis, a Anac pediu que passageiros com embarque próximo cheguem com folga.' });
+  const forum = img('forum', imageTagsFor({ editoria: 'travel', headline: 'Conheça o tema e os nomes do Fórum PANROTAS 2027', resumo: 'Evento debate inteligência artificial e tecnologia nas viagens.' }));
+
+  it('arte de evento não ilustra matéria que não é de evento', () => {
+    expect(forum.tags).toContain('tema:evento');
+    expect(rankBankImages([forum], latam)).toEqual([]);
+    expect(pickBankImage([forum], imageTagsFor({ editoria: 'travel', headline: 'Congresso de turismo reúne agentes em São Paulo' }))).not.toBeNull();
+  });
+
+  it('tema abstrato (tecnologia) não basta para casar foto genérica com matéria de marca; tema visual (aeroporto) basta', () => {
+    const tech = img('tech', ['editoria:travel', 'tema:tecnologia']);
+    const aero = img('aero', ['editoria:travel', 'tema:aeroporto']);
+    const ranked = rankBankImages([tech, aero], latam);
+    expect(ranked[0]!.image.id).toBe('aero');
+    expect(ranked[0]!.strong).toBe(true);
+    expect(ranked.find((p) => p.image.id === 'tech')?.strong ?? false).toBe(false);
+  });
+
+  it('endereço de banner/cartaz não é foto', () => {
+    expect(looksLikeNonPhoto('https://admin.example/thumb/?source=media/2026/11/banner-forum-2027.jpg')).toBe(true);
+    expect(looksLikeNonPhoto('https://admin.panrotas.com.br/media/thumb/cropper/permalink/fix/1200,675/?source=media-files-original/2026/04/16/x-a321xlr.jpg')).toBe(false);
+  });
+});
+
+describe('checagem de relevância: leitura do veredito', () => {
+  it('lê os três vereditos e ignora resposta ilegível', () => {
+    expect(parseImageVerdict('{"veredito":"aceita","motivo":"avião da Latam"}')).toEqual({ fits: true, kind: 'ok', reason: 'avião da Latam' });
+    expect(parseImageVerdict('ok ```json\n{"veredito":"não_é_foto","motivo":"banner de evento"}\n```')).toMatchObject({ fits: false, kind: 'not_a_photo' });
+    expect(parseImageVerdict('{"veredito":"sem_relacao","motivo":"x"}')).toMatchObject({ fits: false, kind: 'off_topic' });
+    expect(parseImageVerdict('não sei')).toBeNull();
+    expect(parseImageVerdict('{"veredito":"talvez"}')).toBeNull();
   });
 });

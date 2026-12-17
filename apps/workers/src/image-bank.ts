@@ -11,8 +11,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
-  bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, pickBankImage,
-  type ArticleRecord, type BankImage, type EditorialStore, type ImageRightsBasis, type NewBankImage,
+  bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, looksLikeNonPhoto, rankBankImages,
+  type ArticleRecord, type BankImage, type EditorialStore, type ImageJudge, type ImageRightsBasis, type NewBankImage,
 } from '@ln/editorial';
 
 export const bankImageId = (url: string): string => createHash('sha256').update(url).digest('hex');
@@ -23,6 +23,8 @@ export interface ImageBankRepo {
   /** Fotos ativas com ao menos uma etiqueta em comum. */
   candidates(tags: readonly string[]): Promise<BankImage[]>;
   markUsed(id: string, at: Date): Promise<void>;
+  /** Tira a foto do banco (banner, cartaz, arte com texto): não volta a ser escolhida. */
+  deactivate(id: string): Promise<void>;
 }
 
 export class PgImageBank implements ImageBankRepo {
@@ -51,6 +53,10 @@ export class PgImageBank implements ImageBankRepo {
     await this.db.update(schema.imageBank)
       .set({ useCount: sql`${schema.imageBank.useCount} + 1`, lastUsedAt: at })
       .where(eq(schema.imageBank.id, id));
+  }
+
+  async deactivate(id: string): Promise<void> {
+    await this.db.update(schema.imageBank).set({ active: false }).where(eq(schema.imageBank.id, id));
   }
 }
 
@@ -97,20 +103,53 @@ export interface ImageBankHooks {
   collect(rec: ArticleRecord): Promise<void>;
 }
 
-export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBankRepo; ownHosts?: readonly string[]; log?: (l: string) => void; now?: () => Date }): ImageBankHooks {
+/** Fotos do banco que o juiz pode olhar por matéria (cada uma é uma chamada barata ao modelo de triagem). */
+export const BANK_JUDGE_TRIES = 3;
+
+export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBankRepo; ownHosts?: readonly string[]; log?: (l: string) => void; now?: () => Date; judge?: ImageJudge }): ImageBankHooks {
   const log = o.log ?? ((l: string) => console.log(l));
   const now = o.now ?? (() => new Date());
   const hosts = o.ownHosts ?? ['loyaltynews.com.br'];
   return {
     async illustrate(rec) {
       const d = rec.draft;
-      if (!d || d.image.mode !== 'none') return;
+      if (!d) return;
+      const article = { articleId: rec.articleId, headline: d.headline, resumo: d.resumo, editoria: rec.editoria };
+      // 1) og:image da fonte: fica se o juiz não recusar (sem juiz ou sem veredito, fica como sempre ficou)
+      let rejectedOg: string | null = null;
+      if (d.image.mode === 'source_image') {
+        const img = d.image;
+        if (looksLikeNonPhoto(img.url)) rejectedOg = 'endereço de banner/logotipo';
+        else if (o.judge) {
+          const v = await o.judge({ url: img.url, alt: img.alt ?? null, credit: img.credit }, article);
+          if (v && !v.fits) rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`;
+        }
+        if (!rejectedOg) return;
+        log(`[workers] relevância da imagem: foto da fonte recusada em ${rec.articleId} (${rejectedOg}); tenta o banco`);
+      } else if (d.image.mode !== 'none') return;
+      // 2) banco próprio por etiquetas, na ordem; o juiz pode recusar (banner/arte sai do banco de vez)
       const tags = imageTagsFor({ editoria: rec.editoria, headline: d.headline, subtitulo: d.subtitulo ?? null, resumo: d.resumo, sourceId: rec.evidences[0]?.sourceId ?? null });
-      const pick = pickBankImage(await o.bank.candidates(tags), tags, now());
-      if (!pick) { log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId} (${tags.filter((t) => !t.startsWith('fonte:')).join(',') || 'sem etiquetas'}); segue com a imagem da editoria`); return; }
-      await o.store.putArticle({ ...rec, draft: { ...d, image: bankImageDecision(pick.image) } });
-      await o.bank.markUsed(pick.image.id, now());
-      log(`[workers] banco de imagens: ${rec.articleId} recebeu a foto ${pick.image.id.slice(0, 12)} (${pick.matched.join(',')})`);
+      const ranked = rankBankImages(await o.bank.candidates(tags), tags, now());
+      let tries = 0;
+      for (const pick of ranked) {
+        if (o.judge) {
+          if (tries >= BANK_JUDGE_TRIES) break;
+          tries++;
+          const v = await o.judge({ url: pick.image.url, alt: pick.image.alt, credit: pick.image.credit }, article);
+          if (v && !v.fits) {
+            if (v.kind === 'not_a_photo') { await o.bank.deactivate(pick.image.id); log(`[workers] banco de imagens: foto ${pick.image.id.slice(0, 12)} desativada (${v.reason || 'não é foto'})`); }
+            else log(`[workers] banco de imagens: foto ${pick.image.id.slice(0, 12)} recusada para ${rec.articleId} (${v.reason || 'sem relação'})`);
+            continue;
+          }
+        }
+        await o.store.putArticle({ ...rec, draft: { ...d, image: bankImageDecision(pick.image) } });
+        await o.bank.markUsed(pick.image.id, now());
+        log(`[workers] banco de imagens: ${rec.articleId} recebeu a foto ${pick.image.id.slice(0, 12)} (${pick.matched.join(',')})`);
+        return;
+      }
+      // 3) nada serve: sem foto própria, o Portal mostra a imagem padrão da editoria
+      if (rejectedOg) await o.store.putArticle({ ...rec, draft: { ...d, image: { mode: 'none', reason: `foto da fonte recusada na checagem de relevância (${rejectedOg})`.slice(0, 300) } } });
+      log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId} (${tags.filter((t) => !t.startsWith('fonte:')).join(',') || 'sem etiquetas'}); segue com a imagem da editoria`);
     },
     async collect(rec) {
       const d = rec.draft;

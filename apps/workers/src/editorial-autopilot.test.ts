@@ -477,6 +477,7 @@ describe('fábrica autônoma: texto todo na API da Anthropic (DP-116; SDK falso;
       add: async () => true,
       candidates: async (tags) => [{ id: 'foto-1', url: 'https://img.banco.example/foto.jpg', credit: 'Reprodução/Fonte', creditLink: 'https://fonte.example/m', basis: { kind: 'validated_exception', reference: 'DP-126: teste', registeredAt: '2026-12-07T00:00:00.000Z', validatedBy: 'proprietario' }, alt: null, tags: tags.filter((t) => t.startsWith('editoria:')), editoria: null, sourceId: 'fonte-x', useCount: 0, lastUsedAt: null }],
       markUsed: async (id) => { used.push(id); },
+      deactivate: async () => {},
     };
     const s = await setup({}, {
       hooks: {
