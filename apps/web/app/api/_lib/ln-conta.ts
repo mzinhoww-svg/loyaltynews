@@ -14,7 +14,7 @@ import {
   type Finalidade, type OrigemConsentimento, type Perfil,
 } from '@/lib/ln/conta';
 import { confereCodigo, confereSenha, hashCodigo, hashSenha, hashToken, lerTokenDescadastro, novoCodigo, novoToken, tokenValido } from '@/lib/ln/conta-segredos';
-import { digitosDoTelefone, formatarTelefone, normalizarTelefone } from '@/lib/ln/telefone';
+import { digitosDoTelefone, formasNoWhatsapp, formatarTelefone, normalizarTelefone } from '@/lib/ln/telefone';
 import { gatewayAtual } from './whatsapp-gateway';
 import { TIPOS_CAMPANHA } from '@/lib/ln/campanhas';
 import { HttpError, exigirEscritaDoProprioSite, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
@@ -180,7 +180,12 @@ export const pedirCodigo: RouteFn = async (req, c) => {
     await db.insert(W).values({ id: newId(), leitorId: l?.id ?? null, modelo: 'codigo_entrada', estado: 'retido', criadoEm: agora });
     corpo = { status: 'recebido' };
   } else {
-    const r = await gw.enviar(digitosDoTelefone(b.telefone), textoDoCodigo(codigo));
+    // tenta o número digitado e, se o WhatsApp registrou a conta sem o 9, a mesma linha sem ele
+    let r: Awaited<ReturnType<typeof gw.enviar>> = 'sem_optin';
+    for (const forma of formasNoWhatsapp(digitosDoTelefone(b.telefone))) {
+      r = await gw.enviar(forma, textoDoCodigo(codigo));
+      if (r !== 'sem_optin') break;
+    }
     if (r === 'enviado') {
       await db.insert(W).values({ id: newId(), leitorId: l?.id ?? null, modelo: 'codigo_entrada', estado: 'enviado', criadoEm: agora });
       corpo = { status: 'enviado' };

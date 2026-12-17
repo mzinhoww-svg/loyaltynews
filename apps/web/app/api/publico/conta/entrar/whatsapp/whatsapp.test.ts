@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import { call, makeApp, type Actor } from '../../../../_lib/testkit';
 import { setGatewayParaTeste, type Gateway } from '../../../../_lib/whatsapp-gateway';
-import { normalizarTelefone, formatarTelefone } from '@/lib/ln/telefone';
+import { normalizarTelefone, formatarTelefone, formasNoWhatsapp } from '@/lib/ln/telefone';
 import * as pedir from './route';
 import * as codigo from '../codigo/route';
 import * as conta from '../../route';
@@ -73,6 +73,21 @@ describe('entrar pelo WhatsApp', () => {
     expect(enviados).toEqual([{ tel: '5521988880002', texto: expect.stringContaining(r2.body.codigo_de_teste) }]);
     // o código do primeiro pedido não vale: só o mais recente
     expect((await call(codigo.POST, 'POST', { path: '/api/publico/conta/entrar/codigo', as: null, body: { telefone: '21988880002', codigo: r2.body.codigo_de_teste } })).status).toBe(200);
+  });
+
+  it('conta de WhatsApp registrada sem o 9: o código sai pela forma sem o 9 do mesmo número', async () => {
+    const optins = new Set<string>(['554187650007']);
+    const { g, enviados } = gatewayFalso(optins);
+    setGatewayParaTeste(g);
+    const r = await call(pedir.POST, 'POST', { path: '/api/publico/conta/entrar/whatsapp', as: null, body: { telefone: '(41) 9 8765-0007' } });
+    expect(r.body.status).toBe('enviado');
+    expect(enviados).toEqual([{ tel: '554187650007', texto: expect.stringContaining(r.body.codigo_de_teste) }]);
+  });
+
+  it('formas do mesmo celular no WhatsApp', () => {
+    expect(formasNoWhatsapp('5511987654321')).toEqual(['5511987654321', '551187654321']);
+    expect(formasNoWhatsapp('5511999998888')).toEqual(['5511999998888', '551199998888']);
+    expect(formasNoWhatsapp('14155550000')).toEqual(['14155550000']);
   });
 
   it('o código de um telefone não abre outro; 5 erros invalidam; vence em 10 minutos', async () => {
