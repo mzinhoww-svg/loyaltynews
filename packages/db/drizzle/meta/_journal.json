@@ -435,6 +435,13 @@
       "when": 1797476980340,
       "tag": "0061_ln_monetizacao",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797508659794,
+      "tag": "0062_ln_reavaliacao_editorial",
+      "breakpoints": true
     }
   ]
 }

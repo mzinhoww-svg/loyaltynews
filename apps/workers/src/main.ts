@@ -34,6 +34,7 @@ import { bootExecutiveCards, executiveChangesTask } from './executivos';
 import { bootProgramas } from './programas-boot';
 import { bootHistoricoProgramas } from './programas-historico-boot';
 import { bootReclassificacaoEditorias } from './editorias-reclassificacao';
+import { startReavaliacaoEditorial } from './reavaliacao-editorial';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -215,6 +216,8 @@ async function main() {
   // 17/12/2026: reclassificação de editorias das matérias já publicadas (só articles.editoria; recibo intacto; idempotente)
   void bootReclassificacaoEditorias({ connect: conectarProgramas })
     .catch((e) => { console.error(errLine('[workers] reclassificação de editorias falhou', e)); });
+  // 17/12/2026: reavaliação NÃO destrutiva das barradas (nota 0–100 sem modelo, fila de revisão do Studio); subida + a cada 6 h
+  startReavaliacaoEditorial({ connect: conectarProgramas, onError: (e) => console.error(errLine('[workers] reavaliação editorial falhou', e)) });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
