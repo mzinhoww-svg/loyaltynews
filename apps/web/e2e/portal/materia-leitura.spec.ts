@@ -26,9 +26,10 @@ test.describe('matéria: leitura', () => {
       await expect(corpo.locator(':scope > blockquote')).toHaveText('Citação de destaque (MOCK).');
       expect(await page.locator('main').innerText()).not.toContain('###');
 
-      // "Em resumo": uma vez, logo depois do 1º parágrafo, com o texto inteiro do resumo.
+      // "Em resumo": uma vez, logo abaixo do título e das ações de compartilhar (redesenho 16/12), antes do corpo.
       await expect(page.locator('.pt-resumo')).toHaveCount(1);
-      await expect(corpo.locator(':scope > p:first-child + aside.pt-resumo')).toHaveCount(1);
+      await expect(page.locator('.pt-article > .pt-compartilhar + aside.pt-resumo')).toHaveCount(1);
+      await expect(corpo.locator('aside.pt-resumo')).toHaveCount(0);
       await expect(page.getByRole('complementary', { name: 'Em resumo' }).locator('p')).toHaveText(
         'Resumo de teste (MOCK): o que a matéria de exemplo diz, em duas frases. Nada aqui é fato.',
       );

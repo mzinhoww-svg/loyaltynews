@@ -36,13 +36,13 @@ export default async function AssinantePage({ params }: { params: Promise<{ toke
         title={`Intelligence: ${d.cliente.nome}`}
         lead={`Programas acompanhados: ${d.cliente.programas.join(', ')}. Concorrentes: ${d.cliente.concorrentes.join(', ')}.`}
       />
-      <p className="pt-meta">Este endereço é pessoal da sua empresa e vale até {dia(d.acessoAte)}. Não o publique nem o encaminhe para fora da equipe.</p>
-      <section aria-label="Briefing da semana">
+      <p className="pt-assinante-aviso" role="note">Este endereço é pessoal da sua empresa e vale até <strong>{dia(d.acessoAte)}</strong>. Não o publique nem o encaminhe para fora da equipe.</p>
+      <section aria-label="Briefing da semana" className="pt-assinante-bloco">
         <h2>Briefing da semana {b?.semana ?? ''}</h2>
         {!b ? <p>O primeiro briefing sai na próxima rodada de cálculo.</p> : (
           <>
             <p className="pt-meta">Calculado em {dia(b.calculadoEm)}.</p>
-            <p><strong>{b.manchete}</strong></p>
+            <p className="pt-assinante-manchete">{b.manchete}</p>
             <h3>Concorrentes</h3>
             {b.concorrentes.length ? (
               <ul>{b.concorrentes.map((x) => <li key={x.link + x.vistaEm}>{x.atencao ? <strong>Atenção: </strong> : null}{x.rotulo}: {pct(x.bonus)}{x.nota !== null ? `, nota ${x.nota}` : ''}, {dia(x.vistaEm)} (<Fonte href={x.link} />)</li>)}</ul>
@@ -59,8 +59,9 @@ export default async function AssinantePage({ params }: { params: Promise<{ toke
         )}
       </section>
       {d.paineis.map((p) => (
-        <section key={p.trimestre} aria-label={`Painel ${p.trimestre}`}>
+        <section key={p.trimestre} aria-label={`Painel ${p.trimestre}`} className="pt-assinante-bloco">
           <h2>Painel trimestral {p.trimestre}</h2>
+          <div className="pt-assinante-tabela" tabIndex={0} role="region" aria-label={`Tabela do painel ${p.trimestre}`}>
           <table className="pt-table">
             <thead><tr><th>Programa</th><th>Campanhas</th><th>Bônus médio</th><th>Maior bônus</th><th>Nota média</th><th>Ofertas fortes</th><th>Participação nas notas</th></tr></thead>
             <tbody>
@@ -69,6 +70,7 @@ export default async function AssinantePage({ params }: { params: Promise<{ toke
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ))}
     </>

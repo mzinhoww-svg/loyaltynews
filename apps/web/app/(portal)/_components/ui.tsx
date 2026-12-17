@@ -92,13 +92,16 @@ export function ArticleCard({
   rank,
   headingLevel = 3,
   withImage = true,
+  hideEditoria = false,
 }: {
   article: Article;
   size?: CardSize;
   rank?: number;
   headingLevel?: 2 | 3 | 4;
-  /** `false` força a variante só-texto (usado pela grade para manter uma única variante de card). */
+  /** `false` força a variante só-texto. */
   withImage?: boolean;
+  /** Esconde o selo da editoria (na página da própria editoria). */
+  hideEditoria?: boolean;
 }) {
   const nome = editoriaName(article.editoriaSlug);
   const imagem = imagemDoCard(article);
@@ -119,21 +122,24 @@ export function ArticleCard({
       rank={rank}
       isMock={article.mock}
       linkAs={Link}
+      hideEditoria={hideEditoria}
+      // Redesenho (16/12): cartão único em todo o portal. Sem foto (ou foto que não carrega), reserva tipográfica com a editoria.
+      mediaFallback={withImage && size !== 'compact' ? nome : undefined}
     />
   );
 }
 
 /** `headingLevel`: use 2 quando a grade vem logo abaixo do h1 (listagens); 3 dentro de uma Section (h2). */
-export function ArticleGrid({ items, cols = 4, headingLevel = 3 }: { items: Article[]; cols?: 3 | 4; headingLevel?: 2 | 3 | 4 }) {
-  // Uma única variante de card por grade: com imagem só se TODAS as matérias têm imagem (publicada ou ilustração padrão da editoria, F-04); senão todas só texto.
-  const withImage = items.length > 0 && items.every((a) => Boolean(imagemDoCard(a)?.src));
+export function ArticleGrid({ items, cols = 4, headingLevel = 3, hideEditoria = false }: { items: Article[]; cols?: 3 | 4; headingLevel?: 2 | 3 | 4; hideEditoria?: boolean }) {
+  // Uma única variante de card por grade, sempre com a área de imagem: matéria sem foto mostra a reserva tipográfica (redesenho, 16/12).
+  const withImage = items.length > 0;
   // A grade se ajusta ao número de itens: 1 item = linha única (miniatura ao lado), 2 itens = 2 colunas.
   const n = Math.min(items.length, cols);
   const cls = ['pt-grid', cols === 3 && 'pt-grid-3', n <= 2 && `pt-grid--n${n}`].filter(Boolean).join(' ');
   return (
     <div className={cls}>
       {items.map((a) => (
-        <ArticleCard key={a.slug} article={a} headingLevel={headingLevel} withImage={withImage} size={n === 1 && withImage ? 'sm' : 'md'} />
+        <ArticleCard key={a.slug} article={a} headingLevel={headingLevel} withImage={withImage} hideEditoria={hideEditoria} size={n === 1 && withImage ? 'sm' : 'md'} />
       ))}
     </div>
   );

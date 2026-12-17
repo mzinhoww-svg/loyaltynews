@@ -189,7 +189,7 @@ if (SO_FONTE_BLOQUEADA) {
 const provas = SO_FONTE_BLOQUEADA ? test.describe.skip : test.describe;
 
 provas('provas funcionais', () => {
-  test('família carregada, sem Arial, e Georgia só no corpo/linha fina', async () => {
+  test('família carregada, sem Arial, e Plus Jakarta também no corpo e na linha fina', async () => {
     const browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
@@ -220,8 +220,9 @@ provas('provas funcionais', () => {
     await browser.close();
     expect(r.check, `document.fonts.check("16px ${r.primeira}")`).toBe(true);
     expect(r.arial, `elementos de interface fora da família: ${r.arial.join(' | ')}`).toEqual([]);
-    expect(r.corpo).toMatch(/Georgia/);
-    expect(r.sub).toMatch(/Georgia/);
+    // Decisão do dono (16/12): Plus Jakarta também no corpo da matéria e na linha fina.
+    expect(r.corpo).toMatch(/Jakarta/);
+    expect(r.sub).toMatch(/Jakarta/);
   });
 
   for (const rota of ['/studio/creative', '/studio'] as const) {

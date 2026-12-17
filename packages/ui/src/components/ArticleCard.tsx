@@ -28,6 +28,13 @@ export interface ArticleCardProps {
   isMock?: boolean;
   linkAs?: LinkAs;
   className?: string;
+  /** Esconde o selo da editoria (ex.: na própria página da editoria, onde ele só repete o título). */
+  hideEditoria?: boolean;
+  /**
+   * Texto da área de imagem quando a matéria não tem foto ou a foto não carrega (ex.: nome da editoria). Com ele, o cartão mantém
+   * a área de imagem e a grade fica uniforme; a reserva é tipográfica (marca + texto), nunca uma ilustração no lugar de foto.
+   */
+  mediaFallback?: string;
 }
 
 /**
@@ -51,11 +58,13 @@ export function ArticleCard({
   isMock,
   linkAs,
   className,
+  hideEditoria,
+  mediaFallback,
 }: ArticleCardProps) {
   const Link = linkAs ?? "a";
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
   // Sem foto não há caixa de imagem: o cartão fica só com texto (nada de bloco vazio ocupando a página).
-  const showMedia = size !== "compact" && Boolean(imageSrc);
+  const showMedia = size !== "compact" && (Boolean(imageSrc) || Boolean(mediaFallback));
   const showExcerpt = Boolean(excerpt) && (size === "lg" || size === "md");
   const date = publishedAt ? formatDateShortPtBR(publishedAt) : "";
 
@@ -68,14 +77,21 @@ export function ArticleCard({
         </span>
       ) : null}
       {showMedia ? (
-        <div className="ln-card__media">
-          <img src={imageSrc} alt={imageAlt} loading="lazy" decoding="async" />
-          {imageLabel ? <span className="ln-card__imglabel">{imageLabel}</span> : null}
+        <div className={cx("ln-card__media", mediaFallback && "ln-card__media--reserva")}>
+          {/* A reserva fica por baixo da foto: se a foto falhar, o texto alternativo some (CSS) e a reserva aparece, sem JavaScript. */}
+          {mediaFallback ? (
+            <span className="ln-card__reserva" aria-hidden="true">
+              <span className="ln-card__reserva-marca">loyalty<span>news.</span></span>
+              <span className="ln-card__reserva-texto">{mediaFallback}</span>
+            </span>
+          ) : null}
+          {imageSrc ? <img src={imageSrc} alt={imageAlt} loading="lazy" decoding="async" /> : null}
+          {imageSrc && imageLabel ? <span className="ln-card__imglabel">{imageLabel}</span> : null}
         </div>
       ) : null}
       <div className="ln-card__body">
         <div className="ln-card__meta">
-          {editoria ? <EditoriaBadge editoria={editoria} /> : null}
+          {editoria && !hideEditoria ? <EditoriaBadge editoria={editoria} /> : null}
           {isMock ? <MockBadge label="" /> : null}
         </div>
         <Heading className="ln-card__title">
