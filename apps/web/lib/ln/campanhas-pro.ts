@@ -62,6 +62,7 @@ export function tituloPro(arq: Pick<ArquivoPro, 'programas'>, r: Pick<RegistroPr
   const pct = r.p !== null ? `até ${r.p}%${r.pk === 'desconto' ? ' de desconto' : ' de bônus'}` : null;
   switch (r.t) {
     case 'transfer_bonus':
+      if (r.o && r.o === r.d) return `${n(r.d)}: transferência entre contas${pct ? ` com ${pct}` : ' bonificada'}`;
       return `${r.tod || !r.o ? 'Parceiros' : n(r.o)} → ${n(r.d)}${pct ? `: ${pct} na transferência` : ': transferência bonificada'}`;
     case 'points_purchase':
       return `${n(r.d)}: compra de ${/latam|smiles|azul|tap|iberia|ba|qatar|aadvantage|flyingblue|connectmiles|lifemiles|united|alaska/.test(r.d ?? '') ? 'milhas' : 'pontos'}${pct ? ` com ${pct}` : ' em promoção'}`;
