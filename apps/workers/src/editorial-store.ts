@@ -104,7 +104,7 @@ export class PgEditorialStore implements EditorialStore {
   /** URL canônica de cada evidência, extraída no banco (sem trazer o texto das páginas). */
   async listEvidenceKeys() {
     const r = await this.db.execute(sql`select a.article_id as "articleId", e->>'canonicalUrl' as "canonicalUrl"
-      from editorial_article a cross join lateral json_array_elements(coalesce(a.record->'evidences', '[]'::json)) e`);
+      from editorial_article a cross join lateral json_array_elements(case when json_typeof(a.record->'evidences') = 'array' then a.record->'evidences' else '[]'::json end) e`);
     const rows = (Array.isArray(r) ? r : (r as unknown as { rows: Array<Record<string, unknown>> }).rows) as Array<{ articleId: string; canonicalUrl: string | null }>;
     return rows.filter((x) => typeof x.canonicalUrl === 'string').map((x) => ({ articleId: x.articleId, canonicalUrl: x.canonicalUrl! }));
   }

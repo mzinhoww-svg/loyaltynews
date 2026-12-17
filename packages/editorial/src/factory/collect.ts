@@ -48,7 +48,7 @@ export async function seedKnown(dedupe: Deduper, known: readonly ArticleRecord[]
   const since = now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000;
   let n = 0;
   for (const a of known) {
-    for (const e of a.evidences ?? []) {
+    for (const e of Array.isArray(a.evidences) ? a.evidences : []) {
       knownUrls.add(e.canonicalUrl);
       const at = Date.parse(e.fetchedAt);
       dedupe.seed({ id: a.articleId, url: e.canonicalUrl, title: e.title ?? '', text: e.text ?? '' }, { similarity: !Number.isFinite(at) || at >= since });
