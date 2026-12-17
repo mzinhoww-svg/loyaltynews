@@ -8,7 +8,7 @@ import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
   COLLECTOR_ROUND_ACTION, GOOD_ROUND_PREFIX,
-  type ArticleRecord, type AuditItem, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type ReadReservation, type SourceState,
+  type ArticleRecord, type AuditItem, type AuditQuery, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type ReadReservation, type SourceState,
 } from '@ln/editorial';
 
 /** JSON puro: descarta undefined e garante que nada compartilhe referência com o chamador. */
@@ -183,6 +183,15 @@ export class PgEditorialStore implements EditorialStore {
       await tx.insert(t).values({ at: item.at, record: plain(item) });
       return { allowed: true, used: rows.length + 1 };
     });
+  }
+  /** Só as linhas pedidas, filtradas no banco (a trilha inteira passa de centenas de MB: incidente de 17/12/2026). */
+  async listAuditWhere(q: AuditQuery) {
+    const t = schema.editorialAudit;
+    if (q.actions.length === 0) return [];
+    const conds = [sql`${t.record}->>'action' in (${sql.join(q.actions.map((a) => sql`${a}`), sql`, `)})`];
+    if (q.target !== undefined) conds.push(sql`${t.record}->>'target' = ${q.target}`);
+    if (q.sinceIso !== undefined) conds.push(sql`${t.at} >= ${q.sinceIso}`);
+    return (await this.db.select({ record: t.record }).from(t).where(sql.join(conds, sql` and `)).orderBy(asc(t.id))).map((r) => r.record as AuditItem);
   }
   async listAudit() {
     return (await this.db.select({ record: schema.editorialAudit.record }).from(schema.editorialAudit).orderBy(asc(schema.editorialAudit.id))).map(

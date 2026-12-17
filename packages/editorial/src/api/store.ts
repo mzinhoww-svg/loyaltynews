@@ -128,10 +128,28 @@ export interface EditorialStore {
   appendAudit(a: AuditItem): Promise<void>;
   listAudit(): Promise<AuditItem[]>;
   /**
+   * Só as linhas das ações pedidas (e do alvo e a partir do instante, se dados), em ordem de chegada. Use no lugar de `listAudit` em
+   * todo caminho que roda sozinho (rodada, leitura de fonte): a trilha inteira passa de centenas de MB (incidente de 17/12/2026).
+   * Opcional para lojas antigas: `auditWhere` cai no filtro em memória.
+   */
+  listAuditWhere?(q: AuditQuery): Promise<AuditItem[]>;
+  /**
    * Reserva uma vaga numa janela deslizante, contada na trilha (linhas com a mesma `action` e `target`). ATÔMICO entre instâncias:
    * com `max` vagas, N chamadas simultâneas nunca aprovam mais que `max`. Aprovada, grava a linha; recusada, não grava nada.
    */
   reserveRead(r: ReadReservation): Promise<{ allowed: boolean; used: number }>;
+}
+
+export interface AuditQuery { actions: readonly string[]; target?: string; /** ISO 8601 UTC; inclui linhas com `at` >= isto. */ sinceIso?: string }
+
+export const matchesAudit = (a: AuditItem, q: AuditQuery): boolean =>
+  q.actions.includes(a.action) && (q.target === undefined || a.target === q.target) && (q.sinceIso === undefined || a.at >= q.sinceIso);
+
+/** Linhas filtradas da trilha: no banco quando a loja sabe filtrar, senão em memória. */
+export async function auditWhere(store: EditorialStore, q: AuditQuery): Promise<AuditItem[]> {
+  if (q.actions.length === 0) return [];
+  if (store.listAuditWhere) return store.listAuditWhere(q);
+  return (await store.listAudit()).filter((a) => matchesAudit(a, q));
 }
 
 export interface ReadReservation {
@@ -186,6 +204,7 @@ export class InMemoryEditorialStore implements EditorialStore {
   async listSourceStates() { return [...this.sources.values()].map(copy); }
   async appendAudit(a: AuditItem) { this.auditLog.push(copy(a)); }
   async listAudit() { return this.auditLog.map(copy); }
+  async listAuditWhere(q: AuditQuery) { return this.auditLog.filter((a) => matchesAudit(a, q)).map(copy); }
   async reserveRead(r: ReadReservation) {
     // sem await entre contar e gravar: atômico neste processo
     const recent = (action: string, windowMs: number) => this.auditLog.filter((a) => a.action === action && a.target === r.target && Date.parse(a.at) > r.atMs - windowMs).length;

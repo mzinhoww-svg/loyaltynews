@@ -29,6 +29,7 @@ import type { FlagName, FlagState } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
   type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
+  auditWhere,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -212,8 +213,7 @@ export function collectSummaryLine(sources: Array<{ sourceId: string; status: st
 async function countSince(store: EditorialStore, action: string, sinceMs: number): Promise<{ count: number; targets: Set<string> }> {
   const targets = new Set<string>();
   let count = 0;
-  for (const a of await store.listAudit()) {
-    if (a.action !== action) continue;
+  for (const a of await auditWhere(store, { actions: [action] })) {
     targets.add(a.target);
     if (Date.parse(a.at) >= sinceMs) count++;
   }
@@ -331,7 +331,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   /** Vigia de dentro do processo (L-11): a mesma regra da rota /api/status/fabrica, sobre a trilha; alerta vai ao log do worker. */
   const watch = async (): Promise<void> => {
     try {
-      const h = factoryHealth((await store.listAudit()).filter((a) => a.action === RUN_ACTION || a.action === SKIP_ACTION), now(), null);
+      const h = factoryHealth(await auditWhere(store, { actions: [RUN_ACTION, SKIP_ACTION] }), now(), null);
       const graves = h.motivos.filter((m) => m !== 'pausada');
       if (graves.length) log(`[workers] ALERTA fábrica: estado=${h.estado} motivos=${graves.join(',')} rodadasSeguidasTodasBloqueadas=${h.rodadasSeguidasTodasBloqueadas} ultimaRodadaOkEm=${h.ultimaRodadaOkEm ?? 'nenhuma'}`);
     } catch (e) {
