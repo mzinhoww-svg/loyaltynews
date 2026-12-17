@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { Fragment, cache } from 'react';
 import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
-import { NestaMateria } from '../../_components/NestaMateria';
+import { NestaMateria, programasCitados } from '../../_components/NestaMateria';
 import { TheLoyalForm } from '../../the-loyal/TheLoyalForm';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
@@ -95,6 +95,7 @@ export default async function ArticlePage({ params }: Props) {
   };
   const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
   const loyalAberta = theLoyalInscricaoAberta();
+  const citados = await programasCitados(textoCompleto);
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 
   return (
@@ -102,7 +103,7 @@ export default async function ArticlePage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(crumbs) }} />
       <AdSlot slot="topo" />
-      <WithSidebar topo={<NestaMateria texto={textoCompleto} />} semTheLoyal={loyalAberta}>
+      <WithSidebar topo={citados.length ? <NestaMateria citados={citados} /> : undefined} semTheLoyal={loyalAberta}>
         <article className="pt-article">
           <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: editoriaName(a.editoriaSlug), href: `/editoria/${a.editoriaSlug}` }, { label: a.title }]} />
           <div className="pt-kicker">
