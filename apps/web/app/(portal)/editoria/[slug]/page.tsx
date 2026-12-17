@@ -5,6 +5,7 @@ import { EDITORIAS, getEditoria } from '../../_lib/editorias';
 import { breadcrumbLd, canonicalPaginado, descricaoPaginada, ogImagemDaEditoria, paginaDe, tituloPaginado } from '../../_lib/seo';
 import { jsonLdString } from '../../_lib/jsonld';
 import { SITE_NAME, SITE_URL } from '../../_lib/site';
+import { programasLigados } from '../../_lib/programas';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -50,6 +51,10 @@ export default async function EditoriaPage({ params, searchParams }: Props) {
       {ld.map((o) => (
         <script key={o['@type']} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(o) }} />
       ))}
+      {/* LN 2027 (LN-1.16): das editorias de programas e de pontos, um atalho para a base de programas (flag lnProgramas). */}
+      {(e.slug === 'programas' || e.slug === 'pontos') && programasLigados() ? (
+        <p className="pt-ln-atalho" data-estilo="ln"><a className="lnk-btn lnk-btn--quieto" href="/programas">Compare os programas de fidelidade</a></p>
+      ) : null}
     <Listing
       title={e.name}
       lead={e.description}

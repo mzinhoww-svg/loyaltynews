@@ -1,0 +1,79 @@
+/* Redesenho das telas restantes (LN 2027, PR 215). Regras do portal no estilo LN; tokens de packages/ui/src/styles/estilo-ln.css.
+   Carregado depois do estilo LN. Tudo dentro de [data-estilo='ln'] para não vazar para o Studio. */
+
+/* ---------- Aviso de cookies compacto ---------- */
+[data-estilo='ln'] .pt-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--superficie);
+  color: var(--tinta-1);
+  border-top: 1px solid var(--linha);
+  box-shadow: var(--sombra-elevada);
+  padding-block: 10px;
+}
+[data-estilo='ln'] .pt-consent__miolo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+[data-estilo='ln'] .pt-consent__texto { margin: 0; flex: 1 1 420px; font-size: 14px; line-height: 1.45; color: var(--tinta-2); }
+[data-estilo='ln'] .pt-consent__texto a { color: var(--acao); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+[data-estilo='ln'] .pt-consent__acoes { display: flex; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 560px) {
+  [data-estilo='ln'] .pt-consent__acoes { flex: 1 1 100%; }
+  [data-estilo='ln'] .pt-consent__acoes .ln-btn { flex: 1 1 0; }
+}
+
+/* ---------- Cartão de matéria: reserva de imagem com o logo oficial (arquivo do brandkit em public/brand) ---------- */
+[data-estilo='ln'] .ln-card__reserva-marca {
+  display: block;
+  width: 96px;
+  height: 21px;
+  background: url('/brand/logo-sobre-escuro.svg') left center / contain no-repeat;
+  color: transparent;
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-estilo='ln'] .ln-card__reserva-marca span { color: transparent; }
+
+/* Etapa 2, página da matéria (redesenho 16/12) */
+.pt-compartilhar { display: flex; flex-wrap: wrap; gap: var(--ln-space-2); margin: 0 0 var(--ln-space-4); }
+.pt-compartilhar .ln-btn { min-height: 44px; padding-inline: var(--ln-space-3); font-size: var(--ln-text-sm); }
+.pt-article .pt-resumo { margin: 0 0 var(--ln-space-5); }
+/* Plus Jakarta também no corpo e na linha fina (decisão do dono, 16/12) */
+.pt .pt-article :is(.pt-body, .pt-body blockquote, .pt-article-sub) { font-family: var(--fonte-ln, var(--ln-font-ui)); }
+.pt .pt-article .pt-body { font-size: 18px; line-height: 1.6; }
+.pt .pt-article .pt-body p { margin: 0 0 1.1em; }
+.pt-loyal-materia { margin: var(--ln-space-6) 0; }
+.pt-loyal-compacto { display: grid; gap: 12px; }
+.pt-nesta ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ln-space-2); }
+.pt-nesta a { display: flex; align-items: center; gap: var(--ln-space-3); min-height: 44px; text-decoration: none; color: inherit; font-weight: 600; }
+.pt-nesta a:hover span, .pt-nesta a:focus-visible span { text-decoration: underline; }
+@media (min-width: 1024px) {
+  .pt-layout:has(> .pt-col > .pt-article) > .pt-side { position: sticky; top: var(--ln-space-4); align-self: start; max-height: calc(100vh - 2 * var(--ln-space-4)); overflow: auto; }
+}
+
+/* Etapa 3, editorias e listagens: manchete acima da grade; editoria atual marcada nos chips */
+.pt-manchete { margin-bottom: var(--ln-space-5); padding-bottom: var(--ln-space-5); border-bottom: 1px solid var(--ln-color-border); }
+.pt-chips .pt-chip[aria-current='page'] { background: var(--ln-color-primary); color: var(--ln-color-white, #fff); border-color: var(--ln-color-primary); }
+@media (max-width: 767px) {
+  /* Chips de editoria numa linha que rola no celular, em vez de ocupar meia tela */
+  .pt-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--ln-space-4)); padding-inline: var(--ln-space-4); scroll-padding-inline: var(--ln-space-4); }
+  .pt-chips > li { flex: none; }
+}
+
+/* Etapa 4, busca: grupo de programas acima das matérias */
+.pt-busca-grupo { margin: 0 0 var(--ln-space-5); padding-bottom: var(--ln-space-4); border-bottom: 1px solid var(--ln-color-border); }
+.pt-busca-grupo .pt-nesta, .pt-busca-grupo > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ln-space-2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* Etapa 7, área do assinante B2B: blocos em cartão, manchete destacada, tabela que rola no celular */
+.pt-assinante-aviso { margin: 0 0 var(--ln-space-5); padding: var(--ln-space-3) var(--ln-space-4); border-left: 4px solid var(--ln-color-primary); background: var(--ln-color-surface-2, rgba(0,0,0,.03)); border-radius: 8px; }
+.pt-assinante-bloco { margin: 0 0 var(--ln-space-5); padding: var(--ln-space-5); border: 1px solid var(--ln-color-border); border-radius: 16px; background: var(--ln-color-surface, #fff); }
+.pt-assinante-bloco > h2 { margin-top: 0; }
+.pt-assinante-bloco h3 { margin: var(--ln-space-5) 0 var(--ln-space-2); font-size: var(--ln-text-md); }
+.pt-assinante-bloco ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.pt-assinante-manchete { font-size: var(--ln-text-xl); line-height: 1.35; font-weight: 700; color: var(--ln-color-primary); margin: var(--ln-space-2) 0 0; }
+.pt-assinante-tabela { overflow-x: auto; }
+.pt-assinante-tabela:focus-visible { outline: 3px solid var(--ln-color-focus, #1c4d8d); outline-offset: 2px; }
+
+/* Etapa 8, mídia kit: atalhos das seções presos ao topo durante a rolagem; âncoras param abaixo deles */
+.pt-mk-nav { position: sticky; top: 0; z-index: 30; padding-block: var(--ln-space-2); background: var(--ln-color-bg, var(--ln-role-bg)); border-bottom: 1px solid var(--ln-color-border); }
+.pt-section[id] { scroll-margin-top: 72px; }

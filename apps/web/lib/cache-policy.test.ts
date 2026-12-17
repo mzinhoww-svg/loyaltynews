@@ -47,6 +47,9 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/indicadores/programas/:programa': 'padrao-next',
   '/midia-kit': 'padrao-next',
   '/podcast': 'padrao-next',
+  '/programas': 'padrao-next', // LN 2027 (flag lnProgramas): force-dynamic, sem dado de pessoa
+  '/programas/:slug': 'padrao-next',
+  '/programas/comparar': 'padrao-next',
   '/robots.txt': 'padrao-next',
   '/sitemap.xml': 'no-store',
   '/the-loyal': 'padrao-next',

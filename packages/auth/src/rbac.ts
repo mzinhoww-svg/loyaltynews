@@ -8,6 +8,8 @@ export const RESOURCES = [
   'editorias', 'materias', 'fontes', 'midia', 'agenda', 'entidades', 'inventario', 'campanhas', 'social', 'site', 'orcamento', 'usuarios', 'auditoria',
   /** Fila de pedidos do titular (DP-38): contém dado pessoal; só editor-chefe e admin. */
   'titular',
+  /** LN 2027 (DP-139): base de programas de fidelidade (conteúdo editorial) e marcas/logos. Comercial não edita programas. */
+  'programas', 'marcas',
 ] as const;
 export type Resource = (typeof RESOURCES)[number];
 
@@ -23,21 +25,27 @@ const MATRIX: Record<Role, Grant> = {
     editorias: CRUD, materias: [...CRUD, 'transition', 'publish'], fontes: CRUD, midia: CRUD, agenda: [...CRUD, 'transition'],
     entidades: CRUD, inventario: ['read'], campanhas: ['read'], social: ['read', 'create', 'publish'], site: ['read', 'create', 'update', 'transition', 'publish'], orcamento: ['read'], auditoria: ['read'],
     titular: ['read', 'update', 'transition'],
+    programas: [...CRUD, 'transition', 'publish'], marcas: [...CRUD, 'publish'],
   },
   editor: {
     editorias: ['read'], materias: ['read', 'create', 'update', 'transition'], fontes: ['read', 'create', 'update'],
     midia: ['read', 'create', 'update'], agenda: ['read', 'create', 'update'], entidades: ['read', 'create', 'update'],
     social: ['read', 'create'], site: ['read', 'create', 'update'],
+    // Redator do fluxo LN 2027: cria e edita rascunho e envia para revisão (transition); publicar é do editor-chefe.
+    programas: ['read', 'create', 'update', 'transition'], marcas: ['read', 'create', 'update'],
   },
   revisor: {
     editorias: ['read'], materias: ['read', 'transition'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'], social: ['read'], site: ['read'],
+    programas: ['read'], marcas: ['read'],
   },
   comercial: {
     midia: ['read'], agenda: ['read'], inventario: CRUD, campanhas: [...CRUD, 'transition'], entidades: ['read'],
+    // Comercial cadastra marca/logo como pendente (anunciantes), mas não aprova e não edita programas.
+    programas: ['read'], marcas: ['read', 'create', 'update'],
   },
   leitor: {
     editorias: ['read'], materias: ['read'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'],
-    inventario: ['read'], campanhas: ['read'],
+    inventario: ['read'], campanhas: ['read'], programas: ['read'], marcas: ['read'],
   },
 };
 

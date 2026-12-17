@@ -1,0 +1,114 @@
+// Página de um programa (wireframe W3). Usada no portal (/programas/<slug>) e na pré-visualização do Studio: o mesmo componente
+// garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
+import type { ReactNode } from 'react';
+import { BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
+import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
+import { ROTULO_CATEGORIA, ROTULO_TIPO, dataCurta, type Bloco, type CategoriaMudanca, type ProgramaPublico } from '@/lib/ln/programas';
+
+function Fontes({ p, bloco }: { p: ProgramaPublico; bloco: Bloco }) {
+  const fs = p.fontes[bloco];
+  if (!fs?.length) return null;
+  return (
+    <p className="lnk-ajuda">
+      Fonte: {fs.map((f, i) => (
+        <span key={f.url}>{i ? ' · ' : ''}<a href={f.url} rel="noopener noreferrer nofollow" target="_blank" data-ln-evento="fonte_clicada" data-ln-props={JSON.stringify({ entidade: 'programa', bloco })}>{f.titulo}</a> (verificada em {dataCurta(f.verificadoEm)})</span>
+      ))}
+    </p>
+  );
+}
+
+function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: ProgramaPublico; bloco: Bloco; children: ReactNode; id?: string }) {
+  return (
+    <section className="lnk-secao" aria-labelledby={id ?? `b-${bloco}`}>
+      <h3 id={id ?? `b-${bloco}`}>{titulo}</h3>
+      {children}
+      <Fontes p={p} bloco={bloco} />
+    </section>
+  );
+}
+
+const ou = (v: string | null) => (v && v.trim() ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{v}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>);
+
+export function PaginaPrograma({ p, mudancas, noticias, exemplo, linkPrograma = (slug) => `/programas/${slug}` }: {
+  p: ProgramaPublico;
+  mudancas: MudancaPublica[];
+  noticias: { titulo: string; href: string; data?: string }[];
+  exemplo?: boolean;
+  linkPrograma?: (slug: string) => string;
+}) {
+  const ancoras = [['visao', 'Visão geral'], ['regras', 'Regras'], ['parceiros', 'Parceiros'], ['historico', 'Histórico'], ['noticias', 'Notícias']] as const;
+  return (
+    <div className="lnk-tela">
+      <header className="lnk-linha" style={{ alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <SeloLogo nome={p.nome} src={p.marca?.logo ?? null} tamanho="grande" />
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+          <h1 style={{ margin: 0 }}>{p.nome}</h1>
+          <p className="lnk-ajuda" style={{ fontSize: '0.9375rem' }}>{ROTULO_TIPO[p.tipo]}{p.empresa ? ` · ${p.empresa}` : ''}</p>
+          <div className="lnk-linha" style={{ gap: 8, marginTop: 6 }}>
+            <Selo tipo="atualizado" data={p.verificadoEm} />
+            {exemplo ? <SeloExemplo /> : null}
+          </div>
+        </div>
+        {p.site ? <BotaoLink href={p.site} variante="quieto" icone="external-link">Site oficial</BotaoLink> : null}
+      </header>
+      {p.resumo ? <p style={{ fontSize: '1.0625rem', maxWidth: 720, margin: 0 }}>{p.resumo}</p> : null}
+      <nav className="lnk-seg" aria-label="Seções do programa">
+        {ancoras.map(([id, rotulo]) => <a key={id} className="lnk-seg__aba" href={`#${id}`}>{rotulo}</a>)}
+      </nav>
+
+      <Painel titulo="Visão geral" id="visao">
+        <div className="lnk-pilha">
+          <Bloco titulo="Empresa e site" p={p} bloco="geral">
+            <p style={{ margin: 0 }}>{p.empresa ?? 'Empresa não informada'}{p.site ? <> · <a href={p.site} rel="noopener noreferrer nofollow" target="_blank">{p.site.replace(/^https:\/\//, '')}</a></> : null}</p>
+          </Bloco>
+          <Bloco titulo="Clube" p={p} bloco="clube">
+            <p style={{ margin: 0 }}>{p.temClube === null ? 'Não informado' : p.temClube ? `Tem clube${p.nomeClube ? `: ${p.nomeClube}` : ''}` : 'Não tem clube de assinatura'}</p>
+            {p.niveis.length ? <p className="lnk-ajuda" style={{ margin: 0 }}>Níveis: {p.niveis.join(', ')}</p> : null}
+          </Bloco>
+        </div>
+      </Painel>
+
+      <Painel titulo="Regras" id="regras">
+        <div className="lnk-pilha">
+          <Bloco titulo="Acúmulo" p={p} bloco="acumulo">{ou(p.acumulo)}</Bloco>
+          <Bloco titulo="Resgate" p={p} bloco="resgate">{ou(p.resgate)}</Bloco>
+          <Bloco titulo="Validade dos pontos" p={p} bloco="validade">{ou(p.validade)}</Bloco>
+          {p.observacoes ? <Bloco titulo="Observações" p={p} bloco="observacoes">{ou(p.observacoes)}</Bloco> : null}
+        </div>
+      </Painel>
+
+      <Painel titulo="Parceiros de transferência" id="parceiros">
+        <Bloco titulo="Transfere pontos para" p={p} bloco="parceiros" id="b-parceiros-lista">
+          {p.parceiros.length ? (
+            <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
+              {p.parceiros.map((x) => <li key={x.nome}>{x.slug ? <a className="lnk-chip" href={linkPrograma(x.slug)}>{x.nome}</a> : <span className="lnk-chip">{x.nome}</span>}</li>)}
+            </ul>
+          ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>}
+        </Bloco>
+      </Painel>
+
+      <Painel titulo="Histórico de mudanças" id="historico">
+        {mudancas.length ? (
+          <ol className="lnk-linha-tempo">
+            {mudancas.map((m) => (
+              <li key={`${m.data}-${m.resumo}`}>
+                <p className="lnk-ajuda" style={{ margin: 0 }}><time dateTime={m.data}>{dataCurta(`${m.data}T12:00:00Z`)}</time> · {ROTULO_CATEGORIA[m.categoria as CategoriaMudanca] ?? m.categoria}</p>
+                <p style={{ margin: '2px 0' }}>{m.resumo}</p>
+                {m.fonte ? <p className="lnk-ajuda" style={{ margin: 0 }}>Fonte: <a href={m.fonte.url} rel="noopener noreferrer nofollow" target="_blank">{m.fonte.titulo}</a></p> : null}
+              </li>
+            ))}
+          </ol>
+        ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma mudança registrada pela redação ainda.</p>}
+      </Painel>
+
+      <Painel titulo="Notícias" id="noticias">
+        {noticias.length ? (
+          <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
+            {noticias.map((n) => <li key={n.href}><a href={n.href}>{n.titulo}</a>{n.data ? <span className="lnk-ajuda"> {dataCurta(n.data)}</span> : null}</li>)}
+          </ul>
+        ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Ainda não há notícias da LN sobre este programa.</p>}
+      </Painel>
+      <p className="lnk-ajuda"><Icone nome="info" tamanho={14} /> Dados conferidos pela redação nas fontes oficiais citadas em cada bloco. Viu algo desatualizado? <a href="/contato">Avise a redação</a>.</p>
+    </div>
+  );
+}

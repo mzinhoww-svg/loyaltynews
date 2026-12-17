@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import type { Editoria, SiteMenuItem } from '../_lib/types';
 import { HeaderSearch } from './HeaderSearch';
 import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
+import { FORA_DO_MENU, ROTAS_INTELLIGENCE } from '../_lib/menu';
 
 export interface NavFlags {
   theLoyal: boolean;
@@ -21,9 +22,19 @@ export interface NavFlags {
   executivos?: boolean;
 }
 
+/** Menu publicado no Studio: o item Intelligence entra onde estava Entrevistas (ou no fim), sem duplicar se já houver. */
+function comIntelligence(itens: HeaderLink[], intel: HeaderLink[]): HeaderLink[] {
+  const semIntel = itens.filter((i) => !ROTAS_INTELLIGENCE.includes(i.href));
+  if (!intel.length) return semIntel;
+  const pos = itens.findIndex((i) => ROTAS_INTELLIGENCE.includes(i.href));
+  const marketData = semIntel.findIndex((i) => i.href === '/indicadores');
+  const onde = pos >= 0 ? Math.min(pos, semIntel.length) : marketData >= 0 ? marketData + 1 : semIntel.length;
+  return [...semIntel.slice(0, onde), ...intel, ...semIntel.slice(onde)];
+}
+
 /**
  * Cabeçalho do portal (decisão do proprietário DP-16: opção B). Barra única com poucas entradas fixas
- * (Agenda, Entrevistas, Moves, Intelligence) + menu "Notícias ▾" (mega-menu com a coluna Conteúdo e as 10
+ * (Agenda, Market Data, Intelligence) + menu "Notícias ▾" (mega-menu com a coluna Conteúdo e as 10
  * editorias) + busca em ícone + botão Anuncie. As editorias não ficam numa faixa própria no topo.
  * Itens de módulos desligados por flag não aparecem.
  */
@@ -42,9 +53,15 @@ export function SiteHeader({
   const on = (href: string) => pathname === href || pathname.startsWith(href + '/');
   const L = (href: string, label: string): HeaderLink => ({ href, label, current: on(href) });
 
+  // Decisão do dono (16/12): "Intelligence" entra no lugar de Entrevistas. Leva ao hub quando o diretório está ligado e, sem ele,
+  // direto aos Executivos (a parte do Intelligence que fica pública). Moves e Executivos deixam de ter item próprio na barra.
+  const intelHref = flags.intelligence ? '/intelligence' : flags.executivos ? '/executivos' : null;
+  const intel: HeaderLink[] = intelHref
+    ? [{ href: intelHref, label: 'Intelligence', current: ROTAS_INTELLIGENCE.some(on) }]
+    : [];
   const optional = [
     ...(flags.marketData ? [L('/indicadores', 'Market Data')] : []),
-    ...(flags.executivos ? [L('/executivos', 'Executivos')] : []),
+    ...intel,
     ...(flags.podcast ? [L('/podcast', 'Podcast')] : []),
   ];
 
@@ -53,14 +70,17 @@ export function SiteHeader({
 
   // Menu publicado: cada item de topo vira um link da barra (os `filhos` não cabem na barra única; ficam no rodapé se este os publicar).
   const base: HeaderLink[] = mainMenu?.length
-    ? mainMenu.filter((i) => flags.intelligence || !ehLinkDoDiretorio(i.href)).map((i) => L(i.href, i.label))
-    : [L('/agenda', 'Agenda'), L('/entrevistas', 'Entrevistas'), ...optional, ...(flags.intelligence ? [L('/moves', 'Moves'), L('/intelligence', 'Intelligence')] : [])];
+    ? comIntelligence(
+        mainMenu.filter((i) => (flags.intelligence || !ehLinkDoDiretorio(i.href)) && !FORA_DO_MENU.includes(i.href)).map((i) => L(i.href, i.label)),
+        intel,
+      )
+    : [L('/agenda', 'Agenda'), ...optional];
   const links: HeaderLink[] = [...novos.filter((n) => !base.some((b) => b.href === n.href)), ...base];
   const menu: HeaderMenu = {
     label: 'Notícias',
     position: 0,
     contentTitle: 'Conteúdo',
-    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), L('/flash', 'Loyalty Flash'), L('/analises', 'Análises'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
+    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
   };
 
   return (
@@ -73,7 +93,7 @@ export function SiteHeader({
       navLabel="Seções do portal"
       links={links}
       menu={menu}
-      entrar={{ href: '/studio/entrar', label: 'Entrar' }}
+      // Decisão do dono (16/12): "Entrar" (login do Studio) fica só no rodapé; o leitor não tem conta ainda (Conta LN é da Fase 3).
       // LN 2027 (ajuste do dono, 16/12): o botão preenchido é "Assinar The Loyal"; "Anuncie" vira link de texto ao lado de Entrar.
       cta={flags.theLoyal ? { href: '/the-loyal', label: 'Assinar The Loyal', current: on('/the-loyal') } : { href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }}
       textLinks={flags.theLoyal ? [{ href: '/midia-kit', label: 'Anuncie', current: on('/midia-kit') }] : []}

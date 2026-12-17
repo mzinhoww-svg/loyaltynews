@@ -17,6 +17,11 @@ import * as campanhas from './campanhas/route';
 import * as campanhaPar from './campanhas/[par]/route';
 import * as milheiroPub from './milheiro/route';
 import * as cartoesPub from './cartoes/route';
+import * as programasPub from './programas/route';
+import * as programaPub from './programas/[slug]/route';
+import * as programasStudio from '../studio/programas/route';
+import * as programaFontes from '../studio/programas/[id]/fontes/route';
+import * as programaTransicao from '../studio/programas/[id]/transicao/route';
 import { intelProductsTask } from '@ln/workers/intel-products';
 import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
 import * as agendaUm from './agenda/[id]/route';
@@ -68,7 +73,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const T = '2026-11-01T00:00:00Z';
 
 beforeAll(async () => {
-  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true });
+  app = await makeApp({ intelligencePessoas: true, intelligenceDiretorio: true, lnProgramas: true });
   chefe = await app.actor('editor_chefe');
   const blob = new MemoryBlobStore();
   app.deps.blob = blob;
@@ -141,6 +146,14 @@ beforeAll(async () => {
       publicProfileUrl: 'https://www.linkedin.com/in/ana-executiva', photo: null, career: [{ org: 'Alfa Programa S.A.', title: 'Head de Loyalty', from: '2024-01', to: null }] }],
   } as any, { ...DEFAULT_CONFIG, personIngestion: true });
   ids.executivo = (await db.query<{ id: string }>(`SELECT id FROM intelligence.person WHERE public_profile_url = 'https://www.linkedin.com/in/ana-executiva'`)).rows[0]!.id;
+
+  // LN 2027, Fase 1: um programa publicado, com fonte (o site só lê a foto publicada)
+  const prog = await call(programasStudio.POST, 'POST', { body: { nome: 'Programa Público', slug: 'programa-publico', tipo: 'aerea' }, as: chefe });
+  expect(prog.status).toBe(201);
+  const pid = prog.body.data.id as string;
+  expect((await call(programaFontes.POST, 'POST', { params: { id: pid }, body: { bloco: 'geral', url: 'https://programa.example/regulamento', titulo: 'Regulamento' }, as: chefe })).status).toBe(201);
+  expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'em_revisao' }, as: chefe })).status).toBe(200);
+  expect((await call(programaTransicao.POST, 'POST', { params: { id: pid }, body: { para: 'publicado' }, as: chefe })).status).toBe(200);
 }, 180_000);
 afterAll(async () => {
   __forcarCampanhasPublicas(null);
@@ -164,6 +177,8 @@ const ROTAS: Record<string, { chamar: () => Promise<Resposta>; prova: (b: any) =
   },
   'milheiro': { chamar: () => get(milheiroPub, 'milheiro'), prova: (b) => b.data.programas[0] },
   'cartoes': { chamar: () => get(cartoesPub, 'cartoes'), prova: (b) => b.data.cartoes[0] },
+  'programas': { chamar: () => get(programasPub, 'programas'), prova: (b) => b.data.programas[0] },
+  'programas/[slug]': { chamar: () => get(programaPub, 'programas/programa-publico', { params: { slug: 'programa-publico' } }), prova: (b) => b.data },
   'the-loyal': {
     chamar: () => call(theLoyal.POST, 'POST', { path: '/api/publico/the-loyal', body: { email: 'leitor@example.org', consentimento: true } }),
     prova: (b) => b,

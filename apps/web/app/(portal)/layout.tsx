@@ -5,6 +5,8 @@ import '@ln/ui/styles.css';
 import './portal.css';
 // Estilo LN (LoyaltyNews 2027): formato Mongarde com as cores da LN, carregado DEPOIS do CSS do portal. Só vale dentro de data-estilo="ln".
 import '@ln/ui/estilo-ln.css';
+// Redesenho das telas restantes (PR 215): regras do portal no estilo LN, depois da camada LN.
+import './telas-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';
