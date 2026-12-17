@@ -12,6 +12,7 @@ import {
   type AbaPublica, type CampanhaBase, type CampanhaPublica, type EstadoCuradoria, type PrevisaoPublica, type TipoCampanha,
 } from '@/lib/ln/campanhas';
 import { HttpError, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
+import { enfileirarAlertasDaCampanha } from './ln-alertas';
 
 const LC = schema.loyaltyCampaigns;
 const CU = schema.lnCampaignCuration;
@@ -253,6 +254,8 @@ export const transitarPromocao: RouteFn = async (req, c) => {
     verifiedAt: b.para === 'verificada' ? agora : u.verifiedAt, verifiedBy: b.para === 'verificada' ? c.session!.userId : u.verifiedBy,
     note: b.para === 'descartada' ? b.motivo : u.note,
   }).where(eq(CU.campaignId, u.campaignId));
+  // Fase 3 (flag lnConta): verificar = publicar no site; entra na fila de alertas de quem segue (nada é enviado ainda)
+  if (b.para === 'verificada' && c.deps.flags.lnConta === true) await enfileirarAlertasDaCampanha(c.deps.db, u.campaignId, agora);
   return json({ data: { id: u.campaignId, estado: b.para } });
 };
 
@@ -331,6 +334,7 @@ export const criarPromocao: RouteFn = async (req, c) => {
     conditions: b.condicoes, howToUrl: b.comoParticipar ?? null, segments: b.segmentos, note: b.bonusMin != null && b.bonusMax != null && b.bonusMin !== b.bonusMax ? `Bônus de ${b.bonusMin}% a ${b.bonusMax}%.` : null,
     updatedAt: agora, updatedBy: c.session!.userId,
   });
+  if (c.deps.flags.lnConta === true) await enfileirarAlertasDaCampanha(db, id, agora); // registrada já verificada: entra na fila de alertas
   return json({ data: { id } }, 201);
 };
 
