@@ -8,6 +8,7 @@ import { comP, emPrevia, NOME_PROPOSTA, type Proposta } from './ativa';
 import { logoDe } from './logos';
 export { logoDe };
 import './proposta.css';
+import './contraste.css';
 
 export const num = (v: number): string => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 export const pct = (v: number | null | undefined): string => (v === null || v === undefined ? '—' : `${num(v)}%`);
