@@ -197,3 +197,4 @@ export * from './schema/analytics';
 export * from './schema/ln-programas';
 export * from './schema/ln-campanhas';
 export * from './schema/ln-conta';
+export * from './schema/ln-monetizacao';
