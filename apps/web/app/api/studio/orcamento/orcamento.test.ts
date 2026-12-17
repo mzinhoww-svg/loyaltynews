@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema } from '@ln/db';
 import { callModel, type GatewayCall, SimulatedOpenRouterClient, validatePolicy } from '@ln/modelops';
 import policyRaw from '@ln/modelops/policy';
@@ -10,6 +10,12 @@ import * as orcamento from './route';
 import * as kill from './kill-switch/route';
 import { dispatchTask, openbotFlagsFrom, OPENBOT_PERMISSIONS, type OpenBotDeps } from '@ln/openbot';
 import { externalSpendForOpenbot, PgCallbackStore, PgCostLedger, PgHealthStore, PgLeaseQueue } from '@ln/workers/openbot-pg';
+
+// O teto do mês vem do relógio do sistema (capForMonth): dezembro de 2026 tem teto próprio (US$ 160, card de 17/12/2026) e janeiro também.
+// Estes testes conferem o teto-base de US$ 150, então fixam só a data do sistema num mês sem exceção.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
+
 
 // Orçamento de modelos no Studio: leitura do mês e kill switch persistido (só admin, com MFA, motivo obrigatório, auditado).
 let app: Awaited<ReturnType<typeof makeApp>>;

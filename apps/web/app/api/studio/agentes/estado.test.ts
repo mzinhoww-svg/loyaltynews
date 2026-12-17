@@ -1,11 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema } from '@ln/db';
 import { PgCostLedger, PgHealthStore, PgLeaseQueue } from '@ln/workers/openbot-pg';
 import { call, makeApp, type Actor } from '../../_lib/testkit';
 import { budgetGate } from '../../_lib/orcamento';
 import * as agentes from './route';
 import * as modelops from '../modelops/route';
+
+// O teto do mês vem do relógio do sistema (capForMonth): dezembro de 2026 tem teto próprio (US$ 160, card de 17/12/2026) e janeiro também.
+// Estes testes conferem o teto-base de US$ 150, então fixam só a data do sistema num mês sem exceção.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
+
 
 // Estado real de agentes e ModelOps no Studio: configuração identificada como tal, estado vindo do PostgreSQL, acesso só admin/editor-chefe.
 let app: Awaited<ReturnType<typeof makeApp>>;

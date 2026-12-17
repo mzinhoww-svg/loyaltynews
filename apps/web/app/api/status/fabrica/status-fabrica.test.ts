@@ -11,7 +11,13 @@ import { budgetConfig } from '../../_lib/orcamento';
 import { CACHE_MS, limparCacheDaFabricaParaTeste } from '../../_lib/status-fabrica';
 import { GET } from './route';
 
-const AGORA = new Date('2026-12-06T15:00:00.000Z');
+// O teto do mês vem do relógio do sistema (capForMonth): dezembro de 2026 tem teto próprio (US$ 160, card de 17/12/2026) e janeiro também.
+// Estes testes conferem o teto-base de US$ 150, então fixam só a data do sistema num mês sem exceção.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
+
+
+const AGORA = new Date('2026-11-06T15:00:00.000Z'); // novembro: teto-base de US$ 150 (dezembro de 2026 tem 160)
 const HORA = 3_600_000;
 const antes = (ms: number) => new Date(AGORA.getTime() - ms).toISOString();
 
