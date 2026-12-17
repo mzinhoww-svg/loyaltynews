@@ -32,6 +32,7 @@ import { startIntelligenceDiscovery } from './intelligence-discovery';
 import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { bootExecutiveCards, executiveChangesTask } from './executivos';
 import { bootProgramas } from './programas-boot';
+import { bootHistoricoProgramas } from './programas-historico-boot';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -201,13 +202,15 @@ async function main() {
     },
   }))).catch((e) => { console.error(errLine('[workers] carga dos cards de executivos falhou', e)); });
   // DP-141: fichas iniciais de /programas (só cria slug que não existe; o Studio manda depois). Só com a flag lnProgramas.
-  void bootProgramas({
-    flags,
-    connect: async () => {
-      const c = await pool.connect();
-      return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as never, release: () => c.release() };
-    },
-  }).catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); });
+  // Depois das fichas, o histórico de mudanças desde 2022 (só em programas da carga; idempotente).
+  const conectarProgramas = async () => {
+    const c = await pool.connect();
+    return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as never, release: () => c.release() };
+  };
+  void bootProgramas({ flags, connect: conectarProgramas })
+    .catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); })
+    .then(() => bootHistoricoProgramas({ flags, connect: conectarProgramas }))
+    .catch((e) => { console.error(errLine('[workers] carga do histórico dos programas falhou', e)); });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
