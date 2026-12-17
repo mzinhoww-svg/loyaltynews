@@ -85,9 +85,9 @@ describe('institucional do lançamento', () => {
     expect(INFO_DOCS['privacidade']?.draftNotice).toBe('Minuta v0.6, sujeita à validação jurídica.');
     expect(INFO_DOCS['privacidade']!.sections.at(-1)!.paragraphs).toEqual(['Versão 0.6, de 27/11/2026.']);
     // item 7 mudou depois da aprovação do texto 7C5F07D0 (PM, DP-69; achado do QA 6): a sessão é a que o código configura
-    expect(p).toContain('A sessão vale por até 12 horas, contadas da entrada ou da última renovação feita durante o uso. Não há limpeza periódica das sessões vencidas: uma sessão vencida é apagada se o sistema voltar a consultá-la.');
-    expect(p).not.toMatch(/12 horas sem uso|sessões vencidas não são apagadas/);
-    expect(ler('../../../packages/auth/src/server.ts')).toMatch(/expiresIn: opts\.sessionSeconds \?\? 12 \* 3600,\s+updateAge: 3600,/);
+    expect(p).toContain('A sessão vale por até 30 dias, contados da entrada ou da última renovação feita durante o uso. Não há limpeza periódica das sessões vencidas: uma sessão vencida é apagada se o sistema voltar a consultá-la.');
+    expect(p).not.toMatch(/12 horas|30 dias sem uso|sessões vencidas não são apagadas/);
+    expect(ler('../../../packages/auth/src/server.ts')).toMatch(/SESSAO_SEGUNDOS = 30 \* 86_400;[^]*expiresIn: opts\.sessionSeconds \?\? SESSAO_SEGUNDOS,\s+updateAge: SESSAO_RENOVA_SEGUNDOS,/);
     expect(p).not.toMatch(/quando o texto for aprovado|Esta política é uma minuta/);
   });
 
