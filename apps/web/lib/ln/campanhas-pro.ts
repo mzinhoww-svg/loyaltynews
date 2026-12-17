@@ -1,6 +1,7 @@
-// Campanhas Pro: histórico mês a mês desde jan/2022 (arquivo curado em ./dados/campanhas-pro.json, montado por
+// Campanhas Pro: histórico mês a mês desde jan/2022 (arquivo curado em @ln/intelligence/data/campanhas-historico.v1.json, montado por
 // packages/intelligence/scripts/campanhas-pro-montar.ts). Regras puras, sem banco. Títulos e frases são da redação LN, gerados a partir
 // dos campos (nunca texto de blog); os blogs aparecem só como fonte, com link.
+import { historicoParaStored, type ArquivoHistorico, type StoredCampaign } from '@ln/intelligence';
 
 export const TIPOS_PRO = ['transfer_bonus', 'points_purchase', 'club', 'award_sale', 'accrual', 'card', 'status'] as const;
 export type TipoPro = (typeof TIPOS_PRO)[number];
@@ -45,7 +46,7 @@ let cache: { arq: ArquivoPro; lista: CampanhaPro[]; porId: Map<string, CampanhaP
 
 export async function carregarPro(): Promise<{ arq: ArquivoPro; lista: CampanhaPro[]; porId: Map<string, CampanhaPro> }> {
   if (cache) return cache;
-  const arq = (await import('./dados/campanhas-pro.json')).default as unknown as ArquivoPro;
+  const arq = (await import('@ln/intelligence/data/campanhas-historico.v1.json')).default as unknown as ArquivoPro;
   cache = montar(arq);
   return cache;
 }
@@ -216,4 +217,11 @@ export function comAoVivo(base: { arq: ArquivoPro; lista: CampanhaPro[]; porId: 
   }
   if (!novos.length) return base;
   return montar({ ...base.arq, programas, campanhas: [...base.arq.campanhas, ...novos] });
+}
+
+/** Histórico curado no formato dos produtos do Intelligence (pares, médias), para somar ao motor nas rotas do portal. */
+export async function historicoParaProdutos(agora: Date): Promise<StoredCampaign[]> {
+  if (process.env.LN_HISTORICO_CURADO === 'off') return []; // desliga sem deploy de código (e isola testes de dados fixos)
+  const { arq } = await carregarPro();
+  return historicoParaStored(arq as unknown as ArquivoHistorico, agora.toISOString());
 }

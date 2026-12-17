@@ -1,6 +1,6 @@
 # Campanhas Pro: como o histórico foi montado
 
-Pipeline usado para gerar `apps/web/lib/ln/dados/campanhas-pro.json` (campanhas de jan/2022 em diante). Roda fora do repo, numa pasta de trabalho (`raw/`, `work/`), porque o texto dos blogs não pode ser versionado (DP-128: o repo guarda só fatos e links).
+Pipeline usado para gerar `packages/intelligence/data/campanhas-historico.v1.json` (campanhas de jan/2022 em diante). Roda fora do repo, numa pasta de trabalho (`raw/`, `work/`), porque o texto dos blogs não pode ser versionado (DP-128: o repo guarda só fatos e links).
 
 1. `baixar.py`: baixa, mês a mês, todos os posts de Passageiro de Primeira, Pontos pra Voar e Mestre das Milhas pela API pública do WordPress.
 2. `extrair.py`: lê cada post e extrai tipo, programas (origem/destino), % e vigência do texto.

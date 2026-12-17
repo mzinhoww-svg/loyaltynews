@@ -1,4 +1,4 @@
-// Campanhas Pro: monta o arquivo do histórico (apps/web/lib/ln/dados/campanhas-pro.json) a partir das campanhas revisadas.
+// Campanhas Pro: monta o arquivo do histórico (packages/intelligence/data/campanhas-historico.v1.json) a partir das campanhas revisadas.
 // Contra-ataque e nota saem do MESMO motor do radar (fitModel + detectCounterMoves + offerScore), sobre o histórico inteiro.
 // Uso: npx tsx packages/intelligence/scripts/campanhas-pro-montar.ts <revisadas.json> <programas.json> <saida.json>
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -13,6 +13,13 @@ import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { comP, type Proposta } from './ativa';
 import { BarraFaixa, CartaoParLn, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, dataBr, dataCurta, num, pct } from './pecas';
 
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** "jan/2022" a partir de uma data ISO (dia de São Paulo). */
+export const dataMesAno = (iso: string): string => {
+  const d = new Date(Date.parse(iso) - 3 * 3_600_000);
+  return `${MESES[d.getUTCMonth()]}/${d.getUTCFullYear()}`;
+};
+
 export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
@@ -56,6 +63,14 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
         </LinhaDeIndicadores>
       ) : null}
 
+      {r?.campanhasTotal && r.desde ? (
+        <LinhaDeIndicadores rotulo={`Histórico desde ${dataMesAno(r.desde)}`}>
+          <Indicador icone="calendar-days" rotulo={`Campanhas desde ${dataMesAno(r.desde)}`} valor={String(r.campanhasTotal)} />
+          <Indicador icone="percent" rotulo="Bônus médio no histórico" valor={r.mediaTotal != null ? pct(r.mediaTotal) : null} />
+          <Indicador icone="trending-up" rotulo="Maior bônus no histórico" valor={r.maximoTotal != null ? pct(r.maximoTotal) : null} />
+        </LinhaDeIndicadores>
+      ) : null}
+
       <div className="mkp-duas">
         <Painel titulo="Últimas campanhas" subtitulo="Bônus de cada campanha registrada, da mais antiga para a mais recente" icone="layout-dashboard">
           <figure style={{ margin: 0 }} role="img" aria-label={`Bônus das últimas ${hist.length} campanhas: ${hist.map((c) => `${dataCurta(c.vistaEm)} ${pct(c.bonus)}`).join(', ')}.`}>
@@ -78,7 +93,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
 
       <Painel
         titulo="Campanhas registradas"
-        subtitulo={<>{`${d.campanhas.length} campanhas, cada uma com o link da fonte`} <SeloPremium recurso="md_historico" compacto /></>}
+        subtitulo={<>{`${d.campanhas.length} campanhas${d.campanhas.length ? ` desde ${dataMesAno(d.campanhas.at(-1)!.vistaEm)}` : ''}, cada uma com o link da fonte`} <SeloPremium recurso="md_historico" compacto /></>}
         icone="file-text"
         justo
         acoes={exportacao.liberado && d.campanhas.length ? (

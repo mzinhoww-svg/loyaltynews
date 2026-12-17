@@ -7,6 +7,9 @@ import { call, makeApp } from '../../_lib/testkit';
 import * as lista from './route';
 import * as par from './[par]/route';
 
+// dados fixos do teste: o histórico curado desde 2022 (arquivo real) fica de fora aqui; historico.test.ts cobre a mescla
+process.env.LN_HISTORICO_CURADO = 'off';
+
 let app: Awaited<ReturnType<typeof makeApp>>;
 let n = 0;
 const row = (firstSeenAt: string, bonusPct: number, extra: Partial<typeof schema.loyaltyCampaigns.$inferInsert> = {}): typeof schema.loyaltyCampaigns.$inferInsert => ({

@@ -44,7 +44,7 @@ import { startOpsLog } from './ops-log';
 import { MOTOR_SCHEDULE, motorHealthTask, pgMotorLock, startMotor, type MotorTask } from './motor';
 import { consolidateCampaignsTask, radarSyncTask } from './campaign-sync';
 import { hotLaneTask } from './radar-hot-lane';
-import { intelProductsTask } from './intel-products';
+import { historicoCurado, intelProductsTask } from './intel-products';
 import { backfillTask } from './radar-backfill';
 import { ruleWatchTask } from './rule-watch';
 import { clientReportsTask } from './client-reports';
@@ -303,7 +303,7 @@ async function main() {
     { ...MOTOR_SCHEDULE[0], run: (at) => radarSyncTask(db, at) },
     { ...MOTOR_SCHEDULE[2], run: (at) => consolidateCampaignsTask(db, at) },
     hotLaneTask({ db }),
-    { ...MOTOR_SCHEDULE[4], run: (at) => intelProductsTask(db, at) },
+    { ...MOTOR_SCHEDULE[4], run: (at) => intelProductsTask(db, at, historicoCurado(at)) },
     backfillTask({ db }),
     (() => { const reader = providerChainFromEnv(process.env); return ruleWatchTask({ db, ...(reader ? { reader } : {}) }); })(),
     { ...MOTOR_SCHEDULE[7], run: (at) => clientReportsTask(db, at) },

@@ -47,7 +47,7 @@ export default async function ParPage({ params, searchParams }: Props) {
     <>
       <PageHead
         title={d.rotulo}
-        lead="O bônus de agora contra os últimos 12 meses, quando costuma voltar e todas as campanhas registradas, com o link da fonte."
+        lead="O bônus de agora contra os últimos 12 meses, quando costuma voltar e todas as campanhas registradas desde 2022, com o link da fonte."
         crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências', href: '/indicadores/transferencias' }, { label: d.rotulo }]}
       />
       {r ? <Veredito v={r.veredito} prazo={prazo} /> : null}
@@ -58,6 +58,8 @@ export default async function ParPage({ params, searchParams }: Props) {
           <div><small>Bônus médio</small><strong>{r.media12m !== null ? `${numTxt(r.media12m)}%` : '—'}</strong></div>
           <div><small>Maior bônus</small><strong>{r.maximo12m !== null ? `${numTxt(r.maximo12m)}%` : '—'}</strong></div>
           <div><small>Costuma voltar a cada</small><strong>{r.intervaloDias ? `${r.intervaloDias} dias` : '—'}</strong></div>
+          {r.campanhasTotal && r.desde ? <div><small>Campanhas desde {diaTxt(r.desde).slice(3)}</small><strong>{r.campanhasTotal}</strong></div> : null}
+          {r.mediaTotal != null ? <div><small>Bônus médio no histórico</small><strong>{`${numTxt(r.mediaTotal)}%`}</strong></div> : null}
         </dl>
       ) : null}
       {atual !== null ? <CalculadoraMilhas bonus={atual} destino={destinoNome ?? 'o programa de destino'} /> : null}
