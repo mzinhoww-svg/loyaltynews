@@ -94,7 +94,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   const now = deps.now ?? (() => new Date());
   const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], stale: [], offTopic: [], articles: [], haltedBy: null };
   const collected = await collectFromSources(
-    { store: deps.store, registry: deps.registry, collector: deps.collector },
+    { store: deps.store, registry: deps.registry, collector: deps.collector, now },
     { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
   );
   report.sources = collected.sources; report.duplicates = collected.duplicates;

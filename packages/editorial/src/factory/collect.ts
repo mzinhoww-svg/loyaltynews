@@ -4,7 +4,7 @@ import { canonicalUrl, Deduper, sha256 } from '../dedupe/dedupe';
 import { eligibility, SourceRegistry } from '../sources/registry';
 import { effectiveSource, resolveEffectiveSources } from '../sources/state';
 import type { Editoria, Evidence, Source } from '../types';
-import type { EditorialStore } from '../api/store';
+import type { ArticleRecord, EditorialStore } from '../api/store';
 import { sourceTier } from '../types';
 
 /**
@@ -33,18 +33,38 @@ export interface CollectOutcome {
 /** Id da matéria da Fábrica: determinístico pela URL canônica (a mesma página nunca vira duas matérias). */
 export const articleIdFor = (canonical: string): string => `art_${sha256(canonical).slice(0, 20)}`;
 
+/** Evidências conhecidas mais antigas que isto ficam fora do índice de semelhança (seguem por URL e hash): memória e CPU limitadas. */
+export const KNOWN_SIMILARITY_WINDOW_DAYS = 30;
+const SEED_YIELD_EVERY = 50;
+
+/**
+ * Carrega no dedupe as matérias que a Fábrica já tem, sem compará-las entre si (incidente de 17/12/2026: a comparação O(n²) travava o
+ * laço de eventos por minutos), devolvendo o laço a cada poucas matérias para o motor e o vigia de memória seguirem vivos.
+ * Devolve as URLs canônicas conhecidas.
+ */
+export async function seedKnown(dedupe: Deduper, known: readonly ArticleRecord[], now: Date): Promise<Set<string>> {
+  const knownUrls = new Set<string>();
+  const since = now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000;
+  let n = 0;
+  for (const a of known) {
+    for (const e of a.evidences ?? []) {
+      knownUrls.add(e.canonicalUrl);
+      const at = Date.parse(e.fetchedAt);
+      dedupe.seed({ id: a.articleId, url: e.canonicalUrl, title: e.title ?? '', text: e.text ?? '' }, { similarity: !Number.isFinite(at) || at >= since });
+    }
+    if (++n % SEED_YIELD_EVERY === 0) await new Promise<void>((r) => setImmediate(r));
+  }
+  return knownUrls;
+}
+
 export async function collectFromSources(
-  deps: { store: EditorialStore; registry: SourceRegistry; collector: Collector },
+  deps: { store: EditorialStore; registry: SourceRegistry; collector: Collector; now?: () => Date },
   opts: { limitPerSource?: number; onlySourceIds?: readonly string[] } = {},
 ): Promise<CollectOutcome> {
   const effective = new SourceRegistry(await resolveEffectiveSources(deps.registry, deps.store));
   const known = await deps.store.listArticles();
   const dedupe = new Deduper();
-  const knownUrls = new Set<string>();
-  for (const a of known) for (const e of a.evidences) {
-    knownUrls.add(e.canonicalUrl);
-    dedupe.add({ id: a.articleId, url: e.canonicalUrl, title: e.title, text: e.text });
-  }
+  const knownUrls = await seedKnown(dedupe, known, deps.now?.() ?? new Date());
   const out: CollectOutcome = { items: [], duplicates: [], sources: [], effective };
   const seenIds = new Set<string>(known.map((a) => a.articleId));
   for (const s of effective.all()) {

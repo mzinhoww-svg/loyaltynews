@@ -71,6 +71,19 @@ export class Deduper {
     return null;
   }
 
+  /**
+   * Registra um item JÁ conhecido (o que está no banco) sem compará-lo com os anteriores. A carga das conhecidas usava `add`, que compara
+   * cada item com todos os outros (O(n²), síncrono): com milhares de evidências no banco a rodada da Fábrica travava o worker por minutos
+   * (incidente de 17/12/2026). `similarity: false` guarda só URL e hash (evidência antiga: não entra no índice de semelhança).
+   */
+  seed(item: DedupeItem, opts: { similarity?: boolean } = {}): void {
+    const cu = canonicalUrl(item.url);
+    if (!this.urls.has(cu)) this.urls.set(cu, item.id);
+    const h = contentHash(`${item.title}\n${item.text}`);
+    if (!this.hashes.has(h)) this.hashes.set(h, item.id);
+    if (opts.similarity !== false) this.sh.push({ id: item.id, s: shingles(`${item.title} ${item.text}`) });
+  }
+
   /** Verifica e, se for novo, registra. */
   add(item: DedupeItem): DedupeMatch | null {
     const m = this.check(item);
