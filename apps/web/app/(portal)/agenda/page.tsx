@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { WithSidebar } from '../_components/Sidebar';
 import { ErrorState } from '../_components/states';
@@ -7,6 +6,7 @@ import { AdSlot, EmptyState, MockTag, PageHead } from '../_components/ui';
 import { eventWhen, eventWhere, isUpcoming, noon } from '../_lib/events';
 import { dayOf, formatDate, monthAbbrev } from '../_lib/format';
 import { editoriaName } from '../_lib/editorias';
+import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
 import { casaFiltro, facetas, hrefFiltro, lerFiltro, temFiltro, type FiltroAgenda } from '../_lib/agenda-filtros';
 import { getSource } from '../_lib/source';
 import { metadadosPagina } from '../_seo/paginas';
@@ -83,65 +83,54 @@ function EventRow({ ev, ln }: { ev: EventItem; ln?: boolean }) {
 /** Rótulo de mês do filtro: "2026-12" -> "Dez 2026". */
 const rotuloMes = (mes: string) => `${formatDate(noon(`${mes}-01`), { month: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())} ${mes.slice(0, 4)}`;
 
-function Chip({ href, ativo, children, ln }: { href: string; ativo: boolean; children: ReactNode; ln?: boolean }) {
-  return (
-    <li>
-      <Link className={ln ? (ativo ? 'lnk-chip is-ativo' : 'lnk-chip') : 'pt-chip'} href={href} aria-current={ativo ? 'true' : undefined}>
-        {children}
-      </Link>
-    </li>
-  );
-}
-
 /**
  * Filtros por cidade, modalidade, mês e segmento (R3-04). As opções saem do que os eventos publicam; dado que a
  * fonte não informa não vira palpite — o evento aparece em "Todos" e fica fora do filtro.
+ * Padrão único de filtros do portal (_components/Filtros): cada grupo com rótulo e "Todos/Todas", uma linha que rola no celular.
  */
-function Filtros({ atual, opcoes, ln }: { atual: FiltroAgenda; opcoes: ReturnType<typeof facetas>; ln?: boolean }) {
-  const ul = 'pt-chips';
+function FiltrosAgenda({ atual, opcoes }: { atual: FiltroAgenda; opcoes: ReturnType<typeof facetas> }) {
   return (
-    <div className={ln ? 'pt-agenda-filtros lnk-pilha' : 'pt-agenda-filtros'} style={ln ? { gap: 10 } : undefined} data-testid="agenda-filtros">
-      <ul className={ul} aria-label="Modalidade">
-        <Chip ln={ln} href={hrefFiltro(atual, { modalidade: undefined })} ativo={!atual.modalidade}>Todos</Chip>
-        {opcoes.modalidades.map((m) => (
-          <Chip ln={ln} key={m} href={hrefFiltro(atual, { modalidade: m })} ativo={atual.modalidade === m}>
-            {m === 'online' ? 'Online' : 'Presencial'}
-          </Chip>
-        ))}
-      </ul>
+    <Filtros rotulo="Filtros da agenda" testId="agenda-filtros">
+      <FiltroGrupo
+        rotulo="Modalidade"
+        atual="true"
+        opcoes={[
+          { rotulo: 'Todos', href: hrefFiltro(atual, { modalidade: undefined }), ativo: !atual.modalidade, padrao: true },
+          ...opcoes.modalidades.map((m) => ({ rotulo: m === 'online' ? 'Online' : 'Presencial', href: hrefFiltro(atual, { modalidade: m }), ativo: atual.modalidade === m })),
+        ]}
+      />
       {opcoes.cidades.length > 0 && (
-        <ul className={ul} aria-label="Cidade">
-          {opcoes.cidades.map((c) => (
-            <Chip ln={ln} key={c} href={hrefFiltro(atual, { cidade: atual.cidade === c ? undefined : c })} ativo={atual.cidade === c}>
-              {c}
-            </Chip>
-          ))}
-        </ul>
+        <FiltroGrupo
+          rotulo="Cidade"
+          atual="true"
+          opcoes={[
+            { rotulo: 'Todas', href: hrefFiltro(atual, { cidade: undefined }), ativo: !atual.cidade, padrao: true },
+            ...opcoes.cidades.map((c) => ({ rotulo: c, href: hrefFiltro(atual, { cidade: atual.cidade === c ? undefined : c }), ativo: atual.cidade === c })),
+          ]}
+        />
       )}
       {opcoes.meses.length > 0 && (
-        <ul className={ul} aria-label="Mês">
-          {opcoes.meses.map((m) => (
-            <Chip ln={ln} key={m} href={hrefFiltro(atual, { mes: atual.mes === m ? undefined : m })} ativo={atual.mes === m}>
-              {rotuloMes(m)}
-            </Chip>
-          ))}
-        </ul>
+        <FiltroGrupo
+          rotulo="Mês"
+          atual="true"
+          opcoes={[
+            { rotulo: 'Todos', href: hrefFiltro(atual, { mes: undefined }), ativo: !atual.mes, padrao: true },
+            ...opcoes.meses.map((m) => ({ rotulo: rotuloMes(m), href: hrefFiltro(atual, { mes: atual.mes === m ? undefined : m }), ativo: atual.mes === m })),
+          ]}
+        />
       )}
       {opcoes.segmentos.length > 0 && (
-        <ul className={ul} aria-label="Segmento">
-          {opcoes.segmentos.map((s) => (
-            <Chip ln={ln} key={s} href={hrefFiltro(atual, { segmento: atual.segmento === s ? undefined : s })} ativo={atual.segmento === s}>
-              {editoriaName(s)}
-            </Chip>
-          ))}
-        </ul>
+        <FiltroGrupo
+          rotulo="Segmento"
+          atual="true"
+          opcoes={[
+            { rotulo: 'Todos', href: hrefFiltro(atual, { segmento: undefined }), ativo: !atual.segmento, padrao: true },
+            ...opcoes.segmentos.map((x) => ({ rotulo: editoriaName(x), href: hrefFiltro(atual, { segmento: atual.segmento === x ? undefined : x }), ativo: atual.segmento === x })),
+          ]}
+        />
       )}
-      {temFiltro(atual) && (
-        <p className="pt-meta" data-testid="agenda-filtro-resumo">
-          <Link href="/agenda" className={ln ? 'lnk-chip-limpar' : undefined}>Limpar filtros</Link>
-        </p>
-      )}
-    </div>
+      {temFiltro(atual) && <FiltroResumo limparHref="/agenda" testId="agenda-filtro-resumo" />}
+    </Filtros>
   );
 }
 
@@ -167,7 +156,7 @@ async function AgendaList({ atual, ln }: { atual: FiltroAgenda; ln?: boolean }) 
         </ErrorState>
       ) : (
         <>
-          <Filtros atual={filtro} opcoes={opcoes} ln={ln} />
+          <FiltrosAgenda atual={filtro} opcoes={opcoes} />
           <section aria-labelledby="proximos">
             <h2 id="proximos">Próximos eventos</h2>
             {upcoming.length ? (

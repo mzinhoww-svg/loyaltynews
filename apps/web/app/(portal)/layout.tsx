@@ -7,6 +7,8 @@ import './portal.css';
 import '@ln/ui/estilo-ln.css';
 // Redesenho das telas restantes (PR 215): regras do portal no estilo LN, depois da camada LN.
 import './telas-ln.css';
+// Filtros num padrão único (contraste AAA, uma linha que rola no celular, estado na URL): classes lnf-*.
+import './filtros-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

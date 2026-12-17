@@ -64,17 +64,17 @@ export default async function ExecutivosPage({ searchParams }: { searchParams: P
         </div>
       </div>
       <Flash tipo={b.tipo} aviso={b.aviso} />
+      <form className="lx-busca" action="/studio/executivos" role="search">
+        {b.segmento ? <input type="hidden" name="segmento" value={b.segmento} /> : null}
+        <label className="st-sr" htmlFor="lx-q">Buscar por nome ou empresa</label>
+        <input id="lx-q" name="q" defaultValue={q} placeholder="Nome ou empresa" />
+        <button type="submit">Buscar</button>
+      </form>
       <nav className="lx-filtros" aria-label="Filtrar por segmento">
         <Link className="lx-pilula" href={href({ q })} aria-current={!b.segmento ? 'page' : undefined}>Todos</Link>
         {segmentos.map((s) => (
           <Link key={s} className="lx-pilula" href={href({ segmento: s, q })} aria-current={b.segmento === s ? 'page' : undefined}>{s}</Link>
         ))}
-        <form className="lx-busca" action="/studio/executivos" role="search">
-          {b.segmento ? <input type="hidden" name="segmento" value={b.segmento} /> : null}
-          <label className="st-sr" htmlFor="lx-q">Buscar por nome ou empresa</label>
-          <input id="lx-q" name="q" defaultValue={q} placeholder="Nome ou empresa" />
-          <button type="submit">Buscar</button>
-        </form>
       </nav>
       {itens.length === 0 ? (
         <section className="st-empty">

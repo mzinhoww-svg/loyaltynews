@@ -6,8 +6,26 @@ import * as um from '@/app/api/publico/executivos/[id]/route';
 
 export type { ExecutivoDetalhePublico, ExecutivoPublico };
 
+/**
+ * Só para revisar telas fora de produção (mesmo recurso de campanhas.ts): com LN_DADOS_PUBLICOS_URL, lê a rota pública do site no ar
+ * por GET, sem sessão, e aponta as fotos para lá. Em produção a variável é ignorada.
+ */
+async function remotoExecutivos(q?: string): Promise<{ items: ExecutivoPublico[]; total: number } | null | 'erro' | undefined> {
+  const base = process.env.LN_DADOS_PUBLICOS_URL?.replace(/\/$/, '');
+  if (!base || process.env.APP_ENV === 'production') return undefined;
+  try {
+    const r = await fetch(`${base}/api/publico/executivos${q ? `?q=${encodeURIComponent(q)}` : ''}`, { cache: 'no-store', headers: { accept: 'application/json' } });
+    if (r.status === 404) return null;
+    if (!r.ok) return 'erro';
+    const d = ((await r.json()) as { data: { items: ExecutivoPublico[]; total: number } }).data;
+    return { ...d, items: d.items.map((x) => ({ ...x, foto: x.foto?.startsWith('/') ? base + x.foto : x.foto })) };
+  } catch { return 'erro'; }
+}
+
 /** null = desligado (404); 'erro' = falha de leitura. */
 export async function lerExecutivos(q?: string): Promise<{ items: ExecutivoPublico[]; total: number } | null | 'erro'> {
+  const remoto = await remotoExecutivos(q);
+  if (remoto !== undefined) return remoto;
   try {
     const url = new URL('http://127.0.0.1/api/publico/executivos');
     if (q) url.searchParams.set('q', q);

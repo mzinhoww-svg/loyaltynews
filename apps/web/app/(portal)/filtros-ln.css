@@ -1,0 +1,73 @@
+/* Filtros do portal num padrão único (17/12; componente em _components/Filtros.tsx). Só acrescenta: não redefine lnk-* nem tokens.
+   Cores só pelos tokens do estilo LN (packages/ui/src/styles/estilo-ln.css), que já trocam no tema escuro:
+   - opção:  --tinta-1 sobre --superficie (claro 17:1, escuro 15:1), borda --linha-forte (≥ 3:1, WCAG 1.4.11)
+   - ativa:  --acao-texto sobre --acao (claro 12:1, escuro 11:1) + marca ✓, o estado não depende só da cor
+   - rótulo e contagem: --tinta-2 (claro 10:1, escuro 11:1)
+   Celular (< 768 px): cada grupo numa linha que rola de lado, esmaecida só no lado em que há mais opções. */
+[data-estilo='ln'] .lnf { display: grid; gap: 12px; margin: 4px 0 20px; min-width: 0; }
+[data-estilo='ln'] .lnf-grupo { display: grid; gap: 6px; min-width: 0; }
+[data-estilo='ln'] .lnf-rotulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.01em; color: var(--tinta-2); }
+[data-estilo='ln'] .lnf-trilho { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+[data-estilo='ln'] .lnf-trilho > li { flex: none; }
+
+[data-estilo='ln'] a.lnf-chip,
+[data-estilo='ln'] a.lnf-chip:visited {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; white-space: nowrap;
+  font-family: inherit; font-size: 0.9375rem; font-weight: 500; line-height: 1.2; text-decoration: none;
+  color: var(--tinta-1); background: var(--superficie); border: 1px solid var(--linha-forte); border-radius: var(--raio-pilula, 999px);
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+[data-estilo='ln'] a.lnf-chip:hover { background: var(--hover); color: var(--tinta-1); text-decoration: none; }
+[data-estilo='ln'] a.lnf-chip:focus-visible { outline: 3px solid var(--ln-foco); outline-offset: 2px; }
+[data-estilo='ln'] a.lnf-chip[aria-current] { background: var(--acao); border-color: var(--acao); color: var(--acao-texto); font-weight: 700; }
+[data-estilo='ln'] a.lnf-chip[aria-current]:hover { background: var(--acao-hover, var(--acao)); color: var(--acao-texto); }
+[data-estilo='ln'] .lnf-chip__marca { flex: none; margin-left: -4px; }
+[data-estilo='ln'] .lnf-chip__n {
+  display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--rebaixo); color: var(--tinta-2);
+}
+[data-estilo='ln'] a.lnf-chip[aria-current] .lnf-chip__n { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+
+[data-estilo='ln'] .lnf-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 0.9375rem; color: var(--tinta-2); }
+[data-estilo='ln'] .lnf-resumo strong { color: var(--tinta-1); }
+[data-estilo='ln'] a.lnf-limpar, [data-estilo='ln'] a.lnf-limpar:visited {
+  display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--acao);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+[data-estilo='ln'] a.lnf-limpar:hover { color: var(--acao-hover, var(--acao)); }
+
+/* Busca dentro de uma barra de filtros (executivos e diretórios) */
+[data-estilo='ln'] .lnf-busca { display: flex; gap: 8px; min-width: 0; }
+[data-estilo='ln'] .lnf-busca input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 1rem;
+  color: var(--tinta-1); background: var(--superficie); border: 1px solid var(--linha-forte);
+}
+[data-estilo='ln'] .lnf-busca input::placeholder { color: var(--tinta-3); opacity: 1; }
+[data-estilo='ln'] .lnf-busca input:focus-visible { outline: 3px solid var(--ln-foco); outline-offset: 1px; }
+[data-estilo='ln'] .lnf-busca button {
+  flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 700; background: var(--acao); color: var(--acao-texto);
+}
+[data-estilo='ln'] .lnf-busca button:hover { background: var(--acao-hover, var(--acao)); }
+[data-estilo='ln'] .lnf-busca button:focus-visible { outline: 3px solid var(--ln-foco); outline-offset: 2px; }
+@media (min-width: 768px) { [data-estilo='ln'] .lnf-busca { max-width: 520px; } }
+
+[data-estilo='ln'] .lnf-oculto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 767px) {
+  [data-estilo='ln'] .lnf-trilho {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
+    margin-inline: calc(-1 * var(--ln-space-4, 16px)); padding: 2px var(--ln-space-4, 16px);
+    scroll-padding-inline: var(--ln-space-4, 16px);
+  }
+  [data-estilo='ln'] .lnf-trilho::-webkit-scrollbar { display: none; }
+  [data-estilo='ln'] .lnf-trilho > li { scroll-snap-align: start; }
+  [data-estilo='ln'] .lnf-trilho[data-rola='fim'] { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  [data-estilo='ln'] .lnf-trilho[data-rola='inicio'] { mask-image: linear-gradient(90deg, transparent, #000 40px); }
+  [data-estilo='ln'] .lnf-trilho[data-rola='ambos'] { mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+}
+@media (prefers-reduced-motion: reduce) { [data-estilo='ln'] a.lnf-chip { transition: none; } }
+@media print { [data-estilo='ln'] .lnf { display: none; } }
+/* "Todos/Todas" ativo (nenhum filtro) com destaque suave: o forte fica para o que o leitor escolheu. tinta-1 sobre acao-suave: 16:1 / 14:1. */
+[data-estilo='ln'] a.lnf-chip[aria-current][data-padrao] { background: var(--acao-suave); border-color: var(--acao); color: var(--tinta-1); }
+[data-estilo='ln'] a.lnf-chip[aria-current][data-padrao]:hover { background: var(--hover); color: var(--tinta-1); }

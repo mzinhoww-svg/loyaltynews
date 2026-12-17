@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ErrorState } from '../_components/states';
+import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
 import { EmptyState, PageHead } from '../_components/ui';
 import { lerExecutivos, type ExecutivoPublico } from '../_lib/executivos';
 import { metadadosPagina } from '../_seo/paginas';
@@ -36,6 +37,8 @@ export default async function ExecutivosPage({ searchParams }: Props) {
   if (r === null) notFound();
   const todos = r === 'erro' ? [] : r.items;
   const segmentos = [...new Set(todos.map((x) => x.segmento ?? 'Outros'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const contagem = new Map<string, number>();
+  for (const x of todos) contagem.set(x.segmento ?? 'Outros', (contagem.get(x.segmento ?? 'Outros') ?? 0) + 1);
   const visiveis = seg ? todos.filter((x) => (x.segmento ?? 'Outros') === seg) : todos;
   const grupos = new Map<string, ExecutivoPublico[]>();
   for (const x of visiveis) grupos.set(x.segmento ?? 'Outros', [...(grupos.get(x.segmento ?? 'Outros') ?? []), x]);
@@ -53,26 +56,34 @@ export default async function ExecutivosPage({ searchParams }: Props) {
         </ErrorState>
       ) : (
         <>
-          <nav className={s.filtros} aria-label="Filtrar por segmento">
-            <Link className={s.pilula} href={href(q)} aria-current={!seg ? 'page' : undefined}>Todos ({todos.length})</Link>
-            {segmentos.map((x) => (
-              <Link key={x} className={s.pilula} href={href(q, x)} aria-current={seg === x ? 'page' : undefined}>{x}</Link>
-            ))}
-            <form className={s.busca} action="/executivos" role="search">
-              <label htmlFor="busca-exec" className={s.oculto}>Buscar executivo ou empresa</label>
-              <input id="busca-exec" name="q" type="search" placeholder="Nome ou empresa" defaultValue={q} />
+          <Filtros rotulo="Filtros de executivos" testId="executivos-filtros">
+            <form className="lnf-busca" action="/executivos" role="search">
+              <label htmlFor="busca-exec" className="lnf-oculto">Buscar executivo ou empresa</label>
+              <input id="busca-exec" name="q" type="search" placeholder="Buscar nome ou empresa" defaultValue={q} autoComplete="off" />
               {seg ? <input type="hidden" name="segmento" value={seg} /> : null}
               <button type="submit">Buscar</button>
             </form>
-          </nav>
+            <FiltroGrupo
+              rotulo="Segmento"
+              opcoes={[
+                { rotulo: 'Todos', href: href(q), ativo: !seg, padrao: true, n: todos.length },
+                ...segmentos.map((x) => ({ rotulo: x, href: href(q, x), ativo: seg === x, n: contagem.get(x) ?? 0 })),
+              ]}
+            />
+            <FiltroResumo limparHref={q || seg ? '/executivos' : null} testId="executivos-resumo">
+              <strong>{visiveis.length}</strong> {visiveis.length === 1 ? 'executivo' : 'executivos'}
+              {seg ? <> em {seg}</> : null}
+              {q ? <> para “{q}”</> : null}
+            </FiltroResumo>
+          </Filtros>
           {visiveis.length === 0 ? (
-            <EmptyState title={q ? `Nenhum executivo para “${q}”` : 'Nenhum executivo publicado'}>
-              {q || seg ? <Link href="/executivos" className={s.link}>Ver todos</Link> : 'Os perfis aparecem aqui assim que forem publicados.'}
+            <EmptyState title={q || seg ? `Nenhum executivo${q ? ` para “${q}”` : ''}${seg ? ` em ${seg}` : ''}` : 'Nenhum executivo publicado'}>
+              {q || seg ? <Link href="/executivos" className={s.link}>Limpar filtros e ver todos</Link> : 'Os perfis aparecem aqui assim que forem publicados.'}
             </EmptyState>
           ) : (
             ordem.map((g) => (
               <section key={g} aria-labelledby={`seg-${g}`}>
-                <h2 id={`seg-${g}`} className={s.segmento}>{g} · {grupos.get(g)!.length}</h2>
+                <h2 id={`seg-${g}`} className={s.segmento}>{g} <span className={s.segmentoN}>{grupos.get(g)!.length}</span></h2>
                 <ul className={s.grade} data-testid="executivos-lista">
                   {grupos.get(g)!.map((x) => (
                     <li key={x.id}>
