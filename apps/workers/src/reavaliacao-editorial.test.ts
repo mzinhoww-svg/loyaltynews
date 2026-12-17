@@ -1,5 +1,8 @@
 // Reavaliação das barradas (17/12/2026) num Postgres de teste: só acrescenta, é idempotente e não toca no registro original.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createTestDb } from '@ln/db/testing';
 import { NOTA_VERSAO } from '@ln/editorial';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada, motivoOriginal, runReavaliacaoEditorial, type ReavaliacaoConnection } from './reavaliacao-editorial';
@@ -25,7 +28,8 @@ beforeAll(async () => {
 afterAll(async () => { await t.close(); });
 
 const logs: string[] = [];
-const run = () => runReavaliacaoEditorial({ connect: async () => conn, env: {}, now, log: (l) => logs.push(l), lote: 1 });
+const arquivo = join(mkdtempSync(join(tmpdir(), 'reav-')), 'x', 'planilha.csv');
+const run = () => runReavaliacaoEditorial({ connect: async () => conn, env: { LN_REAVALIACAO_PLANILHA_ARQUIVO: arquivo }, now, log: (l) => logs.push(l), lote: 1 });
 
 describe('reavaliação editorial das barradas', () => {
   it('motivo original legível a partir dos achados', () => {
@@ -48,6 +52,11 @@ describe('reavaliação editorial das barradas', () => {
     expect(rows[1]!.proposta).not.toBe('reentrada');
     const depois = (await conn.db.query<{ record: unknown }>(`SELECT record::text AS record FROM editorial_article ORDER BY article_id`)).rows;
     expect(depois).toEqual(antes);
+    const csv = readFileSync(arquivo, 'utf8');
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv.split('\r\n').filter(Boolean)).toHaveLength(3);
+    expect(csv).toContain('Itaú muda regra de pontos');
+    expect(logs.some((l) => /planilha gravada com 2 linha/.test(l))).toBe(true);
   });
   it('é idempotente e a tabela recusa UPDATE e DELETE', async () => {
     expect(await run()).toMatchObject({ status: 'done', avaliadas: 0 });

@@ -6,7 +6,9 @@
 //  - Leitura em páginas de 50 pelo article_id (nunca a tabela inteira na memória: incidentes de 17/12) e idempotente por (matéria, versão):
 //    a segunda passada só pega as barradas novas. Trava consultiva: duas instâncias não rodam juntas.
 //  - LN_REAVALIACAO_EDITORIAL=off desliga. Roda na subida e a cada LN_REAVALIACAO_INTERVALO_H horas (padrão 6). Logs: só contagens.
-import { NOTA_VERSAO, notaEditorial, SEED_SOURCES, SourceRegistry, sourcePriority } from '@ln/editorial';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { NOTA_VERSAO, notaEditorial, planilhaReavaliacaoCsv, SEED_SOURCES, SourceRegistry, sourcePriority, type LinhaPlanilhaReav } from '@ln/editorial';
 import type { FaixaNota, PropostaNota } from '@ln/editorial';
 import { sql } from 'drizzle-orm';
 
@@ -109,12 +111,43 @@ export async function runReavaliacaoEditorial(deps: {
       }
       if (page.rows.length < lote) break;
     }
+    // planilha completa no disco do worker (pedido do proprietário, 17/12/2026: "me dê o arquivo para download"); falha aqui não derruba a reavaliação
+    if ((env['LN_REAVALIACAO_PLANILHA'] ?? '').toLowerCase() !== 'off') {
+      try {
+        const n = await gravarPlanilha(q, resolve(process.cwd(), env['LN_REAVALIACAO_PLANILHA_ARQUIVO'] ?? 'exports/barradas-reavaliadas.csv'));
+        log(`[workers] reavaliação editorial: planilha gravada com ${n} linha(s)`);
+      } catch (e) { log(`[workers] reavaliação editorial: planilha falhou: ${e instanceof Error ? e.message : String(e)}`); }
+    }
     log(`[workers] reavaliação editorial ${NOTA_VERSAO}: ${avaliadas} avaliada(s) (alta ${porFaixa.alta}, relevante ${porFaixa.relevante}, monitoramento ${porFaixa.monitoramento}, descarte ${porFaixa.descarte}; reentrada ${porProposta.reentrada}, revisão ${porProposta.revisao}), ${semEvidencia} sem evidência`);
     return { status: 'done', avaliadas, semEvidencia, porFaixa, porProposta };
   } finally {
     if (locked) await q(`SELECT pg_advisory_unlock(hashtext($1))`, [LOCK_KEY]).catch(() => undefined);
     conn.release();
   }
+}
+
+/** Todas as reavaliações da versão atual com a decisão vigente, da maior nota para a menor, num CSV (gravação atômica). */
+export async function gravarPlanilha(q: Query, arquivo: string): Promise<number> {
+  const r = await q<{ article_id: string; nota: number; faixa: string; proposta: string; editoria: string; source_id: string; motivo_original: string; decisao: string | null;
+    titulo: string | null; url: string | null; fonte: string | null; publicado: string | null; sec: string | null; prov: string | null; antiga: string | null; just: string | null; oport: string | null; emp: string | null }>(
+    `WITH ultima AS (SELECT DISTINCT ON (article_id) article_id, decisao FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
+     SELECT r.article_id, r.nota, r.faixa, r.proposta, r.editoria, r.source_id, r.motivo_original, u.decisao,
+       r.record->'original'->>'titulo' AS titulo, r.record->'original'->>'url' AS url, r.record->'original'->>'fonte' AS fonte,
+       r.record->'original'->>'publicadoNaFonte' AS publicado, (r.record->'nota'->'secundarias')::text AS sec, r.record->'nota'->>'provisoria' AS prov,
+       r.record->'nota'->>'antiga' AS antiga, r.record->'nota'->>'justificativa' AS just, r.record->'nota'->>'oportunidade' AS oport, (r.record->'nota'->'empresas')::text AS emp
+     FROM editorial_reavaliacao r LEFT JOIN ultima u ON u.article_id = r.article_id WHERE r.versao = $1 ORDER BY r.nota DESC, r.article_id LIMIT 20000`,
+    [NOTA_VERSAO],
+  );
+  const lst = (j: string | null): string => { try { const v = JSON.parse(j ?? '[]') as unknown; return Array.isArray(v) ? v.join(', ') : ''; } catch { return ''; } };
+  const linhasCsv: LinhaPlanilhaReav[] = r.rows.map((x) => ({
+    articleId: x.article_id, nota: Number(x.nota), faixa: x.faixa, proposta: x.proposta, editoria: x.editoria, secundarias: lst(x.sec), motivoOriginal: x.motivo_original,
+    titulo: x.titulo ?? '', url: x.url ?? '', fonte: x.fonte ?? x.source_id, publicadoNaFonte: x.publicado, provisoria: x.prov === 'true', antiga: x.antiga === 'true',
+    justificativa: x.just ?? '', oportunidade: x.oport ?? '', empresas: lst(x.emp), decisao: x.decisao,
+  }));
+  await mkdir(dirname(arquivo), { recursive: true });
+  await writeFile(`${arquivo}.tmp`, planilhaReavaliacaoCsv(linhasCsv), 'utf8');
+  await rename(`${arquivo}.tmp`, arquivo);
+  return linhasCsv.length;
 }
 
 /** Subida + repetição periódica (as barradas novas de cada rodada entram na fila). Devolve o parador. */
