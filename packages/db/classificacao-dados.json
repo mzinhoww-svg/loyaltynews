@@ -56,18 +56,28 @@
         "tabela": "public.campaigns",
         "campo": "nome",
         "motivo": "nome interno de campanha comercial, não é dado pessoal"
+      },
+      {
+        "tabela": "public.ln_estudo_arquivos",
+        "campo": "nome_arquivo",
+        "motivo": "nome do arquivo PDF do estudo, não é dado pessoal"
+      },
+      {
+        "tabela": "public.ln_planos",
+        "campo": "nome",
+        "motivo": "nome comercial do plano, não é dado pessoal"
       }
     ]
   },
   "totais": {
-    "tabelas": 125,
+    "tabelas": 134,
     "views": 2,
-    "objetos": 127,
-    "campos": 1095,
+    "objetos": 136,
+    "campos": 1201,
     "porClasse": {
       "publico": 13,
-      "interno": 68,
-      "restrito": 46
+      "interno": 73,
+      "restrito": 50
     }
   },
   "tabelas": {
@@ -2434,6 +2444,202 @@
         "source_url": "interno",
         "note": "interno",
         "verified_at": "interno"
+      }
+    },
+    "public.ln_assinaturas": {
+      "schema": "public",
+      "tabela": "ln_assinaturas",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Acesso Pro concedido à mão (leitor ou e-mail); sem preço nem cobrança.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "email": "restrito",
+        "empresa": "restrito",
+        "plano": "restrito",
+        "inicio": "restrito",
+        "fim": "restrito",
+        "status": "restrito",
+        "concedida_por": "restrito",
+        "observacao": "restrito",
+        "criado_em": "restrito",
+        "atualizado_em": "restrito"
+      }
+    },
+    "public.ln_estudo_arquivos": {
+      "schema": "public",
+      "tabela": "ln_estudo_arquivos",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "PDF do estudo; entregue só por rota protegida, nunca por URL pública.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "estudo_id": "interno",
+        "nome_arquivo": "interno",
+        "tipo": "interno",
+        "tamanho": "interno",
+        "sha256": "interno",
+        "conteudo": "interno",
+        "enviado_em": "interno"
+      }
+    },
+    "public.ln_estudos": {
+      "schema": "public",
+      "tabela": "ln_estudos",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Estudo cadastrado no Studio; o portal mostra só os publicados (por rota própria).",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "interno",
+        "slug": "interno",
+        "titulo": "interno",
+        "resumo": "interno",
+        "acesso": "interno",
+        "patrocinador_brand_id": "interno",
+        "status": "interno",
+        "publicado_em": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno",
+        "atualizado_em": "interno"
+      }
+    },
+    "public.ln_fornecedores": {
+      "schema": "public",
+      "tabela": "ln_fornecedores",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Fornecedor do diretório Pro, ligado a marca; o portal mostra só os publicados.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "interno",
+        "slug": "interno",
+        "brand_id": "interno",
+        "descricao": "interno",
+        "solucoes": "interno",
+        "cases": "interno",
+        "site": "interno",
+        "destaque_pago": "interno",
+        "status": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno",
+        "atualizado_em": "interno"
+      }
+    },
+    "public.ln_lead_exportacoes": {
+      "schema": "public",
+      "tabela": "ln_lead_exportacoes",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Registro de cada exportação de leads (quem, quando, quantos). Só cresce.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "restrito",
+        "origem": "restrito",
+        "alvo_id": "restrito",
+        "ator_id": "restrito",
+        "para_patrocinador": "restrito",
+        "quantidade": "restrito",
+        "criado_em": "restrito"
+      }
+    },
+    "public.ln_leads": {
+      "schema": "public",
+      "tabela": "ln_leads",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Lead de webinar, estudo, fornecedor ou lista de interesse do Pro: nome, e-mail, empresa, cargo e consentimento ao patrocinador.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "restrito",
+        "origem": "restrito",
+        "alvo_id": "restrito",
+        "leitor_id": "restrito",
+        "nome": "restrito",
+        "email": "restrito",
+        "empresa": "restrito",
+        "cargo": "restrito",
+        "telefone": "restrito",
+        "mensagem": "restrito",
+        "interesses": "restrito",
+        "patrocinador_brand_id": "restrito",
+        "consentimento_patrocinador": "restrito",
+        "consentimento_texto": "restrito",
+        "consentimento_versao": "restrito",
+        "vezes": "restrito",
+        "criado_em": "restrito",
+        "atualizado_em": "restrito",
+        "excluido_em": "restrito"
+      }
+    },
+    "public.ln_webinars": {
+      "schema": "public",
+      "tabela": "ln_webinars",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Webinar cadastrado no Studio; o portal mostra só os publicados (por rota própria).",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro): só coleta de dados, sem cobrança",
+      "campos": {
+        "id": "interno",
+        "slug": "interno",
+        "titulo": "interno",
+        "descricao": "interno",
+        "inicio": "interno",
+        "duracao_min": "interno",
+        "patrocinador_brand_id": "interno",
+        "url_transmissao": "interno",
+        "url_gravacao": "interno",
+        "status": "interno",
+        "criado_por": "interno",
+        "criado_em": "interno",
+        "atualizado_em": "interno"
+      }
+    },
+    "public.ln_pedidos": {
+      "schema": "public",
+      "tabela": "ln_pedidos",
+      "tipo": "BASE TABLE",
+      "classificacao": "restrito",
+      "motivo": "Pedido de cobrança (e-mail, empresa, documento); só nasce com planosPagos ligada.",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro/planosPagos): grátis por ora, cobrança pronta e desligada",
+      "campos": {
+        "id": "restrito",
+        "leitor_id": "restrito",
+        "email": "restrito",
+        "empresa": "restrito",
+        "documento": "restrito",
+        "plano_slug": "restrito",
+        "valor_centavos": "restrito",
+        "periodicidade": "restrito",
+        "provedor": "restrito",
+        "referencia_externa": "restrito",
+        "estado": "restrito",
+        "assinatura_id": "restrito",
+        "criado_em": "restrito",
+        "atualizado_em": "restrito",
+        "pago_em": "restrito"
+      }
+    },
+    "public.ln_planos": {
+      "schema": "public",
+      "tabela": "ln_planos",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Planos e preços definidos pelo comercial no Studio (preço vazio até decisão do dono).",
+      "fonte": "LN 2027, Fases 4 e 5 (DP-139, flags lnPatrocinio/lnPro/planosPagos): grátis por ora, cobrança pronta e desligada",
+      "campos": {
+        "slug": "interno",
+        "nome": "interno",
+        "descricao": "interno",
+        "beneficios": "interno",
+        "preco_centavos": "interno",
+        "periodicidade": "interno",
+        "ativo": "interno",
+        "ordem": "interno",
+        "atualizado_por": "interno",
+        "atualizado_em": "interno"
       }
     }
   }
