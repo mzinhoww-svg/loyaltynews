@@ -4,7 +4,7 @@ import { isSimulatedContent, runDeterministicChecks } from '../rules/rules';
 import { isIndependentOf } from '../rules/independence';
 import { draftContentSha256 } from '../publishable';
 import { publicArticleUrl } from '../api/published-lookup';
-import type { EditorialStore } from '../api/store';
+import { articlesWhere, type EditorialStore } from '../api/store';
 
 /**
  * Recibo → publicação pelas ROTAS OFICIAIS (a Fábrica nunca grava `articles` nem registra publicação por conta própria).
@@ -37,8 +37,9 @@ export interface PublishRow { articleId: string; slug: string | null; outcome: '
 export interface PublishReport { rows: PublishRow[]; flagsOk: boolean; haltedBy: string | null }
 
 export async function publishApproved(deps: PublishDeps, opts: { maxArticles?: number; onlyIds?: readonly string[] } = {}): Promise<PublishReport> {
-  const approved = (await deps.store.listArticles())
-    .filter((a) => a.status === 'aprovado' && !!a.draft && (!opts.onlyIds || opts.onlyIds.includes(a.articleId)))
+  // só as aprovadas, filtradas no banco: a tabela inteira na memória somava à rodada e ao radar e levava o worker ao vigia (17/12)
+  const approved = (await articlesWhere(deps.store, { statuses: ['aprovado'] }))
+    .filter((a) => !!a.draft && (!opts.onlyIds || opts.onlyIds.includes(a.articleId)))
     .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
     .slice(0, opts.maxArticles ?? Number.MAX_SAFE_INTEGER);
   const flagsOk = isEnabled('publicacaoPortal', deps.flags) && (deps.trigger === 'studio' || isEnabled('publicacaoAutonoma', deps.flags));

@@ -42,7 +42,7 @@ export async function saveMilePrices(db: Db, items: CollectedItem[], now: Date):
 
 /** Caixa de pautas → leituras de campanha e preços de milheiro; retirada apaga os dois. */
 async function syncInbox(db: Db, now: Date): Promise<{ novas: number; apagadas: number; milheiros: number }> {
-  const records = await new PgEditorialStore(db).listArticles();
+  const records = await new PgEditorialStore(db).listEvidenceDigest();
   // retirada: o coletor apaga o título do item; a leitura do radar com o mesmo endereço sai também
   const retirados = new Set<string>();
   for (const r of records) for (const e of r.evidences) if (!e.title) for (const u of [e.url, e.canonicalUrl]) if (u) retirados.add(u);
