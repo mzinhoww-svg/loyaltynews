@@ -130,3 +130,31 @@ export async function decidirReavaliacao(ctx: Ctx, input: unknown): Promise<ApiR
   }
   return { status: 200, body: { registradas, ignoradas: ids.filter((i) => !existentes.has(i)) } };
 }
+
+// ---------- planilha completa (pedido do proprietário, 17/12/2026: "a lista de tudo, com coluna de aprovados ou não") ----------
+export interface LinhaPlanilha {
+  articleId: string; nota: number; faixa: string; proposta: string; editoria: string; secundarias: string; motivoOriginal: string;
+  titulo: string; url: string; fonte: string; publicadoNaFonte: string | null; provisoria: boolean; antiga: boolean;
+  justificativa: string; oportunidade: string; empresas: string; decisao: string | null;
+}
+
+/** Todas as linhas da versão atual (até 20 mil), da maior nota para a menor; só os campos da planilha, lidos no banco. */
+export async function exportarReavaliacao(ctx: Ctx, input: unknown): Promise<ApiResponse<{ items: LinhaPlanilha[] }>> {
+  const a = authorize(ctx, 'queue.list'); if (isErr(a)) return failAuth(a);
+  const p = Filtro.safeParse({ ...((input ?? {}) as object), limit: 1, offset: 0 });
+  if (!p.success) return fail(400, 'INVALID_INPUT', 'filtro inválido');
+  type Row = { article_id: string; nota: number; faixa: string; proposta: string; editoria: string; source_id: string; motivo_original: string; decisao: string | null;
+    titulo: string | null; url: string | null; fonte: string | null; publicado: string | null; sec: string | null; prov: string | null; antiga: string | null; just: string | null; oport: string | null; emp: string | null };
+  const lista = await rows<Row>(ctx.db, sql`WITH ${ULTIMA} SELECT r.article_id, r.nota, r.faixa, r.proposta, r.editoria, r.source_id, r.motivo_original, u.decisao,
+      r.record->'original'->>'titulo' AS titulo, r.record->'original'->>'url' AS url, r.record->'original'->>'fonte' AS fonte,
+      r.record->'original'->>'publicadoNaFonte' AS publicado, (r.record->'nota'->'secundarias')::text AS sec, r.record->'nota'->>'provisoria' AS prov,
+      r.record->'nota'->>'antiga' AS antiga, r.record->'nota'->>'justificativa' AS just, r.record->'nota'->>'oportunidade' AS oport, (r.record->'nota'->'empresas')::text AS emp
+    FROM editorial_reavaliacao r LEFT JOIN ultima u ON u.article_id = r.article_id WHERE ${onde(p.data)}
+    ORDER BY r.nota DESC, r.article_id LIMIT 20000`);
+  const lst = (j: string | null): string => { try { const v = JSON.parse(j ?? '[]') as unknown; return Array.isArray(v) ? v.join(', ') : ''; } catch { return ''; } };
+  return { status: 200, body: { items: lista.map((r) => ({
+    articleId: r.article_id, nota: Number(r.nota), faixa: r.faixa, proposta: r.proposta, editoria: r.editoria, secundarias: lst(r.sec), motivoOriginal: r.motivo_original,
+    titulo: r.titulo ?? '', url: r.url ?? '', fonte: r.fonte ?? r.source_id, publicadoNaFonte: r.publicado, provisoria: r.prov === 'true', antiga: r.antiga === 'true',
+    justificativa: r.just ?? '', oportunidade: r.oport ?? '', empresas: lst(r.emp), decisao: r.decisao,
+  })) } };
+}

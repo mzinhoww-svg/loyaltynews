@@ -15,7 +15,7 @@ import { registerPublication, type PublicationCtx } from './publication';
 import { articlesPublishedLookup } from './published';
 import { getArticleDraft } from './draft-view';
 import { registerLeituraComParada } from './piloto-parada';
-import { decidirReavaliacao, listReavaliacao } from './reavaliacao';
+import { decidirReavaliacao, exportarReavaliacao, listReavaliacao } from './reavaliacao';
 import { enqueueOutbox } from '@ln/workers/outbox';
 import { isQueueEnabled } from '@ln/workers/queues';
 import type { Action, Db, Resource } from '@ln/auth';
@@ -69,6 +69,7 @@ export const EDITORIAL_ROUTES: readonly PureRoute<H>[] = [
   stu('POST', '/pautas', WRITE, submitPauta),
   // reavaliação das barradas (17/12/2026): fila com nota 0–100 e decisões em lote (aprovar só devolve à Fábrica; nada publica daqui)
   stu('GET', '/reavaliacao', READ, listReavaliacao as unknown as H),
+  stu('GET', '/reavaliacao/exportar', READ, exportarReavaliacao as unknown as H),
   stu('POST', '/reavaliacao/decisao', WRITE, decidirReavaliacao as unknown as H),
   // piloto de 10 matérias (leitura humana; cegueira entre leitores nos handlers)
   stu('GET', '/piloto', READ, listPiloto),

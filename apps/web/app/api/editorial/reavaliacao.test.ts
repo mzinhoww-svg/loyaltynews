@@ -68,4 +68,11 @@ describe('rotas /reavaliacao', () => {
     expect((await call(d, 'POST', { path: S('/reavaliacao/decisao'), body: { articleIds: [], decisao: 'aprovar' }, as: admin })).status).toBe(400);
     expect((await call(d, 'POST', { path: S('/reavaliacao/decisao'), body: { articleIds: ['r1'], decisao: 'publicar' }, as: admin })).status).toBe(400);
   });
+  it('exportar devolve todas as linhas (sem o teto de 100 da tela), com a decisão vigente', async () => {
+    const r = await call(d, 'GET', { path: S('/reavaliacao/exportar'), as: revisor });
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((i: { articleId: string }) => i.articleId)).toEqual(['r1', 'r2', 'r3']);
+    expect(r.body.items[0]).toMatchObject({ titulo: 'Título r1', secundarias: 'pontos', empresas: 'Itaú', decisao: 'aprovar', proposta: 'reentrada' });
+    expect((await call(d, 'GET', { path: S('/reavaliacao/exportar'), as: comercial })).status).toBe(403);
+  });
 });

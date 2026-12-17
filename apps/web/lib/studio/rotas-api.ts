@@ -69,7 +69,7 @@ import type { LinhaComTratamento, Tratada } from '@/lib/studio/piloto-violacoes'
 import type { AcaoDecisao, PedidoDetalhe, PedidoLinha } from '@/lib/studio/titular-view';
 import type { Achado, Checklist, Fechamento, Leitura, MateriaId, MateriaPiloto } from '@/lib/studio/piloto-view';
 import { dispatchEditorial } from '@/app/api/_lib/editorial';
-import type { Indicadores as IndicadoresReavaliacao, ItemReavaliacao } from '@/app/api/_lib/editorial/reavaliacao';
+import type { Indicadores as IndicadoresReavaliacao, ItemReavaliacao, LinhaPlanilha as LinhaPlanilhaReavaliacao } from '@/app/api/_lib/editorial/reavaliacao';
 export type RespostaReavaliacao = { indicadores: IndicadoresReavaliacao; items: ItemReavaliacao[]; total: number; limit: number; offset: number };
 import { chamar, type Despachante } from './backend';
 
@@ -426,6 +426,7 @@ export const api = {
     pautas: () => chamar<{ items: PautaVista[] }>(dispatchEditorial, `${E}/pautas`),
     /** Reavaliação das barradas (17/12/2026): fila com nota 0–100, indicadores e decisões em lote. */
     reavaliacao: (query: Record<string, string | undefined> = {}) => chamar<RespostaReavaliacao>(dispatchEditorial, `${E}/reavaliacao`, { query }),
+    exportarReavaliacao: (query: Record<string, string | undefined> = {}) => chamar<{ items: LinhaPlanilhaReavaliacao[] }>(dispatchEditorial, `${E}/reavaliacao/exportar`, { query }),
     decidirReavaliacao: (corpo: { articleIds: string[]; decisao: 'aprovar' | 'recusar' | 'monitorar'; motivo?: string }) =>
       chamar<{ registradas: number; ignoradas: string[] }>(dispatchEditorial, `${E}/reavaliacao/decisao`, { metodo: 'POST', corpo }),
     enviarPauta: (corpo: unknown) => chamar<{ id: string; estado: 'pendente' }>(dispatchEditorial, `${E}/pautas`, { metodo: 'POST', corpo }),
