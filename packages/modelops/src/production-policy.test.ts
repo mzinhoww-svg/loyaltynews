@@ -11,6 +11,8 @@ import { buildModelGateway } from './compose';
 import { MemoryLedgerStore } from './ledger';
 import { callModel } from './gateway';
 import type { ModelPolicy } from './types';
+import { gateConfigFromPolicy } from './budget';
+import { capForMonth } from './budget-steps';
 
 const FILE = fileURLToPath(new URL('../fixtures/model.policy.producao-fabrica-v1.json', import.meta.url));
 const loaded = loadPolicyFile(FILE);
@@ -22,6 +24,27 @@ const realLike = (model: string, content: string, cost = 0.0000152) => ({
   id: 'gen-1', object: 'chat.completion', model, provider: 'Google',
   choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
   usage: { prompt_tokens: 42, completion_tokens: 22, total_tokens: 64, cost, is_byok: false },
+});
+
+describe('teto de janeiro de 2027 (decisão do proprietário, card de 17/12/2026: US$ 180)', () => {
+  it('dezembro segue em 150 (126 essencial); janeiro vai a 180 com os US$ 30 na verba anthropic e degraus 126/144/151,2/180; fevereiro volta', () => {
+    const dez = gateConfigFromPolicy(POLICY, new Date('2026-12-17T13:00:00Z'));
+    expect(dez.capMicro).toBe(150_000_000);
+    expect(dez.ceilingMicro.essential).toBe(126_000_000);
+    expect(dez.providerAllocationMicro['anthropic']).toBe(126_000_000);
+    // virada pelo calendário de São Paulo: 01/01 02:59Z ainda é 31/12 lá
+    expect(gateConfigFromPolicy(POLICY, new Date('2027-01-01T02:59:00Z')).capMicro).toBe(150_000_000);
+    const jan = gateConfigFromPolicy(POLICY, new Date('2027-01-15T12:00:00Z'));
+    expect(jan.capMicro).toBe(180_000_000);
+    expect(jan.providerAllocationMicro['anthropic']).toBe(156_000_000);
+    expect(jan.ceilingMicro).toEqual({ premium: 126_000_000, non_essential: 144_000_000, essential: 151_200_000, reserve: 180_000_000 });
+    expect(jan.reserveMicro).toBe(dez.reserveMicro);
+    expect(gateConfigFromPolicy(POLICY, new Date('2027-02-10T12:00:00Z')).capMicro).toBe(150_000_000);
+  });
+  it('só sobe e só sobre o teto de 150', () => {
+    expect(capForMonth(50, '2027-01')).toBe(50);
+    expect(capForMonth(150, '2027-03')).toBe(150);
+  });
 });
 
 describe('política de produção (model.policy.producao-fabrica-v1.json)', () => {
