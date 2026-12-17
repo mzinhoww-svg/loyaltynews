@@ -100,10 +100,18 @@ export async function loadExecutiveCards(db: Db, ds: ExecutiveCardsDataset, cfg:
     if (!item || item.status === 'rejected') { rep.rejected++; bump(item?.status === 'rejected' ? item.code : 'sem_resultado'); continue; }
     if (item.result.outcome === 'ignored' && item.result.reason === 'subject_suppressed') { rep.skipped++; bump('subject_suppressed'); continue; }
     rep.ingested++;
+    // A pessoa pode já existir por outra via (ex.: citada em matéria) sem o perfil gravado: usa o id que a ingestão resolveu.
+    const resolvedId = 'personId' in item.result ? item.result.personId : null;
     const row = (await db.query<{ id: string; ev: string }>(
-      `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.public_profile_url = $1 AND p.suppressed_at IS NULL`, [p.publicProfileUrl],
+      resolvedId
+        ? `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.id = $1 AND p.suppressed_at IS NULL`
+        : `SELECT p.id, p.evidence_id AS ev FROM ${S}.person p WHERE p.public_profile_url = $1 AND p.suppressed_at IS NULL`,
+      [resolvedId ?? p.publicProfileUrl],
     )).rows[0];
     if (!row) { rep.skipped++; bump('pessoa_nao_encontrada'); continue; }
+    if (resolvedId) {
+      await db.query(`UPDATE ${S}.person SET public_profile_url = $2 WHERE id = $1 AND public_profile_url IS NULL`, [row.id, p.publicProfileUrl]);
+    }
     const attrs = { foto: p.photo, trajetoria: p.career, segmento: p.segment, coletado_em: ds.collectedAt.slice(0, 10) };
     await db.query(
       `INSERT INTO ${S}.person_extended (person_id, attributes, evidence_id, observed_at) VALUES ($1, $2, $3, $4)
@@ -226,11 +234,16 @@ export function looksLikeMove(name: string, hit: NewsHit): boolean {
 export interface ChangeScanReport { people: number; searched: number; signals: number; errors: number }
 
 /** Uma passada: para cada pessoa com card, busca notícias desde `since` e grava sinais novos (idempotente por pessoa+URL). */
-export async function scanExecutiveChanges(db: Db, search: NewsSearch, opts: { since: Date; maxPeople?: number; ownNews?: (name: string, sinceIso: string) => Promise<NewsHit[]> }): Promise<ChangeScanReport> {
+export async function scanExecutiveChanges(db: Db, search: NewsSearch, opts: { since: Date; maxPeople?: number; now?: Date; ownNews?: (name: string, sinceIso: string) => Promise<NewsHit[]> }): Promise<ChangeScanReport> {
   const people = await listExecutiveCards(db);
   const rep: ChangeScanReport = { people: people.length, searched: 0, signals: 0, errors: 0 };
   const sinceIso = opts.since.toISOString();
-  for (const p of people.slice(0, opts.maxPeople ?? 500)) {
+  // Com mais pessoas que o teto mensal, o ponto de partida gira a cada mês: todos são varridos em rodízio, com o mesmo custo.
+  const max = opts.maxPeople ?? 500;
+  const ref = opts.now ?? new Date();
+  const start = people.length > max ? ((ref.getUTCFullYear() * 12 + ref.getUTCMonth()) * max) % people.length : 0;
+  const turn = people.length > max ? [...people.slice(start), ...people.slice(0, start)].slice(0, max) : people;
+  for (const p of turn) {
     if (!fullName(p.name)) continue;
     let hits: NewsHit[];
     try {
