@@ -154,8 +154,10 @@ export class PgEditorialStore implements EditorialStore {
   }
   async slugTaken(slug: string) {
     const t = schema.editorialArticle;
-    const [r] = await this.db.select({ id: t.articleId }).from(t).where(sql`${t.record}->'draft'->>'slug' = ${slug}`).limit(1);
-    return !!r;
+    // Sem `->`/`->>` no record: a coluna é `json` (texto), e um registro com \u0000 em QUALQUER linha derruba a consulta inteira
+    // (22P05, acervo 17/12 15:55Z). Filtra pelo texto cru (não decodifica escapes) e confirma o draft.slug em JS.
+    const rows = await this.db.select({ record: t.record }).from(t).where(sql`strpos(${t.record}::text, ${JSON.stringify(slug)}) > 0`);
+    return rows.some((r) => (r.record as { draft?: { slug?: unknown } } | null)?.draft?.slug === slug);
   }
   async listArticles() {
     return (await this.db.select({ record: schema.editorialArticle.record }).from(schema.editorialArticle)).map((r) => r.record as ArticleRecord);

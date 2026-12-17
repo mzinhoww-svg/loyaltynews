@@ -65,6 +65,13 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
     expect(await store.slugTaken('slug-b')).toBe(true);
     expect(await store.slugTaken('nada')).toBe(false);
   });
+  it('slugTaken não quebra com registro que tem \\u0000 no JSON (22P05 em produção, 17/12 15:55Z)', async () => {
+    await store.putArticle({ ...(await store.getArticle('b'))!, articleId: 'nul', draft: { slug: 'slug-nul', body: 'a\u0000b' } } as unknown as ArticleRecord);
+    expect(await store.slugTaken('slug-nul')).toBe(true);
+    expect(await store.slugTaken('slug-b')).toBe(true);
+    expect(await store.slugTaken('nada')).toBe(false);
+    expect(await store.slugTaken('slug')).toBe(false);
+  });
   it('listAuditWhere', async () => {
     expect((await store.listAuditWhere({ actions: ['x'], target: 'h1', sinceIso: '2026-12-17T02:00:00.000Z' })).length).toBe(1);
     expect((await store.listAuditWhere({ actions: ['x', 'y'] })).length).toBe(3);
