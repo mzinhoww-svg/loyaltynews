@@ -234,11 +234,16 @@ export function looksLikeMove(name: string, hit: NewsHit): boolean {
 export interface ChangeScanReport { people: number; searched: number; signals: number; errors: number }
 
 /** Uma passada: para cada pessoa com card, busca notícias desde `since` e grava sinais novos (idempotente por pessoa+URL). */
-export async function scanExecutiveChanges(db: Db, search: NewsSearch, opts: { since: Date; maxPeople?: number; ownNews?: (name: string, sinceIso: string) => Promise<NewsHit[]> }): Promise<ChangeScanReport> {
+export async function scanExecutiveChanges(db: Db, search: NewsSearch, opts: { since: Date; maxPeople?: number; now?: Date; ownNews?: (name: string, sinceIso: string) => Promise<NewsHit[]> }): Promise<ChangeScanReport> {
   const people = await listExecutiveCards(db);
   const rep: ChangeScanReport = { people: people.length, searched: 0, signals: 0, errors: 0 };
   const sinceIso = opts.since.toISOString();
-  for (const p of people.slice(0, opts.maxPeople ?? 500)) {
+  // Com mais pessoas que o teto mensal, o ponto de partida gira a cada mês: todos são varridos em rodízio, com o mesmo custo.
+  const max = opts.maxPeople ?? 500;
+  const ref = opts.now ?? new Date();
+  const start = people.length > max ? ((ref.getUTCFullYear() * 12 + ref.getUTCMonth()) * max) % people.length : 0;
+  const turn = people.length > max ? [...people.slice(start), ...people.slice(0, start)].slice(0, max) : people;
+  for (const p of turn) {
     if (!fullName(p.name)) continue;
     let hits: NewsHit[];
     try {
