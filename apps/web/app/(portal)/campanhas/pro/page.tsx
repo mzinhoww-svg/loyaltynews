@@ -135,6 +135,8 @@ export default async function CampanhasProPage({ searchParams }: Props) {
   const transf = comecam.filter((c) => c.t === 'transfer_bonus' && c.p !== null && c.o !== c.d);
   const maior = transf.sort((a, b) => (b.p ?? 0) - (a.p ?? 0))[0];
   const nContra = comecam.filter((c) => c.ca).length;
+  const filtroAtivo = Boolean(f.programa || f.tipo || f.contra);
+  const totalMes = lista.filter((c) => c.i.startsWith(f.mes)).length;
   const cob = cobertura(lista, hoje);
   const maxMes = Math.max(1, ...cob.meses.map((m) => m.total));
   const programasOpc = [...new Set(lista.flatMap((c) => [c.o, c.d]).filter((x): x is string => Boolean(x)))]
@@ -183,11 +185,17 @@ export default async function CampanhasProPage({ searchParams }: Props) {
         </form>
 
         <dl className="lnp-kpis">
-          <div><dt>Começaram no mês</dt><dd className="num">{comecam.length}</dd></div>
+          <div><dt>{filtroAtivo ? 'Começaram no mês (no filtro)' : 'Começaram no mês'}</dt><dd className="num">{comecam.length}</dd></div>
           <div><dt>Transferências bonificadas</dt><dd className="num">{transf.length}</dd></div>
           <div><dt>Maior bônus de transferência</dt><dd>{maior ? <><span className="num">{maior.p}%</span> <small>{nomeProg(arq, maior.o)} → {nomeProg(arq, maior.d)}</small></> : '—'}</dd></div>
           <div><dt>Contra-ataques</dt><dd className="num">{nContra}</dd></div>
         </dl>
+        {f.contra ? (
+          <p className="lnk-ajuda" style={{ margin: 0 }}>
+            Só contra-ataques: {nContra} {nContra === 1 ? 'resposta' : 'respostas'} começaram no mês e {comecam.length - nContra} {comecam.length - nContra === 1 ? 'campanha provocou' : 'campanhas provocaram'} resposta.
+            Sem o filtro, {totalMes} campanhas começaram em {nomeMes(f.mes)}. <a href={com({ contra: false })}>Tirar o filtro</a>
+          </p>
+        ) : filtroAtivo ? <p className="lnk-ajuda" style={{ margin: 0 }}>Números com os filtros aplicados. Sem filtro, {totalMes} campanhas começaram em {nomeMes(f.mes)}.</p> : null}
 
         <Gantt arq={arq} lista={filtradas} mes={f.mes} hoje={hoje} maxLinhas={f.programa ? 99 : 5} hrefProg={(p) => `${com({ programa: p })}#mes-titulo`} />
         <p className="lnk-ajuda lnp-legenda">

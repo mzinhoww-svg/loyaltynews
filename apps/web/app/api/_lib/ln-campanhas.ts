@@ -6,7 +6,8 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { can, type Db } from '@ln/auth';
 import { schema } from '@ln/db';
-import { diaSP, previsao, programById, programName, statusCampanha, type CampanhaParaPrevisao } from '@ln/intelligence';
+import { chaveTodosOsParceiros, diaSP, previsao, programById, programName, statusCampanha, type CampanhaParaPrevisao, type StoredCampaign } from '@ln/intelligence';
+import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
 import {
   ABAS_PUBLICAS, ESTADOS_CURADORIA, TIPOS_CAMPANHA, abaDe, contaNoSite, ordenar, paraPublica, previsaoPublica, slugCampanha,
   type AbaPublica, type CampanhaBase, type CampanhaPublica, type EstadoCuradoria, type PrevisaoPublica, type TipoCampanha,
@@ -92,6 +93,50 @@ export interface DetalheCampanha {
   /** Outras campanhas da mesma chave (origem + destino + tipo), da mais recente para a mais antiga. */
   historico: CampanhaPublica[];
   previsao: PrevisaoPublica;
+  /** Contexto desde jan/2022 (motor + histórico curado), da mesma combinação. Ausente em resposta antiga. */
+  contexto?: ContextoCampanha | null;
+}
+
+export interface ContextoCampanha {
+  total: number; desde: string; n12m: number; media12m: number | null; mediaTotal: number | null; maiorTotal: number | null;
+  /** Bônus desta campanha diante da média de 12 meses (±5%). */
+  posicao: 'acima' | 'na_media' | 'abaixo' | null;
+  /** Campanhas anteriores desta combinação, da mais recente, até 12. */
+  anteriores: Array<{ inicio: string; fim: string | null; bonus: number | null; todosOsParceiros: boolean; link: string }>;
+}
+
+const DIA = 86_400_000;
+type Ponto = { inicio: string; fim: string | null; bonus: number | null; todosOsParceiros: boolean; link: string };
+const media = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+
+/**
+ * Contexto de uma combinação desde jan/2022: campanhas do motor somadas ao histórico curado (a do motor vence com início a até 4 dias),
+ * e, numa transferência de uma origem, as campanhas "todos os parceiros" do destino. Puro, para teste.
+ */
+export function contextoDaCombinacao(alvo: Pick<CampanhaBase, 'id' | 'chave' | 'inicio' | 'bonus'>, motor: CampanhaBase[], historico: readonly StoredCampaign[], agora: Date): ContextoCampanha | null {
+  const todos = chaveTodosOsParceiros(alvo.chave);
+  const chaves = new Set([alvo.chave, ...(todos ? [todos] : [])]);
+  const pontos: Ponto[] = [];
+  const junto = (p: Ponto) => { const t = Date.parse(p.inicio); return pontos.some((x) => Math.abs(Date.parse(x.inicio) - t) <= 4 * DIA); };
+  // primeiro os da própria chave (motor, depois histórico), depois os "todos os parceiros"
+  for (const k of [alvo.chave, ...(todos ? [todos] : [])]) {
+    for (const b of motor) if (b.chave === k) { const p = { inicio: b.inicio, fim: b.fim, bonus: b.bonus, todosOsParceiros: b.todosOsParceiros, link: b.link }; if (!junto(p)) pontos.push(p); }
+    for (const h of historico) if (h.pairKey === k) { const p = { inicio: h.firstSeenAt, fim: h.validTo, bonus: h.bonusPct, todosOsParceiros: h.allPartners, link: h.firstUrl }; if (!junto(p)) pontos.push(p); }
+  }
+  if (!chaves.size || !pontos.length) return null;
+  pontos.sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const t = agora.getTime();
+  const bs = (xs: Ponto[]) => xs.map((x) => x.bonus).filter((v): v is number => v !== null);
+  const ano = pontos.filter((p) => t - Date.parse(p.inicio) <= 365 * DIA);
+  const m12 = media(bs(ano));
+  const tAlvo = Date.parse(alvo.inicio);
+  const anteriores = pontos.filter((p) => Date.parse(p.inicio) < tAlvo - 4 * DIA).slice(0, 12);
+  return {
+    total: pontos.length, desde: pontos.at(-1)!.inicio, n12m: ano.length, media12m: m12, mediaTotal: media(bs(pontos)),
+    maiorTotal: bs(pontos).length ? Math.max(...bs(pontos)) : null,
+    posicao: alvo.bonus === null || m12 === null ? null : alvo.bonus > m12 * 1.05 ? 'acima' : alvo.bonus < m12 * 0.95 ? 'abaixo' : 'na_media',
+    anteriores,
+  };
 }
 
 export async function lerCampanhaPublica(db: Db, slug: string, agora: Date): Promise<DetalheCampanha | null> {
@@ -104,6 +149,7 @@ export async function lerCampanhaPublica(db: Db, slug: string, agora: Date): Pro
     campanha: paraPublica(alvo, agora, nomes),
     historico: ordenar('historico', mesma),
     previsao: previsaoPublica(previsaoDaChave(base, alvo.chave, agora)),
+    contexto: contextoDaCombinacao(alvo, validas, await historicoParaProdutos(agora), agora),
   };
 }
 

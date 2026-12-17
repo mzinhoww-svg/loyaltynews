@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BotaoLink, Breadcrumb, Painel, Selo, SeloExemplo, StatusCampanha } from '@ln/ui';
+import { BotaoLink, Breadcrumb, Indicador, LinhaDeIndicadores, Painel, Selo, SeloExemplo, SeloLogo, StatusCampanha } from '@ln/ui';
 import { AvisosFlutuantes } from '@ln/ui';
 import { contaLigada } from '../../_lib/conta-ln';
 import { CriarAlerta } from '../../conta/_components/AcoesConta';
@@ -11,7 +11,8 @@ import { SITE_URL } from '../../_lib/site';
 import { campanhasDeExemplo, lerDetalheCampanha } from '../../_lib/campanhas-ln';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import { dataCurta } from '@/lib/ln/programas';
-import { ListaCampanhas, PrevisaoCampanha, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
+import { ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
+import type { ContextoCampanha } from '@/app/api/_lib/ln-campanhas';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function CampanhaPage({ params }: Props) {
   const c = d.campanha;
   const exemplo = campanhasDeExemplo();
   const bonus = textoBonus(c);
-  const programa = (p: CampanhaProg) => (p ? (p.slug ? <Link href={`/programas/${p.slug}`}>{p.nome}</Link> : p.nome) : null);
+  const programa = (p: CampanhaProg) => (p ? <span className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'nowrap' }}><SeloLogo nome={p.nome} src={logoDoPrograma(p)} />{p.slug ? <Link href={`/programas/${p.slug}`}>{p.nome}</Link> : p.nome}</span> : null);
   const ld = [
     breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Campanhas', path: '/campanhas' }, { nome: c.titulo }]),
     {
@@ -53,7 +54,10 @@ export default async function CampanhaPage({ params }: Props) {
       <div className="lnk-tela">
         <header className="lnk-pilha" style={{ gap: 10 }}>
           <p className="lnk-ajuda" style={{ margin: 0, fontWeight: 600 }}>{c.tipoRotulo}{c.relampago ? ' · relâmpago' : ''}</p>
-          <h1 style={{ margin: 0 }}>{c.titulo}</h1>
+          <div className="lnk-linha" style={{ gap: 12, alignItems: 'center', flexWrap: 'nowrap' }}>
+            <Logos c={c} />
+            <h1 style={{ margin: 0 }}>{c.titulo}</h1>
+          </div>
           <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
             <StatusCampanha status={statusVisual(c.status)} />
             <span>{textoPrazo(c)}</span>
@@ -82,7 +86,14 @@ export default async function CampanhaPage({ params }: Props) {
             <div className="lnk-pilha" style={{ gap: 12 }}>
               <section className="lnk-secao" aria-labelledby="t-condicoes">
                 <h3 id="t-condicoes">Condições</h3>
-                {c.condicoes ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{c.condicoes}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Consulte as condições completas na fonte oficial.</p>}
+                {c.condicoes ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{c.condicoes}</p> : (
+                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    {bonus && c.tipo === 'transfer_bonus' ? <li>{`"${bonus}" é o teto da campanha: o percentual de cada pessoa sai das faixas do regulamento (clube, categoria ou cartão).`}</li> : null}
+                    {c.fim ? <li>Vale até {dataCurta(c.fim)}, pelo que a fonte informou.</li> : <li>A fonte não informou a data de fim: confira no regulamento antes de transferir.</li>}
+                    {c.todosOsParceiros ? <li>Vale para todos os parceiros do programa.</li> : null}
+                    <li>Regras completas (mínimo, limite e quem participa) estão no regulamento do programa, pelo link da fonte abaixo.</li>
+                  </ul>
+                )}
               </section>
               <section className="lnk-secao" aria-labelledby="t-como">
                 <h3 id="t-como">Como participar</h3>
@@ -107,6 +118,8 @@ export default async function CampanhaPage({ params }: Props) {
           </Painel>
         </div>
 
+        {d.contexto ? <Contexto x={d.contexto} bonus={c.bonus} /> : null}
+
         <Painel titulo="Histórico desta combinação" id="historico">
           {d.historico.length ? <ListaCampanhas campanhas={d.historico} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
         </Painel>
@@ -117,3 +130,47 @@ export default async function CampanhaPage({ params }: Props) {
 }
 
 type CampanhaProg = { id: string; nome: string; slug: string | null } | null;
+
+const pctTxt = (v: number | null) => (v === null ? null : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
+const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abaixo da média' } as const;
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const mesAno = (iso: string) => { const d = new Date(Date.parse(iso) - 3 * 3_600_000); return `${MESES[d.getUTCMonth()]}/${d.getUTCFullYear()}`; };
+
+/** Contexto desde 2022: quantas vezes a combinação apareceu, bônus médio e maior, posição deste bônus e as campanhas anteriores. */
+function Contexto({ x, bonus }: { x: ContextoCampanha; bonus: number | null }) {
+  const ultima = x.anteriores[0];
+  return (
+    <Painel titulo={`Contexto desde ${mesAno(x.desde)}`} id="contexto" icone="history">
+      <div className="lnk-pilha" style={{ gap: 16 }}>
+        <LinhaDeIndicadores rotulo="Contexto da combinação">
+          <Indicador icone="calendar-days" rotulo={`Campanhas desde ${mesAno(x.desde)}`} valor={String(x.total)} />
+          <Indicador icone="percent" rotulo="Bônus médio em 12 meses" valor={pctTxt(x.media12m)} />
+          <Indicador icone="percent" rotulo="Bônus médio no histórico" valor={pctTxt(x.mediaTotal)} />
+          <Indicador icone="trending-up" rotulo="Maior bônus no histórico" valor={pctTxt(x.maiorTotal)} />
+        </LinhaDeIndicadores>
+        <p style={{ margin: 0 }}>
+          {bonus !== null && x.posicao && x.media12m !== null ? <>Este bônus de <strong>{pctTxt(bonus)}</strong> está <strong>{POSICAO[x.posicao]}</strong> dos últimos 12 meses ({pctTxt(x.media12m)}, {x.n12m} {x.n12m === 1 ? 'campanha' : 'campanhas'}). </> : null}
+          {ultima ? <>A campanha anterior começou em {dataCurta(ultima.inicio)}{ultima.bonus !== null ? <> com {pctTxt(ultima.bonus)}</> : null}{ultima.todosOsParceiros ? ' (todos os parceiros)' : ''}.</> : 'É a primeira campanha desta combinação desde 2022.'}
+        </p>
+        {x.anteriores.length ? (
+          <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label="Campanhas anteriores desta combinação">
+            <table className="lnk-tabela">
+              <thead><tr><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Bônus</th><th scope="col">Fonte</th></tr></thead>
+              <tbody>
+                {x.anteriores.map((a) => (
+                  <tr key={`${a.inicio}${a.link}`}>
+                    <td>{dataCurta(a.inicio)}</td>
+                    <td className={a.fim ? undefined : 'is-vazio'}>{a.fim ? dataCurta(a.fim) : 'n/c'}</td>
+                    <td><strong>{pctTxt(a.bonus) ?? 'n/c'}</strong>{a.todosOsParceiros ? ' · todos os parceiros' : ''}</td>
+                    <td><a href={a.link} target="_blank" rel="noopener noreferrer">Abrir</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        <p className="lnk-ajuda" style={{ margin: 0 }}>Base LN: campanhas lidas desde jan/2022 em Passageiro de Primeira, Pontos pra Voar e Mestre das Milhas, mais o radar ao vivo. <Link href="/campanhas/pro">Ver no Campanhas Pro</Link>.</p>
+      </div>
+    </Painel>
+  );
+}
