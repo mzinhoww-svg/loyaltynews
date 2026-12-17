@@ -14,7 +14,11 @@ import * as promocoesRoute from '@/app/api/studio/promocoes/route';
 import * as promocaoRoute from '@/app/api/studio/promocoes/[id]/route';
 import * as promocaoTransicaoRoute from '@/app/api/studio/promocoes/[id]/transicao/route';
 import * as promocaoPatrocinioRoute from '@/app/api/studio/promocoes/[id]/patrocinio/route';
+import * as newsletterRoute from '@/app/api/studio/newsletter/route';
+import * as edicaoRoute from '@/app/api/studio/newsletter/[id]/route';
+import * as edicaoAcaoRoute from '@/app/api/studio/newsletter/[id]/acao/route';
 import type { ItemPromocao } from '@/app/api/_lib/ln-campanhas';
+import type { EdicaoApi } from '@/app/api/_lib/ln-newsletter';
 import type { CampanhaPublica } from '@/lib/ln/campanhas';
 import type { Previsao } from '@ln/intelligence';
 import type { Bloco, ConteudoPrograma, ProgramaPublico, StatusEditorial, TipoPrograma } from '@/lib/ln/programas';
@@ -44,6 +48,13 @@ export interface MarcaItem {
 const PR = '/api/studio/programas';
 const MA = '/api/studio/marcas';
 const PM = '/api/studio/promocoes';
+const NL = '/api/studio/newsletter';
+
+export type { EdicaoApi };
+export interface PainelNewsletter {
+  edicoes: EdicaoApi[]; funil: { etapa: number; chegaram: number }[]; inscritos: { the_loyal: number; the_loyal_pro: number; alertas_campanhas: number };
+  alertasHoje: { pessoas: number; campanhas: number }; retidos: Record<string, number>; proLigada: boolean;
+}
 
 export type { ItemPromocao };
 export interface IndicadoresPromocoes { ativas: number; proximas: number; paraVerificar: number; encerradasNaSemana: number }
@@ -86,5 +97,12 @@ export const apiLn = {
     editar: (id: string, corpo: unknown) => chamar(com(promocaoRoute.PATCH, { id }), `${PM}/${id}`, { metodo: 'PATCH', corpo }),
     transitar: (id: string, corpo: unknown) => chamar(com(promocaoTransicaoRoute.POST, { id }), `${PM}/${id}/transicao`, { metodo: 'POST', corpo }),
     patrocinio: (id: string, corpo: unknown) => chamar(com(promocaoPatrocinioRoute.POST, { id }), `${PM}/${id}/patrocinio`, { metodo: 'POST', corpo }),
+  },
+  newsletter: {
+    painel: () => chamar<{ data: PainelNewsletter }>(newsletterRoute.GET as Despachante, NL),
+    criar: (corpo: unknown) => chamar<{ data: { id: string } }>(newsletterRoute.POST as Despachante, NL, { metodo: 'POST', corpo }),
+    obter: (id: string) => chamar<{ data: { edicao: EdicaoApi; previa: { html: string; texto: string; cabecalhos: Record<string, string> } } }>(com(edicaoRoute.GET, { id }), `${NL}/${id}`),
+    editar: (id: string, corpo: unknown) => chamar(com(edicaoRoute.PATCH, { id }), `${NL}/${id}`, { metodo: 'PATCH', corpo }),
+    acao: (id: string, corpo: unknown) => chamar(com(edicaoAcaoRoute.POST, { id }), `${NL}/${id}/acao`, { metodo: 'POST', corpo }),
   },
 };

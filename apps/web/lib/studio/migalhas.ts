@@ -39,6 +39,7 @@ const PAGINAS: readonly (readonly [RegExp, string])[] = [
   [/^piloto\/violacoes$/, 'Violações do piloto'],
   [/^piloto\/[^/]+$/, 'Matéria do piloto'],
   [/^promocoes\/nova$/, 'Registrar campanha'],
+  [/^newsletter\/[^/]+$/, 'Edição'],
   [/^promocoes\/[^/]+$/, 'Campanha'],
   [/^programas\/[^/]+$/, 'Programa'],
   [/^programas\/[^/]+\/previa$/, 'Prévia da página'],

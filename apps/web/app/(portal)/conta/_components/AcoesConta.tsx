@@ -45,7 +45,7 @@ export function SeguirPrograma({ programa, nome }: { programa: string; nome: str
         if (!sim) void seguir(true);
       }
     });
-  }, [programa]); // eslint-disable-line
+  }, [programa]);
   if (estado === 'carregando') return <Botao icone="star" disabled>Seguir programa</Botao>;
   return estado === 'sim'
     ? <Botao icone="check" aria-pressed onClick={() => seguir(false)}>Seguindo</Botao>
@@ -70,6 +70,6 @@ export function CriarAlerta({ programa, nomePrograma, tipo, variante = 'quieto' 
   }
   useEffect(() => {
     if (new URL(window.location.href).searchParams.get('acao') === chave && limparAcao()) void criar();
-  }, [chave]); // eslint-disable-line
+  }, [chave]);
   return <Botao variante={variante} icone={feito ? 'check' : 'bell-ring'} onClick={criar} disabled={feito}>{feito ? 'Alerta criado' : 'Criar alerta'}</Botao>;
 }

@@ -26,7 +26,7 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
-  useEffect(() => { enviarEvento('cadastro_etapa_vista', { etapa, perfil: perfil ?? undefined }); }, [etapa]); // eslint-disable-line
+  useEffect(() => { enviarEvento('cadastro_etapa_vista', { etapa, perfil: perfil ?? undefined }); }, [etapa]);
 
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();

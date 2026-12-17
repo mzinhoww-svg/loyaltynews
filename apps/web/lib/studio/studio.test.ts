@@ -10,10 +10,10 @@ const sess = (roles: Session['roles'], mfa = true): Session => ({ userId: 'u', e
 
 
 describe('módulos do Studio', () => {
-  it('cobre os 33 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2, + Radar de campanhas + Executivos, DP-138 + Catálogo de componentes + Programas, Marcas e Promoções dos programas do LN 2027) pedidos, com slugs únicos', () => {
-    expect(MODULES).toHaveLength(33);
-    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(33);
-    for (const slug of ['cms', 'fontes', 'publicacoes', 'agenda', 'editorias', 'home-menus', 'seo', 'midia', 'social', 'creative', 'entidades', 'organogramas', 'executivos', 'watchlists', 'radar', 'crm', 'inventario', 'campanhas', 'analytics', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria', 'configuracoes', 'permissoes', 'programas', 'marcas', 'promocoes']) {
+  it('cobre os 34 módulos (25 + Pedidos do titular e Leitura do piloto, Studio 2, + Radar de campanhas + Executivos, DP-138 + Catálogo de componentes + Programas, Marcas, Promoções dos programas e Newsletter do LN 2027) pedidos, com slugs únicos', () => {
+    expect(MODULES).toHaveLength(34);
+    expect(new Set(MODULES.map((m) => m.slug)).size).toBe(34);
+    for (const slug of ['cms', 'fontes', 'publicacoes', 'agenda', 'editorias', 'home-menus', 'seo', 'midia', 'social', 'creative', 'entidades', 'organogramas', 'executivos', 'watchlists', 'radar', 'crm', 'inventario', 'campanhas', 'analytics', 'organizacao', 'reunioes', 'decisoes', 'modelops', 'finops', 'auditoria', 'configuracoes', 'permissoes', 'programas', 'marcas', 'promocoes', 'newsletter']) {
       expect(findModule(slug), slug).toBeDefined();
     }
   });
@@ -32,7 +32,7 @@ describe('módulos do Studio', () => {
     expect(com).toContain('crm');
     expect(com).not.toContain('cms');
     expect(com).not.toContain('finops');
-    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(30); // 33 menos os 3 retirados (editorias, configurações, permissões)
+    expect(visibleModules(sess(['admin']), () => true)).toHaveLength(31); // 34 (com a Newsletter da Fase 3) menos os 3 retirados (editorias, configurações, permissões)
   });
   it('diretório do Intelligence (entidades, organogramas, watchlists) some sem a flag; radar e pedidos do titular ficam', () => {
     const sem = visibleModules(sess(['admin'])).map((m) => m.slug);

@@ -12,6 +12,8 @@ export const RESOURCES = [
   'programas', 'marcas',
   /** LN 2027, Fase 2: curadoria das campanhas dos programas ("Promoções dos programas"); patrocínio: comercial marca, chefia aprova. */
   'promocoes',
+  /** LN 2027, Fase 3: Studio > Newsletter (edições da The Loyal e da Pro). Patrocínio: só o comercial edita o bloco. */
+  'newsletter',
 ] as const;
 export type Resource = (typeof RESOURCES)[number];
 
@@ -28,6 +30,7 @@ const MATRIX: Record<Role, Grant> = {
     entidades: CRUD, inventario: ['read'], campanhas: ['read'], social: ['read', 'create', 'publish'], site: ['read', 'create', 'update', 'transition', 'publish'], orcamento: ['read'], auditoria: ['read'],
     titular: ['read', 'update', 'transition'],
     programas: [...CRUD, 'transition', 'publish'], marcas: [...CRUD, 'publish'], promocoes: [...CRUD, 'transition', 'publish'],
+    newsletter: [...CRUD, 'transition', 'publish'],
   },
   editor: {
     editorias: ['read'], materias: ['read', 'create', 'update', 'transition'], fontes: ['read', 'create', 'update'],
@@ -37,10 +40,12 @@ const MATRIX: Record<Role, Grant> = {
     programas: ['read', 'create', 'update', 'transition'], marcas: ['read', 'create', 'update'],
     // Confere ou descarta campanha e registra a que o motor não leu; aprovar patrocínio é da chefia.
     promocoes: ['read', 'create', 'update', 'transition'],
+    // Monta, pré-visualiza, envia teste e agenda a edição; o bloco de patrocínio é do comercial (conferido na API).
+    newsletter: ['read', 'create', 'update', 'transition'],
   },
   revisor: {
     editorias: ['read'], materias: ['read', 'transition'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'], social: ['read'], site: ['read'],
-    programas: ['read'], marcas: ['read'], promocoes: ['read'],
+    programas: ['read'], marcas: ['read'], promocoes: ['read'], newsletter: ['read'],
   },
   comercial: {
     midia: ['read'], agenda: ['read'], inventario: CRUD, campanhas: [...CRUD, 'transition'], entidades: ['read'],
@@ -48,6 +53,8 @@ const MATRIX: Record<Role, Grant> = {
     programas: ['read'], marcas: ['read', 'create', 'update'],
     // Comercial só marca o patrocínio (a API limita os campos); a chefia aprova o selo.
     promocoes: ['read', 'update'],
+    // Edita só o bloco de patrocínio da edição (a API recusa o resto).
+    newsletter: ['read', 'update'],
   },
   leitor: {
     editorias: ['read'], materias: ['read'], fontes: ['read'], midia: ['read'], agenda: ['read'], entidades: ['read'],

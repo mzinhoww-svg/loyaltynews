@@ -73,7 +73,7 @@ export function confereSenha(senha: string, guardado: string | null | undefined)
 /** Caminho do próprio site para depois de entrar. Qualquer outra coisa vira /conta. */
 export function destinoSeguro(d: unknown): string | null {
   if (typeof d !== 'string' || d.length > 300) return null;
-  if (!d.startsWith('/') || d.startsWith('//') || d.includes('\\') || /[\u0000-\u001f]/.test(d)) return null;
+  if (!d.startsWith('/') || d.startsWith('//') || d.includes('\\') || [...d].some((ch) => ch.charCodeAt(0) < 32)) return null;
   return d;
 }
 
