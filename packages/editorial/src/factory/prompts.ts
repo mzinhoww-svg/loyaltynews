@@ -1,18 +1,34 @@
 import { EDITORIAS, SIGNATURE } from '../types';
 
-/** DP-124: escopo de cada editoria na triagem (o modelo decide relevância contra as 10, não contra "fidelidade" só). */
+/**
+ * DP-124: escopo de cada editoria na triagem (o modelo decide relevância contra as 10, não contra "fidelidade" só).
+ * Refino de 17/12/2026 (pedido do proprietário: editorias mal distribuídas, Bancos & Cartões com 3 matérias e Travel com 43% do
+ * portal): cada escopo diz o que entra e o desempate pelo PROTAGONISTA do fato fica em TRIAGE_TIEBREAK.
+ */
 const TRIAGE_SCOPE_BY_SLUG: Record<string, string> = {
-  mercado: 'mercado: negócios, resultados, aquisições, executivos e estratégia de empresas do setor de fidelidade, pagamentos, varejo, viagens e relacionamento',
-  programas: 'programas: programas de fidelidade e de vantagens (regras, parcerias, lançamentos, campanhas)',
-  pontos: 'pontos: pontos e milhas (acúmulo, resgate, transferências bonificadas, promoções)',
-  bancos: 'bancos: bancos, fintechs e cartões (cartões com benefícios, anuidade, salas VIP, open finance, meios de pagamento)',
-  varejo: 'varejo: varejo, e-commerce, marketplaces, cupons, cashback e clubes de assinatura',
-  travel: 'travel: companhias aéreas, aeroportos, hotelaria, turismo e cruzeiros',
-  tech: 'tech: LoyaltyTech, martech, plataformas, dados e IA aplicados a fidelidade, marketing e relacionamento',
-  crm: 'crm: CRM, experiência do cliente, atendimento, retenção, engajamento e marketing de relacionamento',
-  global: 'global: fidelidade e viagens no exterior',
-  regulacao: 'regulacao: proteção de dados (LGPD/ANPD), defesa do consumidor, regras da aviação e do setor financeiro que afetem clientes',
+  mercado: 'mercado: negócios das empresas do setor (fidelidade, pagamentos, varejo, viagens, relacionamento): resultados, aquisições, reestruturação, marcas corporativas, troca de executivos, perspectivas e pesquisas de mercado',
+  programas: 'programas: programas de fidelidade e de vantagens e seus clubes de assinatura (regras, categorias, parcerias, lançamentos, adesão e upgrade de clube, mudanças de regulamento)',
+  pontos: 'pontos: pontos e milhas no dia a dia do consumidor (promoções de acúmulo, transferências bonificadas, resgates com desconto, validade)',
+  bancos: 'bancos: bancos, fintechs, bandeiras (Visa, Mastercard, Elo, Amex) e cartões: lançamento e benefício de cartão (salas VIP, status, seguros, anuidade), cartão co-branded e campanha só para quem tem o cartão, conta, carteira digital, Pix, crédito e regras específicas de bancos, crédito e cartões',
+  varejo: 'varejo: varejo físico e on-line, marketplaces, cupons, cashback de loja, clubes de assinatura de varejistas e lojas',
+  travel: 'travel: aviação, aeroportos, hotelaria, turismo, agências e cruzeiros NO BRASIL ou com rota ou venda para o Brasil',
+  tech: 'tech: tecnologia, plataformas, aplicativos, dados e IA lançados ou adotados por empresas do setor (inclusive de viagens, bancos e varejo)',
+  crm: 'crm: CRM, experiência do cliente, atendimento, falhas de atendimento ao público, retenção, engajamento e marketing de relacionamento',
+  global: 'global: fatos do exterior sem efeito direto no Brasil: programas, aéreas, hotéis, fabricantes e destinos estrangeiros',
+  regulacao: 'regulacao: proteção de dados (LGPD/ANPD) e vazamentos, defesa do consumidor, telecom, plataformas digitais, regras da aviação e do turismo',
 };
+/** Desempate quando a pauta cabe em mais de uma editoria: vale o protagonista do fato, nesta ordem. */
+const TRIAGE_TIEBREAK = [
+  'Desempate (a pauta cabe em mais de uma editoria): escolha pelo PROTAGONISTA do fato, nesta ordem.',
+  '1. Banco, fintech, bandeira ou cartão é quem lança, muda ou dá o benefício (inclusive campanha só para clientes do cartão e cashback de fintech que vira pontos) → bancos. Regra nova só para bancos, crédito ou cartões → bancos.',
+  '2. Programa dá bônus em transferência de pontos de um banco → pontos (o programa paga o bônus).',
+  '3. Executivo, resultado, aquisição, reestruturação ou marca corporativa → mercado, mesmo em aérea, hotel ou agência.',
+  '4. Plataforma, app, sistema ou IA de uma empresa de viagens, banco ou varejo → tech.',
+  '5. Falha de site, app ou atendimento ao cliente → crm. Vazamento de dados → regulacao.',
+  '6. Empresa ou destino estrangeiro sem rota, venda ou regra para o Brasil (inclusive programas de fidelidade estrangeiros) → global.',
+  '7. Adesão, upgrade ou mudança de clube e de regulamento de programa → programas; promoção pontual de acúmulo ou resgate → pontos.',
+  'Use travel só quando nenhuma regra acima se aplica.',
+].join('\n');
 const TRIAGE_SCOPE = EDITORIAS.map((e) => `- ${TRIAGE_SCOPE_BY_SLUG[e] ?? e}`).join('\n');
 import { RESUMO_MAX } from '../publishable';
 import type { GatewayRequest, TaskClass } from '../gateway';
@@ -62,7 +78,7 @@ export const TOM_DE_VOZ = [
 ].join('\n');
 
 const FORMAT: Record<TaskClass, string> = {
-  triage: `Tarefa: triagem. Decida se a pauta tem ângulo para ALGUMA das 10 editorias do portal e escolha a mais adequada.\n${TRIAGE_SCOPE}\nRelevante = o fato principal tem ligação clara com pelo menos uma editoria, mesmo vindo de veículo de finanças, marketing, tecnologia ou negócios (ex.: banco lançando cartão ou benefício, varejista com programa ou cashback, empresa de CX/CRM, IA aplicada a relacionamento com cliente, regra de proteção de dados ou do consumidor, aérea ou hotel). Não relevante = política, bolsa, câmbio, economia geral ou assunto sem ligação com nenhuma editoria.\nFormato: {"relevant": boolean, "editoria": "<slug>"}`,
+  triage: `Tarefa: triagem. Decida se a pauta tem ângulo para ALGUMA das 10 editorias do portal e escolha a mais adequada.\n${TRIAGE_SCOPE}\n${TRIAGE_TIEBREAK}\nRelevante = o fato principal tem ligação clara com pelo menos uma editoria, mesmo vindo de veículo de finanças, marketing, tecnologia ou negócios (ex.: banco lançando cartão ou benefício, varejista com programa ou cashback, empresa de CX/CRM, IA aplicada a relacionamento com cliente, regra de proteção de dados ou do consumidor, aérea ou hotel). Não relevante = política, bolsa, câmbio, economia geral ou assunto sem ligação com nenhuma editoria.\nFormato: {"relevant": boolean, "editoria": "<slug>"}`,
   context: 'Tarefa: contexto. Liste notas de contexto úteis, cada uma ancorada em evidências.\nFormato: {"notes": [{"text": string, "evidenceIds": [string]}]} (evidenceIds obrigatórios e existentes).',
   draft: [
     'Tarefa: redigir a matéria a partir das evidências, em português do Brasil, tom jornalístico direto.',
