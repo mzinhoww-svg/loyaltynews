@@ -75,9 +75,18 @@ describe('mapa de empresas (empresas.ts)', () => {
   test('palavras comuns e produtos não viram marcação', () => {
     const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
     assert.deepEqual(t('O céu azul e a esfera do gol.'), []);
-    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), []);
+    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), ['TudoAzul']);
+    assert.deepEqual(t('Ele visa a caixa, o elo, a pedra (stone), a rede, o delta e a natura do tim.'), []);
+    assert.deepEqual(t('O Shell Box e a United States Navy.'), []);
     assert.deepEqual(t('A Gol e a Azul anunciam; Livelo e Esfera também.'), ['GOL Linhas Aéreas', 'Azul Linhas Aéreas Brasileiras', 'Livelo Brasil', 'Esfera']);
     assert.deepEqual(t('Clientes do Km de Vantagens, da Ipiranga.'), ['Km de Vantagens', 'Ipiranga']);
+  });
+  test('empresas estrangeiras e de pagamento também marcam (Air France, KLM, Mastercard...)', () => {
+    const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
+    assert.deepEqual(t('Air France e KLM passam a vender voos da Azul.'), ['Air France', 'KLM Royal Dutch Airlines', 'Azul Linhas Aéreas Brasileiras']);
+    assert.deepEqual(t('Cartões Visa e Mastercard do Itaú dão pontos na Livelo.'), ['Visa', 'Mastercard', 'Itaú Unibanco', 'Livelo Brasil']);
+    const { commentary } = buildCommentary('M\nA KLM avisa.');
+    assert.equal(commentary, 'M\nA @[KLM Royal Dutch Airlines](urn:li:organization:2441) avisa.');
   });
 });
 

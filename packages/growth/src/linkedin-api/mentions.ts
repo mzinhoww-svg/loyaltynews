@@ -23,7 +23,7 @@ export interface CompanyPage extends OrgMention {
 export const LINKEDIN_COMPANY_PAGES: readonly CompanyPage[] = Object.freeze(EMPRESAS);
 
 /** No máximo tantas marcações por post (mais que isso parece spam). */
-export const MAX_MENTIONS = 5;
+export const MAX_MENTIONS = 10;
 
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 
