@@ -21,13 +21,12 @@ const PAGES: CompanyPage[] = [
 
 describe('conteúdo do Postiz', () => {
   const post = 'Latam muda regra\n\nA Latam avisa <assinantes> & clientes.\n\nLeia: https://www.loyaltynews.com.br/noticia/x?utm_source=linkedin\n\n#Fidelidade';
-  test('linha de menção antes do link, HTML escapado, texto sem little text', () => {
+  test('marcação dentro do texto, HTML escapado, texto sem little text', () => {
     const { html, mentioned } = buildPostizContent(post, PAGES);
     assert.deepEqual(mentioned, [{ name: 'LATAM Airlines', orgId: '10116844' }]);
     assert.equal(
       html,
-      '<p>Latam muda regra</p><p></p><p>A Latam avisa &lt;assinantes&gt; &amp; clientes.</p><p></p>' +
-        '<p>Na matéria: <span data-mention-id="10116844" data-mention-label="LATAM Airlines">@LATAM Airlines</span></p><p></p>' +
+      '<p>Latam muda regra</p><p></p><p>A <span data-mention-id="10116844" data-mention-label="LATAM Airlines">@LATAM Airlines</span> avisa &lt;assinantes&gt; &amp; clientes.</p><p></p>' +
         '<p>Leia: https://www.loyaltynews.com.br/noticia/x?utm_source=linkedin</p><p></p><p>#Fidelidade</p>',
     );
   });

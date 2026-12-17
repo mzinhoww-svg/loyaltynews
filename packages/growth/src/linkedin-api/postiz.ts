@@ -4,7 +4,7 @@
 // escapando o resto do texto. Só o canal `linkedin-page` (página de empresa); perfil pessoal é recusado.
 // Chave só como env `LN_POSTIZ_API_KEY` no worker (repo público).
 
-import { findCompanies, MENTION_LINE_PREFIX, type CompanyPage, LINKEDIN_COMPANY_PAGES } from './mentions';
+import { splitMentions, type CompanyPage, LINKEDIN_COMPANY_PAGES } from './mentions';
 import type { OrgMention } from './little-text';
 
 export const POSTIZ_API_BASE_DEFAULT = 'https://api.postiz.com/public/v1';
@@ -122,24 +122,14 @@ export interface PostizContent {
 }
 
 /**
- * Mesmo texto do post da mLabs, em HTML do Postiz, com a linha "Na matéria: @Empresa, …" antes da linha do link (mesma regra de
- * `buildCommentary`). O texto NÃO é escapado em little text: o Postiz faz isso e preserva só as menções.
+ * Mesmo texto do post da mLabs, em HTML do Postiz (um `<p>` por linha), com a marcação na primeira citação de cada empresa
+ * (`splitMentions`). O texto NÃO é escapado em little text: o Postiz faz isso e preserva só as menções.
  */
 export function buildPostizContent(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): PostizContent {
-  const companies = findCompanies(text, pages);
-  let lines = text.replace(/\n+$/, '').split('\n').map((l) => escHtml(l));
-  if (companies.length) {
-    const raw = text.replace(/\n+$/, '').split('\n');
-    let at = raw.findIndex((l) => /https?:\/\//.test(l));
-    if (at < 0) at = raw.length;
-    const head = lines.slice(0, at);
-    while (head.length && !head[head.length - 1]!.trim()) head.pop();
-    const tail = lines.slice(at);
-    const mention = `${MENTION_LINE_PREFIX} ${companies.map(mentionSpan).join(', ')}`;
-    lines = tail.length ? [...head, '', mention, '', ...tail] : [...head, '', mention];
-  }
-  const html = lines.map((l) => `<p>${l}</p>`).join('');
-  return { html, mentioned: companies.map((c) => ({ name: c.name, orgId: c.orgId })) };
+  const parts = splitMentions(text.replace(/\n+$/, ''), pages);
+  const inline = parts.map((p) => (typeof p === 'string' ? escHtml(p) : mentionSpan(p))).join('');
+  const html = inline.split('\n').map((l) => `<p>${l}</p>`).join('');
+  return { html, mentioned: parts.filter((p): p is OrgMention => typeof p !== 'string') };
 }
 
 /**

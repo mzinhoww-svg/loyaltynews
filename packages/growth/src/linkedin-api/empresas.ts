@@ -7,7 +7,7 @@ import type { CompanyPage } from './mentions';
 
 export const EMPRESAS: CompanyPage[] = [
   // conferido 16/12/2026: linkedin.com/company/latam_airlines (≈3,5 mi seguidores)
-  { name: 'LATAM Airlines', orgId: '10116844', aliases: ['Latam', 'LATAM Airlines Brasil', 'Latam Airlines'] },
+  { name: 'LATAM Airlines', orgId: '10116844', aliases: ['Latam', 'LATAM Airlines Brasil', 'Latam Airlines'], naoAntesDe: ['Pass'] },
   // conferido 16/12/2026: linkedin.com/company/smiles (≈3,5 mi seguidores)
   { name: 'Smiles', orgId: '3477383', aliases: ['Smiles'] },
 ];
