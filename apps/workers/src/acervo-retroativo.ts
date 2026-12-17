@@ -9,7 +9,8 @@
 //    Assim a Fábrica do dia a dia (degrau de 84% para tarefas essenciais) nunca fica sem verba por causa do acervo. Subir o teto é do dono.
 //    Além disso, o acervo tem verba própria no mês (US$ 30 em janeiro de 2027, US$ 2 nos demais; ver tetoDoMes): soma, no ledger, o gasto real das chamadas das
 //    matérias que o acervo já processou no mês (a chave de idempotência começa pelo id da matéria).
-//  - Seleção (sem modelo): nota >= LN_ACERVO_NOTA_MIN (padrão 60), motivo original "antiga" ou "falha_tecnica", data do fato conhecida,
+//  - Seleção (sem modelo): decisão da régua 2.0 = PUBLICAR_IMEDIATAMENTE (PROMPT MASTER de 17/12: a régua decide, qualquer motivo original
+//    menos duplicata; antes só "antiga" e "falha_tecnica"), nota >= LN_ACERVO_NOTA_MIN (padrão 60), data do fato conhecida,
 //    fonte primária ou blog autorizado a ancorar, nenhuma decisão de pessoa (aprovar segue pela reentrada; recusar/monitorar ficam fora),
 //    e sem o mesmo assunto de matéria já publicada (ou de outra do mesmo lote). A repetida recebe "recusar" do sistema, com o motivo.
 //  - LN_ACERVO_RETROATIVO=off desliga; LN_ACERVO_POR_RODADA (padrão 5, máx. 20) limita o lote. Logs: só contagens e códigos.
@@ -17,7 +18,8 @@ import { agrupavel, mesmoAssunto, NOTA_VERSAO, type Evidence } from '@ln/editori
 import { sql } from 'drizzle-orm';
 
 export const ACERVO_AUTOR = 'sistema:acervo';
-export const ACERVO_MOTIVOS = ['antiga', 'falha_tecnica'] as const;
+/** Decisão da régua vigente que habilita o acervo (as demais ficam para pessoa, atualização, referência ou radar). */
+export const ACERVO_DECISAO = 'PUBLICAR_IMEDIATAMENTE';
 export const ACERVO_MODEL_DRAFT = 'claude-haiku-5-5';
 export const ACERVO_MODEL_CHECK = 'claude-sonnet-5-5';
 
@@ -62,14 +64,13 @@ export interface CandidatoAcervo { articleId: string; editoria: string; nota: nu
 /** Candidatas na ordem da nota (maior primeiro; empate: fato mais recente). Lê só as colunas e o campo da data, nunca a tabela inteira. */
 export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 'notaMin'>, limite: number): Promise<CandidatoAcervo[]> {
   if (limite <= 0) return [];
-  const motivos = sql.join(ACERVO_MOTIVOS.map((m) => sql`${m}`), sql`, `);
   const r = await linhas<{ article_id: string; editoria: string; nota: number; data: string | null }>(db, sql`WITH ultima AS (
       SELECT DISTINCT ON (article_id) article_id, decisao FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
     SELECT r.article_id, r.editoria, r.nota, r.record->'original'->>'publicadoNaFonte' AS data
       FROM editorial_reavaliacao r
       JOIN editorial_article a ON a.article_id = r.article_id AND a.status = 'bloqueado'
       LEFT JOIN ultima u ON u.article_id = r.article_id
-     WHERE r.versao = ${NOTA_VERSAO} AND r.nota >= ${cfg.notaMin} AND r.motivo_original IN (${motivos})
+     WHERE r.versao = ${NOTA_VERSAO} AND r.nota >= ${cfg.notaMin} AND r.record->'nota'->>'decisao' = ${ACERVO_DECISAO} AND r.motivo_original <> 'duplicata'
        AND u.article_id IS NULL
        AND r.record->'original'->>'publicadoNaFonte' IS NOT NULL
      ORDER BY r.nota DESC, r.record->'original'->>'publicadoNaFonte' DESC, r.article_id

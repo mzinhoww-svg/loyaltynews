@@ -46,7 +46,8 @@ describe('reavaliação editorial das barradas', () => {
       `SELECT article_id, versao, nota, proposta, motivo_original, editoria, record FROM editorial_reavaliacao ORDER BY article_id`)).rows;
     expect(rows.map((x) => x.article_id)).toEqual(['b1', 'b2']);
     expect(rows[0]).toMatchObject({ versao: NOTA_VERSAO, motivo_original: 'sem_ancora', editoria: 'bancos' });
-    expect(rows[0]!.nota).toBeGreaterThanOrEqual(80);
+    expect(rows[0]!.nota).toBeGreaterThanOrEqual(70);
+    expect((rows[0]!.record as unknown as { nota: { decisao: string } }).nota.decisao).not.toBe('REJEITAR');
     expect(rows[0]!.record.original.blockers).toEqual(['unanchored']);
     expect(rows[1]).toMatchObject({ motivo_original: 'antiga' });
     expect(rows[1]!.proposta).not.toBe('reentrada');
@@ -56,6 +57,8 @@ describe('reavaliação editorial das barradas', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv.split('\r\n').filter(Boolean)).toHaveLength(3);
     expect(csv).toContain('Itaú muda regra de pontos');
+    expect(csv).toContain('Decisão recomendada pelo novo modelo');
+    expect(csv).toContain('Score anterior');
     expect(logs.some((l) => /planilha gravada com 2 linha/.test(l))).toBe(true);
   });
   it('é idempotente e a tabela recusa UPDATE e DELETE', async () => {

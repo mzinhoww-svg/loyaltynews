@@ -12,9 +12,12 @@ export { MemoryReadBudget, StopGuard, ChainedReader } from './collector/collecto
 export { StoreReadBudget, StoreHostBudget, HOST_READ_ACTION, HOST_PAUSE_ACTION, HOST_PAUSE_MS, registeredCollectorGuards } from './factory/read-budget';
 export { purgeRawText, withdrawCollected, RAW_TEXT_RETENTION_DAYS, RAW_TEXT_ACTION } from './factory/raw-text';
 export { BLOG_ANCHOR_ALLOWLIST, isPermittedBlogAnchor } from './rules/blog-anchor';
-export { NOTA_VERSAO, notaEditorial, semAcento } from './rules/nota-editorial';
-export { COLUNA_DECISAO, COLUNA_ID, decisaoDaCelula, decisoesDaPlanilha, lerCsv, planilhaReavaliacaoCsv } from './rules/nota-planilha';
-export type { DecisaoPlanilha, LinhaPlanilhaReav } from './rules/nota-planilha';
+// NOTA_VERSAO = versão VIGENTE da régua (fila do Studio, planilha, reentrada e acervo); a 1.0 fica como NOTA_VERSAO_1 (linhas antigas preservadas).
+export { NOTA_VERSAO as NOTA_VERSAO_1, notaEditorial, semAcento } from './rules/nota-editorial';
+export { NOTA_VERSAO_2, NOTA_VERSAO_2 as NOTA_VERSAO, notaEditorial2 } from './rules/nota-editorial-2';
+export type { NotaEditorial2, DecisaoRecomendada, TipoConteudo, Prioridade, GatesEditoriais } from './rules/nota-editorial-2';
+export { COLUNA_DECISAO, COLUNA_ID, decisaoDaCelula, decisoesDaPlanilha, lerCsv, planilhaReavaliacaoCsv, planilhaOperacionalCsv } from './rules/nota-planilha';
+export type { DecisaoPlanilha, LinhaPlanilhaReav, LinhaOperacional } from './rules/nota-planilha';
 export type { NotaEditorial, FaixaNota, PropostaNota, ItemParaNota, FonteParaNota, CriterioNota } from './rules/nota-editorial';
 export { EXCLUDED_SOURCES, RESTRICTED_BLOGS, isExcludedSource, isRestrictedBlog } from './collector/restricted';
 export { TavilyReader, parseTavilyKeys } from './collector/tavily-reader';

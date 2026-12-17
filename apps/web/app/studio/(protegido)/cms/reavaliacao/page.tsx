@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'Recuperação de barradas' };
 export const dynamic = 'force-dynamic';
 
 const FAIXAS = [
-  { v: 'alta', r: 'Alta (80+)' }, { v: 'relevante', r: 'Relevante (60–79)' }, { v: 'monitoramento', r: 'Monitoramento (40–59)' }, { v: 'descarte', r: 'Descarte (0–39)' },
+  { v: 'alta', r: 'Alta (85+)' }, { v: 'relevante', r: 'Relevante (70–84)' }, { v: 'monitoramento', r: 'Monitoramento (40–69)' }, { v: 'descarte', r: 'Descarte (0–39)' },
 ] as const;
 const PROPOSTAS = [
   { v: 'reentrada', r: 'Voltar à Fábrica' }, { v: 'revisao', r: 'Revisão humana' }, { v: 'monitorar', r: 'Monitorar' }, { v: 'descartar', r: 'Descartar' },
@@ -114,7 +114,7 @@ function Corpo({ r, filtros, link, volta, pagina, podeDecidir }: {
           <div className="st-grid" data-indicadores>
             <div className="st-card"><p className="st-hint">Barradas reavaliadas</p><p className="st-stat" data-total>{ind.total}</p><p className="st-hint">classificador {ind.versao}</p></div>
             <div className="st-card"><p className="st-hint">Recuperáveis (nota 60+)</p><p className="st-stat" data-recuperaveis>{recuperaveis}</p><p className="st-hint">{ind.porProposta['reentrada'] ?? 0} prontas para voltar à Fábrica</p></div>
-            <div className="st-card"><p className="st-hint">Em monitoramento (40–59)</p><p className="st-stat">{ind.porFaixa['monitoramento'] ?? 0}</p><p className="st-hint">nunca publicam sozinhas</p></div>
+            <div className="st-card"><p className="st-hint">Em monitoramento (40–69)</p><p className="st-stat">{ind.porFaixa['monitoramento'] ?? 0}</p><p className="st-hint">nunca publicam sozinhas</p></div>
             <div className="st-card"><p className="st-hint">Decisões</p><p className="st-stat">{ind.porDecisao['pendente'] ?? 0}</p><p className="st-hint">pendentes · {ind.porDecisao['aprovar'] ?? 0} aprovadas · {ind.porDecisao['reentrou'] ?? 0} já voltaram</p></div>
           </div>
           <div className="st-grid" style={{ marginTop: 14 }}>
