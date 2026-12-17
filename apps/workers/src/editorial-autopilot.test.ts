@@ -19,6 +19,7 @@ import { enableSources, parseSourcesEnableArgs } from './sources-enable';
 import { factoryHealth, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION } from './factory-health';
 import { COLLECT_ON, FakeResolver, MOCK_ARTICLE_ALFA, MOCK_PUBLIC_IP, MockFetcher } from '../../../packages/editorial/fixtures/mock-web.mock';
 import { goodDraftOutput } from '../../../packages/editorial/fixtures/mock-gateway.mock';
+import { NOTA_VERSAO } from '@ln/editorial';
 
 let template: Blob | File | undefined;
 async function freshDb(): Promise<{ db: Db; client: PGlite }> {
@@ -496,6 +497,65 @@ describe('fábrica autônoma: texto todo na API da Anthropic (DP-116; SDK falso;
     expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.image).toMatchObject({ mode: 'source_image', url: 'https://img.banco.example/foto.jpg', credit: 'Reprodução/Fonte' });
     expect(used).toEqual(['foto-1']);
     expect(s.lines.join('\n')).not.toMatch(/ilustração descartada/);
+    await s.client.close();
+  });
+});
+
+describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar com a data original, Haiku redige, Sonnet checa, sem LinkedIn', () => {
+  /** 1ª rodada barra o item por ser antigo (12 dias); a reavaliação dá nota alta ("antiga"), como no PR 260. */
+  async function barradaAntiga(env: Record<string, string>, over: Partial<EditorialAutopilotOptions> = {}) {
+    const s = await setup({ LN_FACTORY_MAX_AGE_DAYS: '7', LN_ACERVO_RETROATIVO: 'off', ...env }, over);
+    await enableInCms(s.store);
+    const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r1.articles).toEqual([]);
+    const [rec] = await s.store.listArticles();
+    expect(rec).toMatchObject({ status: 'bloqueado' });
+    const data = rec!.evidences[0]!.publishedAt!;
+    await s.client.query(`INSERT INTO editorial_reavaliacao (article_id, versao, at, nota, faixa, proposta, editoria, source_id, motivo_original, record)
+      VALUES ($1, $2, now(), 90, 'alta', 'revisao', 'mercado', 'bcb', 'antiga', $3::json)`, [rec!.articleId, NOTA_VERSAO, JSON.stringify({ original: { publicadoNaFonte: data }, nota: {} })]);
+    return { s, id: rec!.articleId, data };
+  }
+  const ligado = (s: Awaited<ReturnType<typeof setup>>, uso: number, env: Record<string, string> = {}) =>
+    startEditorialAutopilot({ ...s.opts, env: { ...s.opts.env, LN_ACERVO_RETROATIVO: 'on', ...env }, collector: collector(), usoOrcamento: async () => uso }, false)!;
+
+  it('publica com a data original, não chama o gancho de redes e marca "reentrou" pelo sistema', async () => {
+    const { s, id, data } = await barradaAntiga({});
+    await ligado(s, 0.5).tick();
+    const rec = (await s.store.getArticle(id))!;
+    expect(rec.status).toBe('publicado');
+    expect(rec.retroativa).toEqual({ dataOriginal: new Date(data).toISOString(), origem: 'acervo' });
+    expect(s.published).toEqual([]); // LinkedIn e afins: nunca para o acervo
+    expect(s.illustrated).toEqual([id]);
+    const dec = await s.client.query<{ decisao: string; usuario: string }>(`SELECT decisao, usuario FROM editorial_reavaliacao_decisao WHERE article_id = $1`, [id]);
+    expect(dec.rows).toEqual([{ decisao: 'reentrou', usuario: 'sistema:acervo' }]);
+    expect(s.lines.some((l) => /acervo retroativo: lote 1, publicadas 1/.test(l))).toBe(true);
+    // próxima rodada: nada repete
+    const antes = s.llm.calls.length;
+    await ligado(s, 0.5).tick();
+    expect(s.llm.calls.length).toBe(antes);
+    await s.client.close();
+  });
+
+  it('para no limite de uso do orçamento: nada redigido', async () => {
+    const { s, id } = await barradaAntiga({});
+    const antes = s.llm.calls.length;
+    await ligado(s, 0.83).tick();
+    expect(s.llm.calls.length).toBe(antes);
+    expect((await s.store.getArticle(id))!.status).toBe('bloqueado');
+    expect(s.lines.some((l) => /acervo retroativo: parado pelo orçamento \(uso 83%, limite 82%\)/.test(l))).toBe(true);
+    await s.client.close();
+  });
+
+  it('na API da Anthropic: Haiku tria e redige, Sonnet checa e revisa', async () => {
+    const sdk = new FakeAnthropic();
+    const { s, id } = await barradaAntiga({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
+    expect(sdk.calls).toHaveLength(0);
+    await ligado(s, 0.5).tick();
+    expect(sdk.calls.map((c) => c.model)).toEqual(['claude-haiku-5-5', 'claude-haiku-5-5', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5']);
+    const rec = (await s.store.getArticle(id))!;
+    expect(rec.status).toBe('publicado');
+    expect(rec.draft).toMatchObject({ modelId: 'claude-haiku-5-5' });
+    expect(rec.factcheck).toMatchObject({ model: 'claude-sonnet-5-5' });
     await s.client.close();
   });
 });

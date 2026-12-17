@@ -72,6 +72,7 @@ export * from './factory/inbox';
 export * from './factory/status';
 export * from './factory/run';
 export * from './factory/anchor';
+export { agrupavel, mesmoAssunto } from './factory/agrupar';
 export * from './factory/shadow-port';
 export * from './factory/autoral';
 export * from './factory/publish';

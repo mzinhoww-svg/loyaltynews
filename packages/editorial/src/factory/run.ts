@@ -6,7 +6,8 @@ import { InMemoryQueue, makeProcessor } from '../pipeline/queue';
 import type { AuditLog, IndependenceMode, StageDeps } from '../pipeline/stages';
 import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
-import type { SourceRegistry } from '../sources/registry';
+import { SourceRegistry } from '../sources/registry';
+import { resolveEffectiveSources } from '../sources/state';
 import { applyOutcome, articlesWhere, slugTaken } from '../api/store';
 import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
@@ -62,6 +63,10 @@ export interface FactoryOptions {
    * decisão humana os substitui. Triagem, redação, checagem de fatos e revisão final rodam como em qualquer matéria. Blog sem página
    * oficial ganha o aviso `blog_unconfirmed` para a revisão.
    */
+  /**
+   * Acervo retroativo (17/12/2026): rodada só com as `retomar`, sem coletar as fontes (sem rede e sem carregar o índice de semelhança).
+   */
+  semColeta?: boolean;
   retomar?: ReadonlyArray<{ articleId: string; editoria: ArticleJob['editoria']; evidences: ArticleJob['evidences'] }>;
 }
 
@@ -102,10 +107,12 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   requireFlag(deps.flags, 'editorialCollector');
   const now = deps.now ?? (() => new Date());
   const report: FactoryReport = { startedAt: now().toISOString(), dryRun: opts.dryRun === true, sources: [], duplicates: [], deferred: [], stale: [], offTopic: [], articles: [], haltedBy: null };
-  const collected = await collectFromSources(
-    { store: deps.store, registry: deps.registry, collector: deps.collector, now },
-    { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
-  );
+  const collected: CollectOutcome = opts.semColeta
+    ? { items: [], duplicates: [], sources: [], effective: new SourceRegistry(await resolveEffectiveSources(deps.registry, deps.store)) }
+    : await collectFromSources(
+      { store: deps.store, registry: deps.registry, collector: deps.collector, now },
+      { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
+    );
   report.sources = collected.sources; report.duplicates = collected.duplicates;
   if (opts.dryRun) {
     report.articles = collected.items.map((i) => ({ articleId: i.articleId, sourceId: i.sourceId, url: i.evidence.url, status: 'coletado (dry-run)', stages: [], blockers: [], findings: [] }));

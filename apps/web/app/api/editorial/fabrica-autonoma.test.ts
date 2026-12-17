@@ -190,6 +190,16 @@ describe('worker → recibo → publicação pelas rotas de serviço (publishApp
     expect(again.rows).toEqual([]);
   });
 
+  it('acervo retroativo: matéria marcada no registro vai ao ar com a data ORIGINAL do fato em articles.publicado_em', async () => {
+    const rec = (await store.getArticle(await approvedId()))!;
+    const semPub = { ...rec }; delete semPub.publication;
+    await store.putArticle({ ...semPub, articleId: 'art_acervo', status: 'aprovado', draft: { ...rec.draft!, slug: 'acervo-retroativo' }, retroativa: { dataOriginal: '2026-10-01T12:00:00.000Z', origem: 'acervo' } });
+    const rep = await publishApproved({ store, port: createServicePublishingPort(transport), siteBaseUrl: SITE, flags: WORKER_FLAGS, trigger: 'worker' }, { onlyIds: ['art_acervo'] });
+    expect(rep.rows[0]).toMatchObject({ articleId: 'art_acervo', outcome: 'published' });
+    const [row] = await app.db.select({ publicadoEm: schema.articles.publicadoEm }).from(schema.articles).where(eq(schema.articles.id, 'art_acervo'));
+    expect(row?.publicadoEm?.toISOString()).toBe('2026-10-01T12:00:00.000Z');
+  });
+
   it('sem publicacaoAutonoma no worker, nada é tentado (waiting_flag)', async () => {
     const rec = (await store.getArticle(await approvedId()))!;
     await store.putArticle({ ...rec, articleId: 'art_espera', status: 'aprovado', draft: { ...rec.draft!, slug: 'espera' } });
