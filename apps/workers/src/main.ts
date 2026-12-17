@@ -36,6 +36,7 @@ import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
 import { backfillImageBank, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
+import { createImageJudge, imageJudgeEnabled } from './image-judge';
 import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
 import { MOTOR_SCHEDULE, motorHealthTask, pgMotorLock, startMotor, type MotorTask } from './motor';
@@ -217,7 +218,13 @@ async function main() {
   const imageBankStore = new PgEditorialStore(db);
   const imageBank = new PgImageBank(db);
   const ownHosts = ownHostsFrom(process.env);
-  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts });
+  // Checagem de relevância da foto (17/12/2026): o modelo de triagem recusa banner/arte de evento/foto sem relação e a Fábrica cai no próximo
+  // passo (banco → imagem da editoria). Sem chave/política válida ou LN_IMAGE_JUDGE=off: sem juiz, como antes.
+  let judgeComp: ReturnType<typeof productionComposition>['anthropic'];
+  try { judgeComp = fab && imageJudgeEnabled(process.env) ? productionComposition({ db }, process.env).anthropic : undefined; } catch { judgeComp = undefined; }
+  const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel }) : undefined;
+  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, ...(judge ? { judge } : {}) });
+  if (fab) console.log(`[workers] relevância da imagem: ${judge ? 'ligada (modelo de triagem)' : 'desligada (sem modelo ou LN_IMAGE_JUDGE=off)'}`);
   if (fab) void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
     .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
     .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));

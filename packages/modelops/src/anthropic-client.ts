@@ -70,6 +70,8 @@ export interface AnthropicCall {
   /** Prompt de sistema CONGELADO (vai primeiro, com cache_control). */
   system: string;
   user: string;
+  /** Opcional: imagem pública (https) enviada junto com o texto do usuário (checagem de relevância da foto da matéria). */
+  imageUrl?: string;
   maxOutputTokens: number;
   /** Estimativa de tokens de entrada (para a reserva). */
   promptTokens: number;
@@ -104,7 +106,12 @@ export async function callAnthropic(deps: AnthropicDeps, call: AnthropicCall): P
     model: call.model,
     max_tokens: call.maxOutputTokens,
     system: [{ type: 'text', text: call.system, cache_control: { type: 'ephemeral' } }],
-    messages: [{ role: 'user', content: call.user }],
+    messages: [{
+      role: 'user',
+      content: call.imageUrl
+        ? [{ type: 'image', source: { type: 'url', url: call.imageUrl } }, { type: 'text', text: call.user }]
+        : call.user,
+    }],
     output_config: { effort: call.effort },
   };
   let msg: Anthropic.Message;
