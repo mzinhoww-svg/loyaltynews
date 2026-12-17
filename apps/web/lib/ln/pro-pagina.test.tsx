@@ -25,7 +25,7 @@ describe('página /pro (flag lnPro)', () => {
       expect(html, t).toContain(t);
     }
     expect(html).toContain('href="/indicadores"');
-    expect(html).toContain('href="/campanhas"');
+    expect(html).toContain('href="/campanhas/pro"'); // Campanhas Pro (PR 243)
     expect(html).not.toMatch(/R\$|pre[çc]o/i);
     const meta = await generateMetadata();
     expect(meta.title).toBe('LoyaltyNews Pro');
