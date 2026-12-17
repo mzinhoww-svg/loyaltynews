@@ -31,6 +31,7 @@ import { startIntelligenceReread } from './intelligence-reread';
 import { startIntelligenceDiscovery } from './intelligence-discovery';
 import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { bootExecutiveCards, executiveChangesTask } from './executivos';
+import { bootProgramas } from './programas-boot';
 import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
@@ -199,6 +200,14 @@ async function main() {
       return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as unknown as IntelDb, release: () => c.release() };
     },
   }))).catch((e) => { console.error(errLine('[workers] carga dos cards de executivos falhou', e)); });
+  // DP-141: fichas iniciais de /programas (só cria slug que não existe; o Studio manda depois). Só com a flag lnProgramas.
+  void bootProgramas({
+    flags,
+    connect: async () => {
+      const c = await pool.connect();
+      return { db: { query: async (sql: string, params?: unknown[]) => ({ rows: (await c.query(sql, params)).rows }) } as never, release: () => c.release() };
+    },
+  }).catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); });
   const reread = !intel ? null : startIntelligenceReread({ db: intelDbPort, flags, ready: seedBoot });
   // alertas das watchlists quando um Move é confirmado: DESLIGADO por padrão (LN_INTELLIGENCE_ALERTS=on e a flag intelligencePessoas pelo resolvedor)
   const alerts = !intel ? null : startIntelligenceAlerts({ db: intelDbPort, flags });
