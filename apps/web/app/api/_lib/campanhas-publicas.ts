@@ -9,7 +9,7 @@
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, isPublicPair, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, isPublicPair, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
@@ -115,11 +115,13 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
   const cs = await pairCampaigns(c.deps.db, chave, c.deps.now(), await historicoParaProdutos(c.deps.now()));
   if (!cs.length) indisponivel();
   const h = await latestSnapshot(c.deps.db, 'historico_pares');
-  const resumo = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
+  const foto = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
+  // resumo calculado na hora sobre as campanhas da tabela (motor + histórico desde 2022): não depende de o worker ter rodado
+  const resumo = pairSummaries(cs, c.deps.now().toISOString()).find((p) => p.pairKey === chave) ?? foto;
   const vigente = cs.find((x) => x.status !== 'encerrada') ?? null;
   return json({
     data: {
-      chave, slug: pairSlug(chave), rotulo: resumo?.label ?? cs[0]!.label,
+      chave, slug: pairSlug(chave), rotulo: foto?.label ?? cs.find((x) => x.pairKey === chave)?.label ?? cs[0]!.label,
       resumo: resumo ? {
         campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
         intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
