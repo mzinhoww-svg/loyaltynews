@@ -9,7 +9,7 @@ import { SimulatedRasterizer } from '../pipeline/raster-upload.mock';
 import { T01_PHOTO_BOX, type T01Photo } from '../creative/news-gradient';
 import { LOYALTY_NEWS_LINKEDIN_PROFILE_ID, postPublishedArticleLinkedIn, type LinkedInAutoPostDeps } from '../pipeline/linkedin-autopost';
 import { escapeKeepingHashtags, escapeLittleText, mentionElement } from '../linkedin-api/little-text';
-import { buildCommentary, findCompanies, type CompanyPage } from '../linkedin-api/mentions';
+import { buildCommentary, findCompanies, LINKEDIN_COMPANY_PAGES, type CompanyPage } from '../linkedin-api/mentions';
 import { linkedinDirectFromEnv, tokenDaysLeft, type LinkedInDirectConfig } from '../linkedin-api/client';
 import { mockPublishedRecord } from '../../fixtures/published-article.mock';
 
@@ -60,6 +60,24 @@ describe('marcação das empresas citadas', () => {
   test('sem empresa do mapa: mesmo texto, só escapado', () => {
     const t = post('Programa muda regra (sem empresa).');
     assert.deepEqual(buildCommentary(t, PAGES), { commentary: escapeKeepingHashtags(t), mentioned: [] });
+  });
+});
+
+describe('mapa de empresas (empresas.ts)', () => {
+  test('ids numéricos, nomes únicos, sem veículo de imprensa', () => {
+    const ids = new Set<string>();
+    for (const e of LINKEDIN_COMPANY_PAGES) {
+      assert.match(e.orgId, /^\d{1,20}$/);
+      assert.ok(!ids.has(e.orgId), e.name);
+      ids.add(e.orgId);
+    }
+  });
+  test('palavras comuns e produtos não viram marcação', () => {
+    const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
+    assert.deepEqual(t('O céu azul e a esfera do gol.'), []);
+    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), []);
+    assert.deepEqual(t('A Gol e a Azul anunciam; Livelo e Esfera também.'), ['GOL Linhas Aéreas', 'Azul Linhas Aéreas Brasileiras', 'Livelo Brasil', 'Esfera']);
+    assert.deepEqual(t('Clientes do Km de Vantagens, da Ipiranga.'), ['Km de Vantagens', 'Ipiranga']);
   });
 });
 

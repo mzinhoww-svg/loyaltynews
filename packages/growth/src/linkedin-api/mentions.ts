@@ -16,6 +16,8 @@ export interface CompanyPage extends OrgMention {
   aliases: string[];
   /** Palavras que, logo depois do apelido, fazem dele nome de produto (ex.: "Latam Pass"): essa citação não é marcada. */
   naoAntesDe?: string[];
+  /** Diferencia maiúsculas (para nomes que também são palavras comuns: "Azul", "Esfera", "GOL"). */
+  exato?: boolean;
 }
 
 export const LINKEDIN_COMPANY_PAGES: readonly CompanyPage[] = Object.freeze(EMPRESAS);
@@ -25,9 +27,9 @@ export const MAX_MENTIONS = 5;
 
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 
-function aliasRegex(alias: string, notBefore: readonly string[]): RegExp {
+function aliasRegex(alias: string, notBefore: readonly string[], exact = false): RegExp {
   const product = notBefore.length ? `(?!\\s+(?:${notBefore.map(escRe).join('|')})(?![\\p{L}\\p{N}_]))` : '';
-  return new RegExp(`(?<![\\p{L}\\p{N}_@#/.])${escRe(alias)}(?![\\p{L}\\p{N}_])${product}`, 'giu');
+  return new RegExp(`(?<![\\p{L}\\p{N}_@#/.])${escRe(alias)}(?![\\p{L}\\p{N}_])${product}`, exact ? 'gu' : 'giu');
 }
 
 /** Pedaço do texto: texto comum ou a citação marcada (o nome da página). */
@@ -47,7 +49,7 @@ export function splitMentions(text: string, pages: readonly CompanyPage[] = LINK
   for (const page of pages) {
     let best: { at: number; end: number } | null = null;
     for (const alias of new Set([page.name, ...page.aliases])) {
-      for (const m of text.matchAll(aliasRegex(alias, page.naoAntesDe ?? []))) {
+      for (const m of text.matchAll(aliasRegex(alias, page.naoAntesDe ?? [], page.exato === true))) {
         const at = m.index, end = at + m[0].length;
         if (inBlocked(at, end)) continue;
         if (!best || at < best.at || (at === best.at && end > best.end)) best = { at, end };
