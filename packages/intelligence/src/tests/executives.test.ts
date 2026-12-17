@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Db } from '../db';
 import {
   DEFAULT_CONFIG, careerSummary, getExecutiveCard, listChangeSignals, listExecutiveCards, loadExecutiveCards, looksLikeMove, reviewChangeSignal,
-  relatedArticles, scanExecutiveChanges, ingestBatch, INGEST_SCHEMA_VERSION, validateExecutiveCards, type ExecutiveCardsDataset,
+  relatedArticles, nameVariants, scanExecutiveChanges, ingestBatch, INGEST_SCHEMA_VERSION, validateExecutiveCards, type ExecutiveCardsDataset,
 } from '../index';
 import { newDb } from './helpers';
 
@@ -119,5 +119,13 @@ describe('cards de executivos (DP-138)', () => {
     const r = await relatedArticles(db, 'Ana Teste Silva', 'Empresa Alfa');
     expect(r.map((a) => [a.slug, a.match])).toEqual([['a1', 'pessoa'], ['a2', 'empresa']]);
     expect(await relatedArticles(db, 'Ana', null)).toEqual([]);
+    await art('a5', 'Carla Fonseca fala sobre o programa', 'publicado', '2026-12-05');
+    expect((await relatedArticles(db, 'Carla Patricia Cabral Da Fonseca', null)).map((a) => a.slug)).toEqual(['a5']);
+  });
+
+  it('nameVariants: nome completo e a forma curta (primeiro + último sobrenome)', () => {
+    expect(nameVariants('Carla Patricia Cabral Da Fonseca')).toEqual(['Carla Patricia Cabral Da Fonseca', 'Carla Fonseca']);
+    expect(nameVariants('Martin Holdschmidt')).toEqual(['Martin Holdschmidt']);
+    expect(nameVariants('Rafael A.')).toEqual(['Rafael A.']);
   });
 });

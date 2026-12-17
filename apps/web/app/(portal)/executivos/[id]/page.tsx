@@ -28,6 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ExecutivoPage({ params }: Props) {
   const x = await lerExecutivo((await params).id);
   if (!x) notFound();
+  const citaPessoa = x.noticias.filter((n) => n.cita === 'pessoa');
+  const citaEmpresa = x.noticias.filter((n) => n.cita === 'empresa');
+  const imprensa = x.imprensa ?? [];
   return (
     <div className={s.raiz}>
       <PageHead title={x.nome} crumbs={[{ label: 'Executivos', href: '/executivos' }, { label: x.nome }]} />
@@ -53,6 +56,37 @@ export default async function ExecutivoPage({ params }: Props) {
               <p style={{ margin: 0 }}>{x.resumo}</p>
             </section>
           ) : null}
+          <section className={s.painel} data-testid="executivo-citacoes">
+            <h2>Citado nas notícias</h2>
+            {citaPessoa.length || imprensa.length ? (
+              <ul className={s.noticias}>
+                {citaPessoa.map((n) => (
+                  <li key={n.slug}>
+                    <Link href={`/noticia/${n.slug}`}>{n.titulo}</Link>
+                    <small className={s.fonteLinha}>
+                      <span className={s.fonteLn}>Loyalty News</span>
+                      {n.publicadaEm ? <> · <time dateTime={n.publicadaEm}>{formatDate(n.publicadaEm)}</time></> : null}
+                    </small>
+                  </li>
+                ))}
+                {imprensa.map((n) => (
+                  <li key={n.url}>
+                    <a href={n.url} target="_blank" rel="noopener noreferrer nofollow">
+                      {n.titulo}
+                      <span className={s.externo} aria-hidden="true"> ↗</span>
+                      <span className="ln-sr-only"> (abre em nova aba)</span>
+                    </a>
+                    <small className={s.fonteLinha}>
+                      {n.fonte}
+                      {n.data ? <> · <time dateTime={n.data}>{formatDate(n.data)}</time></> : null}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={s.nota}>Ainda não encontramos notícias que citem {x.nome.split(' ')[0]} pelo nome.</p>
+            )}
+          </section>
           <section className={s.painel}>
             <h2>Trajetória profissional</h2>
             {x.trajetoria.length ? (
@@ -72,25 +106,19 @@ export default async function ExecutivoPage({ params }: Props) {
               <p className={s.nota}>Trajetória ainda não disponível para este perfil.</p>
             )}
           </section>
-          <section className={s.painel}>
-            <h2>Notícias relacionadas</h2>
-            {x.noticias.length ? (
+          {citaEmpresa.length ? (
+            <section className={s.painel} data-testid="executivo-noticias-empresa">
+              <h2>Notícias {x.empresa ? `da ${x.empresa}` : 'da empresa'} na Loyalty News</h2>
               <ul className={s.noticias}>
-                {x.noticias.map((n) => (
+                {citaEmpresa.slice(0, 4).map((n) => (
                   <li key={n.slug}>
                     <Link href={`/noticia/${n.slug}`}>{n.titulo}</Link>
-                    <br />
-                    <small className={s.nota}>
-                      {n.publicadaEm ? <time dateTime={n.publicadaEm}>{formatDate(n.publicadaEm)}</time> : null}
-                      {n.cita === 'empresa' ? ' · cita a empresa' : ''}
-                    </small>
+                    {n.publicadaEm ? <small className={s.fonteLinha}><time dateTime={n.publicadaEm}>{formatDate(n.publicadaEm)}</time></small> : null}
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className={s.nota}>Nenhuma matéria da Loyalty News cita este executivo ainda.</p>
-            )}
-          </section>
+            </section>
+          ) : null}
           <p className={s.nota} style={{ marginTop: 16 }}>
             Dados profissionais de perfil público, sem contato pessoal. Para corrigir ou remover, use <Link href="/correcoes" className={s.link}>correções</Link>.
           </p>

@@ -93,7 +93,14 @@
 .tempo strong { display: block; color: var(--tinta-1, #101c1c); font-size: 15px; }
 .tempo span { display: block; font-size: 14px; color: var(--tinta-2, #364544); }
 .tempo small { color: var(--tinta-3, #48524f); font-size: 13px; }
-.noticias { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.noticias { list-style: none; margin: 0; padding: 0; display: grid; }
+.noticias li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--linha, #e0e6e4); }
+.noticias li:first-child { border-top: 0; padding-top: 4px; }
+.noticias a { font-size: 16px; line-height: 1.4; text-decoration: none; }
+.noticias a:hover { text-decoration: underline; }
+.fonteLinha { font-size: 13px; color: var(--tinta-3, #48524f); }
+.fonteLn { font-weight: 700; color: var(--acao, #153c3c); }
+.externo { font-weight: 400; }
 .raiz .noticias a { color: var(--acao, #153c3c); font-weight: 600; }
 .nota { margin-top: 28px; font-size: 13px; color: var(--tinta-3, #48524f); line-height: 1.5; }
 .raiz a.link { color: var(--acao, #153c3c); font-weight: 700; }
