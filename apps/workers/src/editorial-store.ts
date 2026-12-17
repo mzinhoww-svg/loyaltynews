@@ -8,7 +8,7 @@ import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
   COLLECTOR_ROUND_ACTION, GOOD_ROUND_PREFIX,
-  type ArticleRecord, type AuditItem, type AuditQuery, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type ReadReservation, type SourceState,
+  type ArticleQuery, type ArticleRecord, type AuditItem, type AuditQuery, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type ReadReservation, type SourceState,
 } from '@ln/editorial';
 
 /** JSON puro: descarta undefined e garante que nada compartilhe referência com o chamador. */
@@ -91,6 +91,27 @@ export class PgEditorialStore implements EditorialStore {
   }
   async putArticle(r: ArticleRecord) {
     await upsertArticle(this.db, r);
+  }
+  /** Só as matérias pedidas, filtradas pelas colunas (status, updated_at) no banco: incidente de memória de 17/12/2026. */
+  async listArticlesWhere(q: ArticleQuery) {
+    const t = schema.editorialArticle;
+    if (q.statuses && q.statuses.length === 0) return [];
+    const conds = [sql`true`];
+    if (q.statuses) conds.push(sql`${t.status} in (${sql.join(q.statuses.map((x) => sql`${x}`), sql`, `)})`);
+    if (q.updatedSinceIso !== undefined) conds.push(sql`${t.updatedAt} >= ${new Date(q.updatedSinceIso)}`);
+    return (await this.db.select({ record: t.record }).from(t).where(sql.join(conds, sql` and `))).map((r) => r.record as ArticleRecord);
+  }
+  /** URL canônica de cada evidência, extraída no banco (sem trazer o texto das páginas). */
+  async listEvidenceKeys() {
+    const r = await this.db.execute(sql`select a.article_id as "articleId", e->>'canonicalUrl' as "canonicalUrl"
+      from editorial_article a cross join lateral json_array_elements(coalesce(a.record->'evidences', '[]'::json)) e`);
+    const rows = (Array.isArray(r) ? r : (r as unknown as { rows: Array<Record<string, unknown>> }).rows) as Array<{ articleId: string; canonicalUrl: string | null }>;
+    return rows.filter((x) => typeof x.canonicalUrl === 'string').map((x) => ({ articleId: x.articleId, canonicalUrl: x.canonicalUrl! }));
+  }
+  async slugTaken(slug: string) {
+    const t = schema.editorialArticle;
+    const [r] = await this.db.select({ id: t.articleId }).from(t).where(sql`${t.record}->'draft'->>'slug' = ${slug}`).limit(1);
+    return !!r;
   }
   async listArticles() {
     return (await this.db.select({ record: schema.editorialArticle.record }).from(schema.editorialArticle)).map((r) => r.record as ArticleRecord);

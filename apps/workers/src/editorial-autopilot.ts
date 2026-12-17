@@ -29,7 +29,7 @@ import type { FlagName, FlagState } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
   type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
-  auditWhere,
+  auditWhere, articlesWhere,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -376,7 +376,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const remaining = Math.min(cfg.maxDaily - published.count, cfg.maxDailyAttempts - attempts.count);
     const report: AutopilotTickReport = { ran: true, articles: [] };
     // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
-    const pending = (await store.listArticles()).filter((a) => a.status === 'aprovado' && attempts.targets.has(a.articleId)).map((a) => a.articleId);
+    const pending = (await articlesWhere(store, { statuses: ['aprovado'] })).filter((a) => attempts.targets.has(a.articleId)).map((a) => a.articleId);
     const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
     /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
     const handled = new Set<string>();
