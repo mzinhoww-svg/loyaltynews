@@ -13,7 +13,7 @@ import { QuadroRolavel } from '../../../_components/QuadroRolavel';
 import { Recarregar } from '../../../_components/Recarregar';
 import { SemBanco } from '../../../_components/SemBanco';
 import { Seta } from '../../../_components/Seta';
-import { decidirReavaliacaoAction } from './actions';
+import { decidirReavaliacaoAction, subirPlanilhaReavaliacaoAction } from './actions';
 
 export const metadata: Metadata = { title: 'Recuperação de barradas' };
 export const dynamic = 'force-dynamic';
@@ -69,6 +69,24 @@ export default async function ReavaliacaoPage({ searchParams }: { searchParams: 
         Aprovar <strong>não publica</strong>: a matéria volta à Fábrica, que refaz a triagem, a checagem e a revisão, dentro do teto do dia.
       </p>
       <Flash tipo={sp.tipo} aviso={sp.aviso} />
+
+      <section className="st-card" aria-label="Planilha de validação" data-planilha style={{ marginBottom: 16 }}>
+        <h2 style={{ marginTop: 0 }}>Planilha de validação</h2>
+        <p>
+          Baixe a lista inteira, com a coluna <strong>Sistema aprova?</strong> (sim, revisar ou não). Preencha a coluna <strong>Sua decisão</strong> com aprovar,
+          recusar ou monitorar (também valem sim e não), salve como CSV e suba de volta. Linha em branco não muda nada.
+        </p>
+        <div className="st-actions">
+          <a className="st-btn" href="/studio/cms/reavaliacao/planilha" download>Baixar planilha completa</a>
+          <a className="st-btn sec" href={`/studio/cms/reavaliacao/planilha${volta}`} download>Baixar só o filtro atual</a>
+        </div>
+        {podeDecidir ? (
+          <form action={subirPlanilhaReavaliacaoAction} className="st-actions" style={{ marginTop: 12 }} aria-label="Subir planilha preenchida">
+            <input type="file" name="planilha" accept=".csv,text/csv" aria-label="Planilha preenchida (CSV)" />
+            <button className="st-btn sec" type="submit">Aplicar minhas decisões</button>
+          </form>
+        ) : null}
+      </section>
 
       {ehErro(r) ? (
         <EmptyState kind="error" headingLevel={2} title="Não foi possível carregar" description={mensagemErro(r)} action={<Recarregar />} />
