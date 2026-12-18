@@ -50,7 +50,7 @@ describe('contaNoCabecalho (o que o layout do portal passa ao cabeçalho)', () =
     return contaNoCabecalho();
   };
 
-  it('produção (commit atual): desligada, mesmo com a Conta LN no ar', () => expect(com('production')).toBe(false));
+  it('produção (commit atual, DP-145): ligada, com a Conta LN no ar', () => expect(com('production')).toBe(true));
   it('local/CI: desligada', () => expect(com('')).toBe(false));
   it('staging com lnConta e lnContaCabecalho: ligada', () => expect(com('staging', 'lnConta,lnContaCabecalho')).toBe(true));
   it('staging só com lnContaCabecalho (sem a Conta LN): desligada, para não levar a um 404', () => expect(com('staging', 'lnContaCabecalho')).toBe(false));
