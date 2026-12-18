@@ -56,6 +56,12 @@ export const FLAG_DEFAULTS = {
   lnMarketData: false,
   /** LN 2027 Fase 3: Conta LN do leitor (cadastro, favoritos, alertas, consentimentos). Sem envio de e-mail. */
   lnConta: false,
+  /**
+   * LN 2027: acesso à Conta LN no CABEÇALHO do portal ("Entrar" com ícone de pessoa para /conta/entrar; "Minha conta" com sessão do leitor).
+   * Alternativa pedida pelo dono em 17/12/2026 para comparar com a decisão de 16/12 ("Entrar" só no rodapé, que segue indo ao Studio).
+   * Só tem efeito com `lnConta` ligada. Staging apenas; produção depende de decisão do dono depois de ver as telas.
+   */
+  lnContaCabecalho: false,
   /** LN 2027 Fase 3: The Loyal Pro (semanal, profissionais): inscrição e montagem no Studio. Envio segue desligado. */
   lnNewsletterPro: false,
   /** LN 2027 Fase 4: espaços patrocinados, links de afiliado e webinars no portal. */
@@ -104,6 +110,7 @@ export const FLAG_RELEASES = {
   lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
   lnConta: { staging: 'DP-139', production: 'DP-144' }, // DP-144 (17/12/2026): o Founder ligou a Conta LN (entrada por WhatsApp, número do Revela)
   lnNewsletterPro: { staging: 'DP-139', production: null },
+  lnContaCabecalho: { staging: 'DP-139', production: null }, // 17/12/2026: alternativa "Entrar" no cabeçalho, para o dono ver no staging; produção só com decisão nova
   lnPatrocinio: { staging: 'DP-139', production: 'DP-143' }, // DP-143 (17/12/2026): o Founder mandou publicar as Fases 4 e 5 sem cobrança; webinars no ar
   lnPro: { staging: 'DP-139', production: 'DP-142' }, // DP-142 (17/12/2026): o Founder pediu a vitrine Pro no menu, aberta, sem cobrança
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },

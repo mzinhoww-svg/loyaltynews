@@ -241,6 +241,18 @@ describe('ADR-022 resolveFlags', () => {
     expect(() => productionFlagsByCommit(PRODUCTION_FLAGS_ON)).not.toThrow();
   });
 
+  it('lnContaCabecalho (17/12/2026): "Entrar" da Conta LN no cabeçalho liga só no staging; produção desligada e recusa a variável', () => {
+    expect(FLAG_DEFAULTS.lnContaCabecalho).toBe(false);
+    expect(FLAG_RELEASES.lnContaCabecalho).toEqual({ staging: 'DP-139', production: null });
+    expect((PRODUCTION_FLAGS_ON as readonly string[]).includes('lnContaCabecalho')).toBe(false);
+    const stg = resolveFlags({ APP_ENV: 'staging', LN_FLAGS_ON: 'lnConta,lnContaCabecalho' });
+    expect(stg.state.lnContaCabecalho).toBe(true);
+    expect(stg.logLine).toContain('lnContaCabecalho (DP-139, staging)');
+    expect(resolveFlags({ APP_ENV: 'production' }).state.lnContaCabecalho).toBe(false);
+    expect(() => resolveFlags({ APP_ENV: 'production', LN_FLAGS_ON: 'lnContaCabecalho' })).toThrow(/lnContaCabecalho sem decisão para production/);
+    expect(resolveFlags({ APP_ENV: '', LN_FLAGS_ON: 'lnContaCabecalho' }).state.lnContaCabecalho).toBe(false);
+  });
+
   it('N6: todo id de produção existe em governance/decisions.yaml', () => {
     const yaml = readFileSync(new URL('../../../governance/decisions.yaml', import.meta.url), 'utf8');
     for (const [, rel] of Object.entries(FLAG_RELEASES)) {
