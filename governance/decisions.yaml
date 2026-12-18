@@ -1788,5 +1788,17 @@
       "DP-139",
       "DP-143"
     ]
+  },
+  {
+    "id": "DP-145",
+    "status": "registrada",
+    "escolha": "o proprietário (Founder) aprovou em 18/12/2026 ('2 aprovado') o \"Entrar\" da Conta LN no cabeçalho do portal: ícone e texto levam a /conta/entrar e, com sessão, viram \"Minha conta\". O \"Entrar\" do rodapé continua indo ao Studio. Registro NÃO assinado, como no DP-115.",
+    "referencia": "projeto do Claude 'loyalty news', thread 'LoyaltyNews 2027', 18/12/2026",
+    "data": "2026-12-18",
+    "fonte": "proprietario (no projeto do Claude)",
+    "efeito": "packages/contracts/src/flags.ts: lnContaCabecalho com production DP-145 e em PRODUCTION_FLAGS_ON; depende de lnConta (DP-144).",
+    "vinculo": [
+      "DP-144"
+    ]
   }
 ]

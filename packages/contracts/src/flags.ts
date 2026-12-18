@@ -110,7 +110,7 @@ export const FLAG_RELEASES = {
   lnMarketData: { staging: 'DP-139', production: 'DP-140' }, // DP-140 (17/12/2026): o Founder escolheu a variação C e liberou a produção
   lnConta: { staging: 'DP-139', production: 'DP-144' }, // DP-144 (17/12/2026): o Founder ligou a Conta LN (entrada por WhatsApp, número do Revela)
   lnNewsletterPro: { staging: 'DP-139', production: null },
-  lnContaCabecalho: { staging: 'DP-139', production: null }, // 17/12/2026: alternativa "Entrar" no cabeçalho, para o dono ver no staging; produção só com decisão nova
+  lnContaCabecalho: { staging: 'DP-139', production: 'DP-145' }, // DP-145 (18/12/2026): o Founder aprovou o "Entrar" da Conta LN no cabeçalho em produção
   lnPatrocinio: { staging: 'DP-139', production: 'DP-143' }, // DP-143 (17/12/2026): o Founder mandou publicar as Fases 4 e 5 sem cobrança; webinars no ar
   lnPro: { staging: 'DP-139', production: 'DP-142' }, // DP-142 (17/12/2026): o Founder pediu a vitrine Pro no menu, aberta, sem cobrança
   intelligencePessoas: { staging: 'DP-38', production: 'DP-118' },
@@ -176,6 +176,8 @@ export const PRODUCTION_FLAGS_ON = [
   'lnPatrocinio',
   // DP-144: Conta LN com entrada por celular e código no WhatsApp (wa-gateway, número do Revela)
   'lnConta',
+  // DP-145: "Entrar" / "Minha conta" da Conta LN no cabeçalho do portal
+  'lnContaCabecalho',
 ] as const satisfies readonly FlagName[];
 
 /**
