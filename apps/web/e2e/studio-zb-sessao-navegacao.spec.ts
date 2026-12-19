@@ -90,3 +90,25 @@ for (const celular of [false, true]) {
     await dono.ctx.close();
   });
 }
+
+// Pedido do dono (19/12): "fiz login mais cedo e não persistiu". O link "Entrar" do rodapé do portal (e o favorito/histórico) abre
+// /studio/entrar, que mostrava o formulário mesmo com a sessão viva. Com sessão válida, a entrada leva direto ao Studio.
+test('com sessão válida, /studio/entrar (link "Entrar" do portal) vai direto ao Studio, sem pedir senha nem código', async ({ browser, baseURL }) => {
+  const nav = await novoNavegador(browser, baseURL!);
+  const conta = await novaConta(nav.ctx, 'sessao-entrar-direto');
+  await entrarPelaTela(nav.page, conta, conta.senha, '/studio/conta');
+
+  await nav.page.goto('/studio/entrar');
+  await nav.page.waitForURL((u) => u.pathname === '/studio');
+  await expect(nav.page.getByRole('heading', { level: 1, name: 'LN Studio' })).toBeVisible();
+
+  // o destino pedido vale (só caminho do Studio)
+  await nav.page.goto('/studio/entrar?motivo=NO_SESSION&retorno=%2Fstudio%2Fconta');
+  await nav.page.waitForURL((u) => u.pathname === '/studio/conta');
+
+  // sem sessão o formulário continua aparecendo
+  await nav.ctx.clearCookies();
+  await nav.page.goto('/studio/entrar');
+  await expect(nav.page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await nav.ctx.close();
+});
