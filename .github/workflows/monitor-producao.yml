@@ -2,9 +2,8 @@
 # se algo falhar, abre (ou atualiza) UMA issue "Alerta de produção" neste repositório. O GitHub avisa o dono por e-mail e pelo app.
 # Quando tudo volta ao normal, comenta e fecha a issue. Sem segredo (as sondas são públicas e só devolvem códigos), sem fornecedor
 # novo e sem custo (repositório público: Actions sem cobrança). Comenta só quando o estado muda, para não gerar ruído.
-# Sondas: /api/health (200 e status ok), /api/status/fabrica (200 = ok ou pausada; 424 = alerta, atrasada, nunca ou indisponível; o estado vem no corpo) e
-# /api/status/workers (estado parado = batimento do worker sumiu). O GitHub atrasa agendamentos de */15 em horas: o socorro rápido é o
-# vigia do worker no web (infra/scripts/start-web.mjs), que reinicia o worker pela API da Vertra.
+# O que é verificado, função por função: infra/scripts/verificar-funcoes.mjs. O GitHub atrasa agendamentos de */15 em horas: o socorro rápido
+# é o vigia do worker no web (infra/scripts/start-web.mjs), e a rotina do projeto repete a verificação e avisa o dono no chat.
 # Atenção: o GitHub desliga workflows agendados de repositório público depois de 60 dias sem atividade no repositório.
 name: monitor-producao
 on:
@@ -28,38 +27,32 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: infra/scripts
+          persist-credentials: false
       - name: Consultar sondas e abrir/fechar alerta
         shell: bash
         run: |
           set -uo pipefail
-          probe() { # $1 caminho → "código|corpo curto"
-            local body code
-            body=$(curl -s -m 20 -w '\n%{http_code}' "$SITE$1" 2>/dev/null) || body=$'\n000'
-            code=$(printf '%s' "$body" | tail -n1)
-            printf '%s|%s' "$code" "$(printf '%s' "$body" | head -n -1 | tr -d '\n' | head -c 400)"
-          }
           problems=()
-          h=$(probe /api/health); hc=${h%%|*}; hb=${h#*|}
-          if [ "$hc" != 200 ] || ! printf '%s' "$hb" | grep -q '"status":"ok"'; then problems+=("saude: HTTP $hc"); fi
-          f=$(probe /api/status/fabrica); fc=${f%%|*}; fb=${f#*|}
-          estado=$(printf '%s' "$fb" | sed -n 's/.*"estado":"\([a-z_]*\)".*/\1/p')
-          motivos=$(printf '%s' "$fb" | sed -n 's/.*"motivos":\[\([^]]*\)\].*/\1/p' | tr -d '"')
-          if [ "$fc" != 200 ]; then problems+=("fabrica: HTTP $fc estado=${estado:-?} motivos=${motivos:-nenhum}"); fi
-          # Incidente de 10/12/2026: o worker morreu e a Fábrica só acusaria depois de horas. O batimento do worker acusa em 1 minuto.
-          w=$(probe /api/status/workers); wcode=${w%%|*}; wb=${w#*|}
-          westado=$(printf '%s' "$wb" | sed -n 's/.*"estado":"\([a-z_]*\)".*/\1/p')
-          if [ "$westado" = parado ]; then problems+=("worker: parado (HTTP $wcode)"); fi
+          # uma linha por função que falhou (site, páginas, Fábrica, coleta, worker, Conta/WhatsApp, matéria nova, ofertas vencidas)
+          saida=$(node infra/scripts/verificar-funcoes.mjs --url "$SITE"); code=$?
+          printf '%s\n' "$saida"
+          mapfile -t problems < <(printf '%s' "$saida" | jq -r '.falhas[]? | "\(.funcao): \(.problema)"')
+          # código de erro sem falha listada = o próprio verificador quebrou: também é alerta, nunca silêncio
+          if [ "$code" -ne 0 ] && [ ${#problems[@]} -eq 0 ]; then problems+=("verificador: terminou com código $code sem resultado"); fi
           state=""; [ ${#problems[@]} -gt 0 ] && state=$(printf '%s; ' "${problems[@]}")
           echo "estado: ${state:-ok}"
           num=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
           if [ ${#problems[@]} -eq 0 ]; then
             if [ -n "$num" ]; then
-              gh api "repos/$REPO/issues/$num/comments" -f body="Normalizado em $(date -u +%FT%TZ): saúde e Fábrica ok." >/dev/null
+              gh api "repos/$REPO/issues/$num/comments" -f body="Normalizado em $(date -u +%FT%TZ): todas as funções verificadas estão ok." >/dev/null
               gh api -X PATCH "repos/$REPO/issues/$num" -f state=closed >/dev/null
             fi
             exit 0
           fi
-          msg="Problema detectado em $(date -u +%FT%TZ):"$'\n'"$(printf -- '- %s\n' "${problems[@]}")"$'\n'"Sondas: $SITE/api/health, $SITE/api/status/fabrica e $SITE/api/status/workers. Runbook: docs/openbot-handover/operacao-e-recuperacao.md §1."
+          msg="Problema detectado em $(date -u +%FT%TZ):"$'\n'"$(printf -- '- %s\n' "${problems[@]}")"$'\n'"Para repetir: node infra/scripts/verificar-funcoes.mjs. Runbook: docs/openbot-handover/operacao-e-recuperacao.md §1."
           marker="<!-- estado: $state -->"
           if [ -z "$num" ]; then
             gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$msg"$'\n\n'"$marker" >/dev/null

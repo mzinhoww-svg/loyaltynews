@@ -26,6 +26,7 @@ function gatewayFalso(optins: Set<string>) {
   const enviados: { tel: string; texto: string }[] = [];
   const g: Gateway = {
     async enviar(tel, texto) { if (!optins.has(tel)) return 'sem_optin'; enviados.push({ tel, texto }); return 'enviado'; },
+    async situacao() { return 'ok' as const; },
     async linkOptin() { return 'https://wa.me/5511900000000?text=Quero%20receber'; },
   };
   return { g, enviados };

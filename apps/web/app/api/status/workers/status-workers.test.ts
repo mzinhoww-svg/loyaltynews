@@ -15,13 +15,13 @@ async function pedir(leitor: (() => Promise<string | null>) | null, agora = T) {
 afterEach(() => { limparCacheDosWorkersParaTeste(); vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe('GET /api/status/workers', () => {
-  it('ok 200; alerta 424; parado e indisponível 503; corpo só com os quatro campos', async () => {
+  it('ok 200; alerta 424; parado e indisponível 424; corpo só com os quatro campos', async () => {
     const casos: [string | null, number, string, string | null][] = [
       [batimento(), 200, 'ok', null],
       [batimento({ total: 2 }), 424, 'alerta', 'falha_definitiva'],
       [batimento({ filas: [] }), 424, 'alerta', 'fila_sem_worker'],
-      [batimento({ ha: 61_000 }), 503, 'parado', 'batimento_antigo'],
-      [null, 503, 'parado', 'sem_batimento'],
+      [batimento({ ha: 61_000 }), 424, 'parado', 'batimento_antigo'],
+      [null, 424, 'parado', 'sem_batimento'],
     ];
     for (const [gravado, status, estado, motivo] of casos) {
       limparCacheDosWorkersParaTeste();
@@ -31,24 +31,24 @@ describe('GET /api/status/workers', () => {
     }
   });
 
-  it('Redis fora ou lento: 503 indisponivel, sem a mensagem do erro; sem REDIS_URL ou em nodb também', async () => {
+  it('Redis fora ou lento: 424 indisponivel, sem a mensagem do erro; sem REDIS_URL ou em nodb também', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const falha = await pedir(async () => { throw new Error('rediss://usuario:segredo@host'); });
-    expect([falha.status, falha.corpo.estado]).toEqual([503, 'indisponivel']);
+    expect([falha.status, falha.corpo.estado]).toEqual([424, 'indisponivel']);
     expect(JSON.stringify(falha.corpo)).not.toMatch(/segredo|rediss|host/);
     expect(log).toHaveBeenCalledTimes(1);
     limparCacheDosWorkersParaTeste();
     vi.useFakeTimers();
     const lenta = statusDosWorkers(() => new Promise(() => {}), T);
     await vi.advanceTimersByTimeAsync(PRAZO_MS + 1);
-    expect((await lenta).status).toBe(503);
+    expect((await lenta).status).toBe(424);
     vi.useRealTimers();
     expect((await pedir(null)).corpo.estado).toBe('indisponivel');
     vi.stubEnv('REDIS_URL', '');
-    expect((await GET()).status).toBe(503);
+    expect((await GET()).status).toBe(424);
     vi.stubEnv('REDIS_URL', 'redis://127.0.0.1:1');
     vi.stubEnv('APP_MODE', 'nodb');
-    expect((await GET()).status).toBe(503);
+    expect((await GET()).status).toBe(424);
   });
 
   it('guarda a leitura por pouco tempo e faz uma por vez', async () => {

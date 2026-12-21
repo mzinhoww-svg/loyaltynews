@@ -51,7 +51,7 @@ describe('GET /api/status/fabrica', () => {
     usar();
     const r = await ler();
     expect(r.status).toBe(200);
-    expect(r.corpo).toEqual({ estado: 'ok', motivos: [], ultimaRodadaEm: antes(HORA), ultimaRodadaOkEm: antes(HORA), rodadasSeguidasTodasBloqueadas: 0, orcamento: { usadoPct: 0, situacao: 'ok' } });
+    expect(r.corpo).toEqual({ estado: 'ok', motivos: [], ultimaRodadaEm: antes(HORA), ultimaRodadaOkEm: antes(HORA), rodadasSeguidasTodasBloqueadas: 0, ultimaPublicacaoEm: null, orcamento: { usadoPct: 0, situacao: 'ok' } });
     expect(r.texto).not.toMatch(/mock|fonte|http|matéria|usd|\$/i);
   });
 
@@ -91,7 +91,7 @@ describe('GET /api/status/fabrica', () => {
     await Promise.all([ler(), ler(), ler()]);
     relogio = new Date(AGORA.getTime() + CACHE_MS - 1);
     await ler();
-    expect(consulta).toHaveBeenCalledTimes(1);
+    expect(consulta).toHaveBeenCalledTimes(2); // rodadas + última publicação, uma leitura só
     limparCacheDaFabricaParaTeste();
     consulta.mockRejectedValueOnce(new Error('senha do banco: segredo-mock'));
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);

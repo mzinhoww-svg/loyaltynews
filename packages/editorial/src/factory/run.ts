@@ -57,6 +57,8 @@ export interface FactoryOptions {
    * para o worker publicar a aprovada na hora em vez de esperar o lote inteiro. Falha aqui não derruba a rodada.
    */
   onArticle?: (row: ArticleRunReport) => Promise<void>;
+  /** Logo que a coleta termina, antes de redigir (a redação leva mais de 1 h): é o que registra a rodada de coleta. Falha aqui não derruba a rodada. */
+  onCollected?: (sources: SourceCollectReport[]) => Promise<void>;
   /**
    * Recuperação de barradas (17/12/2026): matérias que uma PESSOA aprovou na fila de reavaliação do Studio. Entram antes das novas e
    * ocupam vaga de `maxArticles`; pulam só os filtros sem modelo que as barraram (antiga, fora do tema, blog sem âncora), porque a
@@ -114,6 +116,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
       { ...(opts.limitPerSource ? { limitPerSource: opts.limitPerSource } : {}), ...(opts.onlySourceIds ? { onlySourceIds: opts.onlySourceIds } : {}) },
     );
   report.sources = collected.sources; report.duplicates = collected.duplicates;
+  if (opts.onCollected && !opts.semColeta && !opts.dryRun) await opts.onCollected(collected.sources).catch(() => undefined);
   if (opts.dryRun) {
     report.articles = collected.items.map((i) => ({ articleId: i.articleId, sourceId: i.sourceId, url: i.evidence.url, status: 'coletado (dry-run)', stages: [], blockers: [], findings: [] }));
     return report;

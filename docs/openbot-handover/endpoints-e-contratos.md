@@ -71,9 +71,9 @@ Os códigos de despacho interno (Fábrica, não o agente) são `KIND_FORBIDDEN`,
 |---|---|---|
 | `GET /api/health` | Processo vivo: `status`, `version`, `env`, `buildCommit`, `flags` (só os nomes ligados). Responde 503 se as flags forem inválidas | `apps/web/app/api/health/route.ts`, `apps/web/lib/health.ts` |
 | `GET /api/ready` | Banco, Redis, TLS e migrações. 200 `ok`, 503 `indisponivel` | `apps/web/app/api/ready/route.ts`, `_lib/ready.ts` |
-| `GET /api/status/workers` | `{estado, motivo, ultimoBatimentoEm, falhasDefinitivas}`: 200 `ok`, 424 `alerta`, 503 `parado` ou `indisponivel` | `apps/web/app/api/status/workers/route.ts` |
+| `GET /api/status/workers` | `{estado, motivo, ultimoBatimentoEm, falhasDefinitivas}`: 200 `ok`, 424 `alerta`, `parado` ou `indisponivel` | `apps/web/app/api/status/workers/route.ts` |
 | `GET /api/status/fabrica` | `{estado, motivos, ultimaRodadaEm, ultimaRodadaOkEm, rodadasSeguidasTodasBloqueadas, orcamento:{usadoPct, situacao}}`: 200 `ok` ou `pausada`; 424 `alerta`, `atrasada`, `nunca` ou `indisponivel` (estado no corpo) (limiares em `operacao-e-recuperacao.md` §1) | `apps/web/app/api/status/fabrica/route.ts` |
-| `GET /api/status/coleta` | `{estado, ultimaRodadaBoaEm}`: 200 `ok`, 503 `atrasada`, `nunca` ou `indisponivel`. Só vale para a coleta contínua avulsa; em produção a coleta é da Fábrica, então use `/api/status/fabrica` | `apps/web/app/api/status/coleta/route.ts` |
+| `GET /api/status/coleta` | `{estado, ultimaRodadaBoaEm}`: 200 `ok`, 424 `atrasada`, `nunca` ou `indisponivel`. Desde 21/12/2026 a Fábrica também grava a rodada de coleta | `apps/web/app/api/status/coleta/route.ts` |
 | `GET /api/publico/materias`, `/api/publico/materias/{slug}` | Matérias publicadas | `apps/web/app/api/publico/materias/*` |
 | `GET /api/publico/intelligence/{empresas,moves,pessoas}` | Intelligence público (pessoas e moves desligados em produção) | `apps/web/app/api/publico/intelligence/*` |
 | `GET /api/publico/site/sitemap` | Sitemap | `apps/web/app/api/publico/site/sitemap/route.ts` |

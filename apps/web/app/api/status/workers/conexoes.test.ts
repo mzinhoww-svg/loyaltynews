@@ -47,10 +47,10 @@ async function pedirPor(segundos: number) {
 
 describe('GET /api/status/workers com o Redis travado', () => {
   for (const onde of ['get', 'connect'] as const) {
-    it(`pendurado no ${onde} por 60 s: nunca mais de 1 conexão aberta, e toda resposta é 503`, async () => {
+    it(`pendurado no ${onde} por 60 s: nunca mais de 1 conexão aberta, e toda resposta é 424`, async () => {
       redis.penduraEm = onde;
       const codigos = await pedirPor(60);
-      expect(new Set(codigos)).toEqual(new Set([503]));
+      expect(new Set(codigos)).toEqual(new Set([424]));
       expect(redis.maximo).toBe(1);
       expect(redis.abertas, 'a conexão que não respondeu foi fechada').toBe(0);
     });

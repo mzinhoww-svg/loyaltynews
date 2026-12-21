@@ -190,11 +190,12 @@ export const pedirCodigo: RouteFn = async (req, c) => {
       await db.insert(W).values({ id: newId(), leitorId: l?.id ?? null, modelo: 'codigo_entrada', estado: 'enviado', criadoEm: agora });
       corpo = { status: 'enviado' };
     } else if (r === 'sem_optin') {
+      // 424 e não 503: a borda da hospedagem troca o corpo de 502-504 pela página dela e a pessoa perdia a explicação (21/12/2026)
       const link = await gw.linkOptin(id, RESPOSTA_OPTIN);
-      if (!link) throw new HttpError(503, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
+      if (!link) throw new HttpError(424, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
       corpo = { status: 'confirmar_whatsapp', wa_link: link };
     } else {
-      throw new HttpError(503, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
+      throw new HttpError(424, 'WHATSAPP_INDISPONIVEL', 'O WhatsApp da LN está fora do ar agora. Tente de novo em alguns minutos.');
     }
   }
   corpo.telefone = formatarTelefone(b.telefone);
