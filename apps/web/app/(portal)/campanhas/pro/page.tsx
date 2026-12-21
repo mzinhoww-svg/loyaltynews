@@ -128,6 +128,8 @@ export default async function CampanhasProPage({ searchParams }: Props) {
   const f = lerFiltrosPro(await searchParams, hoje);
   const base = await carregarPro();
   const { arq, lista } = comAoVivo(base, await lerListaCampanhas());
+  // o dia da leitura mais nova: o arquivo curado ou a campanha ao vivo somada a ele
+  const atualizadoEm = lista.reduce((m, c) => (c.id.startsWith('v-') && c.s[0]![2].slice(0, 10) > m ? c.s[0]![2].slice(0, 10) : m), arq.geradoEm.slice(0, 10));
   const meses = mesesDisponiveis(hoje);
   const idx = meses.indexOf(f.mes);
   const filtradas = filtrarPro(lista, f);
@@ -151,7 +153,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
       <SubmenuCampanhas ativo="pro" />
       <div className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <SeloPremium recurso="campanhas_pro" />
-        <span className="lnk-ajuda" style={{ margin: 0 }}>{lista.length.toLocaleString('pt-BR')} campanhas desde jan/2022 · atualizado em {dma(arq.geradoEm.slice(0, 10))}</span>
+        <span className="lnk-ajuda" style={{ margin: 0 }}>{lista.length.toLocaleString('pt-BR')} campanhas desde jan/2022 · atualizado em {dma(atualizadoEm)}</span>
       </div>
 
       <section aria-labelledby="mes-titulo" className="lnk-pilha" style={{ gap: 16 }}>

@@ -15,7 +15,7 @@ export const PRODUCT_HISTORY_DAYS = 760;
 
 export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect, now: Date): StoredCampaign => ({
   id: r.id, pairKey: r.pairKey, kind: r.kind as StoredCampaign['kind'], origin: r.origin, destination: r.destination, bonusPct: r.bonusPct,
-  allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), validTo: r.validTo?.toISOString() ?? null,
+  allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), startsAt: r.validFrom?.toISOString() ?? null, validTo: r.validTo?.toISOString() ?? null,
   status: situacaoAgora({ status: r.status as StoredCampaign['status'], validTo: r.validTo?.toISOString() ?? null }, now), score: r.score, scoreBadge: r.scoreBadge, retroactive: r.retroactive, officialConfirmed: r.officialConfirmed,
   label: r.label, firstUrl: r.firstUrl,
 });

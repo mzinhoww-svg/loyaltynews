@@ -27,6 +27,8 @@ export interface StoredCampaign {
   allPartners: boolean;
   flash: boolean;
   firstSeenAt: string;
+  /** Início declarado pela fonte, quando houver (a previsão conta deste, igual em /campanhas e /indicadores). */
+  startsAt?: string | null;
   validTo: string | null;
   status: 'vigente' | 'vigente_estimada' | 'encerrada';
   score: number | null;
@@ -135,7 +137,7 @@ export function typicalGap(year: readonly StoredCampaign[]): number | null {
 
 /** Campanha do motor no formato do cálculo único; descartadas pela redação não contam. */
 export const paraPrevisao = (descartadas?: ReadonlySet<string>) => (c: StoredCampaign): CampanhaParaPrevisao => ({
-  id: c.id, inicio: c.firstSeenAt, fim: c.validTo, encerrada: c.status === 'encerrada', conta: !descartadas?.has(c.id),
+  id: c.id, inicio: c.startsAt ?? c.firstSeenAt, fim: c.validTo, encerrada: c.status === 'encerrada', conta: !descartadas?.has(c.id),
 });
 
 export function pairSummaries(all: readonly StoredCampaign[], now: string, descartadas?: ReadonlySet<string>): PairSummary[] {

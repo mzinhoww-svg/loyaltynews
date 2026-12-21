@@ -56,9 +56,22 @@ async function nomesDeProgramas(db: Db): Promise<(id: string) => { nome: string;
 
 const paraPrevisao = (b: CampanhaBase): CampanhaParaPrevisao => ({ id: b.id, inicio: b.inicio, fim: b.fim, encerrada: b.encerradaNaFonte, conta: contaNoSite(b) });
 
-/** Previsão de uma chave (origem + destino + tipo) pelo cálculo único. */
-export function previsaoDaChave(todas: CampanhaBase[], chave: string, agora: Date) {
-  return previsao(todas.filter((b) => b.chave === chave).map(paraPrevisao), agora);
+/**
+ * Previsão de uma chave (origem + destino + tipo) pelo cálculo único, com a MESMA base de /indicadores: motor + histórico curado
+ * (a do motor vence com início a até 4 dias) e, numa transferência de uma origem, as campanhas "todos os parceiros" do destino.
+ * Antes só entravam as do motor, e as duas páginas mostravam intervalos diferentes para o mesmo par (auditoria de 21/12, PR 251).
+ */
+export function previsaoDaChave(todas: CampanhaBase[], chave: string, agora: Date, historico: readonly StoredCampaign[] = []) {
+  const perto = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= 4 * 86_400_000;
+  const daChave = (k: string) => {
+    const motor = todas.filter((b) => b.chave === k);
+    const extra = historico.filter((h) => h.pairKey === k && !motor.some((b) => perto(b.vistaEm, h.firstSeenAt)));
+    return [...motor.map((b) => ({ quando: b.vistaEm, p: paraPrevisao(b) })), ...extra.map((h) => ({ quando: h.firstSeenAt, p: { id: h.id, inicio: h.firstSeenAt, fim: h.validTo, encerrada: h.status === 'encerrada', conta: true } }))];
+  };
+  const proprias = daChave(chave);
+  const chaveTodos = chaveTodosOsParceiros(chave);
+  const todos = chaveTodos ? daChave(chaveTodos).filter((x) => !proprias.some((y) => perto(x.quando, y.quando))) : [];
+  return previsao([...proprias, ...todos].map((x) => x.p), agora);
 }
 
 // ---------------------------------------------------------------- público
@@ -144,12 +157,13 @@ export async function lerCampanhaPublica(db: Db, slug: string, agora: Date): Pro
   const validas = base.filter(contaNoSite);
   const alvo = validas.find((b) => (b.curadoria?.slug ?? slugCampanha(b)) === slug);
   if (!alvo) return null;
+  const historico = await historicoParaProdutos(agora);
   const mesma = validas.filter((b) => b.chave === alvo.chave && b.id !== alvo.id).map((b) => paraPublica(b, agora, nomes));
   return {
     campanha: paraPublica(alvo, agora, nomes),
     historico: ordenar('historico', mesma),
-    previsao: previsaoPublica(previsaoDaChave(base, alvo.chave, agora)),
-    contexto: contextoDaCombinacao(alvo, validas, await historicoParaProdutos(agora), agora),
+    previsao: previsaoPublica(previsaoDaChave(base, alvo.chave, agora, historico)),
+    contexto: contextoDaCombinacao(alvo, validas, historico, agora),
   };
 }
 
@@ -164,8 +178,9 @@ export async function lerCampanhasDoPrograma(db: Db, motorId: string, agora: Dat
   const doProg = base.filter((b) => contaNoSite(b) && (b.origem === motorId || b.destino === motorId));
   const pub = doProg.map((b) => paraPublica(b, agora, nomes));
   const chaves = [...new Set(doProg.map((b) => b.chave))];
+  const historico = await historicoParaProdutos(agora);
   const previsoes = chaves.map((chave) => {
-    const p = previsaoDaChave(base, chave, agora);
+    const p = previsaoDaChave(base, chave, agora, historico);
     const ult = ordenar('historico', pub.filter((c) => c.chave === chave))[0]!;
     return { chave, titulo: ult.titulo.replace(/ com \d+% de bônus$/, ''), previsao: previsaoPublica(p) };
   }).filter((x) => x.previsao.existe);
@@ -261,7 +276,7 @@ export const detalharPromocao: RouteFn = async (_req, c) => {
         segmentos: u.segments, patrocinio: u.sponsorStatus, patrocinadorId: u.sponsorBrandId, observacao: u.note,
       } : null,
       mesmaChave: mesma,
-      previsao: conhecido ? previsaoDaChave(base, b.chave, agora) : null,
+      previsao: conhecido ? previsaoDaChave(base, b.chave, agora, await historicoParaProdutos(agora)) : null,
       marcas: marcas.filter((m) => m.status !== 'retirado'),
     },
   });
