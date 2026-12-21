@@ -42,7 +42,7 @@ import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type Ski
 import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
-import { acervoConfig, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
+import { acervoConfig, contarElegiveisAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
 
 const EDITORIA_SLUGS: ReadonlySet<string> = new Set(EDITORIAS.map((e) => e.slug));
 
@@ -661,6 +661,13 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       void tick();
       interval = setInterval(() => void tick(), cfg.intervalMs);
     }, cfg.firstDelayMs);
+    // quantas barradas cada decisão da régua liberaria (21/12/2026): base para o dono escolher LN_ACERVO_DECISOES; só contagens
+    if (o.db) setTimeout(() => {
+      contarElegiveisAcervo(o.db as never).then((c) => {
+        const ac = acervoConfig(env, monthKey(now()));
+        log(`[workers] acervo retroativo: elegíveis por decisão e nota ${c.map((x) => `${x.decisao}/${x.faixa}=${x.n}`).join(' ') || 'nenhuma'}; em uso decisões=${ac.decisoes.join(',')} nota>=${ac.notaMin} lote=${ac.porRodada}${ac.ligado ? '' : ' (desligado)'}`);
+      }).catch((e) => log(`[workers] acervo retroativo: contagem falhou: ${e instanceof Error ? e.message : String(e)}`));
+    }, 20_000).unref?.();
     // LN_ACERVO_NA_SUBIDA=off desliga; LN_ACERVO_SUBIDA_MIN (padrão 1) é a espera depois da subida
     if (env['LN_ACERVO_NA_SUBIDA'] !== 'off' && acervoConfig(env, monthKey(now())).ligado) {
       const espera = Math.max(0, Number(env['LN_ACERVO_SUBIDA_MIN'] ?? 1) || 0) * 60_000;
