@@ -134,6 +134,8 @@ export interface EditorialStore {
   listEvidenceKeys?(): Promise<Array<{ articleId: string; canonicalUrl: string }>>;
   /** Algum rascunho já usa este slug? Opcional: `slugTaken` cai em `listArticles`. */
   slugTaken?(slug: string): Promise<boolean>;
+  /** Matérias cujo rascunho usa este slug (filtradas no banco). Opcional: `articlesWithSlug` cai em `listArticles`. */
+  listArticlesWithSlug?(slug: string): Promise<ArticleRecord[]>;
   getCorrection(id: string): Promise<CorrectionRecord | undefined>;
   putCorrection(r: CorrectionRecord): Promise<void>;
   listCorrections(): Promise<CorrectionRecord[]>;
@@ -174,6 +176,13 @@ export async function evidenceKeys(store: EditorialStore): Promise<Array<{ artic
 export async function slugTaken(store: EditorialStore, slug: string): Promise<boolean> {
   if (store.slugTaken) return store.slugTaken(slug);
   return (await store.listArticles()).some((a) => a.draft?.slug === slug);
+}
+
+/** Matérias com este slug no rascunho. Use no lugar de `listArticles` na publicação: a tabela inteira dentro da transação da
+ *  publicação passava dos 90 s do worker e nenhuma matéria ia ao ar (21/12/2026). */
+export async function articlesWithSlug(store: EditorialStore, slug: string): Promise<ArticleRecord[]> {
+  if (store.listArticlesWithSlug) return store.listArticlesWithSlug(slug);
+  return (await store.listArticles()).filter((a) => a.draft?.slug === slug);
 }
 
 export interface AuditQuery { actions: readonly string[]; target?: string; /** ISO 8601 UTC; inclui linhas com `at` >= isto. */ sinceIso?: string }
@@ -235,6 +244,7 @@ export class InMemoryEditorialStore implements EditorialStore {
   async listArticlesWhere(q: ArticleQuery) { return [...this.articles.values()].filter((a) => matchesArticle(a, q)).map(copy); }
   async listEvidenceKeys() { return [...this.articles.values()].flatMap((a) => (Array.isArray(a.evidences) ? a.evidences : []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl }))); }
   async slugTaken(slug: string) { return [...this.articles.values()].some((a) => a.draft?.slug === slug); }
+  async listArticlesWithSlug(slug: string) { return [...this.articles.values()].filter((a) => a.draft?.slug === slug).map(copy); }
   async getCorrection(id: string) { const r = this.corrections.get(id); return r ? copy(r) : undefined; }
   async putCorrection(r: CorrectionRecord) { this.corrections.set(r.case.id, copy(r)); }
   async listCorrections() { return [...this.corrections.values()].map(copy); }
