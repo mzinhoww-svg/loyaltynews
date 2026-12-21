@@ -584,6 +584,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
             maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}),
             // a coleta de produção é a da Fábrica: sem este registro /api/status/coleta dizia `nunca` com as fontes lidas (21/12/2026)
             onCollected: async (sources) => {
+              // o motivo de cada fonte que não rendeu sai logo depois da leitura: no fim da rodada (mais de 1 h) um reinício o apagava (21/12/2026)
+              const problemas = collectProblemsLine(sources); if (problemas) log(problemas);
               const at = now().toISOString();
               const round = { startedAt: t.toISOString(), finishedAt: at, saved: [], duplicates: sources.reduce((n, x) => n + (x.known ?? 0), 0), sources: sources.map((x) => ({ ...x, saved: x.evidences - (x.known ?? 0) })) };
               try { await recordRound(store, round); } catch (e) { log(`[workers] fábrica autônoma: registro da coleta falhou: ${e instanceof Error ? e.message : String(e)}`); }
@@ -620,7 +622,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
             }
           } catch (e) { log(`[workers] fábrica autônoma: registro de réplicas falhou: ${e instanceof Error ? e.message : String(e)}`); }
         }
-        if (fr.sources?.length) { log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0)); const pf = collectProblemsLine(fr.sources); if (pf) log(pf); }
+        if (fr.sources?.length) { log(collectSummaryLine(fr.sources, fr.articles.length, fr.duplicates?.length ?? 0)); }
         if (fr.offTopic?.length) log(`[workers] fábrica autônoma: ${fr.offTopic.length} item(ns) de fonte secundária fora das editorias barrado(s) sem redação (DP-117)`);
         if (fr.stale?.length) log(`[workers] fábrica autônoma: ${fr.stale.length} item(ns) publicado(s) na fonte há mais de ${cfg.maxAgeDays} dias descartado(s) sem redação`);
         if (fr.deferred.length) log(`[workers] fábrica autônoma: ${fr.deferred.length} item(ns) coletado(s) ficam para a próxima rodada`);

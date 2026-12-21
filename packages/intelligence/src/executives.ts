@@ -313,7 +313,18 @@ export async function relatedArticles(db: Db, name: string, organization: string
       [terms.map(like), limit],
     )).rows.map((r) => ({ slug: r.slug, title: r.titulo, publishedAt: r.publicado_em, match }));
   const pessoa = fullName(name) ? await q(nameVariants(name), 'pessoa') : [];
-  const empresa = organization && organization.trim().length >= 3 ? await q([organization.trim()], 'empresa') : [];
+  // Empresa: nome próprio e palavra inteira. O pedaço de palavra dava "Stone" em outra palavra e "a esfera" da Sphere na Esfera (PR 266)
+  const org = organization?.trim() ?? '';
+  const inteira = (t: string) => `(^|[^[:alnum:]])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^[:alnum:]])`;
+  const grafias = [...new Set([org, org.toUpperCase(), org.charAt(0).toUpperCase() + org.slice(1).toLowerCase()])].map(inteira);
+  const empresa = org.length >= 3
+    ? (await db.query<{ slug: string; titulo: string; publicado_em: string | null }>(
+      `SELECT slug, titulo, publicado_em::text FROM public.articles
+        WHERE status = 'publicado' AND (titulo ~ ANY($1) OR resumo ~ ANY($1) OR corpo ~ ANY($1))
+        ORDER BY publicado_em DESC NULLS LAST LIMIT $2`,
+      [grafias, limit],
+    )).rows.map((r) => ({ slug: r.slug, title: r.titulo, publishedAt: r.publicado_em, match: 'empresa' as const }))
+    : [];
   const seen = new Set(pessoa.map((a) => a.slug));
   return [...pessoa, ...empresa.filter((a) => !seen.has(a.slug))].slice(0, limit * 2);
 }

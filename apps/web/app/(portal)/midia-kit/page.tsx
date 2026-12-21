@@ -93,7 +93,9 @@ export default async function MidiaKitPage() {
   const kit = src.kind === 'api' ? await fetchMediaKit(portalApiBase()) : null;
   const [audience, latest, events] = await Promise.all([kit ? Promise.resolve(kit.audience) : src.getAudience(), src.getLatest({ pageSize: 1 }), src.listEvents()]);
   const upcoming = events.items.filter((e) => e.status === 'validado' && isUpcoming(e, new Date())).length;
-  const stamps = [...audience.realtime, ...audience.historical].map((m) => m.collectedAt).filter(Boolean) as string[];
+  // "usuários agora" de horas atrás não é tempo real: número desatualizado fica fora da página de vendas
+  const agora = audience.realtime.filter((m) => m.state !== 'stale');
+  const stamps = [...agora, ...audience.historical].map((m) => m.collectedAt).filter(Boolean) as string[];
   const last = stamps.sort().at(-1);
   // Em modo api a cobertura vem SÓ da coleta da API comercial (origem, janela, data); a contagem ao vivo da listagem não entra: em staging
   // ela inclui o seed de demonstração e métrica comercial só conta conteúdo real.
@@ -182,10 +184,12 @@ export default async function MidiaKitPage() {
           </p>
         )}
         <div className="pt-audience" data-testid="audience-groups">
-          <div>
-            <h3>Tempo real</h3>
-            <div className="pt-metrics">{audience.realtime.map((m) => <Metric key={m.label} m={m} />)}</div>
-          </div>
+          {agora.length > 0 && (
+            <div>
+              <h3>Tempo real</h3>
+              <div className="pt-metrics">{agora.map((m) => <Metric key={m.label} m={m} />)}</div>
+            </div>
+          )}
           <div>
             <h3>Histórico</h3>
             <div className="pt-metrics">{audience.historical.map((m) => <Metric key={m.label} m={m} />)}</div>
