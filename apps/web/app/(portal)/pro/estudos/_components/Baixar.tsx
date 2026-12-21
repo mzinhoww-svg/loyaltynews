@@ -4,6 +4,7 @@
 // o PDF baixa na hora (fetch, arquivo e link) e a confirmação aparece na tela.
 import { useState } from 'react';
 import { Botao, Caixa, CampoTexto } from '@ln/ui';
+import { enviarEvento } from '@/lib/ln/eventos';
 
 type Campos = { nome: string; email: string; empresa: string; cargo: string };
 const ERRO_GERAL = 'Não foi possível baixar agora. Tente de novo em instantes.';
@@ -46,9 +47,10 @@ export function Baixar({ slug, titulo, consentimento, inicial }: { slug: string;
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30_000);
         setPronto(true);
+        enviarEvento('estudo_download', { estudo_slug: slug, perfil: inicial ? 'conta' : 'visitante' });
         return;
       }
-      if (r.ok) { setPronto(true); return; }
+      if (r.ok) { setPronto(true); enviarEvento('estudo_download', { estudo_slug: slug, perfil: inicial ? 'conta' : 'visitante' }); return; }
       const corpo = (await r.json().catch(() => null)) as { error?: { message?: string } } | null;
       setErros({ geral: corpo?.error?.message ?? ERRO_GERAL });
     } catch {

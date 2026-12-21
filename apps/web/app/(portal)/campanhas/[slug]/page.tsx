@@ -110,7 +110,7 @@ export default async function CampanhaPage({ params }: Props) {
           </Painel>
 
           <Painel titulo="Previsão desta combinação" id="previsao" icone="trending-up">
-            {d.previsao.existe ? <PrevisaoCampanha p={d.previsao} /> : (
+            {d.previsao.existe ? <PrevisaoCampanha p={d.previsao} chave={c.slug} /> : (
               <p className="lnk-ajuda" style={{ margin: 0 }}>
                 {c.status !== 'encerrada' ? 'Sem previsão enquanto esta campanha estiver no ar ou anunciada.' : 'Ainda não há campanhas suficientes desta combinação para estimar a próxima (são precisas 3 ou mais).'}
               </p>

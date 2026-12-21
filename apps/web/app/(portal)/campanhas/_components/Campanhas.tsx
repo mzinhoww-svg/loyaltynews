@@ -6,6 +6,7 @@ import { Icone, Medidor, Selo, SeloLogo, StatusCampanha } from '@ln/ui';
 import { textoAtraso, textoBase, textoJanela } from '@ln/intelligence';
 import type { CampanhaPublica, PrevisaoPublica } from '@/lib/ln/campanhas';
 import { logoDe } from '../../indicadores/_proposta/logos';
+import { VistaEvento } from '../../_components/VistaEvento';
 import '../campanhas-ln.css';
 
 const DIA_MES = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' });
@@ -95,11 +96,11 @@ const ROTULO_FAIXA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
  * Medidor de previsão (design-system §3.9). Só aparece com 3 ou mais ocorrências (`existe`), sempre com o selo "Estimativa" e a base
  * do cálculo. `compacto` (página do programa) mostra a janela e o selo, sem o medidor.
  */
-export function PrevisaoCampanha({ p, titulo, compacto }: { p: PrevisaoPublica; titulo?: string; compacto?: boolean }) {
+export function PrevisaoCampanha({ p, titulo, compacto, chave }: { p: PrevisaoPublica; titulo?: string; compacto?: boolean; chave?: string }) {
   if (!p.existe || !p.janela) return null;
   const janela = textoJanela(p.janela);
   return (
-    <div className="lnk-previsao">
+    <VistaEvento evento="previsao_vista" props={{ chave: chave ?? titulo ?? null, n_ocorrencias: p.n }} className="lnk-previsao">
       {titulo ? <p className="lnk-previsao__linha" style={{ fontWeight: 600 }}>{titulo}</p> : null}
       <p className="lnk-previsao__linha">
         <span>{p.atrasada ? textoAtraso(p) : <>Próxima janela provável: <strong>{janela}</strong></>}</span>
@@ -115,6 +116,6 @@ export function PrevisaoCampanha({ p, titulo, compacto }: { p: PrevisaoPublica; 
       )}
       {!compacto && p.faixa ? <p className="lnk-previsao__linha lnk-ajuda">Chance de começar nos próximos 30 dias: {ROTULO_FAIXA[p.faixa]}</p> : null}
       <p className="lnk-previsao__linha lnk-ajuda">{textoBase(p)}.</p>
-    </div>
+    </VistaEvento>
   );
 }
