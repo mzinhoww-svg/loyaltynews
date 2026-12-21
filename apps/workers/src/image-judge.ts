@@ -19,7 +19,7 @@ export function createImageJudge(o: ImageJudgeOptions): ImageJudge {
   return async (img, article) => {
     try {
       const key = createHash('sha256').update(`${IMAGE_RELEVANCE_PROMPT_VERSION}|${article.articleId}|${img.url}`).digest('hex').slice(0, 32);
-      const user = imageRelevanceUser(article);
+      const user = imageRelevanceUser(article, img);
       const out = await callAnthropic(o.deps, {
         task: 'classification', model: o.model ?? DEFAULT_TRIAGE_MODEL,
         system: IMAGE_RELEVANCE_SYSTEM, user, imageUrl: img.url,

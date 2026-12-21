@@ -10,7 +10,8 @@
     "./dashboard": "./src/dashboard/index.ts",
     "./jobs": "./src/jobs/index.ts",
     "./testing": "./src/testing.ts",
-    "./raster": "./src/creative/raster.ts"
+    "./raster": "./src/creative/raster.ts",
+    "./article-photo": "./src/pipeline/article-photo.ts"
   },
   "types": "./src/index.ts",
   "scripts": {

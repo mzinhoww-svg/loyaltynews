@@ -22,6 +22,8 @@ export interface BankImage {
   sourceId: string | null;
   useCount: number;
   lastUsedAt: string | null;
+  /** Matéria em que a foto saiu primeiro (diz que lugar ela mostra). */
+  firstArticleId?: string | null;
 }
 
 export type NewBankImage = Omit<BankImage, 'useCount' | 'lastUsedAt'> & { origin: 'materia' | 'curadoria'; firstArticleId: string | null };
