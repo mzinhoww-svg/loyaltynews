@@ -120,6 +120,17 @@ describe('par sem duplicata (defeito da página pública, 08/12/2026)', () => {
   });
 });
 
+describe('origem do par com campanha "todos os parceiros" (auditoria de 21/12/2026)', () => {
+  it('o par mantém a origem e o rótulo dele quando a campanha mais recente é de todos os parceiros', () => {
+    const all = [
+      sc('2026-06-01T12:00:00Z', 70),
+      sc('2026-12-05T12:00:00Z', 80, { origin: null, allPartners: true, pairKey: 'transfer_bonus|*|smiles', status: 'vigente', validTo: '2026-12-11T02:59:00Z' }),
+    ];
+    const p = pairSummaries(all, NOW).find((x) => x.pairKey === 'transfer_bonus|livelo|smiles')!;
+    expect(p).toMatchObject({ origin: 'livelo', destination: 'smiles', label: 'Transferência: Livelo → Smiles', current: { bonusPct: 80, allPartners: true } });
+  });
+});
+
 describe('par público (auditoria de 08/12/2026)', () => {
   it('só transferência com origem e destino conhecidos e campanha em 12 meses', () => {
     expect(isPublicPair({ kind: 'transfer_bonus', pairKey: 'transfer_bonus|livelo|azul', count12m: 3 })).toBe(true);

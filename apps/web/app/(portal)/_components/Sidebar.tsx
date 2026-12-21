@@ -34,9 +34,9 @@ export async function Sidebar({ compact = false, trending: showTrending = true, 
           <h2 id="side-loyal" className="pt-panel-title">
             The Loyal
           </h2>
-          <p>O mercado de fidelidade, direto na sua caixa de entrada.</p>
+          <p>A newsletter do mercado de fidelidade ainda não começou a circular. Inscreva-se para a primeira edição.</p>
           <Link href="/the-loyal" className="ln-btn ln-btn--primary">
-            Assinar
+            Inscrever-se
           </Link>
         </section>
       )}

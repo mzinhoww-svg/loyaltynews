@@ -48,6 +48,26 @@ export function campaignLabel(c: Pick<Campaign, 'kind' | 'origin' | 'destination
 
 const PRECISION_RANK = { exact: 0, day: 1, fetched: 2 } as const;
 
+/**
+ * Bônus da campanha quando as leituras divergem: a página oficial mais recente manda; sem oficial, o percentual citado por mais leituras e,
+ * no empate, o mais recente. Nunca o maior número lido (publicava 90% quando a fonte dizia "até 80%"). `signals` em ordem de observação.
+ */
+export function bonusConfiavel(signals: readonly Pick<CampaignSignal, 'bonusPct' | 'official'>[]): number | null {
+  const lidos = signals.filter((s) => s.bonusPct !== null);
+  const oficial = lidos.filter((s) => s.official).at(-1);
+  if (oficial) return oficial.bonusPct;
+  const votos = new Map<number, number>();
+  for (const s of lidos) votos.set(s.bonusPct!, (votos.get(s.bonusPct!) ?? 0) + 1);
+  const maximo = Math.max(0, ...votos.values());
+  return lidos.filter((s) => votos.get(s.bonusPct!) === maximo).at(-1)?.bonusPct ?? null;
+}
+
+/** Leitura que sustenta o percentual publicado: a primeira com o mesmo bônus (o link da página leva ao número mostrado). */
+export function leituraDoBonus(c: Pick<Campaign, 'signals' | 'bonusPct'>): CampaignSignal {
+  const ordem = [...c.signals].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+  return ordem.find((s) => s.bonusPct === c.bonusPct && s.official) ?? ordem.find((s) => s.bonusPct === c.bonusPct) ?? ordem[0]!;
+}
+
 export function clusterSignals(signals: CampaignSignal[]): Campaign[] {
   const sorted = signals.filter(isCampaignSignal).sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const open = new Map<string, Campaign>();
@@ -58,7 +78,7 @@ export function clusterSignals(signals: CampaignSignal[]): Campaign[] {
     if (cur && sameMovement(cur, s)) {
       cur.signals.push(s);
       cur.lastSeenAt = s.observedAt;
-      if (s.bonusPct !== null && (cur.bonusPct === null || s.bonusPct > cur.bonusPct)) cur.bonusPct = s.bonusPct;
+      cur.bonusPct = bonusConfiavel(cur.signals);
       cur.allPartners ||= s.allPartners;
       cur.flash ||= s.flash;
       cur.officialConfirmed ||= s.official;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campaignStatus, isRetroactive, offerScore, pairKey } from '../score';
+import { campaignStatus, isRetroactive, offerScore, pairKey, situacaoAgora } from '../score';
 import type { Campaign } from '../types';
 
 let n = 0;
@@ -46,10 +46,19 @@ describe('nota da oferta', () => {
     expect(pairKey(camp('2026-12-07T12:00:00Z', 1))).toBe('transfer_bonus|livelo|smiles');
     expect(pairKey(camp('2026-12-07T12:00:00Z', 1, { origin: null, allPartners: true }))).toBe('transfer_bonus|*|smiles');
     const now = '2026-12-08T12:00:00Z';
-    expect(campaignStatus({ firstSeenAt: '2026-12-01T00:00:00Z', validTo: '2026-12-08T00:00:00Z', flash: false }, now)).toBe('vigente');
+    expect(campaignStatus({ firstSeenAt: '2026-12-01T00:00:00Z', validTo: '2026-12-09T02:59:00Z', flash: false }, now)).toBe('vigente');
     expect(campaignStatus({ firstSeenAt: '2026-12-01T00:00:00Z', validTo: '2026-12-05T00:00:00Z', flash: false }, now)).toBe('encerrada');
     expect(campaignStatus({ firstSeenAt: '2026-12-07T00:00:00Z', validTo: null, flash: false }, now)).toBe('vigente_estimada');
     expect(campaignStatus({ firstSeenAt: '2026-12-07T00:00:00Z', validTo: null, flash: true }, now)).toBe('encerrada');
+  });
+
+  it('vence no fim do dia declarado em Brasília, sem dia extra; situação gravada envelhece na leitura', () => {
+    const c = { firstSeenAt: '2026-12-17T12:00:00Z', validTo: '2026-12-21T02:59:00.000Z', flash: false }; // até 20/12
+    expect(campaignStatus(c, '2026-12-21T02:59:30Z')).toBe('vigente');
+    expect(campaignStatus(c, '2026-12-21T03:00:00Z')).toBe('encerrada');
+    expect(situacaoAgora({ status: 'vigente', validTo: c.validTo }, '2026-12-21T17:25:00Z')).toBe('encerrada');
+    expect(situacaoAgora({ status: 'vigente', validTo: c.validTo }, '2026-12-20T17:25:00Z')).toBe('vigente');
+    expect(situacaoAgora({ status: 'vigente_estimada', validTo: null }, '2026-12-21T17:25:00Z')).toBe('vigente_estimada');
   });
 
   it('retroativa só quando todas as leituras vêm da carga retroativa', () => {

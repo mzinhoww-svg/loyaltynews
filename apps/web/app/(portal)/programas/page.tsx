@@ -45,7 +45,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
     // Flag ligada e leitura falhou (banco fora do ar): estado de erro com saída, nunca 404 numa página que existe.
     return (
       <div data-estilo="ln" className="lnk-tela">
-        <PageHead title="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte oficial de cada dado." crumbs={[{ label: 'Programas' }]} />
+        <PageHead title="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte de cada dado." crumbs={[{ label: 'Programas' }]} />
         <EstadoErro href="/programas">Não foi possível carregar os programas agora. Tente de novo em instantes.</EstadoErro>
       </div>
     );
@@ -62,7 +62,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
     <div data-estilo="ln" className="lnk-tela">
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <EventosLn evento="programas_lista_vista" props={{ filtros_ativos: [f.tipo && `tipo:${f.tipo}`, f.clube && 'clube', f.q && 'busca'].filter(Boolean).join(',') || 'nenhum', ordenacao: f.ordem, n_resultados: lista.length }} />
-      <PageHead title="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte oficial de cada dado." crumbs={[{ label: 'Programas' }]} />
+      <PageHead title="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte de cada dado." crumbs={[{ label: 'Programas' }]} />
       <div className="lnk-linha" style={{ gap: 8 }}>
         {d.atualizadoEm ? <Selo tipo="atualizado" data={d.atualizadoEm} /> : null}
         {exemplo ? <SeloExemplo /> : null}
@@ -105,7 +105,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
 
       {lista.length === 0 ? (
         <EstadoVazio titulo={d.programas.length ? 'Nenhum programa com esses filtros' : 'A base de programas está começando'} acao={d.programas.length ? <a className="lnk-btn lnk-btn--quieto" href="/programas">Limpar filtros</a> : undefined}>
-          {d.programas.length ? 'Tire um filtro ou busque por outro nome.' : 'A redação está conferindo cada programa nas fontes oficiais. Os primeiros entram em breve.'}
+          {d.programas.length ? 'Tire um filtro ou busque por outro nome.' : 'A redação está conferindo cada programa e suas fontes. Os primeiros entram em breve.'}
         </EstadoVazio>
       ) : (
         <SelecaoComparar nomes={nomes}>

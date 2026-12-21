@@ -39,16 +39,17 @@ export function AlertaPar({ slug, rotulo }: { slug: string; rotulo: string }) {
   }
   return (
     <form onSubmit={enviar} noValidate className="mk-form" aria-label={`Avisar quando ${rotulo} voltar`} data-pronto={pronto ? '1' : undefined}>
-      <h2 style={{ margin: 0, fontSize: 'var(--ln-text-lg)' }}>Avise-me quando voltar</h2>
+      <h2 style={{ margin: 0, fontSize: 'var(--ln-text-lg)' }}>Guardar meu pedido de aviso</h2>
+      <p className="mk-fonte" data-testid="alerta-sem-envio">O aviso por e-mail ainda não começou. Deixe seu pedido: antes do primeiro aviso, você recebe uma mensagem para confirmar.</p>
       {(estado === 'muitos' || estado === 'falha') && <div role="alert">{estado === 'muitos' ? 'Muitas tentativas desta rede. Tente mais tarde.' : 'Não conseguimos registrar agora. Tente de novo.'}</div>}
       <label>E-mail<input type="email" name="email" required autoComplete="email" maxLength={320} /></label>
       <label>Bônus mínimo, em % (opcional)<input type="number" name="minimo" inputMode="numeric" min={1} max={500} placeholder="ex.: 100" /></label>
       <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
         <label>Site (deixe em branco)<input type="text" name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
       </div>
-      <label className="mk-check"><input type="checkbox" name="consentimento" required defaultChecked={false} /><span>Quero receber este aviso e li a <Link href="/privacidade" style={{ textDecoration: 'underline' }}>política de privacidade</Link>.</span></label>
+      <label className="mk-check"><input type="checkbox" name="consentimento" required defaultChecked={false} /><span>Quero receber este aviso quando ele começar e li a <Link href="/privacidade" style={{ textDecoration: 'underline' }}>política de privacidade</Link>.</span></label>
       {erro ? <div role="alert">{erro}</div> : null}
-      <div><button type="submit" className="mk-pilula" disabled={estado === 'enviando' || !pronto}>{estado === 'enviando' ? 'Enviando…' : 'Pedir aviso'}</button></div>
+      <div><button type="submit" className="mk-pilula" disabled={estado === 'enviando' || !pronto}>{estado === 'enviando' ? 'Enviando…' : 'Guardar pedido'}</button></div>
       <p className="mk-fonte">Guardamos só o e-mail, o par, o bônus mínimo e a data do consentimento. Para apagar, use o cancelamento na página da The Loyal.</p>
     </form>
   );

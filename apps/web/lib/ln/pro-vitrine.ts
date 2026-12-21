@@ -84,7 +84,7 @@ export function produtosDaVitrine(ctx: ContextoVitrine): ProdutoVitrine[] {
       id: 'newsletter',
       nome: 'The Loyal Pro',
       icone: 'mail',
-      resolve: 'Uma leitura semanal do mercado de fidelidade, direto no seu e-mail.',
+      resolve: 'Uma leitura semanal do mercado de fidelidade, por e-mail, quando a edição Pro começar.',
       paraQuem: 'Profissionais de programas de fidelidade, bancos, varejo, viagens e agências.',
       entrega: [
         { texto: 'O que mudou na semana nos programas e nas campanhas' },

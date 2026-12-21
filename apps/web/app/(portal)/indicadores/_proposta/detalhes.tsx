@@ -87,7 +87,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
         </Painel>
         <aside className="mkp-ferr" style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-label="Ferramentas do par">
           {atual !== null ? <Painel titulo="Quantas milhas chegam" icone="plane"><CalculadoraMilhas bonus={atual} destino={destinoNome || 'o programa de destino'} /></Painel> : null}
-          {d.slug ? <Painel titulo="Avise-me quando voltar" icone="bell-ring"><AlertaPar slug={d.slug} rotulo={d.rotulo} /></Painel> : null}
+          {d.slug ? <Painel titulo="Pedido de aviso" icone="bell-ring"><AlertaPar slug={d.slug} rotulo={d.rotulo} /></Painel> : null}
         </aside>
       </div>
 

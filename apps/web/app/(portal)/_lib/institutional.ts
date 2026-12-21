@@ -150,7 +150,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
     title: 'Privacidade e LGPD',
     lead: 'Como tratamos dados pessoais de leitores, assinantes e pessoas citadas.',
     // Texto aprovado pelo proprietário (DP-68); desvios por mudança de código ou de decisão estão em institucional-lancamento.test.ts.
-    draftNotice: 'Minuta v0.6, sujeita à validação jurídica.',
+    draftNotice: 'Minuta v0.7, sujeita à validação jurídica.',
     sections: [
       {
         heading: '1. Quem responde pelos seus dados',
@@ -168,6 +168,8 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
           'Pedido de proposta ou de mídia kit: nome, empresa, e-mail, WhatsApp (opcional), objetivo, mensagem (opcional), sua marcação sobre a newsletter, data, hora e situação do pedido.',
           'Contatos comerciais registrados pela nossa equipe: nome, e-mail, WhatsApp, cargo, base legal, data e quem registrou.',
           'Pessoas citadas na seção Intelligence: nome, cargo, empresa e período. Publicamos apenas dados profissionais de fonte oficial, relevantes e verificados.',
+          'Conta do leitor: número de celular, usado para entrar com um código enviado por WhatsApp; se você informar, nome, perfil, cargo, empresa, área e e-mail; programas favoritos, alertas e cada escolha de consentimento, com texto, versão e data. O código de entrada fica guardado só em forma protegida (hash). A sessão vale por até 30 dias.',
+          'Pedidos de aviso de campanha feitos no Market Data: e-mail, par de programas, bônus mínimo (opcional) e data do consentimento. Os avisos ainda não são enviados.',
           'Painel interno: dados das pessoas autorizadas a publicar e um código do e-mail digitado em cada tentativa de acesso (item 7).',
           'Newsletter The Loyal: e-mail, nome (opcional), data e versão do consentimento. A base legal é o seu consentimento (LGPD, art. 7º, I). Nada é enviado hoje; quando a newsletter começar a circular, a primeira mensagem será um pedido de confirmação. Você cancela a inscrição na própria página /the-loyal, o que apaga o registro. No pedido comercial registramos, se você marcar, o interesse na newsletter.',
         ],
@@ -201,6 +203,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
       {
         heading: '6. Seus direitos',
         paragraphs: [
+          'Na página da sua Conta você pode baixar os seus dados, mudar os consentimentos e excluir a conta. A exclusão apaga na hora o celular, o e-mail, o nome e o perfil, encerra as sessões e apaga favoritos e alertas. Os registros de consentimento são mantidos como prova, ligados só a um identificador, sem os seus dados.',
           'A LGPD garante, entre outros, confirmação de tratamento, acesso, correção, anonimização, portabilidade, eliminação e revogação do consentimento. Correção e remoção de dado exibido no portal: formulário em /correcoes#pedido. Os demais direitos: contato@loyaltynews.com.br. O atendimento é manual, e alguns registros, como a auditoria, não são apagados. Para mudar sua escolha sobre cookies, use "Preferências de cookies" no rodapé.',
         ],
       },
@@ -235,13 +238,13 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
       {
         heading: '10. Quem mais processa os dados',
         paragraphs: [
-          'O site passa pela rede da Cloudflare e usa a hospedagem e os bancos de dados da Vertra. O Google recebe dados de medição quando você aceita. Os países de processamento, os contratos e a existência e o prazo de cópias de segurança ainda serão confirmados. Também será confirmado se nomes de pessoas citadas passam por fornecedores de inteligência artificial na produção das matérias.',
+          'O site passa pela rede da Cloudflare e usa a hospedagem e os bancos de dados da Vertra. O código de entrada da Conta é enviado pelo WhatsApp (Meta), que recebe o número do celular e a mensagem. O Google recebe dados de medição quando você aceita. Os países de processamento, os contratos e a existência e o prazo de cópias de segurança ainda serão confirmados. Também será confirmado se nomes de pessoas citadas passam por fornecedores de inteligência artificial na produção das matérias.',
         ],
       },
       {
         heading: '11. Alterações',
         paragraphs: [
-          'Versão 0.6, de 27/11/2026.',
+          'Versão 0.7, de 21/12/2026: inclui a Conta do leitor, a entrada por WhatsApp e os pedidos de aviso de campanha.',
         ],
       },
     ],

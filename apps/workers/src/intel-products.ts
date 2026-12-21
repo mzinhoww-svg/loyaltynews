@@ -7,16 +7,16 @@ import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  HISTORICO_ARQUIVO, PRODUCTS_VERSION, chaveTodosOsParceiros, somarTodosOsParceiros, SOURCE_PROGRAMS, historicoParaStored, mesclarHistorico, type ArquivoHistorico, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, type Parity, type StoredCampaign,
+  HISTORICO_ARQUIVO, PRODUCTS_VERSION, chaveTodosOsParceiros, somarTodosOsParceiros, SOURCE_PROGRAMS, historicoParaStored, mesclarHistorico, type ArquivoHistorico, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, situacaoAgora, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
 export const PRODUCT_HISTORY_DAYS = 760;
 
-export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect): StoredCampaign => ({
+export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect, now: Date): StoredCampaign => ({
   id: r.id, pairKey: r.pairKey, kind: r.kind as StoredCampaign['kind'], origin: r.origin, destination: r.destination, bonusPct: r.bonusPct,
   allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), validTo: r.validTo?.toISOString() ?? null,
-  status: r.status as StoredCampaign['status'], score: r.score, scoreBadge: r.scoreBadge, retroactive: r.retroactive, officialConfirmed: r.officialConfirmed,
+  status: situacaoAgora({ status: r.status as StoredCampaign['status'], validTo: r.validTo?.toISOString() ?? null }, now), score: r.score, scoreBadge: r.scoreBadge, retroactive: r.retroactive, officialConfirmed: r.officialConfirmed,
   label: r.label, firstUrl: r.firstUrl,
 });
 
@@ -34,7 +34,7 @@ export function historicoCurado(now: Date, cwd = process.cwd()): StoredCampaign[
 /** Campanhas do motor (janela de PRODUCT_HISTORY_DAYS) somadas ao histórico curado sem duplicar. */
 export async function loadStoredCampaigns(db: Db, now: Date, historico: readonly StoredCampaign[] = []): Promise<StoredCampaign[]> {
   const rows = await db.select().from(schema.loyaltyCampaigns).where(gte(schema.loyaltyCampaigns.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY)));
-  return mesclarHistorico(rows.map(toStored), historico);
+  return mesclarHistorico(rows.map((r) => toStored(r, now)), historico);
 }
 
 /** Paridades curadas no Studio (M1-4). */
@@ -121,7 +121,7 @@ export async function pairCampaigns(db: Db, pairKey: string, now: Date, historic
   const todos = chaveTodosOsParceiros(pairKey);
   const chaves = todos ? [pairKey, todos] : [pairKey];
   const rows = await db.select().from(t).where(and(inArray(t.pairKey, chaves), gte(t.firstSeenAt, new Date(now.getTime() - PRODUCT_HISTORY_DAYS * DAY))));
-  const todas = mesclarHistorico(rows.map(toStored), historico.filter((h) => chaves.includes(h.pairKey)));
+  const todas = mesclarHistorico(rows.map((r) => toStored(r, now)), historico.filter((h) => chaves.includes(h.pairKey)));
   // o par e, para uma origem, as campanhas "todos os parceiros" do destino (mesma regra do histórico por par)
   const cs = todos ? somarTodosOsParceiros(todas.filter((c) => c.pairKey === pairKey), todas.filter((c) => c.pairKey === todos)) : todas;
   return cs.sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt));

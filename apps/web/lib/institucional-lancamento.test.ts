@@ -82,8 +82,8 @@ describe('institucional do lançamento', () => {
     expect(p).not.toMatch(/grava na auditoria o e-mail digitado|e-mail digitado em texto legível/);
     expect(p).toMatch(/Cloudflare[^]*Vertra/);
     expect(p).not.toMatch(/DP-\d|HMAC/);
-    expect(INFO_DOCS['privacidade']?.draftNotice).toBe('Minuta v0.6, sujeita à validação jurídica.');
-    expect(INFO_DOCS['privacidade']!.sections.at(-1)!.paragraphs).toEqual(['Versão 0.6, de 27/11/2026.']);
+    expect(INFO_DOCS['privacidade']?.draftNotice).toBe('Minuta v0.7, sujeita à validação jurídica.');
+    expect(INFO_DOCS['privacidade']!.sections.at(-1)!.paragraphs).toEqual(['Versão 0.7, de 21/12/2026: inclui a Conta do leitor, a entrada por WhatsApp e os pedidos de aviso de campanha.']);
     // item 7 mudou depois da aprovação do texto 7C5F07D0 (PM, DP-69; achado do QA 6): a sessão é a que o código configura
     expect(p).toContain('A sessão vale por até 30 dias, contados da entrada ou da última renovação feita durante o uso. Não há limpeza periódica das sessões vencidas: uma sessão vencida é apagada se o sistema voltar a consultá-la.');
     expect(p).not.toMatch(/12 horas|30 dias sem uso|sessões vencidas não são apagadas/);

@@ -65,7 +65,7 @@ export interface PairSummary {
   daysSinceLast?: number | null;
   last: { bonusPct: number | null; firstSeenAt: string; status: StoredCampaign['status'] } | null;
   /** Campanha vigente agora (se houver), com a posição diante da média. */
-  current: { id: string; bonusPct: number | null; vsMean: 'acima' | 'na_media' | 'abaixo' | null; score: number | null; until?: string | null } | null;
+  current: { id: string; bonusPct: number | null; vsMean: 'acima' | 'na_media' | 'abaixo' | null; score: number | null; until?: string | null; allPartners?: boolean } | null;
   next30d: NextBonus;
   /** Cálculo único do próximo bônus (previsao-v2, LN 2027). Ausente em fotos antigas. */
   previsao?: Previsao;
@@ -155,13 +155,15 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string, desca
     const cur = sorted.find((c) => c.status !== 'encerrada') ?? null;
     const head = sorted[0]!;
     const bonusTodos = sorted.map((c) => c.bonusPct).filter((b): b is number => b !== null);
+    // a identidade do par vem das campanhas dele, nunca de uma "todos os parceiros" somada (apagava a origem do par)
+    const par = proprias.reduce((a, b) => (b.firstSeenAt > a.firstSeenAt ? b : a));
     out.push({
-      pairKey, kind: head.kind, origin: head.origin, destination: head.destination, label: pairLabel(head),
+      pairKey, kind: par.kind, origin: par.origin, destination: par.destination, label: pairLabel(par),
       count12m: year.length, mean12m: mean, max12m: bonuses.length ? Math.max(...bonuses) : null, min12m: bonuses.length ? Math.min(...bonuses) : null,
       typicalGapDays: typicalGap(year), daysSinceLast: Math.max(0, Math.floor((t - Date.parse(head.firstSeenAt)) / DAY)),
       last: { bonusPct: head.bonusPct, firstSeenAt: head.firstSeenAt, status: head.status },
       current: cur ? {
-        id: cur.id, bonusPct: cur.bonusPct, score: cur.score, until: cur.validTo,
+        id: cur.id, bonusPct: cur.bonusPct, score: cur.score, until: cur.validTo, allPartners: cur.allPartners,
         vsMean: cur.bonusPct === null || mean === null ? null : cur.bonusPct > mean * 1.05 ? 'acima' : cur.bonusPct < mean * 0.95 ? 'abaixo' : 'na_media',
       } : null,
       next30d: nextBonus(cs, now),
