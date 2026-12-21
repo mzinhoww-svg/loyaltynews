@@ -37,13 +37,13 @@ test.skipIf(!decisaoInscrita(BLOG_ANCHOR_ALLOWLIST.decisionId))(`registro: ${BLO
 
 test('lista: as fontes das decisões DP-59, DP-117, DP-120, DP-121, DP-130 e do refino de 17/12, secundárias no cadastro e com o mesmo host', () => {
   assert.equal(BLOG_ANCHOR_ALLOWLIST.decisionId, 'DP-59');
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121', 'DP-130', 'editorias-2026-12-17']);
-  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo', 'panrotas', 'mobile-time', 'startse', 'infomoney-cartoes', 'brazil-journal']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.extendedBy, ['DP-117', 'DP-120', 'DP-121', 'DP-130', 'editorias-2026-12-17', 'texto-flexivel-2026-12-21']);
+  assert.deepEqual(BLOG_ANCHOR_ALLOWLIST.sources.map((s) => s.id), ['passageiro-de-primeira', 'mestre-das-milhas', 'pontos-pra-voar', 'melhores-cartoes', 'infomoney', 'seu-dinheiro', 'melhores-destinos', 'consumidor-moderno', 'passagens-promo', 'panrotas', 'mobile-time', 'startse', 'infomoney-cartoes', 'brazil-journal', 'exame', 'viaje-na-viagem', 'dinheirama', 'guia-bolso-blog', 'aeroflap', 'finsiders', 'mobile-marketing-br', 'meio-e-mensagem', 'mercado-e-consumo', 'proxxima', 'ecommerce-brasil', 'mundo-do-marketing', 'tecmundo-negocios', 'tiinside', 'administradores']);
   for (const a of BLOG_ANCHOR_ALLOWLIST.sources) {
     const s = SEED_SOURCES.find((x) => x.id === a.id)!;
     assert.equal(s.host, a.host);
     // blogs ancoram em qualquer assunto do setor; imprensa geral só com escopo fidelidade (DP-117); Consumidor Moderno (CRM & CX) sem escopo (DP-120)
-    if (s.kind === 'blog' || a.decisionId === 'DP-120' || a.decisionId === 'DP-130' || a.decisionId === 'editorias-2026-12-17') assert.equal(a.escopo, undefined);
+    if (s.kind === 'blog' || a.decisionId === 'DP-120' || a.decisionId === 'DP-130' || a.decisionId === 'editorias-2026-12-17' || a.decisionId === 'texto-flexivel-2026-12-21') assert.equal(a.escopo, undefined);
     else { assert.equal(s.kind, 'trade_media'); assert.equal(a.escopo, 'fidelidade'); }
   }
 });
@@ -178,12 +178,12 @@ test('DP-128: piso de tamanho do corpo só quando pedido; achado revisável (ree
   const { checkBodyLength, BODY_MIN_WORDS } = await import('../rules/rules');
   const { isRevisableFinding } = await import('../pipeline/stages');
   const curto = draft([], ['b'], 'Texto curto demais.');
-  assert.equal(BODY_MIN_WORDS, 180);
+  assert.equal(BODY_MIN_WORDS, 120); // 180 até 21/12/2026 (texto flexível)
   const f = checkBodyLength(curto).findings;
   assert.equal(f[0]?.code, 'tone_body_too_short');
   assert.ok(isRevisableFinding(f[0]!));
   assert.deepEqual(checkBodyLength(curto, 3).findings, [], 'piso configurável');
-  const longo = draft([], ['b'], Array.from({ length: 200 }, (_, i) => `palavra${i}`).join(' '));
+  const longo = draft([], ['b'], Array.from({ length: 130 }, (_, i) => `palavra${i}`).join(' '));
   assert.deepEqual(checkBodyLength(longo).findings, []);
 });
 
