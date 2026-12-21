@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto';
 export interface ImageJudgeOptions {
   deps: AnthropicDeps;
   model?: string;
+  /** Baixa a foto e devolve a miniatura JPEG; sem ela, ou se falhar, vai o endereço da foto. */
+  baixar?: (url: string) => Promise<Uint8Array>;
   now?: () => Date;
   log?: (l: string) => void;
 }
@@ -20,14 +22,17 @@ export function createImageJudge(o: ImageJudgeOptions): ImageJudge {
     try {
       const key = createHash('sha256').update(`${IMAGE_RELEVANCE_PROMPT_VERSION}|${article.articleId}|${img.url}`).digest('hex').slice(0, 32);
       const user = imageRelevanceUser(article, img);
+      let foto: Uint8Array | null = null;
+      try { foto = o.baixar ? await o.baixar(img.url) : null; } catch { foto = null; }
       const out = await callAnthropic(o.deps, {
         task: 'classification', model: o.model ?? DEFAULT_TRIAGE_MODEL,
-        system: IMAGE_RELEVANCE_SYSTEM, user, imageUrl: img.url,
+        system: IMAGE_RELEVANCE_SYSTEM, user,
+        ...(foto ? { imageData: { mediaType: 'image/jpeg' as const, base64: Buffer.from(foto).toString('base64') } } : { imageUrl: img.url }),
         // imagem ~1.600 tokens + texto; saída curta (JSON) com folga para o pensamento adaptativo
         promptTokens: 2_500 + Math.ceil((IMAGE_RELEVANCE_SYSTEM.length + user.length) / 3), maxOutputTokens: 2_000,
         effort: 'low', stream: false, idempotencyKey: `img-relevancia:${key}`, now: now(),
       });
-      if (out.status !== 'ok') { log(`[workers] relevância da imagem: sem veredito para ${article.articleId} (${out.reason}); foto mantida`); return null; }
+      if (out.status !== 'ok') { log(`[workers] relevância da imagem: sem veredito para ${article.articleId} (${out.reason}: ${out.detail.slice(0, 160)}); foto mantida`); return null; }
       const v = parseImageVerdict(out.text);
       if (!v) log(`[workers] relevância da imagem: resposta ilegível para ${article.articleId}; foto mantida`);
       return v;

@@ -27,11 +27,13 @@
 .lnp-g-linhas { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; }
 .lnp-g-linha { gap: 0 2px; }
 .lnp-barra { display: flex; align-items: center; gap: 3px; min-width: 0; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
-  background: var(--cor); color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--cor); color: var(--cor-texto, #fff); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent); }
-.lnp-barra span { overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgb(0 0 0 / 35%); }
+/* A cor geral dos links do estilo LN vencia o branco da barra e o texto sumia sobre a cor da marca (21/12). */
+[data-estilo='ln'] a.lnp-barra { color: var(--cor-texto, #fff); }
+.lnp-barra span { overflow: hidden; text-overflow: ellipsis; color: inherit; }
 .lnp-barra:hover, .lnp-barra:focus-visible { filter: brightness(1.08); outline: 2px solid var(--ln-foco); outline-offset: 1px; }
-.lnp-barra.is-nc { background: repeating-linear-gradient(135deg, var(--cor) 0 6px, color-mix(in srgb, var(--cor) 70%, #fff) 6px 9px); }
+.lnp-barra.is-nc { background: repeating-linear-gradient(135deg, var(--cor) 0 6px, color-mix(in srgb, var(--cor) 75%, var(--cor-listra, #000)) 6px 9px); }
 .lnp-barra.is-contra { box-shadow: inset 0 0 0 2px #ffd23f; }
 .lnp-barra.corta-antes { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .lnp-barra.corta-depois { border-top-right-radius: 0; border-bottom-right-radius: 0; }

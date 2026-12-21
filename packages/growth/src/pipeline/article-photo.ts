@@ -208,6 +208,15 @@ export async function cropPhotoForT01(bytes: Uint8Array, credit: string, o: Pick
   return { dataUri: `data:image/jpeg;base64,${out.toString('base64')}`, width: T01_PHOTO_BOX.width, height: T01_PHOTO_BOX.height, credit: credit.trim() };
 }
 
+/** Miniatura JPEG (lado maior até `lado` px) para o juiz de relevância. Lança `PhotoRefusal` se os bytes não forem uma imagem legível. */
+export async function miniaturaJpeg(bytes: Uint8Array, lado = 1024): Promise<Uint8Array> {
+  try {
+    return await sharp(bytes).rotate().resize(lado, lado, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 80 }).toBuffer();
+  } catch {
+    throw new PhotoRefusal('formato_invalido');
+  }
+}
+
 /** Busca + recorte. Lança `PhotoRefusal` em qualquer problema (quem chama cai na ilustração da marca). */
 export async function loadArticlePhoto(url: string, credit: string, o: ArticlePhotoOptions = {}): Promise<T01Photo> {
   if (!credit.trim()) throw new PhotoRefusal('sem_credito');

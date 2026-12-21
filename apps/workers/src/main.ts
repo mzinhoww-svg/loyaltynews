@@ -41,7 +41,7 @@ import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
 import { backfillImageBank, createImageBankHooks, medirFotoCom, ownHostsFrom, PgImageBank } from './image-bank';
-import { fetchPhotoBytes } from '@ln/growth/article-photo';
+import { fetchPhotoBytes, miniaturaJpeg } from '@ln/growth/article-photo';
 import { createImageJudge, imageJudgeEnabled } from './image-judge';
 import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
@@ -253,7 +253,7 @@ async function main() {
   // passo (banco → imagem da editoria). Sem chave/política válida ou LN_IMAGE_JUDGE=off: sem juiz, como antes.
   let judgeComp: ReturnType<typeof productionComposition>['anthropic'];
   try { judgeComp = fab && imageJudgeEnabled(process.env) ? productionComposition({ db }, process.env).anthropic : undefined; } catch { judgeComp = undefined; }
-  const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel }) : undefined;
+  const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel, baixar: async (u) => miniaturaJpeg(await fetchPhotoBytes(u)) }) : undefined;
   const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, pequena: medirFotoCom((u) => fetchPhotoBytes(u)), ...(judge ? { judge } : {}) });
   if (fab) console.log(`[workers] relevância da imagem: ${judge ? 'ligada (modelo de triagem)' : 'desligada (sem modelo ou LN_IMAGE_JUDGE=off)'}`);
   if (fab) void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })

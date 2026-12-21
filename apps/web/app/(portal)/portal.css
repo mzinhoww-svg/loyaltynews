@@ -93,8 +93,8 @@
 /* Botões sobre o fundo escuro do bloco de abertura (auditoria V-04). Primário claro e secundário com contorno; foco visível em branco. */
 .pt-hero-band a.ln-btn--primary, .ln-root .pt-hero-band a.ln-btn--primary { background: var(--ln-color-white); color: var(--ln-color-primary); border-color: var(--ln-color-white); }
 .pt-hero-band a.ln-btn--primary:hover, .ln-root .pt-hero-band a.ln-btn--primary:hover { background: var(--ln-color-mint); border-color: var(--ln-color-mint); color: var(--ln-color-primary); }
-.pt-hero-band a.ln-btn--ghost, .ln-root .pt-hero-band a.ln-btn--ghost { background: transparent; color: var(--ln-color-white); border-color: var(--ln-color-white); }
-.pt-hero-band a.ln-btn--ghost:hover, .ln-root .pt-hero-band a.ln-btn--ghost:hover { background: rgba(255, 255, 255, 0.16); color: var(--ln-color-white); }
+.pt-hero-band .ln-btn--ghost, .ln-root .pt-hero-band .ln-btn--ghost { background: transparent; color: var(--ln-color-white); border-color: var(--ln-color-white); }
+.pt-hero-band .ln-btn--ghost:hover, .ln-root .pt-hero-band .ln-btn--ghost:hover { background: rgba(255, 255, 255, 0.16); color: var(--ln-color-white); }
 .pt-hero-band a.ln-btn:focus-visible, .ln-root .pt-hero-band a.ln-btn:focus-visible { outline: 3px solid var(--ln-color-white); outline-offset: 3px; }
 
 @media (min-width: 1024px) {
@@ -238,6 +238,8 @@
 /* Breadcrumb: o separador "/" fica no FIM do item anterior (::after) em vez de no começo do próximo (::before). Com título longo o item quebra de linha e o
    "/" ficava sozinho no começo da linha (P2-5 da revisão visual int/012). O DS (packages/ui) usa ::before; aqui só se troca o lado, sem editar o pacote. */
 .pt .ln-breadcrumb__item + .ln-breadcrumb__item::before { content: none; margin: 0; }
+/* O último item é texto, sem a altura mínima dos links: centrado, senão fica acima da linha. */
+.pt .ln-breadcrumb__list { align-items: center; }
 .pt .ln-breadcrumb__item:not(:last-child)::after { content: "/"; margin-inline: var(--ln-space-2); color: var(--ln-role-fg-muted); }
 
 /* A-3: destaque com imagem em tela larga: a coluna de itens acompanha a altura do card principal (linhas de mesma altura), sem o vazio sob o 4º item */

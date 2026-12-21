@@ -70,6 +70,12 @@ describe('callAnthropic (SDK falso)', () => {
     expect(m.created[0]!.messages[0]!.content).toEqual([{ type: 'image', source: { type: 'url', url: 'https://cdn.example/foto.jpg' } }, { type: 'text', text: 'entrada' }]);
   });
 
+  it('imagem já baixada vai em base64 e tem preferência sobre o endereço (gov.br recusa o robô do provedor)', async () => {
+    const m = new FakeMessages(async () => message());
+    await callAnthropic({ messages: m, gate: gate() }, call({ task: 'classification', model: 'claude-haiku-5-5', stream: false, effort: 'low', idempotencyKey: 'img:2', imageUrl: 'https://cdn.example/foto.jpg', imageData: { mediaType: 'image/jpeg', base64: 'AAAA' } }));
+    expect(m.created[0]!.messages[0]!.content).toEqual([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } }, { type: 'text', text: 'entrada' }]);
+  });
+
   it('custo real vai ao ledger (commit) e a mesma chave de idempotência não cobra de novo', async () => {
     const g = gate();
     const m = new FakeMessages(async () => message());

@@ -41,6 +41,12 @@ export function contraste(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+/** Texto legível sobre uma cor de marca, e a cor para onde a listra se mistura sem perder o contraste (sempre oposta ao texto). */
+export function textoSobre(fundo: string): { texto: string; listra: string } {
+  const claro = contraste(fundo, CLARO) >= contraste(fundo, ESCURO);
+  return claro ? { texto: CLARO, listra: '#000000' } : { texto: ESCURO, listra: '#FFFFFF' };
+}
+
 /** Fundo e texto da barra do programa; sem cor cadastrada, null (a tela usa os tokens neutros). */
 export function corDoPrograma(id: string | null | undefined): { fundo: string; texto: string } | null {
   const fundo = id ? COR_PROGRAMA[id] : undefined;

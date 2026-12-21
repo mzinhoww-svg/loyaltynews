@@ -13,6 +13,7 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { lerListaCampanhas } from '../../_lib/campanhas-ln';
 import { comAoVivo } from '@/lib/ln/campanhas-pro';
+import { textoSobre } from '@/lib/ln/cores-marcas';
 import { SubmenuCampanhas } from '../_components/SubmenuCampanhas';
 import './campanhas-pro.css';
 
@@ -98,7 +99,7 @@ function Gantt({ arq, lista, mes, hoje, maxLinhas, hrefProg }: { arq: ArquivoPro
                   {ln.map((b) => (
                     <a key={b.c.id} href={`#c-${b.c.id}`}
                       className={`lnp-barra${b.c.f ? '' : ' is-nc'}${b.c.ca ? ' is-contra' : ''}${b.cortaAntes ? ' corta-antes' : ''}${b.cortaDepois ? ' corta-depois' : ''}`}
-                      style={{ gridColumn: `${b.de} / ${b.ate + 1}`, ['--cor' as string]: corDe(arq, fx.programa) }}
+                      style={{ gridColumn: `${b.de} / ${b.ate + 1}`, ['--cor' as string]: corDe(arq, fx.programa), ['--cor-texto' as string]: textoSobre(corDe(arq, fx.programa)).texto, ['--cor-listra' as string]: textoSobre(corDe(arq, fx.programa)).listra }}
                       title={`${b.c.titulo}. ${dma(b.c.i)} a ${b.c.f ? dma(b.c.f) : 'fim n/c'}${b.c.ca ? '. Contra-ataque' : ''}`}>
                       {b.c.ca ? <Icone nome="zap" tamanho={11} /> : null}
                       <span>{b.c.p !== null ? `${b.c.p}% ` : ''}{b.c.t === 'transfer_bonus' ? nomeProg(arq, b.c.o) : b.c.tipoRotulo}</span>

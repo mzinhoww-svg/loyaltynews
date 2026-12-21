@@ -16,3 +16,10 @@ describe('cores das marcas no calendário', () => {
     expect(corDoPrograma(null)).toBeNull();
   });
 });
+
+import { textoSobre } from './cores-marcas';
+describe('textoSobre (barras do Campanhas Pro)', () => {
+  it.each(['#e6007e', '#0033a0', '#F47920', '#FCE300', '#5b6b69'])('%s: texto com contraste AA', (cor) => {
+    expect(contraste(cor, textoSobre(cor).texto)).toBeGreaterThanOrEqual(4.5);
+  });
+});
