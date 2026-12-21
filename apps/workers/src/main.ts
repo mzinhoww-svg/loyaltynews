@@ -15,7 +15,7 @@ import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
 import { startAgendaCollector } from './agenda-collector';
 import { migrateOnBoot } from './migrate-boot';
-import { pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
+import { ACERVO_LOCK_KEY, pgAdvisoryLock, productionComposition, startEditorialAutopilot } from './editorial-autopilot';
 import { createAnthropicTransport } from './editorial-factory';
 import { createLlmGateway } from '@ln/editorial';
 import { providerChainFromEnv, providerChainLine } from './provider-reader';
@@ -260,7 +260,7 @@ async function main() {
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   if (fab) try {
     autopilot = startEditorialAutopilot({
-      db, flags, lock: pgAdvisoryLock(lockPool),
+      db, flags, lock: pgAdvisoryLock(lockPool), acervoLock: pgAdvisoryLock(lockPool, ACERVO_LOCK_KEY),
       hooks: {
         illustrate: bankHooks.illustrate,
         onPublished: async (article) => {

@@ -573,6 +573,23 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     await s.client.close();
   });
 
+  it('com trava própria (acervoLock) o lote anda durante a rodada da Fábrica; sem ela, pula e diz por quê (21/12/2026)', async () => {
+    const { s, id } = await barradaAntiga({});
+    const livre: AutopilotLock = { tryAcquire: async () => async () => {} };
+    const sem = ligado(s, 0.5);
+    const rodadaA = sem.tick();
+    expect(await sem.acervoAgora()).toBe(false);
+    expect(s.lines.some((l) => /acervo retroativo: lote pulado \(rodada da Fábrica em curso\)/.test(l))).toBe(true);
+    await rodadaA;
+    const ap = startEditorialAutopilot({ ...s.opts, env: { ...s.opts.env, LN_ACERVO_RETROATIVO: 'on' }, collector: collector(), usoOrcamento: async () => 0.5, acervoLock: livre }, false)!;
+    const rodadaB = ap.tick();
+    expect(await ap.acervoAgora()).toBe(true);
+    await rodadaB;
+    expect((await s.store.getArticle(id))!.status).toBe('publicado');
+    expect(s.lines.filter((l) => /acervo retroativo: lote 1, publicadas 1/.test(l))).toHaveLength(1);
+    await s.client.close();
+  });
+
   it('OpenCode Go (LN_OPENCODE_API_KEY): DeepSeek Flash tria e redige, DeepSeek Pro checa e revisa; ignora o limite de uso; nada na Anthropic', async () => {
     const sdk = new FakeAnthropic();
     const { s, id } = await barradaAntiga({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });

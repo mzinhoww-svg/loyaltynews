@@ -115,6 +115,8 @@ export const AUTOPILOT_PUBLISH_SLOT_ACTION = 'factory.autopilot.publish_slot';
 export const AUTOPILOT_TARGET = 'factory-autopilot';
 /** Trava consultiva de sessão (pg_try_advisory_lock): uma rodada por vez entre instâncias. */
 export const AUTOPILOT_LOCK_KEY = 7_010_101;
+/** Trava própria do lote do acervo (21/12/2026): roda em paralelo à rodada da Fábrica, que dura mais que o intervalo do acervo. */
+export const ACERVO_LOCK_KEY = 7_010_102;
 export const DEFAULT_MAX_DAILY = 4;
 export const DEFAULT_INTERVAL_MIN = 120;
 export const DEFAULT_FIRST_DELAY_MIN = 10;
@@ -268,6 +270,8 @@ export interface EditorialAutopilotOptions {
   hooks?: AutopilotHooks;
   /** Trava entre instâncias. Padrão do main: pgAdvisoryLock(pool). Ausente = sem trava (só teste ou instância única). */
   lock?: AutopilotLock;
+  /** Trava do lote do acervo (outra chave): sem ela o acervo usa `lock` e só roda fora da rodada da Fábrica. */
+  acervoLock?: AutopilotLock;
   log?: (line: string) => void;
   now?: () => Date;
   fetchImpl?: typeof fetch;
@@ -347,6 +351,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   const now = o.now ?? (() => new Date());
   const store = o.store ?? new PgEditorialStore(o.db);
   let running = false;
+  /** Lote do acervo em curso (21/12/2026: separado de `running` para não esperar a rodada da Fábrica, que leva mais de 1 h). */
+  let acervoRodando = false;
   let stopped = false;
   let first: ReturnType<typeof setTimeout> | null = null;
   let interval: ReturnType<typeof setInterval> | null = null;
@@ -614,7 +620,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       await handle(c);
     }
     // 3) acervo retroativo (17/12/2026): barradas antigas de nota alta, com Haiku na redação, data original e sem LinkedIn
-    if (!publishHalted && !report.haltedBy) {
+    if (!publishHalted && !report.haltedBy && !acervoRodando && !o.acervoLock) {
       try { await acervo(cfg); } catch (e) { log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`); }
     }
     // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
@@ -636,20 +642,28 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
    * primeira rodada da Fábrica, com as mesmas guardas (pausa, flag do portal, configuração, trava entre instâncias) e a mesma verba.
    */
   const acervoAgora = async (): Promise<boolean> => {
-    if (running || stopped) return false;
-    running = true;
+    // com trava própria (acervoLock) o lote anda junto com a rodada da Fábrica; sem ela, espera a rodada acabar (comportamento antigo)
+    const proprio = !!o.acervoLock;
+    if (stopped || acervoRodando || (!proprio && running)) {
+      if (acervoRodando || running) log(`[workers] acervo retroativo: lote pulado (${acervoRodando ? 'lote anterior ainda em curso' : 'rodada da Fábrica em curso'})`);
+      return false;
+    }
+    acervoRodando = true;
+    if (!proprio) running = true;
     try {
       const cfg = autopilotConfig(env);
-      if (cfg.paused || !o.flags('publicacaoPortal')) return false;
-      if (!cfg.siteBaseUrl || (!o.port && (!cfg.apiUrl || !cfg.serviceToken))) return false;
-      const release = o.lock ? await o.lock.tryAcquire() : async () => {};
-      if (!release) return false;
+      if (cfg.paused || !o.flags('publicacaoPortal')) { log('[workers] acervo retroativo: lote pulado (Fábrica pausada ou publicação do portal desligada)'); return false; }
+      if (!cfg.siteBaseUrl || (!o.port && (!cfg.apiUrl || !cfg.serviceToken))) { log('[workers] acervo retroativo: lote pulado (configuração ausente)'); return false; }
+      const trava = o.acervoLock ?? o.lock;
+      const release = trava ? await trava.tryAcquire() : async () => {};
+      if (!release) { log('[workers] acervo retroativo: lote pulado (outra instância com a trava)'); return false; }
       try { await acervo(cfg); return true; } finally { await release(); }
     } catch (e) {
       log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`);
       return false;
     } finally {
-      running = false;
+      acervoRodando = false;
+      if (!proprio) running = false;
     }
   };
 
