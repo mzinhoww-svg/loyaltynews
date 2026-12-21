@@ -1,3 +1,4 @@
+import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import { EventosLn } from '../_components/EventosLn';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -56,7 +57,7 @@ export default async function CompararPage({ searchParams }: Props) {
           <TabelaComparativa
             legenda={`Comparação entre ${ps.map((p) => p.nome).join(', ')}`}
             soDiferencas={dif}
-            colunas={ps.map((p) => ({ id: p.slug, nome: p.nome, logo: p.marca?.logo ?? null, href: `/programas/${p.slug}`, removerHref: url(sel.filter((s) => s !== p.slug), dif) }))}
+            colunas={ps.map((p) => ({ id: p.slug, nome: p.nome, logo: logoDoCadastro(p), href: `/programas/${p.slug}`, removerHref: url(sel.filter((s) => s !== p.slug), dif) }))}
             secoes={secoes}
           />
         </>

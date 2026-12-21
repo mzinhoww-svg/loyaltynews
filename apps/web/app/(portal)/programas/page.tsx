@@ -1,3 +1,4 @@
+import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CartaoPrograma, ChipLink, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro } from '@ln/ui';
@@ -111,7 +112,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
         <SelecaoComparar nomes={nomes}>
           <div className="lnk-grade-prog">
             {lista.map((p) => (
-              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={p.marca?.logo ?? null} fatos={fatos(p)} href={`/programas/${p.slug}`} />
+              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={logoDoCadastro(p)} fatos={fatos(p)} href={`/programas/${p.slug}`} />
             ))}
           </div>
         </SelecaoComparar>

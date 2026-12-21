@@ -317,7 +317,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
         heading: 'Demais canais',
         paragraphs: [
           'Assuntos comerciais e de privacidade: contato@loyaltynews.com.br.',
-          'Os demais e-mails e as redes sociais oficiais ainda não foram confirmados e não serão exibidos até a configuração oficial. Esta página será atualizada na ativação.',
+          'A página oficial da Loyalty News no LinkedIn está no rodapé do site. Outros e-mails ou perfis em redes sociais que usem o nome da Loyalty News não são canais oficiais.',
         ],
       },
       {

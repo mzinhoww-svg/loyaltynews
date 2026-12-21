@@ -1,3 +1,4 @@
+import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import { SeloLogo } from '@ln/ui';
 import Link from 'next/link';
 import type { ListaPublica } from '@/app/api/_lib/ln-programas';
@@ -32,7 +33,7 @@ export function NestaMateria({ citados }: { citados: ProgramaPublico[] }) {
         {citados.map((p) => (
           <li key={p.slug}>
             <Link href={`/programas/${p.slug}`}>
-              <SeloLogo nome={p.marca?.nome ?? p.nome} src={p.marca?.logo ?? null} />
+              <SeloLogo nome={p.marca?.nome ?? p.nome} src={logoDoCadastro(p)} />
               <span>{p.nome}</span>
             </Link>
           </li>

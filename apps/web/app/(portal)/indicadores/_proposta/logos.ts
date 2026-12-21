@@ -81,3 +81,7 @@ export function logoDe(chave: string | null | undefined): string | null {
   cache.set(k, src);
   return src;
 }
+
+/** Logo de um programa do cadastro: o aprovado no Studio, senão a imagem versionada da marca (a mesma busca de /campanhas). */
+export const logoDoCadastro = (p: { slug: string; nome: string; marca?: { logo?: string | null } | null }): string | null =>
+  p.marca?.logo ?? logoDe(p.slug) ?? logoDe(p.nome);

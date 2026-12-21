@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PROGRAMS } from '@ln/intelligence';
-import { CHAVES_POR_MARCA, logoDe } from '@/app/(portal)/indicadores/_proposta/logos';
+import { CHAVES_POR_MARCA, logoDe, logoDoCadastro } from '@/app/(portal)/indicadores/_proposta/logos';
 import { logoEmpresa } from '@/app/(portal)/_lib/executivos-marcas';
 
 /**
@@ -50,6 +50,17 @@ describe('logos das marcas (public/brands)', () => {
     for (const p of PROGRAMS) {
       expect(logoDe(p.id), p.id).toMatch(/^\/brands\/[a-z0-9-]+\/padrao\.png$/);
       expect(logoDe(p.name), p.name).toBe(logoDe(p.id));
+    }
+  });
+
+  it('as telas de programa usam a mesma busca de logo: sem marca no Studio, a imagem versionada (37 de 37 mostravam só iniciais, 21/12/2026)', () => {
+    expect(logoDoCadastro({ slug: 'livelo', nome: 'Livelo', marca: null })).toBe('/brands/livelo/padrao.png');
+    expect(logoDoCadastro({ slug: 'livelo', nome: 'Livelo', marca: { logo: '/aprovado.svg' } })).toBe('/aprovado.svg');
+    const portal = resolve(web, 'app', '(portal)');
+    for (const tela of ['programas/page.tsx', 'programas/comparar/page.tsx', 'programas/_components/PaginaPrograma.tsx', '_components/ProgramasNaBusca.tsx', '_components/NestaMateria.tsx']) {
+      const fonte = readFileSync(resolve(portal, tela), 'utf8');
+      expect(fonte, tela).toContain('logoDoCadastro(p)');
+      expect(fonte, tela).not.toMatch(/marca\?\.logo/);
     }
   });
 

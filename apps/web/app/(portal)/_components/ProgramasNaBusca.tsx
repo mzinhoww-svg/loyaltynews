@@ -1,3 +1,4 @@
+import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import { SeloLogo } from '@ln/ui';
 import Link from 'next/link';
 import { lerListaProgramas } from '../_lib/programas';
@@ -19,7 +20,7 @@ export async function ProgramasNaBusca({ q }: { q: string }) {
         {achados.map((p) => (
           <li key={p.slug}>
             <Link href={`/programas/${p.slug}`}>
-              <SeloLogo nome={p.marca?.nome ?? p.nome} src={p.marca?.logo ?? null} />
+              <SeloLogo nome={p.marca?.nome ?? p.nome} src={logoDoCadastro(p)} />
               <span>{p.nome}</span>
             </Link>
           </li>

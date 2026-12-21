@@ -8,7 +8,7 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, type Proposta } from './ativa';
 import {
-  CartaoParLn, Chance, FaixaProposta, dataCurta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, pct, programasDosPares, tomDe,
+  CartaoParLn, Chance, FaixaProposta, dataCurta, diaMes, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, pct, programasDosPares, tomDe,
 } from './pecas';
 
 type Dados = { camp: CampanhasPublicas | null; mil: MilheiroPublico | null; car: CartoesPublicos | null };
@@ -25,7 +25,7 @@ export function LinhaPar({ p, href }: { p: ParPublico; href: string }) {
         <span className="mkp-linha__meta">
           {p.mediaBonus12m !== null ? <span>média {pct(p.mediaBonus12m)}</span> : null}
           <span>{p.campanhas12m} em 12 meses</span>
-          {p.vigenteAte ? <span>até {p.vigenteAte.slice(8, 10)}/{p.vigenteAte.slice(5, 7)}</span> : null}
+          {p.vigenteAte ? <span>até {diaMes(p.vigenteAte)}</span> : null}
         </span>
         <span className="mkp-linha__regua">
           <ReguaMini min={p.minimoBonus12m} media={p.mediaBonus12m} max={p.maiorBonus12m} atual={p.vigente?.bonus ?? null} rotulo={false} />
