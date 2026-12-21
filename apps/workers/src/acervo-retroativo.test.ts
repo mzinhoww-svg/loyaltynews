@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb } from '@ln/db/testing';
 import { NOTA_VERSAO, type Evidence } from '@ln/editorial';
-import { acervoConfig, candidatasAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, repetida } from './acervo-retroativo';
+import { acervoConfig, candidatasAcervo, contarElegiveisAcervo, decisoesDoAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, repetida } from './acervo-retroativo';
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 type Q = (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
@@ -39,6 +39,9 @@ beforeAll(async () => {
   await barrada('a8', 92, 'duplicata', ev('a8', 'Duplicata não entra', '2026-11-10T10:00:00Z'));
   await barrada('a7', 88, 'antiga', ev('a7', 'Decidida por pessoa não entra', '2026-11-10T10:00:00Z'));
   await q(`INSERT INTO editorial_reavaliacao_decisao (article_id, decisao, usuario, at) VALUES ('a7', 'monitorar', 'rev', now())`);
+  // régua afrouxável pelo dono (LN_ACERVO_DECISOES, 21/12/2026): entra só se a decisão for liberada; radar nunca entra
+  await barrada('a9', 75, 'antiga', ev('a9', 'Esfera muda regra de transferência para parceiros aéreos', '2026-10-15T10:00:00Z'), 'bloqueado', 'PUBLICAR_APOS_ATUALIZACAO');
+  await barrada('a10', 80, 'antiga', ev('a10', 'Radar nunca entra no acervo', '2026-10-15T10:00:00Z'), 'bloqueado', 'MANTER_NO_RADAR');
   // já publicada sobre a Livelo, mesma data: a2 é repetida
   await barrada('p1', 0, '', ev('p1', 'Livelo lança campanha de transferência com bônus de 100% para a Azul Fidelidade', '2026-11-02T12:00:00Z'), 'publicado');
 }, 60_000);
@@ -46,7 +49,7 @@ afterAll(async () => { await t.close(); });
 
 describe('acervo retroativo', () => {
   it('configuração: ligado por padrão, lote 5, nota 60, para em 82%, Haiku redige e Sonnet checa', () => {
-    expect(acervoConfig({})).toEqual({ ligado: true, porRodada: 5, notaMin: 60, paraEmPct: 82, tetoMesMicro: 2_000_000, draftModel: 'claude-haiku-5-5', checkModel: 'claude-sonnet-5-5', gratis: false, intervaloMin: 0 });
+    expect(acervoConfig({})).toEqual({ ligado: true, porRodada: 5, notaMin: 60, decisoes: ['PUBLICAR_IMEDIATAMENTE'], paraEmPct: 82, tetoMesMicro: 2_000_000, draftModel: 'claude-haiku-5-5', checkModel: 'claude-sonnet-5-5', gratis: false, intervaloMin: 0 });
     expect(acervoConfig({ LN_OPENCODE_API_KEY: 'x' })).toMatchObject({ gratis: true, porRodada: 10, intervaloMin: 20, draftModel: 'deepseek-v4.1-flash', checkModel: 'deepseek-v4-pro', triageModel: 'deepseek-v4.1-flash' });
     expect(acervoConfig({ LN_OPENCODE_API_KEY: 'x', LN_ACERVO_MODEL_CHECK: 'claude-haiku-5-5' }).gratis).toBe(false);
     expect(acervoConfig({ LN_ACERVO_RETROATIVO: 'off' }).ligado).toBe(false);
@@ -88,6 +91,23 @@ describe('acervo retroativo', () => {
     expect(lote.retomar[0]!.dataOriginal).toBe('2026-11-20T10:00:00.000Z');
     expect(lote.repetidas.map((x) => x.articleId).sort()).toEqual(['a2', 'a3']);
     expect(lote.semAncora.map((x) => x.articleId)).toEqual(['a4']);
+  });
+  it('LN_ACERVO_DECISOES: libera outras decisões da régua; REJEITAR e MANTER_NO_RADAR nunca entram', async () => {
+    expect(decisoesDoAcervo({})).toEqual(['PUBLICAR_IMEDIATAMENTE']);
+    expect(decisoesDoAcervo({ LN_ACERVO_DECISOES: 'publicar_imediatamente, PUBLICAR_APOS_ATUALIZACAO,REJEITAR,MANTER_NO_RADAR' })).toEqual(['PUBLICAR_IMEDIATAMENTE', 'PUBLICAR_APOS_ATUALIZACAO']);
+    expect(decisoesDoAcervo({ LN_ACERVO_DECISOES: 'REJEITAR' })).toEqual(['PUBLICAR_IMEDIATAMENTE']);
+    const c = await candidatasAcervo(t.db as never, { notaMin: 60, decisoes: decisoesDoAcervo({ LN_ACERVO_DECISOES: 'PUBLICAR_IMEDIATAMENTE,PUBLICAR_APOS_ATUALIZACAO,MANTER_NO_RADAR' }) }, 20);
+    expect(c.map((x) => x.articleId)).toContain('a9');
+    expect(c.map((x) => x.articleId)).not.toContain('a10');
+    expect(c.map((x) => x.articleId)).not.toContain('a6');
+  });
+  it('contagem de elegíveis por decisão e faixa de nota (sem duplicata nem decisão de pessoa)', async () => {
+    const c = await contarElegiveisAcervo(t.db as never);
+    const n = (d: string, f: string) => c.find((x) => x.decisao === d && x.faixa === f)?.n ?? 0;
+    expect(n('PUBLICAR_APOS_ATUALIZACAO', '70+')).toBe(1);
+    expect(n('MANTER_NO_RADAR', '70+')).toBe(1);
+    expect(n('REJEITAR', '70+')).toBe(1);
+    expect(c.reduce((t2, x) => t2 + x.n, 0)).toBeGreaterThanOrEqual(7);
   });
   it('decisão do sistema tira a matéria das próximas rodadas', async () => {
     await decidirAcervo(t.db as never, 'a1', 'reentrou', 'acervo: publicado', new Date('2026-12-17T12:00:00Z'));

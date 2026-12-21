@@ -13,6 +13,9 @@
 //    menos duplicata; antes só "antiga" e "falha_tecnica"), nota >= LN_ACERVO_NOTA_MIN (padrão 60), data do fato conhecida,
 //    fonte primária ou blog autorizado a ancorar, nenhuma decisão de pessoa (aprovar segue pela reentrada; recusar/monitorar ficam fora),
 //    e sem o mesmo assunto de matéria já publicada (ou de outra do mesmo lote). A repetida recebe "recusar" do sistema, com o motivo.
+//  - LN_ACERVO_DECISOES (21/12/2026, dono pediu para soltar as antigas): lista de decisões da régua aceitas, separadas por vírgula
+//    (padrão só PUBLICAR_IMEDIATAMENTE). REJEITAR e MANTER_NO_RADAR nunca entram (fora do tema, duplicata, oferta vencida, nota baixa).
+//    A contagem por decisão e faixa de nota sai no log da subida ("acervo retroativo: elegíveis ...").
 //  - LN_ACERVO_RETROATIVO=off desliga; LN_ACERVO_POR_RODADA (padrão 5, máx. 20) limita o lote. Logs: só contagens e códigos.
 import { agrupavel, mesmoAssunto, NOTA_VERSAO, type Evidence } from '@ln/editorial';
 import { sql } from 'drizzle-orm';
@@ -20,6 +23,13 @@ import { sql } from 'drizzle-orm';
 export const ACERVO_AUTOR = 'sistema:acervo';
 /** Decisão da régua vigente que habilita o acervo (as demais ficam para pessoa, atualização, referência ou radar). */
 export const ACERVO_DECISAO = 'PUBLICAR_IMEDIATAMENTE';
+/** Decisões que o dono pode liberar para o acervo (LN_ACERVO_DECISOES). REJEITAR e MANTER_NO_RADAR ficam fora por desenho. */
+export const ACERVO_DECISOES_POSSIVEIS = ['PUBLICAR_IMEDIATAMENTE', 'PUBLICAR_APOS_ATUALIZACAO', 'CONTEUDO_DE_REFERENCIA', 'REVISAO_HUMANA'] as const;
+export function decisoesDoAcervo(env: Env): string[] {
+  const pedidas = (env['LN_ACERVO_DECISOES'] ?? '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+  const validas = pedidas.filter((d) => (ACERVO_DECISOES_POSSIVEIS as readonly string[]).includes(d));
+  return validas.length ? [...new Set(validas)] : [ACERVO_DECISAO];
+}
 export const ACERVO_MODEL_DRAFT = 'claude-haiku-5-5';
 export const ACERVO_MODEL_CHECK = 'claude-sonnet-5-5';
 /** Com LN_OPENCODE_API_KEY (OpenCode Go, assinatura do dono, 17/12/2026): DeepSeek Flash tria e redige, DeepSeek Pro checa e revisa (DP-116). */
@@ -32,7 +42,7 @@ type DrizzleLike = { execute: (q: ReturnType<typeof sql>) => Promise<unknown> };
 const linhas = async <R>(db: DrizzleLike, q: ReturnType<typeof sql>): Promise<R[]> => ((await db.execute(q)) as { rows: R[] }).rows;
 
 export interface AcervoConfig {
-  ligado: boolean; porRodada: number; notaMin: number; paraEmPct: number; tetoMesMicro: number; draftModel: string; checkModel: string; triageModel?: string;
+  ligado: boolean; porRodada: number; notaMin: number; decisoes: string[]; paraEmPct: number; tetoMesMicro: number; draftModel: string; checkModel: string; triageModel?: string;
   /** Todos os modelos no OpenCode Go: sem custo marginal, então a parada por uso do orçamento e a verba do mês não se aplicam. */
   gratis: boolean;
   /** Intervalo do lote próprio do acervo, fora da rodada da Fábrica (0 = só no fim da rodada e na subida). */
@@ -68,6 +78,7 @@ export function acervoConfig(env: Env, mes = ''): AcervoConfig {
     ligado: (env['LN_ACERVO_RETROATIVO'] ?? '').trim().toLowerCase() !== 'off' && porRodada > 0,
     porRodada,
     notaMin: num('LN_ACERVO_NOTA_MIN', 60, 0, 100),
+    decisoes: decisoesDoAcervo(env),
     paraEmPct: num('LN_ACERVO_PARA_EM_PCT', 82, 0, 100),
     tetoMesMicro: Math.round(tetoDoMes(env, mes) * 1_000_000),
     draftModel, checkModel, ...(triageModel ? { triageModel } : {}),
@@ -79,20 +90,37 @@ export function acervoConfig(env: Env, mes = ''): AcervoConfig {
 export interface CandidatoAcervo { articleId: string; editoria: string; nota: number; dataOriginal: string }
 
 /** Candidatas na ordem da nota (maior primeiro; empate: fato mais recente). Lê só as colunas e o campo da data, nunca a tabela inteira. */
-export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 'notaMin'>, limite: number): Promise<CandidatoAcervo[]> {
+export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 'notaMin'> & Partial<Pick<AcervoConfig, 'decisoes'>>, limite: number): Promise<CandidatoAcervo[]> {
   if (limite <= 0) return [];
+  const decisoes = cfg.decisoes?.length ? cfg.decisoes : [ACERVO_DECISAO];
   const r = await linhas<{ article_id: string; editoria: string; nota: number; data: string | null }>(db, sql`WITH ultima AS (
       SELECT DISTINCT ON (article_id) article_id, decisao FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
     SELECT r.article_id, r.editoria, r.nota, r.record->'original'->>'publicadoNaFonte' AS data
       FROM editorial_reavaliacao r
       JOIN editorial_article a ON a.article_id = r.article_id AND a.status = 'bloqueado'
       LEFT JOIN ultima u ON u.article_id = r.article_id
-     WHERE r.versao = ${NOTA_VERSAO} AND r.nota >= ${cfg.notaMin} AND r.record->'nota'->>'decisao' = ${ACERVO_DECISAO} AND r.motivo_original <> 'duplicata'
+     WHERE r.versao = ${NOTA_VERSAO} AND r.nota >= ${cfg.notaMin} AND r.record->'nota'->>'decisao' IN (${sql.join(decisoes.map((d) => sql`${d}`), sql`, `)}) AND r.motivo_original <> 'duplicata'
        AND u.article_id IS NULL
        AND r.record->'original'->>'publicadoNaFonte' IS NOT NULL
      ORDER BY r.nota DESC, r.record->'original'->>'publicadoNaFonte' DESC, r.article_id
      LIMIT ${limite}`);
   return r.filter((x) => Number.isFinite(Date.parse(x.data ?? ''))).map((x) => ({ articleId: x.article_id, editoria: x.editoria, nota: Number(x.nota), dataOriginal: new Date(x.data!).toISOString() }));
+}
+
+/** Quantas barradas cada decisão da régua deixaria entrar no acervo, por faixa de nota (mesmos filtros de `candidatasAcervo`, sem lote). */
+export async function contarElegiveisAcervo(db: DrizzleLike): Promise<Array<{ decisao: string; faixa: string; n: number }>> {
+  const r = await linhas<{ decisao: string | null; faixa: string; n: number | string }>(db, sql`WITH ultima AS (
+      SELECT DISTINCT ON (article_id) article_id FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
+    SELECT r.record->'nota'->>'decisao' AS decisao,
+           CASE WHEN r.nota >= 70 THEN '70+' WHEN r.nota >= 60 THEN '60-69' WHEN r.nota >= 50 THEN '50-59' ELSE '<50' END AS faixa,
+           count(*) AS n
+      FROM editorial_reavaliacao r
+      JOIN editorial_article a ON a.article_id = r.article_id AND a.status = 'bloqueado'
+      LEFT JOIN ultima u ON u.article_id = r.article_id
+     WHERE r.versao = ${NOTA_VERSAO} AND r.motivo_original <> 'duplicata' AND u.article_id IS NULL
+       AND r.record->'original'->>'publicadoNaFonte' IS NOT NULL
+     GROUP BY 1, 2 ORDER BY 1, 2`);
+  return r.map((x) => ({ decisao: x.decisao ?? '?', faixa: x.faixa, n: Number(x.n) }));
 }
 
 /**
