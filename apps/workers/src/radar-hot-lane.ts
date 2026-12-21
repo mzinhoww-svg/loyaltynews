@@ -33,12 +33,14 @@ export interface HotLaneDeps {
   /** Só para teste: o padrão é o coletor real com o contador por host no banco. */
   collector?: Pick<Collector, 'fetchPage'>;
   registry?: SourceRegistry;
+  log?: (l: string) => void;
 }
 
 /** Cria a tarefa do motor. Guarda em memória a última leitura de cada fonte (no reinício, cada feed é lido uma vez de novo). */
 export function hotLaneTask(d: HotLaneDeps): { name: string; everyMs: number; run(now: Date): Promise<Record<string, number>> } {
   const store = new PgEditorialStore(d.db);
   const registry = d.registry ?? new SourceRegistry(SEED_SOURCES);
+  const log = d.log ?? ((l: string) => console.log(l));
   let collector = d.collector;
   const lastRead = new Map<string, number>();
   return {
@@ -56,7 +58,7 @@ export function hotLaneTask(d: HotLaneDeps): { name: string; everyMs: number; ru
         if (prev !== undefined && t - prev < hotIntervalMs(s)) { puladas++; continue; }
         lastRead.set(s.id, t);
         const r = await collector.fetchPage(s, s.feedUrl);
-        if (r.skip) { falhas++; continue; }
+        if (r.skip) { falhas++; log(`[workers] radar.quente: feed ${s.id} não lido: ${r.skip.code}${r.skip.detail ? ` (${r.skip.detail})` : ""}`); continue; }
         lidas++;
         for (const it of parseFeed(r.body).slice(0, 30)) {
           if (!it.title || !it.link) continue;

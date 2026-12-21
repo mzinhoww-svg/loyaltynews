@@ -4,7 +4,8 @@ import { isSimulatedContent, runDeterministicChecks } from '../rules/rules';
 import { isIndependentOf } from '../rules/independence';
 import { draftContentSha256 } from '../publishable';
 import { publicArticleUrl } from '../api/published-lookup';
-import { articlesWhere, type EditorialStore } from '../api/store';
+import { articlesWhere, type ArticleRecord, type EditorialStore } from '../api/store';
+import { JANELA_REPETIDA_MS, materiaRepetida } from './repetida';
 
 /**
  * Recibo → publicação pelas ROTAS OFICIAIS (a Fábrica nunca grava `articles` nem registra publicação por conta própria).
@@ -32,6 +33,7 @@ export interface PublishDeps {
   flags?: EditorialFlagOverrides;
   /** Quem dispara: 'studio' (pessoa com sessão) ou 'worker' (agente/worker: exige também publicacaoAutonoma). */
   trigger: 'studio' | 'worker';
+  now?: () => Date;
 }
 export interface PublishRow { articleId: string; slug: string | null; outcome: 'published' | 'waiting_flag' | 'skipped' | 'failed'; code?: string; message?: string; receiptId?: string; url?: string }
 export interface PublishReport { rows: PublishRow[]; flagsOk: boolean; haltedBy: string | null }
@@ -44,6 +46,8 @@ export async function publishApproved(deps: PublishDeps, opts: { maxArticles?: n
     .slice(0, opts.maxArticles ?? Number.MAX_SAFE_INTEGER);
   const flagsOk = isEnabled('publicacaoPortal', deps.flags) && (deps.trigger === 'studio' || isEnabled('publicacaoAutonoma', deps.flags));
   const report: PublishReport = { rows: [], flagsOk, haltedBy: null };
+  const agora = deps.now ? () => deps.now!().getTime() : Date.now;
+  let publicadas: ArticleRecord[] | null = null;
   for (const rec of approved) {
     const draft = rec.draft!;
     const row: PublishRow = { articleId: rec.articleId, slug: draft.slug ?? null, outcome: 'skipped' };
@@ -61,6 +65,18 @@ export async function publishApproved(deps: PublishDeps, opts: { maxArticles?: n
     if (chk.verdict !== 'pass' || !independent || !allPass) {
       row.outcome = 'failed'; row.code = 'gate_failed'; row.message = chk.findings.map((f) => f.code).join(',') || 'checagem de fatos incompleta ou do mesmo modelo do redator';
       continue;
+    }
+    // notícia repetida (21/12/2026): a mesma pauta por outra fonte, dias depois, saía como matéria nova (TIM/GOL/LATAM, 15 e 16/12).
+    // Só trava o automático; o que uma pessoa manda publicar no Studio sai
+    if (deps.trigger === 'worker') {
+      publicadas ??= await articlesWhere(deps.store, { statuses: ['publicado', 'corrigido'], updatedSinceIso: new Date(agora() - JANELA_REPETIDA_MS).toISOString() });
+      const igual = publicadas.find((p) => p.articleId !== rec.articleId && materiaRepetida(rec, p));
+      if (igual) {
+        const message = `mesma notícia já publicada: ${igual.draft?.headline ?? igual.articleId}`;
+        await deps.store.putArticle({ ...rec, status: 'bloqueado', blockers: ['duplicate'], findings: [...rec.findings, { code: 'duplicate', message }], updatedAt: new Date(agora()).toISOString() });
+        row.outcome = 'failed'; row.code = 'duplicate'; row.message = message;
+        continue;
+      }
     }
     const expected = draftContentSha256(rec);
     const url = publicArticleUrl(deps.siteBaseUrl, draft.slug);

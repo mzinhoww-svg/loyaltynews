@@ -54,10 +54,11 @@ describe('índice de agressividade', () => {
       sc('2026-12-07T12:00:00Z', 100, { score: 70, allPartners: true }),
       sc('2026-12-08T10:00:00Z', 50, { destination: 'latampass', pairKey: 'transfer_bonus|livelo|latampass', score: 40, flash: true }),
     ];
-    const r = aggressivenessIndex(all, NOW);
+    // Conta a última semana COMPLETA: na segunda-feira seguinte o ranking mostra a semana que acabou, não uma semana vazia.
+    const r = aggressivenessIndex([...all, sc('2026-12-14T09:00:00Z', 90, { score: 90 })], '2026-12-14T12:00:00.000Z');
     expect(r.week).toBe('2026-12-07');
     expect(r.base).toBe(200);
-    expect(r.weeksObserved).toBe(2);
+    expect(r.weeksObserved).toBe(3);
     expect(r.rows.map((x) => [x.program, x.index, x.rank])).toEqual([['smiles', 35, 1], ['latampass', 20, 2]]);
     expect(r.rows[0]).toMatchObject({ allPartners: 1, campaigns: 1, meanBonus: 100 });
     expect(r.rows[1]!.flash).toBe(1);

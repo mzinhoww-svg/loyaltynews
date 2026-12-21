@@ -37,6 +37,21 @@ export function fonteDoEvento(fonteUrl: string | null): { nome: string; url: str
   }
 }
 
+/** Grafias erradas que vieram da página da fonte (a Panrotas escreve "Ultrecht"). */
+const GRAFIAS: ReadonlyArray<readonly [RegExp, string]> = [[/\bUltrecht\b/g, 'Utrecht']];
+const localCorrigido = (l: string) => GRAFIAS.reduce((t, [de, para]) => t.replace(de, para), l);
+
+/** O mesmo evento cadastrado duas vezes na fonte (mesmo nome, mesmas datas, mesmo lugar) aparece uma vez só. */
+export function semRepetidos<T extends { titulo: string; inicio: string; fim: string; local: string }>(eventos: readonly T[]): T[] {
+  const vistos = new Set<string>();
+  return eventos.filter((e) => {
+    const k = [e.titulo, e.inicio, e.fim, e.local].map((v) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|');
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
+
 /**
  * Visão pública: só o que o leitor precisa (nada de moderação, autor ou chave interna) mais a proveniência.
  * A agenda guarda só a URL da fonte (não há vínculo com o registro de fontes), então o nome é o host da URL —
@@ -48,7 +63,7 @@ export const publicView = (e: Row) => {
   const fonte = fonteDoEvento(e.fonteUrl);
   const carimbo = e.moderadoEm ?? e.criadoEm;
   return {
-    id: e.id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, url: e.url, editorias: e.editorias,
+    id: e.id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: localCorrigido(e.local), url: e.url, editorias: e.editorias,
     patrocinado: e.patrocinado, fonteUrl: e.fonteUrl,
     fontes: fonte ? [{ ...fonte, capturadoEm: null }] : [],
     dataPublicacao: carimbo, dataValidacao: carimbo,
@@ -71,7 +86,7 @@ export const publicListAgenda: RouteFn = async (_req, c) => {
     .where(and(range({ from, to: q.to }), eq(schema.agendaEvents.moderacao, 'aprovado')))
     .orderBy(...order);
   // Fail-closed: evento aprovado sem fonte válida não vai ao público.
-  const data = rows.map(publicView).filter((e) => e.fontes.length > 0);
+  const data = semRepetidos(rows.map(publicView).filter((e) => e.fontes.length > 0));
   return json({ data }, 200, { 'cache-control': 'public, max-age=300' });
 };
 
