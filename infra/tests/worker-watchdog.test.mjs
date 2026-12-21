@@ -7,12 +7,12 @@ const APP = '11111111-2222-3333-4444-555555555555';
 const cfg = (o = {}) => ({ ...workerWatchdogConfig({ VERTRA_API_KEY: 'vc_live_teste', LN_WORKER_APP_ID: APP }), ...o });
 const noTimers = { setTimer: () => 0, setEvery: () => 0 };
 
-function fakeFetch(estados) {
+function fakeFetch(estados, statusDoRestart = 202) {
   const chamadas = [];
   let i = 0;
   const f = async (url, opts = {}) => {
     chamadas.push({ url, method: opts.method ?? 'GET', auth: opts.headers?.authorization });
-    if (url.endsWith('/restart')) return { status: 202, json: async () => ({}) };
+    if (url.endsWith('/restart')) return { status: statusDoRestart, json: async () => ({}) };
     const estado = estados[Math.min(i++, estados.length - 1)];
     return { status: estado === 'parado' ? 503 : 200, json: async () => ({ estado }) };
   };
@@ -41,6 +41,15 @@ test('três consultas seguidas com worker parado pedem UMA reinicialização à 
   assert.equal(posts[0].auth, 'Bearer vc_live_teste');
   assert.ok(logs.some((l) => l.includes('HTTP 202')));
   assert.ok(logs.every((l) => !l.includes('vc_live_teste')));
+});
+
+test('app desligado recusa o restart: o vigia pede para LIGAR; chave recusada (401) não tenta de novo', async () => {
+  for (const [status, esperado] of [[409, ['restart', 'start']], [401, ['restart']]]) {
+    const { f, chamadas } = fakeFetch(['parado'], status);
+    const w = startWorkerWatchdog({ config: cfg(), fetchImpl: f, log: () => {}, now: () => 1_000_000, ...noTimers });
+    for (let i = 0; i < 3; i++) await w.tick();
+    assert.deepEqual(chamadas.filter((c) => c.method === 'POST').map((c) => c.url.split('/').at(-1)), esperado);
+  }
 });
 
 test('worker que volta zera a contagem; limite de 30 min entre reinicializações', async () => {

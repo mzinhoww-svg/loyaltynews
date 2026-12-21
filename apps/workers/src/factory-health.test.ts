@@ -1,6 +1,6 @@
 // Regra única da saúde da Fábrica (L-11): vigia do worker e GET /api/status/fabrica.
 import { describe, expect, it } from 'vitest';
-import { BLOCKED_STREAK_ALERT, factoryHealth, FACTORY_STALE_AFTER_MS, httpStatusOf, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type FactoryEvent } from './factory-health';
+import { APPROVED_ACTION, BLOCKED_STREAK_ALERT, factoryHealth, FACTORY_STALE_AFTER_MS, httpStatusOf, parseRun, parseSkip, PUBLISHED_ACTION, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type FactoryEvent } from './factory-health';
 
 const NOW = new Date('2026-12-06T15:00:00Z');
 const ago = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString();
@@ -27,7 +27,7 @@ describe('factoryHealth', () => {
     expect(factoryHealth([], NOW, null)).toMatchObject({ estado: 'nunca', ultimaRodadaEm: null });
     expect(httpStatusOf('nunca')).toBe(424);
     const h = factoryHealth([run(30)], NOW, { usedMicro: 10_000_000, capMicro: CAP });
-    expect(h).toEqual({ estado: 'ok', motivos: [], ultimaRodadaEm: ago(30), ultimaRodadaOkEm: ago(30), rodadasSeguidasTodasBloqueadas: 0, orcamento: { usadoPct: 20, situacao: 'ok' } });
+    expect(h).toEqual({ estado: 'ok', motivos: [], ultimaRodadaEm: ago(30), ultimaRodadaOkEm: ago(30), rodadasSeguidasTodasBloqueadas: 0, ultimaPublicacaoEm: null, orcamento: { usadoPct: 20, situacao: 'ok' } });
     expect(httpStatusOf('ok')).toBe(200);
   });
 
@@ -69,6 +69,21 @@ describe('factoryHealth', () => {
     expect(factoryHealth([run(1), skip(30, 'falha')], NOW, null).estado).toBe('ok'); // rodou depois do pulo
     expect(factoryHealth([run(1, { articles: 0, approved: 0, published: 0, reason: 'no_provider' })], NOW, null)).toMatchObject({ estado: 'alerta', motivos: ['sem_modelo'] });
     expect(httpStatusOf('indisponivel')).toBe(424);
+  });
+
+  it('publicação é sinal de vida: 21/12/2026 a sonda dizia atrasada e tudo_bloqueado com matérias no ar', () => {
+    const pub = (min: number): FactoryEvent => ({ action: PUBLISHED_ACTION, at: ago(min), detail: 'no ar' });
+    // rodadas interrompidas por verba há dias, e a rodada em curso publicando
+    const paradas = [6, 8, 10].map((h) => run(h * 60, { articles: 2, approved: 0, published: 0, blocked: 2 }, 'budget_step_blocked'));
+    expect(factoryHealth([...paradas, pub(5)], NOW, null)).toMatchObject({ rodadasSeguidasTodasBloqueadas: 0, ultimaPublicacaoEm: ago(5) });
+    expect(factoryHealth([...paradas, pub(5)], NOW, null).motivos).not.toContain('atrasada');
+    // publicou depois das rodadas bloqueadas: a sequência acabou
+    expect(factoryHealth([blocked(10), blocked(70), blocked(130), pub(5)], NOW, null)).toMatchObject({ estado: 'ok', rodadasSeguidasTodasBloqueadas: 0 });
+    // publicação antiga não esconde a Fábrica parada, nem bloqueio posterior a ela
+    expect(factoryHealth([run(8 * 60), pub(6 * 60)], NOW, null).estado).toBe('atrasada');
+    expect(factoryHealth([blocked(10), blocked(70), blocked(130), pub(200)], NOW, null).motivos).toEqual(['tudo_bloqueado']);
+    // só aprovar não é publicar
+    expect(factoryHealth([run(8 * 60), { action: APPROVED_ACTION, at: ago(1), detail: 'x' }], NOW, null).estado).toBe('atrasada');
   });
 
   it('só ações da Fábrica contam; datas inválidas são ignoradas', () => {

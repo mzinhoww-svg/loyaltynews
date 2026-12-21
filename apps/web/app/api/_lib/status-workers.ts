@@ -1,6 +1,6 @@
 // GET /api/status/workers: rota PÚBLICA para o vigia externo (missão 48 h; Security, parecer 137). Responde só
-// { estado, motivo, ultimoBatimentoEm, falhasDefinitivas }: sem nome de fila, id, erro, host ou flag. 200 em 'ok'; 424 em 'alerta' (a borda
-// da hospedagem troca o corpo de 502, 503 e 504, e o motivo se perderia); 503 em 'parado' e 'indisponivel'. 'ok' prova processo no ar e fila
+// { estado, motivo, ultimoBatimentoEm, falhasDefinitivas }: sem nome de fila, id, erro, host ou flag. 200 em 'ok'; 424 no resto (a borda
+// da hospedagem troca o corpo de 502, 503 e 504, e o motivo se perderia). 'ok' prova processo no ar e fila
 // com worker, não que trabalho entra e sai. A leitura do Redis é guardada por pouco tempo (também a falha), há no máximo UMA em curso e no
 // máximo UMA conexão por processo, para a rota pública não virar carga.
 import { errLine } from '@ln/db/safe-log';
@@ -80,7 +80,7 @@ function ler(leitor: LeitorDoBatimento): Promise<string | null> {
 }
 
 type Corpo = EstadoDosWorkers | { estado: 'indisponivel'; motivo: null; ultimoBatimentoEm: null; falhasDefinitivas: null };
-const CODIGO: Record<Corpo['estado'], number> = { ok: 200, alerta: 424, parado: 503, indisponivel: 503 };
+const CODIGO: Record<Corpo['estado'], number> = { ok: 200, alerta: 424, parado: 424, indisponivel: 424 };
 const responder = (corpo: Corpo) => Response.json(corpo, { status: CODIGO[corpo.estado], headers: { 'cache-control': 'no-store' } });
 const INDISPONIVEL: Corpo = { estado: 'indisponivel', motivo: null, ultimoBatimentoEm: null, falhasDefinitivas: null };
 

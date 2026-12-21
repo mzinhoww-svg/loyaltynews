@@ -111,11 +111,14 @@ export async function collectToInbox(deps: InboxDeps, opts: { limitPerSource?: n
   }
   const sources = collected.sources.map((s) => ({ ...s, saved: savedBySource.get(s.sourceId) ?? 0 }));
   const round: InboxRound = { startedAt, finishedAt: now().toISOString(), saved, duplicates: collected.duplicates.length + existing, sources };
-  // Sem fonte habilitada não há rodada a registrar: é assim que a parada fica visível na trilha.
-  if (round.sources.length) {
-    const log = (action: string, detail: string) => deps.store.appendAudit({ at: round.finishedAt, userId: null, action, target: 'collector', detail });
-    for (const block of describeSources(round)) await log(COLLECTOR_SOURCES_ACTION, block);
-    await log(COLLECTOR_ROUND_ACTION, describeRound(round));
-  }
+  await recordRound(deps.store, round);
   return round;
+}
+
+/** Grava a rodada na trilha. Sem fonte habilitada não há rodada a registrar: é assim que a parada fica visível. */
+export async function recordRound(store: Pick<EditorialStore, 'appendAudit'>, round: InboxRound): Promise<void> {
+  if (!round.sources.length) return;
+  const log = (action: string, detail: string) => store.appendAudit({ at: round.finishedAt, userId: null, action, target: 'collector', detail });
+  for (const block of describeSources(round)) await log(COLLECTOR_SOURCES_ACTION, block);
+  await log(COLLECTOR_ROUND_ACTION, describeRound(round));
 }

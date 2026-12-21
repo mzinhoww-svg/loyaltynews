@@ -21,6 +21,8 @@ export interface Gateway {
   enviar(telefoneDigitos: string, texto: string): Promise<ResultadoEnvio>;
   /** Link wa.me com a mensagem pronta que dá o opt-in. null se o número do gateway estiver fora do ar. */
   linkOptin(pedidoId: string, resposta: string): Promise<string | null>;
+  /** O número da LN está conectado ao WhatsApp? 'fora' = o gateway não respondeu; 'desconectado' = respondeu, mas sem número ativo. */
+  situacao(): Promise<'ok' | 'desconectado' | 'fora'>;
 }
 
 export function criarGateway(cfg: ConfigGateway, f: typeof fetch = fetch): Gateway {
@@ -32,6 +34,16 @@ export function criarGateway(cfg: ConfigGateway, f: typeof fetch = fetch): Gatew
       signal: AbortSignal.timeout(8000),
     });
   return {
+    async situacao() {
+      try {
+        const r = await f(`${cfg.url}/v1/instances/${cfg.instancia}`, { headers: { 'x-api-key': cfg.chave }, signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return 'fora';
+        const j = (await r.json()) as { phone?: unknown };
+        return typeof j.phone === 'string' && j.phone !== '' ? 'ok' : 'desconectado';
+      } catch {
+        return 'fora';
+      }
+    },
     async enviar(telefoneDigitos, texto) {
       try {
         const r = await chamar('/v1/messages', { instanceId: cfg.instancia, phone: telefoneDigitos, text: texto });

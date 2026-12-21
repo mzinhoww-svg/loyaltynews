@@ -30,7 +30,7 @@ import { EDITORIAS } from '@ln/contracts';
 import {
   createServicePublishingPort, isSimulatedContent, normalizeModelId, publishApproved, purgeRawText, runDeterministicChecks, type ArticleRecord, type Collector, type EditorialStore, type HttpTransport, type ModelGateway as EditorialModelGateway,
   type PublishingPort, type PublishRow, type ReaderPort, type SourceRegistry, BODY_MIN_WORDS,
-  auditWhere, articlesWhere, type Editoria, type Evidence,
+  auditWhere, articlesWhere, recordRound, type Editoria, type Evidence,
 } from '@ln/editorial';
 import policyRaw from '@ln/modelops/policy-producao';
 import {
@@ -38,7 +38,7 @@ import {
   loadPolicyFile, monthKey, readMonthSpend, validatePolicy, type AnthropicMessagesApi, type ModelPolicy, type SqlDatabase,
 } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
-import { factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
+import { APPROVED_ACTION, PUBLISHED_ACTION, factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
@@ -363,10 +363,16 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       .catch((e: unknown) => log(`[workers] fábrica autônoma: registro do pulo falhou: ${e instanceof Error ? e.message : String(e)}`));
   };
 
+  /** Registro operacional na trilha que nunca derruba a rodada: falha ao gravar só vai ao log. */
+  const recordSafely = async (action: string, target: string, detail: string): Promise<void> => {
+    await store.appendAudit({ at: now().toISOString(), userId: null, action, target, detail })
+      .catch((e: unknown) => log(`[workers] fábrica autônoma: registro ${action} falhou: ${e instanceof Error ? e.message : String(e)}`));
+  };
+
   /** Vigia de dentro do processo (L-11): a mesma regra da rota /api/status/fabrica, sobre a trilha; alerta vai ao log do worker. */
   const watch = async (): Promise<void> => {
     try {
-      const h = factoryHealth(await auditWhere(store, { actions: [RUN_ACTION, SKIP_ACTION] }), now(), null);
+      const h = factoryHealth(await auditWhere(store, { actions: [RUN_ACTION, SKIP_ACTION, PUBLISHED_ACTION] }), now(), null);
       const graves = h.motivos.filter((m) => m !== 'pausada');
       if (graves.length) log(`[workers] ALERTA fábrica: estado=${h.estado} motivos=${graves.join(',')} rodadasSeguidasTodasBloqueadas=${h.rodadasSeguidasTodasBloqueadas} ultimaRodadaOkEm=${h.ultimaRodadaOkEm ?? 'nenhuma'}`);
     } catch (e) {
@@ -486,8 +492,10 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const attempts = await countSince(store, AUTOPILOT_ARTICLE_ACTION, dayStart);
     const remaining = Math.min(cfg.maxDaily - published.count, cfg.maxDailyAttempts - attempts.count);
     const report: AutopilotTickReport = { ran: true, articles: [] };
+    // a tentativa só é registrada no FIM do pipeline; a aprovação, na hora: sem ela, uma queda no meio da rodada deixava a aprovada esquecida
+    const approvedByFactory = await countSince(store, APPROVED_ACTION, dayStart);
     // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
-    const pending = (await articlesWhere(store, { statuses: ['aprovado'] })).filter((a) => attempts.targets.has(a.articleId)).map((a) => a.articleId);
+    const pending = (await articlesWhere(store, { statuses: ['aprovado'] })).filter((a) => attempts.targets.has(a.articleId) || approvedByFactory.targets.has(a.articleId)).map((a) => a.articleId);
     const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
     /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
     const handled = new Set<string>();
@@ -524,6 +532,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         const pr = pub.rows[0];
         if (pr) {
           row.publication = pr.outcome; if (pr.code) row.code = pr.code; if (pr.url) row.url = pr.url;
+          if (pr.outcome === 'published' && !rec.retroativa) await recordSafely(PUBLISHED_ACTION, c.articleId, 'no ar');
           if (pr.outcome === 'published' && o.hooks?.onPublished && !rec.retroativa) {
             const after = await store.getArticle(c.articleId);
             try { await o.hooks.onPublished(after ?? rec, pr); } catch (e) { log(`[workers] fábrica autônoma: onPublished falhou para ${c.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
@@ -573,9 +582,16 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           db: o.db, flags, dryRun: false, options: {
             ...(retomar.length ? { retomar } : {}),
             maxArticles: remaining, ...(cfg.maxAgeDays > 0 ? { maxAgeDays: cfg.maxAgeDays } : {}), ...(cfg.minBodyWords > 0 ? { minBodyWords: cfg.minBodyWords } : {}),
+            // a coleta de produção é a da Fábrica: sem este registro /api/status/coleta dizia `nunca` com as fontes lidas (21/12/2026)
+            onCollected: async (sources) => {
+              const at = now().toISOString();
+              const round = { startedAt: t.toISOString(), finishedAt: at, saved: [], duplicates: sources.reduce((n, x) => n + (x.known ?? 0), 0), sources: sources.map((x) => ({ ...x, saved: x.evidences - (x.known ?? 0) })) };
+              try { await recordRound(store, round); } catch (e) { log(`[workers] fábrica autônoma: registro da coleta falhou: ${e instanceof Error ? e.message : String(e)}`); }
+            },
             // caminho rápido (10/12/2026): a aprovada vai ao ar na hora, sem esperar o fim do lote (a rodada leva ~1 h)
             onArticle: async (a) => {
               if (a.status !== 'aprovado') return;
+              await recordSafely(APPROVED_ACTION, a.articleId, `fonte ${a.sourceId}`);
               try { await handle({ articleId: a.articleId, sourceId: a.sourceId, status: a.status }); } catch (e) { handled.delete(a.articleId); log(`[workers] fábrica autônoma: publicação imediata falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
             },
           },

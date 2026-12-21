@@ -1,5 +1,5 @@
-// GET /api/status/coleta: rota PÚBLICA para o vigia externo. Responde só { estado, ultimaRodadaBoaEm }: 200 em 'ok'; 503 em
-// 'atrasada', 'nunca' e 'indisponivel'. Sem fonte, erro, host, contagem ou flag. A leitura do banco é uma consulta filtrada de uma
+// GET /api/status/coleta: rota PÚBLICA para o vigia externo. Responde só { estado, ultimaRodadaBoaEm }: 200 em 'ok'; 424 em
+// 'atrasada', 'nunca' e 'indisponivel' (a borda da hospedagem troca o corpo de 502-504 pela página "fora do ar" e o vigia perdia o motivo). Sem fonte, erro, host, contagem ou flag. A leitura do banco é uma consulta filtrada de uma
 // linha, guardada em memória por pouco tempo (também a falha), para a rota pública não virar carga no banco. Cada processo tem no
 // máximo UMA consulta desta rota em curso (o pool do web é pequeno e é do site todo): com o banco travado ela é reaproveitada, não
 // repetida, e o próprio banco a cancela no prazo.
@@ -38,7 +38,7 @@ function comPrazo<T>(p: Promise<T>): Promise<T> {
 }
 
 const responder = (corpo: CollectionStatus | { estado: 'indisponivel'; ultimaRodadaBoaEm: null }) =>
-  Response.json(corpo, { status: corpo.estado === 'ok' ? 200 : 503, headers: { 'cache-control': 'no-store' } });
+  Response.json(corpo, { status: corpo.estado === 'ok' ? 200 : 424, headers: { 'cache-control': 'no-store' } });
 
 export async function statusDaColeta(deps: Deps | null): Promise<Response> {
   if (!deps) return responder({ estado: 'indisponivel', ultimaRodadaBoaEm: null });

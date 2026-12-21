@@ -134,8 +134,14 @@ export function startWorkerWatchdog({ config, port = 80, fetchImpl = fetch, log 
     }
     ultima = t; feitas.push(t); seguidas = 0;
     try {
-      const r = await fetchImpl(`${config.api}/apps/${config.appId}/restart`, { method: 'POST', headers: { authorization: `Bearer ${config.key}` }, signal: AbortSignal.timeout(20_000) });
+      const pedir = (acao) => fetchImpl(`${config.api}/apps/${config.appId}/${acao}`, { method: 'POST', headers: { authorization: `Bearer ${config.key}` }, signal: AbortSignal.timeout(20_000) });
+      const r = await pedir('restart');
       log(`[start-web] ALERTA vigia do worker: worker parado; reinicialização pedida à Vertra (HTTP ${r.status})`);
+      // app DESLIGADO (morto por falta de memória) pode recusar o restart: aí o pedido certo é ligar
+      if (r.status >= 400 && r.status !== 401 && r.status !== 403) {
+        const s = await pedir('start');
+        log(`[start-web] ALERTA vigia do worker: reinicialização recusada; pedido de ligar (HTTP ${s.status})`);
+      }
     } catch (e) {
       log(`[start-web] ALERTA vigia do worker: worker parado; pedido de reinicialização falhou (${e instanceof Error ? e.name : 'erro'})`);
     }

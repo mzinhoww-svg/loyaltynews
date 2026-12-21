@@ -1,5 +1,5 @@
 // GET /api/status/fabrica: rota PÚBLICA para o vigia externo (OpenBot), L-11. Responde só a saúde da Fábrica autônoma:
-//   { estado, motivos, ultimaRodadaEm, ultimaRodadaOkEm, rodadasSeguidasTodasBloqueadas, orcamento: { usadoPct, situacao } | null }
+//   { estado, motivos, ultimaRodadaEm, ultimaRodadaOkEm, rodadasSeguidasTodasBloqueadas, ultimaPublicacaoEm, orcamento: { usadoPct, situacao } | null }
 // 200 em 'ok' e 'pausada' (pausa é ato do operador); 424 em 'alerta', 'atrasada', 'nunca' e 'indisponivel' (a borda da hospedagem troca o
 // corpo de 502-504 pela página "fora do ar", então nada aqui usa 5xx; até 21/12/2026 os três últimos davam 503). Sem texto de matéria, fonte, URL, erro, host, flag, valor em dólar ou segredo: só códigos, horários, contagens e a
 // porcentagem do teto ÚNICO (modelops + OpenBot, L-13). A regra é a de @ln/workers/factory-health (a mesma do vigia dentro do worker).
@@ -8,7 +8,7 @@ import { sql } from 'drizzle-orm';
 import { errLine } from '@ln/db/safe-log';
 import { monthKey, readMonthSpend, type SqlDatabase } from '@ln/modelops';
 import { PgEditorialStore } from '@ln/workers/editorial-store';
-import { factoryHealth, httpStatusOf, staleAfterFromEnv, RUN_ACTION, SKIP_ACTION, type BudgetUse, type FactoryEvent, type FactoryHealth } from '@ln/workers/factory-health';
+import { factoryHealth, httpStatusOf, staleAfterFromEnv, PUBLISHED_ACTION, RUN_ACTION, SKIP_ACTION, type BudgetUse, type FactoryEvent, type FactoryHealth } from '@ln/workers/factory-health';
 import type { Db } from '@ln/auth';
 import type { Deps } from './deps';
 import { budgetConfig } from './orcamento';
@@ -44,7 +44,11 @@ async function lerOrcamento(db: Db, agora: Date): Promise<BudgetUse | null> {
 }
 
 async function ler(db: Db, agora: Date): Promise<Lido> {
-  const eventos = await new PgEditorialStore(db).recentSystemAudit([RUN_ACTION, SKIP_ACTION], LIMITE_DE_REGISTROS, PRAZO_DA_CONSULTA_MS);
+  const store = new PgEditorialStore(db);
+  const rodadas = await store.recentSystemAudit([RUN_ACTION, SKIP_ACTION], LIMITE_DE_REGISTROS, PRAZO_DA_CONSULTA_MS);
+  // à parte: publicações são muitas e tomariam o lugar das rodadas no limite; só a mais nova importa
+  const publicacao = await store.recentSystemAudit([PUBLISHED_ACTION], 1, PRAZO_DA_CONSULTA_MS);
+  const eventos = [...rodadas, ...publicacao];
   return { eventos, orcamento: await lerOrcamento(db, agora) };
 }
 
@@ -63,8 +67,8 @@ function comPrazo<T>(p: Promise<T>): Promise<T> {
   return Promise.race([p, prazo]).finally(() => clearTimeout(t));
 }
 
-type Corpo = FactoryHealth | { estado: 'indisponivel'; motivos: []; ultimaRodadaEm: null; ultimaRodadaOkEm: null; rodadasSeguidasTodasBloqueadas: null; orcamento: null };
-const INDISPONIVEL: Corpo = { estado: 'indisponivel', motivos: [], ultimaRodadaEm: null, ultimaRodadaOkEm: null, rodadasSeguidasTodasBloqueadas: null, orcamento: null };
+type Corpo = FactoryHealth | { estado: 'indisponivel'; motivos: []; ultimaRodadaEm: null; ultimaRodadaOkEm: null; rodadasSeguidasTodasBloqueadas: null; ultimaPublicacaoEm: null; orcamento: null };
+const INDISPONIVEL: Corpo = { estado: 'indisponivel', motivos: [], ultimaRodadaEm: null, ultimaRodadaOkEm: null, rodadasSeguidasTodasBloqueadas: null, ultimaPublicacaoEm: null, orcamento: null };
 const responder = (corpo: Corpo) => Response.json(corpo, { status: httpStatusOf(corpo.estado), headers: { 'cache-control': 'no-store' } });
 
 export async function statusDaFabrica(deps: Deps | null): Promise<Response> {

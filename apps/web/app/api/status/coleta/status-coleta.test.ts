@@ -27,14 +27,14 @@ const rodada = (evidences: number): InboxRound => ({ startedAt: '', finishedAt: 
 
 // A trilha é só de acréscimo: os casos vão na ordem em que ela cresce.
 describe('GET /api/status/coleta', () => {
-  it('sem nenhuma rodada boa: 503 nunca; aviso, fontes, rodada sem item e registro com usuário não contam', async () => {
+  it('sem nenhuma rodada boa: 424 nunca; aviso, fontes, rodada sem item e registro com usuário não contam', async () => {
     await grava({ at: antes(HORA), detail: describeRound(rodada(0)) });
     await grava({ at: antes(HORA), action: COLLECTOR_SOURCES_ACTION, detail: 'rodada boa; MOCK em outra ação' });
     await grava({ at: antes(HORA), action: COLLECTOR_ALERT_ACTION, detail: 'rodada boa; MOCK aviso' });
     await grava({ at: antes(HORA), userId: 'mock-pessoa', detail: 'rodada boa; MOCK gravada por usuário' });
     await grava({ at: antes(HORA), detail: 'MOCK menciona rodada boa; no meio' });
     usar();
-    expect(await ler()).toMatchObject({ status: 503, cache: 'no-store', corpo: { estado: 'nunca', ultimaRodadaBoaEm: null } });
+    expect(await ler()).toMatchObject({ status: 424, cache: 'no-store', corpo: { estado: 'nunca', ultimaRodadaBoaEm: null } });
   });
 
   it('rodada boa recente: 200 ok, só com estado e horário; exatamente 5 h ainda é ok e depois vira atrasada', async () => {
@@ -47,7 +47,7 @@ describe('GET /api/status/coleta', () => {
     expect(r.corpo).toEqual({ estado: 'ok', ultimaRodadaBoaEm: boa });
     expect(r.texto).not.toMatch(/mock|fonte|rodada boa;|collector/i);
     relogio = new Date(AGORA.getTime() + 1);
-    expect(await ler()).toMatchObject({ status: 503, corpo: { estado: 'atrasada', ultimaRodadaBoaEm: boa } });
+    expect(await ler()).toMatchObject({ status: 424, corpo: { estado: 'atrasada', ultimaRodadaBoaEm: boa } });
   });
 
   it('guarda a leitura por um minuto, recalculando o prazo a cada pedido', async () => {
@@ -66,12 +66,12 @@ describe('GET /api/status/coleta', () => {
     expect(consulta).toHaveBeenCalledTimes(2);
   });
 
-  it('banco fora: 503 indisponivel sem repetir o erro; a falha também é guardada, por menos tempo', async () => {
+  it('banco fora: 424 indisponivel sem repetir o erro; a falha também é guardada, por menos tempo', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const consulta = vi.spyOn(PgEditorialStore.prototype, 'lastGoodRoundAt').mockRejectedValue(new Error('MOCK host-secreto.mock.example recusou a senha'));
     usar();
     const r = await ler();
-    expect(r).toMatchObject({ status: 503, cache: 'no-store', corpo: { estado: 'indisponivel', ultimaRodadaBoaEm: null } });
+    expect(r).toMatchObject({ status: 424, cache: 'no-store', corpo: { estado: 'indisponivel', ultimaRodadaBoaEm: null } });
     expect(r.texto).not.toMatch(/secreto|senha|MOCK/);
     await ler();
     expect(consulta).toHaveBeenCalledTimes(1);
@@ -88,7 +88,7 @@ describe('GET /api/status/coleta', () => {
     usar();
     const pedido = GET();
     await vi.advanceTimersByTimeAsync(PRAZO_DA_CONSULTA_MS);
-    expect((await pedido).status).toBe(503);
+    expect((await pedido).status).toBe(424);
   });
 
   it('banco travado: uma só consulta em curso por mais que o cache vença; terminada ela, consulta de novo', async () => {
@@ -101,7 +101,7 @@ describe('GET /api/status/coleta', () => {
       relogio = new Date(AGORA.getTime() + i * CACHE_FALHA_MS);
       const pedido = GET();
       await vi.advanceTimersByTimeAsync(PRAZO_DA_CONSULTA_MS);
-      expect((await pedido).status).toBe(503);
+      expect((await pedido).status).toBe(424);
     }
     expect(consulta).toHaveBeenCalledTimes(1);
     expect(consulta).toHaveBeenCalledWith(PRAZO_DA_CONSULTA_MS);
@@ -123,11 +123,11 @@ describe('GET /api/status/coleta', () => {
     expect(await prazo(db)).toBe(antesDe);
   });
 
-  it('sem banco configurado: 503 indisponivel', async () => {
+  it('sem banco configurado: 424 indisponivel', async () => {
     const guardada = process.env.APP_MODE;
     process.env.APP_MODE = 'nodb';
     try {
-      expect(await ler()).toMatchObject({ status: 503, corpo: { estado: 'indisponivel', ultimaRodadaBoaEm: null } });
+      expect(await ler()).toMatchObject({ status: 424, corpo: { estado: 'indisponivel', ultimaRodadaBoaEm: null } });
     } finally {
       if (guardada === undefined) delete process.env.APP_MODE; else process.env.APP_MODE = guardada;
     }

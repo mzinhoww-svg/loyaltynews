@@ -6,6 +6,10 @@
 
 export const RUN_ACTION = 'factory.autopilot.run';
 export const SKIP_ACTION = 'factory.autopilot.skip';
+/** Matéria NOVA posta no ar pela Fábrica (gravado pelo autopilot; o acervo retroativo não conta: ele roda à parte e esconderia a Fábrica parada). */
+export const PUBLISHED_ACTION = 'factory.autopilot.published';
+/** Matéria aprovada na rodada, gravado antes de publicar: se o processo cair no meio, a rodada seguinte sabe que ela é da Fábrica e tenta de novo. */
+export const APPROVED_ACTION = 'factory.autopilot.approved';
 
 /** Sem rodada boa há mais que isto = `atrasada` (intervalo padrão de 2 h: duas rodadas perdidas e folga de 1 h). */
 export const FACTORY_STALE_AFTER_MS = 5 * 3_600_000;
@@ -63,6 +67,8 @@ export interface FactoryHealth {
   /** Última rodada concluída sem interrupção do pipeline (é o relógio do `atrasada`). */
   ultimaRodadaOkEm: string | null;
   rodadasSeguidasTodasBloqueadas: number;
+  /** Última matéria posta no ar pela Fábrica: prova de vida que não depende do fim da rodada (uma rodada leva mais de 1 h). */
+  ultimaPublicacaoEm: string | null;
   /** Teto ÚNICO (L-13): % usado (modelops + OpenBot) e situação; null se o orçamento não pôde ser lido. */
   orcamento: { usadoPct: number; situacao: 'ok' | 'alerta' | 'esgotado' } | null;
 }
@@ -82,9 +88,13 @@ export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget
   const runs = evs.filter((e) => e.action === RUN_ACTION);
   const lastRun = runs[0];
   const lastOk = runs.find((e) => !parseRun(e.detail)?.halted);
+  const pubs = events.filter((e) => e.action === PUBLISHED_ACTION).map((e) => Date.parse(e.at)).filter((t) => Number.isFinite(t) && t <= now.getTime());
+  const lastPub = pubs.length ? Math.max(...pubs) : null;
   let streak = 0;
   for (const r of runs) {
+    if (lastPub !== null && lastPub >= r.t) break; // publicou depois desta rodada: a sequência de bloqueios acabou
     const c = parseRun(r.detail);
+    if (c?.halted) continue; // interrompida (verba, provedor): as matérias não foram julgadas, então não prova nem desmente bloqueio
     // só contam as matérias que chegaram à redação: as barradas na triagem são o filtro funcionando, não falha
     const drafted = c ? c.articles - (c.filtered ?? 0) : 0;
     if (!c || drafted <= 0) continue; // rodada sem matéria redigida (ou registro antigo): neutra
@@ -112,11 +122,14 @@ export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget
     ultimaRodadaEm: lastRun ? new Date(lastRun.t).toISOString() : null,
     ultimaRodadaOkEm: lastOk ? new Date(lastOk.t).toISOString() : null,
     rodadasSeguidasTodasBloqueadas: streak,
+    ultimaPublicacaoEm: lastPub === null ? null : new Date(lastPub).toISOString(),
     orcamento,
   };
   if (skip === 'pausada') return { estado: 'pausada', motivos: ['pausada', ...motivos], ...base };
-  if (!lastRun) return { estado: 'nunca', motivos: ['nunca', ...motivos], ...base };
-  if (!lastOk || now.getTime() - Date.parse(base.ultimaRodadaOkEm!) > staleAfterMs) return { estado: 'atrasada', motivos: ['atrasada', ...motivos], ...base };
+  // sinal de vida = o mais novo entre a última rodada boa e a última matéria no ar
+  const vida = Math.max(lastOk?.t ?? -Infinity, lastPub ?? -Infinity);
+  if (!lastRun && lastPub === null) return { estado: 'nunca', motivos: ['nunca', ...motivos], ...base };
+  if (now.getTime() - vida > staleAfterMs) return { estado: 'atrasada', motivos: ['atrasada', ...motivos], ...base };
   return { estado: motivos.length ? 'alerta' : 'ok', motivos, ...base };
 }
 

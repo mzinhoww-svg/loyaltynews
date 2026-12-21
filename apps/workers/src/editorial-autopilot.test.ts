@@ -14,6 +14,7 @@ import {
 } from '@ln/editorial';
 import { PgEditorialStore } from './editorial-store';
 import { createImageBankHooks, type ImageBankRepo } from './image-bank';
+import { PUBLISHED_ACTION } from './factory-health';
 import { AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
 import { enableSources, parseSourcesEnableArgs } from './sources-enable';
 import { factoryHealth, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION } from './factory-health';
@@ -295,6 +296,34 @@ describe('fábrica autônoma: rodada', () => {
     expect(r2.articles.some((a) => a.articleId !== pendente)).toBe(true);
     expect(quando[pendente]).toBe(chamadasAntes);
     expect((await s.store.getArticle(pendente))?.status).toBe('publicado');
+    await s.client.close();
+  });
+
+  it('queda no meio da rodada (antes do registro da tentativa): a aprovada não fica esquecida, sai na rodada seguinte (21/12/2026)', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    s.port.throwPublish = true;
+    const gravar = s.store.appendAudit.bind(s.store);
+    s.store.appendAudit = async (a) => { if (a.action === AUTOPILOT_ARTICLE_ACTION) throw new Error('processo caiu'); return gravar(a); };
+    await startEditorialAutopilot(s.opts, false)!.tick();
+    const [aprovada] = await s.store.listArticles();
+    expect(aprovada?.status).toBe('aprovado');
+    expect((await s.store.listAudit()).some((a) => a.action === AUTOPILOT_ARTICLE_ACTION)).toBe(false);
+    s.port.throwPublish = false;
+    s.store.appendAudit = gravar;
+    const r2 = await startEditorialAutopilot({ ...s.opts, collector: collector() }, false)!.tick();
+    expect(r2.articles[0]).toMatchObject({ articleId: aprovada!.articleId, publication: 'published' });
+    await s.client.close();
+  });
+
+  it('a trilha registra a rodada de coleta e a matéria no ar: é o que as sondas públicas leem', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    await startEditorialAutopilot(s.opts, false)!.tick();
+    const trilha = await s.store.listAudit();
+    expect(trilha.filter((a) => a.action === 'collector.round' && a.detail?.startsWith('rodada boa; '))).toHaveLength(1);
+    expect(trilha.filter((a) => a.action === PUBLISHED_ACTION).map((a) => a.target)).toEqual([s.published[0]!.articleId]);
+    expect(await s.store.lastGoodRoundAt()).toBe(NOW.toISOString());
     await s.client.close();
   });
 
