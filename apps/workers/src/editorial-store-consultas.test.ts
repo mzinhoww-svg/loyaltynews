@@ -72,6 +72,11 @@ describe('PgEditorialStore: consultas filtradas no banco', () => {
     expect(await store.slugTaken('nada')).toBe(false);
     expect(await store.slugTaken('slug')).toBe(false);
   });
+  it('listArticlesWithSlug: só as matérias com o slug no rascunho, sem ler a tabela inteira (publicação presa 21/12)', async () => {
+    expect((await store.listArticlesWithSlug('slug-b')).map((a) => a.articleId)).toEqual(['b']);
+    expect(await store.listArticlesWithSlug('slug')).toEqual([]);
+    expect(await store.listArticlesWithSlug('nada')).toEqual([]);
+  });
   it('listAuditWhere', async () => {
     expect((await store.listAuditWhere({ actions: ['x'], target: 'h1', sinceIso: '2026-12-17T02:00:00.000Z' })).length).toBe(1);
     expect((await store.listAuditWhere({ actions: ['x', 'y'] })).length).toBe(3);

@@ -2,7 +2,7 @@ import { canTransition } from '@ln/contracts';
 import { isSimulatedContent, runDeterministicChecks } from '../rules/rules';
 import { isIndependentOf } from '../rules/independence';
 import { draftContentSha256 } from '../intelligence/published';
-import type { ArticleRecord, EditorialStore, OutboxItem } from './store';
+import { articlesWithSlug, type ArticleRecord, type EditorialStore, type OutboxItem } from './store';
 
 /**
  * Registro da publicação (WF03 → editorial). A publicação em si é do Backend (identidade de publicação, com recibo);
@@ -48,7 +48,7 @@ export async function applyPublication(store: EditorialStore, input: Publication
   if (rec.publication?.slug && rec.publication.slug !== rec.draft.slug) {
     return { ok: false, code: 'slug_immutable', message: `slug já publicado como "${rec.publication.slug}": não pode mudar` };
   }
-  if ((await store.listArticles()).some((a) => a.articleId !== rec.articleId && a.publication && a.draft?.slug === rec.draft!.slug)) {
+  if ((await articlesWithSlug(store, rec.draft.slug)).some((a) => a.articleId !== rec.articleId && a.publication && a.draft?.slug === rec.draft!.slug)) {
     return { ok: false, code: 'slug_taken', message: `slug "${rec.draft.slug}" já pertence a outra matéria publicada` };
   }
   const item = (r: ArticleRecord): OutboxItem => ({ queue: INTELLIGENCE_QUEUE, refId: r.articleId, idempotencyKey: outboxKey(r.articleId, r.publication!.contentSha256) });

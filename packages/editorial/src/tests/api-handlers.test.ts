@@ -251,3 +251,10 @@ test('teto de nova checagem (R3 do QA 1): 3 pedidos passam; o 4º é 409 MAX_ATT
   // permissão e validação seguem na frente do teto
   assert.equal((await requestRecheck(mkctx(editor, store, q), { articleId: 'a1' })).status, 403);
 });
+
+test('publicação não lê a tabela inteira de matérias (21/12/2026: listArticles na transação passava dos 90 s do worker)', async () => {
+  const store = await approvedStore();
+  store.listArticles = async () => { throw new Error('listArticles não deveria ser chamado na publicação'); };
+  const r = await applyPublication(store, { articleId: 'a1', receiptId: 'rcpt-MOCK', url: 'https://loyaltynews.example/noticia/a1', publishedAt: NOW.toISOString() });
+  assert.ok(r.ok, r.ok ? '' : r.message);
+});

@@ -1,7 +1,7 @@
 // Incidente de memória de 17/12/2026 (11:26Z em diante): a rodada da Fábrica lia a tabela de matérias inteira várias vezes (coleta,
 // barradas anteriores, slug de cada rascunho) e segurava uma cópia por toda a rodada. Agora consulta só o que precisa.
 import { describe, expect, it } from 'vitest';
-import { InMemoryEditorialStore, articlesWhere, evidenceKeys, slugTaken } from '../api/store';
+import { InMemoryEditorialStore, articlesWhere, articlesWithSlug, evidenceKeys, slugTaken } from '../api/store';
 import type { ArticleRecord, EditorialStore } from '../api/store';
 import { collectFromSources } from '../factory/collect';
 import { SourceRegistry } from '../sources/registry';
@@ -30,6 +30,8 @@ describe('consultas enxutas da loja editorial', () => {
     expect((await evidenceKeys(s)).map((k) => k.articleId).sort()).toEqual(['a', 'b', 'c']);
     expect(await slugTaken(s, 'slug-b')).toBe(true);
     expect(await slugTaken(s, 'outro')).toBe(false);
+    expect((await articlesWithSlug(s, 'slug-b')).map((a) => a.articleId)).toEqual(['b']);
+    expect(await articlesWithSlug(s, 'outro')).toEqual([]);
   });
 
   it('loja antiga (sem as consultas novas) cai no filtro em memória', async () => {
@@ -38,6 +40,7 @@ describe('consultas enxutas da loja editorial', () => {
     expect((await articlesWhere(antiga, { statuses: ['aprovado'] })).map((a) => a.articleId)).toEqual(['b']);
     expect((await evidenceKeys(antiga)).length).toBe(3);
     expect(await slugTaken(antiga, 'slug-b')).toBe(true);
+    expect((await articlesWithSlug(antiga, 'slug-b')).map((a) => a.articleId)).toEqual(['b']);
   });
 
   it('a coleta não lê a tabela inteira', async () => {
