@@ -315,12 +315,24 @@ export function productionComposition(o: Pick<EditorialAutopilotOptions, 'db' | 
   const draftModel = env['LN_MODEL_DRAFT']?.trim() || DEFAULT_DRAFT_MODEL;
   const checkModel = env['LN_MODEL_CHECK']?.trim() || DEFAULT_CHECK_MODEL;
   const triageModel = env['LN_MODEL_TRIAGE']?.trim() || DEFAULT_TRIAGE_MODEL;
-  for (const m of [draftModel, checkModel, triageModel]) if (!ANTHROPIC_PRICES[m]) return { problem: `modelo ${m} sem preço conhecido (LN_MODEL_DRAFT/LN_MODEL_CHECK/LN_MODEL_TRIAGE)`, skip: 'bad_model_config' };
+  // OpenCode Go (proprietário, 21/12/2026: "use modelo melhor lá, glm"): modelo fora da Anthropic roda na assinatura, se houver a chave
+  const opencodeKey = env['LN_OPENCODE_API_KEY']?.trim();
+  for (const m of [draftModel, checkModel, triageModel]) {
+    if (ehModeloOpenCode(m) ? !opencodeKey : !ANTHROPIC_PRICES[m]) {
+      return { problem: `modelo ${m} sem preço conhecido ou sem LN_OPENCODE_API_KEY (LN_MODEL_DRAFT/LN_MODEL_CHECK/LN_MODEL_TRIAGE)`, skip: 'bad_model_config' };
+    }
+  }
   if (normalizeModelId(checkModel) === normalizeModelId(draftModel)) {
     return { problem: `LN_MODEL_CHECK (${checkModel}) igual a LN_MODEL_DRAFT: a checagem precisa de modelo distinto do redator`, skip: 'no_independent_provider' };
   }
   const gate = new BudgetGate(gateConfigFromPolicy(loadProductionPolicy(env), new Date()), new PostgresLedgerStore(o.db as unknown as SqlDatabase));
-  return { anthropic: { deps: { messages: o.anthropicMessages ?? createAnthropicMessages(), gate }, draftModel, checkModel, triageModel } };
+  const usaOpenCode = [draftModel, checkModel, triageModel].some(ehModeloOpenCode);
+  return {
+    anthropic: {
+      deps: { messages: o.anthropicMessages ?? createAnthropicMessages(), gate }, draftModel, checkModel, triageModel,
+      ...(usaOpenCode && opencodeKey ? { opencode: { apiKey: opencodeKey, session: 'ln-fabrica' } } : {}),
+    },
+  };
 }
 
 /**

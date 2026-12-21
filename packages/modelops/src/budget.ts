@@ -3,7 +3,7 @@
 // processos diferentes não estouram o teto. O estado vem do log (replay), então sobrevive a restart.
 import { usdToMicro, microToUsd } from './money';
 import { monthKey } from './month';
-import { budgetStepKeys, capForMonth } from './budget-steps';
+import { budgetStepKeys, capForMonth, isUncappedMonth, UNCAPPED_MICRO } from './budget-steps';
 import { PostgresLedgerStore } from './budget-pg';
 import { checkExternalSpend, replay, spentMicro, type KillState, type LedgerIO, type LedgerStore, type Lane, type ReservationState } from './ledger';
 import { AUDIT_RESERVE_TASK_KEYS, type ModelPolicy, type Pool, type TaskClass } from './types';
@@ -97,7 +97,7 @@ export function gateConfigFromPolicy(policy: ModelPolicy, at: Date = new Date())
   };
   // v5 ainda traz DeepSeek (verba 0); a v6/DP-26 o remove: sem entrada, o provedor cai em `zero_allocation`
   if (alloc.deepseek !== undefined) providerAllocationMicro.deepseek = usdToMicro(alloc.deepseek);
-  return {
+  const cfg: GateConfig = {
     capMicro: usdToMicro(capUsd),
     providerAllocationMicro,
     imageAllocationMicro: usdToMicro(alloc.images),
@@ -112,6 +112,17 @@ export function gateConfigFromPolicy(policy: ModelPolicy, at: Date = new Date())
       const [premium, nonEssential, essential, reserve] = budgetStepKeys(rules.hard_monthly_budget_usd).map((k) => findStep(steps, k) + extraUsd);
       return { premium: usdToMicro(premium!), non_essential: usdToMicro(nonEssential!), essential: usdToMicro(essential!), reserve: usdToMicro(reserve!) };
     })(),
+  };
+  if (!isUncappedMonth(monthKey(at))) return cfg;
+  // mês sem teto (decisão do proprietário de 21/12/2026): todo limite em dinheiro vira UNCAPPED_MICRO; verba zero continua zero (provedor desligado)
+  const sem = (m: number): number => (m > 0 ? UNCAPPED_MICRO : m);
+  return {
+    ...cfg,
+    capMicro: UNCAPPED_MICRO,
+    providerAllocationMicro: Object.fromEntries(Object.entries(cfg.providerAllocationMicro).map(([k, v]) => [k, sem(v)])),
+    escalationSublimitMicro: UNCAPPED_MICRO,
+    reserveMicro: UNCAPPED_MICRO,
+    ceilingMicro: { premium: UNCAPPED_MICRO, non_essential: UNCAPPED_MICRO, essential: UNCAPPED_MICRO, reserve: UNCAPPED_MICRO },
   };
 }
 
