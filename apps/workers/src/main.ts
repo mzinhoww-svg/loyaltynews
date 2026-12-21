@@ -1,4 +1,5 @@
 // Processo de workers (build: dist/index.js; `node dist/index.js`). Ambiente: DATABASE_URL, REDIS_URL (obrigatórios).
+import { startLinkedInPendencias } from './linkedin-pendencias';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import IORedis from 'ioredis';
 import { Pool } from 'pg';
@@ -275,6 +276,8 @@ async function main() {
   }
   if (autopilot) console.log(`[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática); redes depois da publicação: ${social.channels.join(', ')}`);
   if (autopilot) console.log(`[workers] leitura via provedor (DP-127): ${providerChainLine(process.env)}`);
+  // matéria publicada que perdeu o gancho (resposta atrasada, reinício) tenta o LinkedIn de novo; toda matéria normal fica com post ou motivo
+  const pendencias = autopilot ? startLinkedInPendencias({ store: new PgEditorialStore(db), ledger: new PgUploadLedger(db), postar: social.onPublished }) : null;
   // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
   // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
   const collector = autopilot || !fab ? null : startEditorialCollector({
@@ -349,6 +352,7 @@ async function main() {
     agenda?.stop();
     motor?.stop();
     autopilot?.stop();
+    pendencias?.stop();
     if (adFlush) clearInterval(adFlush);
     adWatch?.stop();
     batimento?.stop();

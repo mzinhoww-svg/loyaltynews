@@ -42,12 +42,13 @@ function aliasRegex(alias: string, notBefore: readonly string[], exact = false):
 export type MentionPart = string | OrgMention;
 
 /**
- * Divide o texto nas citações a marcar: a PRIMEIRA citação natural de cada empresa do mapa (fora da manchete, de URLs e hashtags, e
- * que não seja nome de produto), no máximo `MAX_MENTIONS`. Sem empresa, devolve o texto inteiro num pedaço só.
+ * Divide o texto nas citações a marcar: a PRIMEIRA citação natural de cada empresa do mapa (fora de URLs e hashtags, que não seja nome
+ * de produto, e na manchete só quando a empresa não aparece no texto), no máximo `MAX_MENTIONS`. Sem empresa, devolve o texto inteiro num pedaço só.
  */
 export function splitMentions(text: string, pages: readonly CompanyPage[] = LINKEDIN_COMPANY_PAGES): MentionPart[] {
   const firstBreak = text.indexOf('\n');
-  const blocked: Array<[number, number]> = [[0, firstBreak < 0 ? text.length : firstBreak]];
+  const headlineEnd = firstBreak < 0 ? text.length : firstBreak;
+  const blocked: Array<[number, number]> = [[0, headlineEnd]];
   for (const m of text.matchAll(/https?:\/\/\S+|#[\p{L}\p{N}_]+/gu)) blocked.push([m.index, m.index + m[0].length]);
   const inBlocked = (a: number, b: number) => blocked.some(([x, y]) => a < y && b > x);
 
@@ -61,6 +62,11 @@ export function splitMentions(text: string, pages: readonly CompanyPage[] = LINK
         if (!best || at < best.at || (at === best.at && end > best.end)) best = { at, end };
         break;
       }
+    }
+    // só na manchete (Air Canada, 21/12/2026): marca ali, mas apenas quando o nome da página é o mesmo já escrito, para não mudar o título
+    if (!best && firstBreak > 0 && !page.manterTexto) {
+      const m = aliasRegex(page.name, page.naoAntesDe ?? [], true).exec(text.slice(0, headlineEnd));
+      if (m) best = { at: m.index, end: m.index + m[0].length };
     }
     if (best) hits.push({ ...best, page });
   }

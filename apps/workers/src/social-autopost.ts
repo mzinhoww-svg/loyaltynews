@@ -12,6 +12,8 @@ import {
   createInstagramAutoPostFromEnv, createLinkedInAutoPostFromEnv, type AutoPostArticle, type AutoPostResult, type LinkedInAutoPostResult, type UploadLedger,
 } from '@ln/growth';
 
+import { guardarMotivo, motivoDe } from './linkedin-pendencias';
+
 type Env = Record<string, string | undefined>;
 export type SocialHook = { channel: 'linkedin' | 'instagram'; run: (article: AutoPostArticle) => Promise<void> };
 
@@ -98,7 +100,7 @@ export function socialHooksFromEnv(env: Env, o: SocialAutoPostOptions): SocialHo
   const log = o.log ?? ((l: string) => console.log(l));
   const extra = o.fetchImpl ? { fetchImpl: o.fetchImpl } : {};
   const hooks: SocialHook[] = [
-    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => log(socialResultLine('linkedin', r)), ...extra }), o.ledger, log, sprintAte(env)) },
+    { channel: 'linkedin', run: onlyPrincipal(createLinkedInAutoPostFromEnv(env, { ledger: o.ledger, onResult: (r) => { log(socialResultLine('linkedin', r)); void guardarMotivo(o.ledger, r.articleId, motivoDe(r)); }, ...extra }), o.ledger, log, sprintAte(env)) },
   ];
   if (env.MLABS_INSTAGRAM_PROFILE_ID?.trim()) {
     const igEnv: Env = { ...env, MLABS_PROFILE_ID: undefined };
@@ -133,7 +135,7 @@ function onlyPrincipal(run: (article: AutoPostArticle) => Promise<void>, ledger:
       await run(article);
       return;
     }
-    if (!isPrincipal(rec, registry, portais)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal portais=${portais}`); return; }
+    if (!isPrincipal(rec, registry, portais)) { log(`[workers] social linkedin: ${rec.articleId ?? '-'} skipped motivo=nao_principal portais=${portais}`); if (rec.articleId) await guardarMotivo(ledger, rec.articleId, 'nao_principal'); return; }
     await run(article);
   };
 }
