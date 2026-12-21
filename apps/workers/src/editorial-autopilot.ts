@@ -527,6 +527,12 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       }
       log(line(row));
     };
+    // 1b) as pendentes vão ao ar JÁ, antes de redigir as novas (21/12/2026, pedido do proprietário): a rodada leva ~1 h e,
+    // no fim do lote, uma aprovada que falhou na rodada anterior esperava mais de uma hora para sair
+    for (const articleId of pending) {
+      if (publishHalted) break;
+      try { await handle({ articleId, sourceId: '-', status: 'aprovado' }); } catch (e) { handled.delete(articleId); log(`[workers] fábrica autônoma: publicação da pendente falhou para ${articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+    }
     // 2) novas matérias, dentro do teto do dia
     const fresh: Array<{ articleId: string; sourceId: string; status: string }> = [];
     if (remaining > 0) {
