@@ -120,5 +120,9 @@ export function factoryHealth(events: readonly FactoryEvent[], now: Date, budget
   return { estado: motivos.length ? 'alerta' : 'ok', motivos, ...base };
 }
 
-/** Código HTTP da rota pública: 200 ok/pausada (pausa é ato do operador), 424 alerta (a borda troca 502-504), 503 atrasada/nunca/indisponível. */
-export const httpStatusOf = (estado: FactoryState | 'indisponivel'): number => (estado === 'ok' || estado === 'pausada' ? 200 : estado === 'alerta' ? 424 : 503);
+/**
+ * Código HTTP da rota pública: 200 ok/pausada (pausa é ato do operador) e 424 em todo o resto (alerta, atrasada, nunca, indisponível).
+ * Até 21/12/2026 atrasada/nunca/indisponível davam 503, mas a borda da Vertra troca o corpo de 502-504 pela página "app fora do ar":
+ * quem abria a rota via só "502" e não o estado. O estado e os motivos estão sempre no corpo JSON.
+ */
+export const httpStatusOf = (estado: FactoryState | 'indisponivel'): number => (estado === 'ok' || estado === 'pausada' ? 200 : 424);

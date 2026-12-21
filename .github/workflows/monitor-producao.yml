@@ -2,7 +2,7 @@
 # se algo falhar, abre (ou atualiza) UMA issue "Alerta de produção" neste repositório. O GitHub avisa o dono por e-mail e pelo app.
 # Quando tudo volta ao normal, comenta e fecha a issue. Sem segredo (as sondas são públicas e só devolvem códigos), sem fornecedor
 # novo e sem custo (repositório público: Actions sem cobrança). Comenta só quando o estado muda, para não gerar ruído.
-# Sondas: /api/health (200 e status ok), /api/status/fabrica (200 = ok ou pausada; 424 = alerta; 503 = atrasada ou indisponível) e
+# Sondas: /api/health (200 e status ok), /api/status/fabrica (200 = ok ou pausada; 424 = alerta, atrasada, nunca ou indisponível; o estado vem no corpo) e
 # /api/status/workers (estado parado = batimento do worker sumiu). O GitHub atrasa agendamentos de */15 em horas: o socorro rápido é o
 # vigia do worker no web (infra/scripts/start-web.mjs), que reinicia o worker pela API da Vertra.
 # Atenção: o GitHub desliga workflows agendados de repositório público depois de 60 dias sem atividade no repositório.

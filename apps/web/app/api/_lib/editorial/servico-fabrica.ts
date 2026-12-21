@@ -25,6 +25,8 @@ export const FABRICA_SERVICE_ACTOR = 'servico:fabrica';
 export const FABRICA_SERVICE_ROLE = 'servico_fabrica';
 const BASE = '/api/servico/fabrica';
 const MIN_TOKEN = 32;
+/** Espera máxima pela trava das escritas do CMS editorial na publicação autônoma (abaixo dos 90 s do transporte do worker). */
+export const PRAZO_DA_TRAVA_MS = 30_000;
 
 /** Rotas desta tabela (a varredura de escrita do teste de origem lê daqui). */
 export const FABRICA_SERVICE_ROUTES = [
@@ -108,6 +110,10 @@ async function publication(req: Request, c: RouteCtx, articleId: string): Promis
   // mesma transação + trava consultiva das escritas do CMS editorial (como o despachante do Studio)
   const r = await c.deps.db.transaction(async (tx) => {
     const db = tx as unknown as Db;
+    // prazo na espera da trava (21/12/2026): sem ele, uma escrita presa segurava cada nova publicação até o worker desistir (90 s),
+    // e as conexões presas esgotavam o pool do web (a página de status deixava de responder). Estourado o prazo, a transação cai
+    // com erro, a conexão volta ao pool e o reconciliador do worker tenta de novo.
+    await db.execute(sql`select set_config('lock_timeout', ${`${PRAZO_DA_TRAVA_MS}ms`}, true)`);
     await db.execute(sql`select pg_advisory_xact_lock(${EDITORIAL_WRITE_LOCK})`);
     return registerPublication({
       actor: { userId: FABRICA_SERVICE_ACTOR, roles: [FABRICA_SERVICE_ROLE], mfa: true },

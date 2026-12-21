@@ -25,7 +25,7 @@ describe('formato dos registros', () => {
 describe('factoryHealth', () => {
   it('nunca rodou: nunca (503); rodada recente: ok (200)', () => {
     expect(factoryHealth([], NOW, null)).toMatchObject({ estado: 'nunca', ultimaRodadaEm: null });
-    expect(httpStatusOf('nunca')).toBe(503);
+    expect(httpStatusOf('nunca')).toBe(424);
     const h = factoryHealth([run(30)], NOW, { usedMicro: 10_000_000, capMicro: CAP });
     expect(h).toEqual({ estado: 'ok', motivos: [], ultimaRodadaEm: ago(30), ultimaRodadaOkEm: ago(30), rodadasSeguidasTodasBloqueadas: 0, orcamento: { usadoPct: 20, situacao: 'ok' } });
     expect(httpStatusOf('ok')).toBe(200);
@@ -36,7 +36,7 @@ describe('factoryHealth', () => {
     expect(factoryHealth([run(5 * 60 - 1)], NOW, null).estado).toBe('ok');
     const h = factoryHealth([run(10, {}, 'orçamento'), run(6 * 60)], NOW, null);
     expect(h).toMatchObject({ estado: 'atrasada', motivos: ['atrasada', 'rodada_interrompida'], ultimaRodadaEm: ago(10), ultimaRodadaOkEm: ago(360) });
-    expect(httpStatusOf('atrasada')).toBe(503);
+    expect(httpStatusOf('atrasada')).toBe(424);
   });
 
   it(`tudo bloqueado em ${BLOCKED_STREAK_ALERT} rodadas seguidas: alerta (424); rodada sem matéria é neutra; uma aprovada zera`, () => {
@@ -68,7 +68,7 @@ describe('factoryHealth', () => {
     expect(factoryHealth([skip(1, 'falha'), run(30)], NOW, null)).toMatchObject({ estado: 'alerta', motivos: ['falha'] });
     expect(factoryHealth([run(1), skip(30, 'falha')], NOW, null).estado).toBe('ok'); // rodou depois do pulo
     expect(factoryHealth([run(1, { articles: 0, approved: 0, published: 0, reason: 'no_provider' })], NOW, null)).toMatchObject({ estado: 'alerta', motivos: ['sem_modelo'] });
-    expect(httpStatusOf('indisponivel')).toBe(503);
+    expect(httpStatusOf('indisponivel')).toBe(424);
   });
 
   it('só ações da Fábrica contam; datas inválidas são ignoradas', () => {

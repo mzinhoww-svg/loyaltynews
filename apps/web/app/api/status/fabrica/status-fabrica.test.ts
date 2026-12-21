@@ -36,11 +36,11 @@ const rodada = (at: string, c: Partial<Parameters<typeof runDetail>[0]> = {}, pa
 
 // A trilha é só de acréscimo: os casos vão na ordem em que ela cresce.
 describe('GET /api/status/fabrica', () => {
-  it('sem banco: 503 indisponivel; nunca rodou: 503 nunca, com o orçamento (0%)', async () => {
+  it('sem banco: 424 indisponivel; nunca rodou: 424 nunca, com o orçamento (0%)', async () => {
     setDepsForTest(null);
-    expect(await ler()).toMatchObject({ status: 503, corpo: { estado: 'indisponivel', orcamento: null } });
+    expect(await ler()).toMatchObject({ status: 424, corpo: { estado: 'indisponivel', orcamento: null } });
     usar();
-    expect(await ler()).toMatchObject({ status: 503, cache: 'no-store', corpo: { estado: 'nunca', ultimaRodadaEm: null, orcamento: { usadoPct: 0, situacao: 'ok' } } });
+    expect(await ler()).toMatchObject({ status: 424, cache: 'no-store', corpo: { estado: 'nunca', ultimaRodadaEm: null, orcamento: { usadoPct: 0, situacao: 'ok' } } });
   });
 
   it('rodada recente: 200 ok; resposta só com códigos, horários e contagens (nada de texto livre, fonte, URL, dólar)', async () => {
@@ -75,17 +75,17 @@ describe('GET /api/status/fabrica', () => {
     expect(r.texto).not.toMatch(/120|90_000|usd/i);
   });
 
-  it('pausa mais nova que a última rodada: 200 pausada; rodada velha demais: 503 atrasada', async () => {
+  it('pausa mais nova que a última rodada: 200 pausada; rodada velha demais: 424 atrasada', async () => {
     await store().appendAudit({ at: antes(500), userId: null, action: SKIP_ACTION, target: 'factory-autopilot', detail: skipDetail('pausada') });
     usar();
     expect(await ler()).toMatchObject({ status: 200, corpo: { estado: 'pausada' } });
     limparCacheDaFabricaParaTeste();
     await store().appendAudit({ at: antes(400), userId: null, action: SKIP_ACTION, target: 'factory-autopilot', detail: skipDetail('falha') });
     relogio = new Date(AGORA.getTime() + 6 * HORA);
-    expect(await ler()).toMatchObject({ status: 503, corpo: { estado: 'atrasada', motivos: ['atrasada', 'orcamento_alerta', 'falha'] } });
+    expect(await ler()).toMatchObject({ status: 424, corpo: { estado: 'atrasada', motivos: ['atrasada', 'orcamento_alerta', 'falha'] } });
   });
 
-  it('guarda a leitura por um minuto (uma consulta para vários pedidos); banco que falha = 503 indisponivel, sem dizer por quê', async () => {
+  it('guarda a leitura por um minuto (uma consulta para vários pedidos); banco que falha = 424 indisponivel, sem dizer por quê', async () => {
     const consulta = vi.spyOn(PgEditorialStore.prototype, 'recentSystemAudit');
     usar();
     await Promise.all([ler(), ler(), ler()]);
@@ -96,7 +96,7 @@ describe('GET /api/status/fabrica', () => {
     consulta.mockRejectedValueOnce(new Error('senha do banco: segredo-mock'));
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const r = await ler();
-    expect(r).toMatchObject({ status: 503, corpo: { estado: 'indisponivel' } });
+    expect(r).toMatchObject({ status: 424, corpo: { estado: 'indisponivel' } });
     expect(r.texto).not.toMatch(/segredo|senha/);
     err.mockRestore();
   });

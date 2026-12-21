@@ -1,7 +1,7 @@
 // GET /api/status/fabrica: rota PÚBLICA para o vigia externo (OpenBot), L-11. Responde só a saúde da Fábrica autônoma:
 //   { estado, motivos, ultimaRodadaEm, ultimaRodadaOkEm, rodadasSeguidasTodasBloqueadas, orcamento: { usadoPct, situacao } | null }
-// 200 em 'ok' e 'pausada' (pausa é ato do operador); 424 em 'alerta' (a borda da hospedagem troca o corpo de 502-504); 503 em 'atrasada',
-// 'nunca' e 'indisponivel'. Sem texto de matéria, fonte, URL, erro, host, flag, valor em dólar ou segredo: só códigos, horários, contagens e a
+// 200 em 'ok' e 'pausada' (pausa é ato do operador); 424 em 'alerta', 'atrasada', 'nunca' e 'indisponivel' (a borda da hospedagem troca o
+// corpo de 502-504 pela página "fora do ar", então nada aqui usa 5xx; até 21/12/2026 os três últimos davam 503). Sem texto de matéria, fonte, URL, erro, host, flag, valor em dólar ou segredo: só códigos, horários, contagens e a
 // porcentagem do teto ÚNICO (modelops + OpenBot, L-13). A regra é a de @ln/workers/factory-health (a mesma do vigia dentro do worker).
 // Leitura guardada em memória por pouco tempo (também a falha), no máximo UMA em curso por processo, com prazo no próprio banco.
 import { sql } from 'drizzle-orm';
