@@ -7,7 +7,7 @@
 | Processo web | `GET /api/health` | 200 com `status:"ok"`, `version`/`buildCommit` igual ao commit implantado, `flags` igual a `PRODUCTION_FLAGS_ON` | 503 (`flags_invalidas` ou problema de identidade do build) |
 | Dependências | `GET /api/ready` | 200 com `db:ok`, `redis:ok`, `migracoes:ok` | 503 `indisponivel` (`migracoes_pendentes` ou `divergentes`) |
 | Workers | `GET /api/status/workers` | 200 `ok` | 424 `alerta` (falha definitiva em fila), 503 `parado` ou `indisponivel` |
-| **Fábrica autônoma** | `GET /api/status/fabrica` (pública, sem segredo nem texto de matéria; guardada 60 s) | 200 `ok`; 200 `pausada` (pausa do operador, `LN_FACTORY_PAUSED=1`) | 424 `alerta`; 503 `atrasada`, `nunca` ou `indisponivel` (tabela abaixo) |
+| **Fábrica autônoma** | `GET /api/status/fabrica` (pública, sem segredo nem texto de matéria; guardada 60 s) | 200 `ok`; 200 `pausada` (pausa do operador, `LN_FACTORY_PAUSED=1`) | 424 `alerta`, `atrasada`, `nunca` ou `indisponivel` (o estado vem no corpo; até 21/12/2026 os três últimos davam 503) (tabela abaixo) |
 | Coleta contínua | `GET /api/status/coleta` | só vale com a Fábrica desligada | com a Fábrica ligada (produção), a coleta é dela e esta rota mostra `nunca` ou `atrasada`: **não alertar por ela**, use `/api/status/fabrica` |
 | Sonda contínua | `node infra/scripts/healthcheck.mjs --url <base> --ready [--expect-commit <sha>] [--denied /studio] [--no-mock /]` | sai com 0 | sai com 1 |
 | Smoke de produção (só leitura) | `node infra/scripts/smoke-producao.mjs --url <base> --expect-commit <sha40>` | sai com 0 | 1 = falha, 2 = uso errado |
@@ -44,7 +44,7 @@ Base de produção: `https://www.loyaltynews.com.br`. Nenhuma sonda exige segred
 |---|---|---|---|
 | `node infra/scripts/healthcheck.mjs --url <base> --ready --retries 2 --denied /studio --no-mock /` | 5 min | sai com 1 depois das 2 novas tentativas | alta |
 | `GET /api/status/workers` | 5 min | 424 ou 503 em duas leituras seguidas | alta |
-| `GET /api/status/fabrica` | 15 min | 503 (`atrasada`, `nunca`, `indisponivel`) em duas leituras seguidas; 424 com `tudo_bloqueado`, `orcamento_esgotado`, `sem_modelo` ou `rodada_interrompida` na primeira leitura; 424 só com `orcamento_alerta` vira aviso diário | alta (503 e 424), aviso (`orcamento_alerta`) |
+| `GET /api/status/fabrica` | 15 min | 424 com estado `atrasada`, `nunca` ou `indisponivel` em duas leituras seguidas; 424 `alerta` com `tudo_bloqueado`, `orcamento_esgotado`, `sem_modelo` ou `rodada_interrompida` na primeira leitura; 424 só com `orcamento_alerta` vira aviso diário | alta (503 e 424), aviso (`orcamento_alerta`) |
 | `GET /api/status/fabrica` com `pausada` por mais de 24 h | 1 vez por dia | lembrar o operador de que a Fábrica está parada | aviso |
 | `node infra/scripts/backup-freshness.mjs --env production --verify-object` | 15 min, depois que o backup externo existir (L-12) | sai com 1 (idade acima de 375 min = RPO de 6 h + 15 min) | alta |
 | `node infra/scripts/healthcheck.mjs --url <base> --expect-commit <sha>` | depois de cada deploy | sai com 1 | alta |
