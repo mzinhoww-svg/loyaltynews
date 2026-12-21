@@ -87,7 +87,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
         <Painel titulo="Campanhas ativas" id="campanhas" icone="calendar-days" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
           <div className="lnk-pilha" style={{ gap: 12 }}>
             {campanhas.ativas.length ? <ListaCampanhas campanhas={campanhas.ativas.slice(0, 4)} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma campanha ativa deste programa agora.</p>}
-            {campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}
+            {campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} chave={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}
           </div>
         </Painel>
       ) : null}

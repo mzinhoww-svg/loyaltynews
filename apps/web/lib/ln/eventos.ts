@@ -11,6 +11,9 @@ export const EVENTOS_LN = [
   'pro_vitrine_vista', 'pro_produto_clicado', 'premium_recurso_visto',
   // Campanhas Pro (/campanhas/pro): mês aberto e filtros.
   'campanhas_pro_vista',
+  // Os 6 que faltavam da especificação (dono 21/12): previsão vista, cadastro largado no meio, espaço patrocinado (visível ≥ 50 % por 1 s e
+  // clique), link de afiliado, inscrição em webinar e download de estudo.
+  'previsao_vista', 'cadastro_abandonado', 'patrocinado_impressao', 'patrocinado_clique', 'afiliado_clique', 'webinar_inscricao', 'estudo_download',
 ] as const;
 export type EventoLn = (typeof EVENTOS_LN)[number];
 
@@ -19,6 +22,7 @@ const CHAVES = new Set([
   'aba', 'visao', 'campaign_slug', 'status', 'tipo', 'patrocinado',
   'etapa', 'perfil', 'n_favoritos', 'newsletters', 'newsletter', 'ultima_etapa',
   'produto', 'recurso', 'mes',
+  'chave', 'n_ocorrencias', 'espaco_id', 'local', 'link_id', 'pagina', 'webinar_slug', 'consentiu_patrocinador', 'estudo_slug',
 ]);
 
 export type Props = Record<string, string | number | boolean | null | undefined>;

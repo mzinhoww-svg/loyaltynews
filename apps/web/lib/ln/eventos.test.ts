@@ -14,6 +14,19 @@ describe('eventos LN', () => {
     expect(limparPropriedades({ produto: 'market_data', recurso: 'md_previsao', plano: 'x' })).toEqual({ produto: 'market_data', recurso: 'md_previsao' });
   });
 
+  it('os 6 eventos que faltavam da especificação e suas chaves', () => {
+    expect(EVENTOS_LN).toEqual(expect.arrayContaining([
+      'previsao_vista', 'cadastro_abandonado', 'patrocinado_impressao', 'patrocinado_clique', 'afiliado_clique', 'webinar_inscricao', 'estudo_download',
+    ]));
+    expect(limparPropriedades({
+      chave: 'livelo|smiles', n_ocorrencias: 5, espaco_id: 'SIDEBAR_1', local: '/', link_id: 'l1', pagina: '/noticia/x',
+      webinar_slug: 'w', consentiu_patrocinador: false, estudo_slug: 'e', perfil: 'visitante', ultima_etapa: 2, nome: 'Fulano',
+    })).toEqual({
+      chave: 'livelo|smiles', n_ocorrencias: 5, espaco_id: 'SIDEBAR_1', local: '/', link_id: 'l1', pagina: '/noticia/x',
+      webinar_slug: 'w', consentiu_patrocinador: false, estudo_slug: 'e', perfil: 'visitante', ultima_etapa: 2,
+    });
+  });
+
   it('corta texto longo', () => {
     expect(String(limparPropriedades({ program_slugs: 'a'.repeat(300) }).program_slugs)).toHaveLength(100);
   });

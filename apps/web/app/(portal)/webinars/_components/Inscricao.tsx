@@ -3,6 +3,7 @@
 // aparece quando há patrocinador, com o mesmo texto que fica guardado. Nada é enviado por e-mail: a confirmação é nesta tela.
 import { useState } from 'react';
 import { Botao, Caixa, CampoTexto, Icone } from '@ln/ui';
+import { enviarEvento } from '@/lib/ln/eventos';
 
 type Resposta = { status?: 'inscrito'; url_transmissao?: string; url_gravacao?: string; error?: { message?: string } };
 const ERRO_GERAL = 'Não foi possível concluir a inscrição agora. Tente de novo em instantes.';
@@ -37,6 +38,7 @@ export function Inscricao({ slug, gravado, patrocinador, textoConsentimento }: {
       const corpo = (await r.json().catch(() => ({}))) as Resposta;
       if (!r.ok) { setErros({ geral: corpo.error?.message ?? ERRO_GERAL }); return; }
       setFeito(corpo);
+      enviarEvento('webinar_inscricao', { webinar_slug: slug, consentiu_patrocinador: patrocinador ? consentiu : false });
     } catch {
       setErros({ geral: ERRO_GERAL });
     } finally {

@@ -4,6 +4,7 @@ import { AdSlot as DsAdSlot, type AdPosition } from '@ln/ui';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { newPageViewId, parseServeAd, trackVisible, type PublicAd } from '../_lib/ads';
+import { enviarEvento } from '../../../lib/ln/eventos';
 
 /**
  * Anúncio de uma posição que o plano marcou como disponível. Reserva o espaço no servidor (sem deslocamento de layout) e, depois de
@@ -85,7 +86,7 @@ export function PortalAd({ position, width, height, desktop = true, mobileFormat
     const id = ad?.impressionId;
     const el = box.current;
     if (!id || !el) return;
-    return trackVisible(el, () => reportVisible(id), {
+    return trackVisible(el, () => { reportVisible(id); enviarEvento('patrocinado_impressao', { espaco_id: position, local: path }); }, {
       observe(target, onRatio) {
         const io = new IntersectionObserver((entries) => entries.forEach((e) => onRatio(e.intersectionRatio)), { threshold: [0, 0.25, 0.5, 0.75, 1] });
         io.observe(target);
@@ -95,6 +96,7 @@ export function PortalAd({ position, width, height, desktop = true, mobileFormat
       clearTimeout: (t) => window.clearTimeout(t as number),
       pageVisible: () => document.visibilityState === 'visible',
     });
+    // só [ad]: posição e caminho mudam junto com o anúncio; refazer contaria a mesma impressão de novo
   }, [ad]);
 
   if (ad === null) return null;
@@ -113,7 +115,7 @@ export function PortalAd({ position, width, height, desktop = true, mobileFormat
     >
       <DsAdSlot position={position}>
         {ad ? (
-          <a href={ad.href} rel="sponsored noopener noreferrer" target="_blank" aria-label={`Publicidade: ${ad.advertiser}`}>
+          <a href={ad.href} rel="sponsored noopener noreferrer" target="_blank" aria-label={`Publicidade: ${ad.advertiser}`} onClick={() => enviarEvento('patrocinado_clique', { espaco_id: position, local: path })}>
             <img src={ad.imageSrc} alt={ad.alt} width={ad.width} height={ad.height} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           </a>
         ) : (

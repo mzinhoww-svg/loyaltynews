@@ -2,7 +2,7 @@
 // Cadastro em etapas (W6, LN-3.03). O progresso fica salvo no servidor a cada "Continuar"; "Voltar" não perde nada.
 // Entrada pelo celular (WhatsApp); o e-mail só é pedido para quem marca uma newsletter (etapa 4).
 // Consumidor pula a etapa 3. Consentimentos: cada um separado e NENHUM pré-marcado (o estado inicial é sempre desmarcado).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Botao, Caixa, CampoTexto, FormularioEtapas, Icone, Radio, Selecao, SeloLogo } from '@ln/ui';
 import { AREAS, NOMES_AREA, RITMO_NEWSLETTER, TEXTOS_CONSENTIMENTO, etapaAnterior, proximaEtapa, type Perfil } from '@/lib/ln/conta';
 import { enviarEvento } from '@/lib/ln/eventos';
@@ -27,6 +27,21 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => { enviarEvento('cadastro_etapa_vista', { etapa, perfil: perfil ?? undefined }); }, [etapa]);
+
+  // Heurística de abandono: a pessoa sai da página (fecha ou navega) antes de concluir. Uma vez por carregamento. Trocar de aba não
+  // conta: quem vai ao WhatsApp ou ao e-mail e volta não abandonou.
+  const etapaAtual = useRef(etapa);
+  etapaAtual.current = etapa;
+  const encerrado = useRef(false);
+  useEffect(() => {
+    const saiu = () => {
+      if (encerrado.current) return;
+      encerrado.current = true;
+      enviarEvento('cadastro_abandonado', { ultima_etapa: etapaAtual.current });
+    };
+    window.addEventListener('pagehide', saiu);
+    return () => window.removeEventListener('pagehide', saiu);
+  }, []);
 
   const alternar = (slug: string) => setSeguidos((s) => (s.includes(slug) ? s.filter((x) => x !== slug) : [...s, slug]));
 
@@ -71,6 +86,7 @@ export function Cadastro({ inicial, programas, destino, comPro }: { inicial: Res
     if (falha) { setSalvando(false); setErro(mensagemDeErro(falha)); return; }
     if (alertas) await Promise.all(seguidos.map((p) => chamarConta('/alertas', 'POST', { programa: p })));
     if ((await salvar({ concluiu_etapa: 4 })) === null) return;
+    encerrado.current = true;
     enviarEvento('cadastro_concluido', { perfil: perfil ?? undefined, n_favoritos: seguidos.length, newsletters: [theLoyal && 'the_loyal', pro && 'the_loyal_pro'].filter(Boolean).join(',') || 'nenhuma' });
     window.location.assign(destino ?? '/conta?bem_vindo=1');
   }
