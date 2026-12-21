@@ -10,6 +10,8 @@ import { PgAggregateStore } from '@/app/api/_lib/analytics';
 import { requireModule } from '../../_lib/guard';
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
+import { lerGa4 } from './ga4';
+import type { PortalMetric } from '@ln/commercial';
 
 export const metadata: Metadata = { title: 'Analytics' };
 export const dynamic = 'force-dynamic';
@@ -97,6 +99,35 @@ function Tabela({ titulo, coluna, linhas, rotulo }: { titulo: string; coluna: st
   );
 }
 
+const ESTADO_GA4: Record<PortalMetric['state'], string> = { ok: '', stale: ' (desatualizado)', unavailable: '' };
+
+/** Quadro do GA4 ao lado da medição própria: só quem aceitou cookies; sem coleta = "—" e o motivo. */
+function QuadroGa4({ cartoes, falha }: { cartoes: PortalMetric[] | null; falha: boolean }) {
+  const algum = (cartoes ?? []).some((c) => c.value !== null);
+  return (
+    <section aria-labelledby="t-ga4" data-testid="studio-ga4">
+      <h2 id="t-ga4">Google Analytics (GA4)</h2>
+      <p className="st-hint">
+        Números do GA4, coletados pelo worker (tempo real a cada 5 min, relatório a cada hora). Contam só quem aceitou os cookies, por isso ficam abaixo da medição própria.
+      </p>
+      {falha || cartoes === null ? (
+        <p className="st-hint">{falha ? 'Não foi possível ler os números do GA4 agora.' : 'Banco não configurado neste ambiente: sem números do GA4.'}</p>
+      ) : (
+        <div className="st-card" style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+          {cartoes.map((c) => (
+            <div key={c.label} data-state={c.state}>
+              <p className="st-hint">{c.label}{ESTADO_GA4[c.state]}</p>
+              <p style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>{c.value ?? '—'}</p>
+              {c.collectedAt ? <p className="st-hint">{c.window} · coletado em {new Date(c.collectedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</p> : null}
+            </div>
+          ))}
+        </div>
+      )}
+      {!falha && cartoes !== null && !algum ? <p className="st-hint">Ainda sem dado do GA4: a conta começa quando alguém aceita os cookies no portal.</p> : null}
+    </section>
+  );
+}
+
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   await requireModule(findModule('analytics')!);
   const q = await searchParams;
@@ -118,6 +149,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       rel = emptyReport({ from, to, fetchedAt: agora.toISOString(), reason: 'não foi possível ler as contagens no banco agora' });
     }
   }
+  let ga4: PortalMetric[] | null = null;
+  let falhaGa4 = false;
+  if (deps) {
+    try { ga4 = await lerGa4(deps.db, agora); } catch { falhaGa4 = true; }
+  }
   const mediaDia = rel.totalViews !== null ? Math.round(rel.totalViews / dias) : null;
   return (
     <>
@@ -133,6 +169,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           </a>
         ))}
       </nav>
+      <QuadroGa4 cartoes={ga4} falha={falhaGa4} />
+      <h2>Medição própria</h2>
       {falha ? (
         <div className="st-alert err" role="alert">
           Não foi possível ler as contagens no banco agora.
