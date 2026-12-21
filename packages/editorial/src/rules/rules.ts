@@ -492,7 +492,8 @@ export interface CheckOptions {
 export function checkToneBlocking(d: Draft): CheckResult { return result(checkTone(d).blocking); }
 
 /** DP-128: piso de tamanho do corpo (sem os blocos do sistema). Abaixo disso o texto não vale a atenção do leitor: reescrita guiada. */
-export const BODY_MIN_WORDS = 180;
+// 180 até 21/12/2026; 120 desde "flexibilize o texto" (proprietário): notícia curta e bem apurada não é mais barrada pelo tamanho.
+export const BODY_MIN_WORDS = 120;
 export function checkBodyLength(d: Draft, min = BODY_MIN_WORDS): CheckResult {
   const words = mainBody(d.body ?? '').split(/\s+/).filter(Boolean).length;
   return result(words < min ? [f('tone_body_too_short', `corpo com ${words} palavras; o mínimo é ${min} (a meta depende do formato da matéria): desenvolva o contexto, as regras e o que muda, só com o que as evidências trazem`)] : []);

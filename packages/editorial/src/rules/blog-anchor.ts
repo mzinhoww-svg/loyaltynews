@@ -10,6 +10,9 @@ import { isPortalTopic } from './loyalty-topic';
  * à fidelidade (`escopo: 'fidelidade'`, filtro em rules/loyalty-topic.ts), InfoMoney e Seu Dinheiro. Mesmas travas da DP-59.
  * DP-130 (proprietário, 08/12/2026): entram Panrotas, Mobile Time e StartSe (imprensa do setor), sem escopo, com as mesmas travas.
  * Refino das editorias (proprietário, 17/12/2026): entram InfoMoney (feed de cartão de crédito) e Brazil Journal, sem escopo, mesmas travas.
+ * Texto flexível (proprietário, 21/12/2026: "flexibilize o texto"): entram as demais fontes secundárias brasileiras de imprensa e blogs do
+ * cadastro (Exame, Viaje na Viagem, Aeroflap, Finsiders, Meio & Mensagem etc.), sem escopo; pauta fora das 10 editorias continua barrada
+ * antes do modelo (isOffTopicSecondary) e as travas da DP-59 seguem iguais. Blogs de empresa (RD Station, Blip...) ficam de fora.
  */
 export interface BlogAnchorSource { id: string; host: string; name: string; decisionId: string; escopo?: 'fidelidade' }
 export interface BlogAnchorList { decisionId: string; decidedOn: string; extendedBy: ReadonlyArray<string>; sources: ReadonlyArray<BlogAnchorSource> }
@@ -17,7 +20,7 @@ export interface BlogAnchorList { decisionId: string; decidedOn: string; extende
 export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
   decisionId: 'DP-59',
   decidedOn: '2026-11-25',
-  extendedBy: Object.freeze(['DP-117', 'DP-120', 'DP-121', 'DP-130', 'editorias-2026-12-17']),
+  extendedBy: Object.freeze(['DP-117', 'DP-120', 'DP-121', 'DP-130', 'editorias-2026-12-17', 'texto-flexivel-2026-12-21']),
   sources: Object.freeze([
     Object.freeze({ id: 'passageiro-de-primeira', host: 'passageirodeprimeira.com', name: 'Passageiro de Primeira', decisionId: 'DP-59' }),
     Object.freeze({ id: 'mestre-das-milhas', host: 'mestredasmilhas.com', name: 'Mestre das Milhas', decisionId: 'DP-59' }),
@@ -33,6 +36,21 @@ export const BLOG_ANCHOR_ALLOWLIST: BlogAnchorList = Object.freeze({
     Object.freeze({ id: 'startse', host: 'www.startse.com', name: 'StartSe', decisionId: 'DP-130' }),
     Object.freeze({ id: 'infomoney-cartoes', host: 'www.infomoney.com.br', name: 'InfoMoney', decisionId: 'editorias-2026-12-17' }),
     Object.freeze({ id: 'brazil-journal', host: 'braziljournal.com', name: 'Brazil Journal', decisionId: 'editorias-2026-12-17' }),
+    Object.freeze({ id: 'exame', host: 'exame.com', name: 'Exame', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'viaje-na-viagem', host: 'www.viajenaviagem.com', name: 'Viaje na Viagem', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'dinheirama', host: 'investimentos.com.br', name: 'Dinheirama', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'guia-bolso-blog', host: 'meubolsoemdia.com.br', name: 'Meu Bolso em Dia / Educação financeira', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'aeroflap', host: 'aeroflap.com.br', name: 'Aeroflap', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'finsiders', host: 'finsidersbrasil.com.br', name: 'Finsiders Brasil', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'mobile-marketing-br', host: 'startups.com.br', name: 'Startups.com.br', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'meio-e-mensagem', host: 'www.meioemensagem.com.br', name: 'Meio & Mensagem', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'mercado-e-consumo', host: 'mercadoeconsumo.com.br', name: 'Mercado & Consumo', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'proxxima', host: 'propmark.com.br', name: 'Propmark / Proxxima', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'ecommerce-brasil', host: 'www.ecommercebrasil.com.br', name: 'E-Commerce Brasil', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'mundo-do-marketing', host: 'mundodomarketing.com.br', name: 'Mundo do Marketing', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'tecmundo-negocios', host: 'canaltech.com.br', name: 'Canaltech', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'tiinside', host: 'tiinside.com.br', name: 'TI Inside', decisionId: 'texto-flexivel-2026-12-21' }),
+    Object.freeze({ id: 'administradores', host: 'www.administradores.com.br', name: 'Administradores.com', decisionId: 'texto-flexivel-2026-12-21' }),
   ]),
 });
 
