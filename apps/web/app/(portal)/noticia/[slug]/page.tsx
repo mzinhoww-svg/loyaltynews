@@ -211,8 +211,8 @@ export default async function ArticlePage({ params }: Props) {
           {loyalAberta && (
             <div className="pt-loyal-materia">
               <BlocoNewsletter
-                titulo="Receba a The Loyal"
-                descricao="O mercado de fidelidade, direto na sua caixa de entrada."
+                titulo="The Loyal: inscreva-se antes da estreia"
+                descricao="A newsletter do mercado de fidelidade ainda não começou a circular. Deixe seu e-mail e confirme quando a primeira edição sair."
                 frequencia="Por e-mail"
                 formulario={<TheLoyalForm compacto />}
               />

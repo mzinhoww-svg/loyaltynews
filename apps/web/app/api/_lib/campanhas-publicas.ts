@@ -9,7 +9,7 @@
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, isPublicPair, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, diaSP, isPublicPair, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
@@ -28,7 +28,7 @@ export interface ParPublico {
   minimoBonus12m: number | null; intervaloDias: number | null; diasDesdeUltima: number | null;
   chave: string; rotulo: string; tipo: string; campanhas12m: number; mediaBonus12m: number | null; maiorBonus12m: number | null;
   ultima: { bonus: number | null; vistaEm: string } | null;
-  vigente: { bonus: number | null; posicao: 'acima' | 'na_media' | 'abaixo' | null; nota: number | null } | null;
+  vigente: { bonus: number | null; posicao: 'acima' | 'na_media' | 'abaixo' | null; nota: number | null; todosOsParceiros: boolean } | null;
   vigenteAte: string | null;
   /** Só faixa, e só com 3+ campanhas em 12 meses. */
   proximoBonus30d: 'baixa' | 'media' | 'alta' | null;
@@ -54,6 +54,11 @@ export function faixaProximoBonus(p: PairSummary, unico = runtimeFlags().lnCampa
   return p.next30d.sample >= 3 ? p.next30d.band : null;
 }
 
+/** A foto do motor é de até 1 h atrás (ou mais, se ele parar): campanha cujo prazo passou depois dela sai do ar na leitura. */
+export function semVencida(p: PairSummary, now: Date): PairSummary {
+  return p.current?.until && diaSP(p.current.until) < diaSP(now) ? { ...p, current: null } : p;
+}
+
 function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
@@ -62,14 +67,14 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
   // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
-  const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p): ParPublico => ({
+  const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p) => semVencida(p, now)).map((p): ParPublico => ({
     slug: pairSlug(p.pairKey) ?? p.pairKey, veredito: veredito(p),
     origem: p.origin ? { id: p.origin, nome: programName(p.origin) } : null, destino: p.destination ? { id: p.destination, nome: programName(p.destination) } : null,
     minimoBonus12m: p.min12m ?? null, intervaloDias: p.typicalGapDays ?? null, diasDesdeUltima: p.daysSinceLast ?? null,
     vigenteAte: p.current?.until ?? null,
     chave: p.pairKey, rotulo: p.label, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
     ultima: p.last ? { bonus: p.last.bonusPct, vistaEm: p.last.firstSeenAt } : null,
-    vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score } : null,
+    vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score, todosOsParceiros: p.current.allPartners ?? false } : null,
     proximoBonus30d: faixaProximoBonus(p),
   }));
   const mapa = m.payload as { month: string; edges: PartnershipEdge[] };

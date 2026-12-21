@@ -132,7 +132,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
           </ul>
         ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Ainda não há notícias da LN sobre este programa.</p>}
       </Painel>
-      <p className="lnk-ajuda"><Icone nome="info" tamanho={14} /> Dados conferidos pela redação nas fontes oficiais citadas em cada bloco. Viu algo desatualizado? <a href="/contato">Avise a redação</a>.</p>
+      <p className="lnk-ajuda"><Icone nome="info" tamanho={14} /> Dados conferidos pela redação com a fonte citada em cada bloco. Viu algo desatualizado? <a href="/contato">Avise a redação</a>.</p>
     </div>
   );
 }

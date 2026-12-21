@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const n = d.programa.nome;
   return {
     title: `${n}: regras, clube, parceiros e mudanças`,
-    description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com fontes oficiais.`,
+    description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`,
     alternates: { canonical: `/programas/${d.programa.slug}` },
   };
 }

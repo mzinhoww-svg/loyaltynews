@@ -19,11 +19,12 @@ export const metadata: Metadata = {
 export default async function ExemploPage() {
   if (!marketDataAtivo()) notFound();
   const d = await lerCampanhas();
-  const noAr = (d?.pares ?? []).filter((p) => p.vigente).sort((a, b) => (b.vigente?.bonus ?? 0) - (a.vigente?.bonus ?? 0)).slice(0, 5);
+  // campanha de todos os parceiros aparece uma vez, no par "todos", e não repetida em cada origem
+  const noAr = (d?.pares ?? []).filter((p) => p.vigente && !(p.origem && p.vigente.todosOsParceiros)).sort((a, b) => (b.vigente?.bonus ?? 0) - (a.vigente?.bonus ?? 0)).slice(0, 5);
   const olho = (d?.pares ?? []).filter((p) => !p.vigente && p.proximoBonus30d === 'alta').slice(0, 3);
   return (
     <>
-      <PageHead title="The Loyal: edição de exemplo" lead="É assim que a seção de campanhas chega no seu e-mail. Montada agora com os dados de hoje; nenhuma edição foi enviada ainda." crumbs={[{ label: 'The Loyal', href: '/the-loyal' }, { label: 'Exemplo' }]} />
+      <PageHead title="The Loyal: edição de exemplo" lead="É assim que a seção de campanhas vai chegar no e-mail. Montada agora com os dados de hoje; nenhuma edição foi enviada ainda." crumbs={[{ label: 'The Loyal', href: '/the-loyal' }, { label: 'Exemplo' }]} />
       {!d ? <EstadoEspera titulo="Exemplo indisponível no momento">Tente de novo em alguns minutos.</EstadoEspera> : (
         <article className="mk-grupo" aria-label="Edição de exemplo">
           <h2>Campanhas da semana</h2>

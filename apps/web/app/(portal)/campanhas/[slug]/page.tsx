@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const bonus = textoBonus(c);
   return {
     title: c.titulo,
-    description: `${bonus ? `Bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte oficial e histórico desta campanha.`,
+    description: `${bonus ? `Bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta campanha.`,
     alternates: { canonical: `/campanhas/${c.slug}` },
     // Encerradas continuam indexáveis (o histórico tem valor de busca). Exemplos nunca.
     ...(campanhasDeExemplo() ? { robots: { index: false, follow: false } } : {}),

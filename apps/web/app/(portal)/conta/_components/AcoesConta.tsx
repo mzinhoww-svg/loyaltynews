@@ -66,7 +66,7 @@ export function CriarAlerta({ programa, nomePrograma, tipo, variante = 'quieto' 
     } else if (!r.ok) { aviso('Não foi possível criar o alerta agora.'); return; }
     setFeito(true);
     enviarEvento('alerta_criado', { program_slug: programa ?? undefined, tipo: tipo ?? undefined });
-    aviso(`Alerta criado. Você recebe um e-mail quando houver campanha${nomePrograma ? ` de ${nomePrograma}` : ''}.`);
+    aviso(`Alerta guardado na sua conta${nomePrograma ? ` para ${nomePrograma}` : ''}. O envio por e-mail ainda não começou.`);
   }
   useEffect(() => {
     if (new URL(window.location.href).searchParams.get('acao') === chave && limparAcao()) void criar();

@@ -2,6 +2,7 @@
 // MESMO par (tipo + origem + destino) nos 12 meses anteriores ao início da campanha e soma pesos pequenos por "todos os cartões",
 // relâmpago e duração. Toda nota sai com o tamanho da amostra; com menos de 3 campanhas anteriores no par, a nota usa a escala
 // absoluta do tipo e o selo fica "sem histórico". Versão da metodologia em SCORE_VERSION: mudar a regra = mudar a versão.
+import { diaSP } from './previsao';
 import type { Campaign, CampaignKind } from './types';
 
 export const SCORE_VERSION = 'nota-v0';
@@ -80,9 +81,18 @@ export const DEFAULT_DURATION_MS = 3 * DAY;
 
 export function campaignStatus(c: Pick<Campaign, 'firstSeenAt' | 'validTo' | 'flash'>, now: string): CampaignStatus {
   const t = Date.parse(now);
-  if (c.validTo) return Date.parse(c.validTo) + DAY > t ? 'vigente' : 'encerrada';
+  // vale até o fim do dia declarado em São Paulo, a mesma regra de statusCampanha (nunca um dia a mais)
+  if (c.validTo) return diaSP(c.validTo) >= diaSP(now) ? 'vigente' : 'encerrada';
   const end = Date.parse(c.firstSeenAt) + (c.flash ? DAY : DEFAULT_DURATION_MS);
   return end > t ? 'vigente_estimada' : 'encerrada';
+}
+
+/**
+ * Situação de uma campanha GRAVADA, na hora da leitura: o prazo vence entre uma consolidação e outra (e continua gravado como vigente se o
+ * worker parar). Toda leitura passa por aqui, para nenhuma página mostrar oferta vencida.
+ */
+export function situacaoAgora(c: { status: CampaignStatus; validTo: string | null }, now: string | Date): CampaignStatus {
+  return c.status !== 'encerrada' && c.validTo && diaSP(c.validTo) < diaSP(now) ? 'encerrada' : c.status;
 }
 
 /** Leituras retroativas (carga de arquivos públicos) usam fonte com este prefixo. */

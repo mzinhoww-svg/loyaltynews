@@ -5,7 +5,7 @@ import { and, desc, gte, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  buildRadarFromSignals, campaignStatus, extractMilePrices, clusterSignals, extractSignals, isRetroactive, itemsFromArticles, offerScore, pairKey,
+  buildRadarFromSignals, campaignStatus, extractMilePrices, clusterSignals, extractSignals, isRetroactive, leituraDoBonus, itemsFromArticles, offerScore, pairKey,
   type AirlineGroup, type Campaign, type CampaignSignal, type CollectedItem, type RadarReport, type TacticalFeedback,
 } from '@ln/intelligence';
 import { PgEditorialStore } from './editorial-store';
@@ -111,7 +111,7 @@ const toCampaignRow = (c: Campaign, all: Campaign[], now: Date): typeof schema.l
     id: c.id, pairKey: pairKey(c), kind: c.kind, origin: c.origin, destination: c.destination, beneficiary: c.beneficiary, bonusPct: c.bonusPct,
     allPartners: c.allPartners, flash: c.flash, firstSeenAt: new Date(c.firstSeenAt), firstSeenPrecision: c.firstSeenPrecision, lastSeenAt: new Date(c.lastSeenAt),
     validFrom: c.validFrom ? new Date(c.validFrom) : null, validTo: c.validTo ? new Date(c.validTo) : null, officialConfirmed: c.officialConfirmed,
-    retroactive: isRetroactive(c), label: c.label.slice(0, 200), signalCount: c.signals.length, firstSourceId: first.sourceId, firstUrl: first.url,
+    retroactive: isRetroactive(c), label: c.label.slice(0, 200), signalCount: c.signals.length, firstSourceId: first.sourceId, firstUrl: leituraDoBonus(c).url,
     status: campaignStatus(c, now.toISOString()), score: sc?.score ?? null, scoreBadge: sc?.badge ?? null, scoreSample: sc?.sample ?? null,
     pairMean: sc?.pairMean ?? null, pairMax: sc?.pairMax ?? null, scoreVersion: sc?.version ?? null, updatedAt: now,
   };
