@@ -271,6 +271,33 @@ describe('fábrica autônoma: rodada', () => {
     await s.client.close();
   });
 
+  it('aprovada pendente de rodada anterior vai ao ar no INÍCIO da rodada, antes de redigir as novas (21/12/2026)', async () => {
+    const s = await setup();
+    await enableInCms(s.store);
+    s.port.throwPublish = true;
+    const r1 = await startEditorialAutopilot(s.opts, false)!.tick();
+    const pendente = r1.articles[0]!.articleId;
+    const chamadasAntes = s.llm.calls.length;
+    s.port.throwPublish = false;
+    const quando: Record<string, number> = {};
+    const publicar = s.port.publish.bind(s.port);
+    s.port.publish = async (x) => { quando[x.articleId] = s.llm.calls.length; return publicar(x); };
+    const GAMA = 'https://www.bcb.gov.br/noticias/gama-cartao';
+    const gama = `<html><head><title>MOCK Gama</title><meta property="article:published_time" content="2026-12-05T10:00:00-03:00"/></head><body><article><h1>MOCK: Banco Gama lança cartão com cashback</h1>
+<p>O Banco Gama (empresa fictícia) lançou hoje um cartão de crédito com devolução de 3% em supermercados e farmácias de todo o país.</p>
+<p>De acordo com o anúncio MOCK, "o produto mira clientes de alta renda", disse o executivo fictício João Exemplo durante evento em São Paulo.</p>
+<p>A anuidade será zerada no primeiro ano para quem gastar acima de 5 mil reais por mês, segundo o material distribuído à imprensa.</p></article></body></html>`;
+    const feed = `<rss><channel><item><title>MOCK: Programa Alfa anuncia nova parceria 0</title><link>${PAGE}</link></item><item><title>MOCK: Banco Gama lança cartão</title><link>${GAMA}</link></item></channel></rss>`;
+    const web2 = new MockFetcher({ [`https://${BCB.host}/robots.txt`]: 'User-agent: *\nDisallow:', [BCB.feedUrl!]: feed, [PAGE]: MOCK_ARTICLE_ALFA.replace('https://ri.mock.example/noticias/alfa-parceria', PAGE), [GAMA]: gama });
+    const col2 = new Collector(web2, { minSpacingMs: 0, now: () => NOW, resolver: new FakeResolver({ 'www.bcb.gov.br': [[MOCK_PUBLIC_IP]] }), flags: COLLECT_ON });
+    const r2 = await startEditorialAutopilot({ ...s.opts, collector: col2 }, false)!.tick();
+    expect(s.llm.calls.length).toBeGreaterThan(chamadasAntes); // houve redação nova nesta rodada
+    expect(r2.articles.some((a) => a.articleId !== pendente)).toBe(true);
+    expect(quando[pendente]).toBe(chamadasAntes);
+    expect((await s.store.getArticle(pendente))?.status).toBe('publicado');
+    await s.client.close();
+  });
+
   it('gate refeito na publicação: rascunho adulterado depois da aprovação (checagem do MESMO modelo) não é publicado', async () => {
     const s = await setup();
     await enableInCms(s.store);
