@@ -166,11 +166,11 @@ describe('superfície pública: nenhum caminho para escrever sem o publicador', 
     }
   });
 
-  test('package.json: só seis subpaths (`testing` exporta só a suíte de conformidade do registro de envios; `raster` só o rasterizador SVG→PNG, server-side, sem rede), todos em src/, nenhum wildcard nem módulo interno', () => {
+  test('package.json: só sete subpaths (`article-photo` só LÊ a foto da matéria, com anti-SSRF, e não publica nada; `testing` exporta só a suíte de conformidade do registro de envios; `raster` só o rasterizador SVG→PNG, server-side, sem rede), todos em src/, nenhum wildcard nem módulo interno', () => {
     const pkg = JSON.parse(readFileSync(resolve(PKG, 'package.json'), 'utf8')) as { exports: Record<string, string> };
-    assert.deepEqual(Object.keys(pkg.exports).sort(), ['.', './dashboard', './jobs', './raster', './testing', './ui']);
+    assert.deepEqual(Object.keys(pkg.exports).sort(), ['.', './article-photo', './dashboard', './jobs', './raster', './testing', './ui']);
     for (const v of Object.values(pkg.exports)) {
-      assert.match(v, /^\.\/src\/(index|ui\/index|dashboard\/index|jobs\/index|testing|creative\/raster)\.ts$/);
+      assert.match(v, /^\.\/src\/(index|ui\/index|dashboard\/index|jobs\/index|testing|creative\/raster|pipeline\/article-photo)\.ts$/);
     }
   });
 
