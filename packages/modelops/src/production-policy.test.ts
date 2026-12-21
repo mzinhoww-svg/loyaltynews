@@ -1,7 +1,7 @@
 // Política de PRODUÇÃO da Fábrica autônoma + cliente REAL do OpenRouter (sem rede: fetch injetado). O teste de rede de verdade fica em
 // openrouter.real.test.ts, atrás de LN_TEST_OPENROUTER=1.
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadPolicyFile } from './policy';
 import { route } from './router';
 import { verifiedModelIds, reverifyPolicy, OPENROUTER_MODELS_URL, OPENROUTER_ZDR_URL } from './policy-runtime';
@@ -11,8 +11,8 @@ import { buildModelGateway } from './compose';
 import { MemoryLedgerStore } from './ledger';
 import { callModel } from './gateway';
 import type { ModelPolicy } from './types';
-import { gateConfigFromPolicy } from './budget';
-import { capForMonth } from './budget-steps';
+import { BudgetGate, gateConfigFromPolicy } from './budget';
+import { capForMonth, isUncappedMonth, UNCAPPED_ENV, UNCAPPED_MICRO } from './budget-steps';
 
 const FILE = fileURLToPath(new URL('../fixtures/model.policy.producao-fabrica-v1.json', import.meta.url));
 const loaded = loadPolicyFile(FILE);
@@ -26,27 +26,44 @@ const realLike = (model: string, content: string, cost = 0.0000152) => ({
   usage: { prompt_tokens: 42, completion_tokens: 22, total_tokens: 64, cost, is_byok: false },
 });
 
-describe('teto de janeiro de 2027 (decisão do proprietário, card de 17/12/2026: US$ 180)', () => {
-  it('dezembro de 2026 vai a 160 (card de 17/12 14:18Z: +US$ 10 para o acervo); novembro segue em 150', () => {
+describe('meses sem teto (decisão do proprietário de 21/12/2026: "Tire o budget", sem teto em dezembro e janeiro)', () => {
+  beforeEach(() => { process.env[UNCAPPED_ENV] = '2026-12,2027-01'; });
+  afterEach(() => { delete process.env[UNCAPPED_ENV]; });
+  it('dezembro de 2026 e janeiro de 2027 sem teto, degrau, verba esgotável, sublimite nem reserva', () => {
+    for (const at of [new Date('2026-12-17T15:00:00Z'), new Date('2027-01-01T02:59:00Z'), new Date('2027-01-15T12:00:00Z')]) {
+      const c = gateConfigFromPolicy(POLICY, at);
+      expect(c.capMicro).toBe(UNCAPPED_MICRO);
+      expect(c.ceilingMicro).toEqual({ premium: UNCAPPED_MICRO, non_essential: UNCAPPED_MICRO, essential: UNCAPPED_MICRO, reserve: UNCAPPED_MICRO });
+      expect(c.providerAllocationMicro['anthropic']).toBe(UNCAPPED_MICRO);
+      expect(c.escalationSublimitMicro).toBe(UNCAPPED_MICRO);
+      expect(c.reserveMicro).toBe(UNCAPPED_MICRO);
+      // provedor com verba zero continua desligado
+      for (const [k, v] of Object.entries(gateConfigFromPolicy(POLICY, new Date('2026-11-20T12:00:00Z')).providerAllocationMicro)) {
+        if (v === 0) expect(c.providerAllocationMicro[k]).toBe(0);
+      }
+    }
+  });
+  it('novembro e fevereiro seguem na política (150)', () => {
+    expect(gateConfigFromPolicy(POLICY, new Date('2026-11-20T12:00:00Z')).capMicro).toBe(150_000_000);
+    expect(gateConfigFromPolicy(POLICY, new Date('2027-02-10T12:00:00Z')).capMicro).toBe(150_000_000);
+    expect(isUncappedMonth('2027-02')).toBe(false);
+  });
+  it('mês sem teto ainda recusa com a parada de emergência e grava o gasto no ledger', async () => {
+    const store = new MemoryLedgerStore();
+    const gate = new BudgetGate(gateConfigFromPolicy(POLICY, new Date('2026-12-21T12:00:00Z')), store);
+    const base = { taskId: 'x', taskClass: 'non_essential' as const, lane: 'text' as const, provider: 'anthropic', model: 'claude-sonnet-5-5', escalation: false, at: new Date('2026-12-21T12:00:00Z') };
+    const r = await gate.reserve({ ...base, amountUsd: 500 });
+    expect(r.ok).toBe(true);
+    expect((await gate.snapshot(base.at)).totalMicro).toBe(500_000_000);
+  });
+  it('sem a env, dezembro volta a 160 com degraus 115/130/136 (tirar a env desfaz sem deploy)', () => {
+    delete process.env[UNCAPPED_ENV];
     const dez = gateConfigFromPolicy(POLICY, new Date('2026-12-17T15:00:00Z'));
     expect(dez.capMicro).toBe(160_000_000);
-    expect(dez.providerAllocationMicro['anthropic']).toBe(136_000_000);
     expect(dez.ceilingMicro).toEqual({ premium: 115_000_000, non_essential: 130_000_000, essential: 136_000_000, reserve: 160_000_000 });
-    expect(gateConfigFromPolicy(POLICY, new Date('2026-11-20T12:00:00Z')).capMicro).toBe(150_000_000);
+    expect(gateConfigFromPolicy(POLICY, new Date('2027-01-15T12:00:00Z')).capMicro).toBe(180_000_000);
   });
-  it('janeiro vai a 180 com os US$ 30 na verba anthropic e degraus 135/150/156/180 (base + 30); fevereiro volta', () => {
-    const dez = gateConfigFromPolicy(POLICY, new Date('2026-11-17T13:00:00Z'));
-    expect(dez.capMicro).toBe(150_000_000);
-    // virada pelo calendário de São Paulo: 01/01 02:59Z ainda é 31/12 lá (dezembro: 160)
-    expect(gateConfigFromPolicy(POLICY, new Date('2027-01-01T02:59:00Z')).capMicro).toBe(160_000_000);
-    const jan = gateConfigFromPolicy(POLICY, new Date('2027-01-15T12:00:00Z'));
-    expect(jan.capMicro).toBe(180_000_000);
-    expect(jan.providerAllocationMicro['anthropic']).toBe(156_000_000);
-    expect(jan.ceilingMicro).toEqual({ premium: 135_000_000, non_essential: 150_000_000, essential: 156_000_000, reserve: 180_000_000 });
-    expect(jan.reserveMicro).toBe(dez.reserveMicro);
-    expect(gateConfigFromPolicy(POLICY, new Date('2027-02-10T12:00:00Z')).capMicro).toBe(150_000_000);
-  });
-  it('só sobe e só sobre o teto de 150', () => {
+  it('capForMonth: só sobe e só sobre o teto de 150', () => {
     expect(capForMonth(50, '2027-01')).toBe(50);
     expect(capForMonth(150, '2027-03')).toBe(150);
   });
