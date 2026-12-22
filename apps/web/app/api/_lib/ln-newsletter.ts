@@ -9,6 +9,7 @@ import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import { consentimentosVigentes, diaSaoPaulo } from '@/lib/ln/conta';
 import { emailEdicao, type BlocoEmail, type EmailPronto } from '@/lib/ln/emails';
+import { slugEvento } from '@/lib/agenda-slug';
 import { lerCampanhasPublicas } from './ln-campanhas';
 import { alertasDoDia } from './ln-alertas';
 import { HttpError, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
@@ -58,7 +59,7 @@ export async function blocosDaBase(db: Db, newsletter: 'the_loyal' | 'the_loyal_
     })),
   };
   const nots: BlocoEmail = { tipo: 'noticias', itens: noticias.map((n) => ({ titulo: n.titulo, detalhe: n.resumo, href: `/noticia/${n.slug}` })) };
-  const ag: BlocoEmail = { tipo: 'agenda', itens: agenda.map((e) => ({ titulo: e.titulo, detalhe: `${dataCurta(new Date(`${e.inicio}T12:00:00Z`))} · ${e.local}`, href: `/agenda/${e.id}` })) };
+  const ag: BlocoEmail = { tipo: 'agenda', itens: agenda.map((e) => ({ titulo: e.titulo, detalhe: `${dataCurta(new Date(`${e.inicio}T12:00:00Z`))} · ${e.local}`, href: `/agenda/${slugEvento(e)}` })) };
   const mud: BlocoEmail = { tipo: 'mudancas_programas', itens: mudancas.map((m) => ({ titulo: `${m.nome}: ${m.resumo}`, detalhe: m.data.split('-').reverse().join('/'), href: `/programas/${m.slug}#historico` })) };
   return newsletter === 'the_loyal' ? [campanhas, ag, nots] : [mud, nots, ag];
 }

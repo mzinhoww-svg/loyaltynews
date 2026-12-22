@@ -7,9 +7,9 @@
 //   GET /api/publico/milheiro           termômetro do milheiro (preço CITADO; só programa com 5+ citações em 30 dias)
 //   GET /api/publico/cartoes            benchmark de cartões curado (só conferência com até 90 dias)
 import type { Db } from '@ln/auth';
-import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, pairCampaigns } from '@ln/workers/intel-products';
+import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, diaSP, isPublicPair, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, diaSP, isPublicPair, pairLabel, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
@@ -32,12 +32,25 @@ export interface ParPublico {
   vigenteAte: string | null;
   /** Só faixa, e só com 3+ campanhas em 12 meses. */
   proximoBonus30d: 'baixa' | 'media' | 'alta' | null;
+  /** Campanhas da própria origem (sem as de "todos os parceiros" do destino). Ausente em resposta antiga. */
+  proprias?: number;
 }
 export interface CampanhasPublicas {
   atualizadoEm: string;
   pares: ParPublico[];
   mapa: { mes: string; ligacoes: Array<{ origem: string; destino: string; bonus12m: number; ultimoBonus: number | null; ultimaVez: string | null; paridade: { pontos: number; milhas: number; fonte: string; conferidaEm: string } | null }> };
   indice: { semana: string; linhas: Array<{ posicao: number; programa: string; indice: number; campanhas: number }> } | null;
+}
+
+/**
+ * Origem, destino e rótulo tirados da CHAVE do par. A foto do motor chegou a gravar o rótulo de uma campanha "todos os parceiros" em
+ * pares com origem conhecida (livelo-smiles saía como "todos os parceiros"); a chave é a identidade e nunca erra.
+ */
+export function identidadeDoPar(chave: string): { origem: ParPublico['origem']; destino: ParPublico['destino']; rotulo: string } {
+  const [, o = '?', d = '?'] = chave.split('|');
+  const prog = (id: string) => (id === '*' || id === '?' ? null : { id, nome: programName(id) });
+  const origem = prog(o); const destino = prog(d);
+  return { origem, destino, rotulo: pairLabel({ kind: 'transfer_bonus', origin: origem?.id ?? null, destination: destino?.id ?? null, allPartners: o === '*' }) };
 }
 
 function veredito(p: PairSummary): VereditoPublico {
@@ -59,6 +72,25 @@ export function semVencida(p: PairSummary, now: Date): PairSummary {
   return p.current?.until && diaSP(p.current.until) < diaSP(now) ? { ...p, current: null } : p;
 }
 
+/** Quantas campanhas cada par tem por conta própria (a chave da campanha é a do par). */
+export function contarProprias(cs: ReadonlyArray<{ pairKey: string }>): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const x of cs) m.set(x.pairKey, (m.get(x.pairKey) ?? 0) + 1);
+  return m;
+}
+
+/** Contagem guardada por 10 min ou até a próxima foto do motor: a lista é lida a cada página do Market Data e a base inteira é pesada. */
+const PROPRIAS_TTL_MS = 10 * 60_000;
+const guardadas = new WeakMap<object, { foto: number; ate: number; mapa: Promise<Map<string, number>> }>();
+function propriasPorPar(db: Db, now: Date, foto: Date): Promise<Map<string, number>> {
+  const g = guardadas.get(db);
+  if (g && g.foto === foto.getTime() && Date.now() < g.ate) return g.mapa;
+  const mapa = historicoParaProdutos(now).then((hist) => loadStoredCampaigns(db, now, hist)).then(contarProprias);
+  guardadas.set(db, { foto: foto.getTime(), ate: Date.now() + PROPRIAS_TTL_MS, mapa });
+  mapa.catch(() => guardadas.delete(db)); // falha não fica guardada
+  return mapa;
+}
+
 function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
@@ -66,13 +98,14 @@ function indisponivel(): never {
 export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
+  const proprias = await propriasPorPar(db, now, h.computedAt);
   // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
   const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p) => semVencida(p, now)).map((p): ParPublico => ({
     slug: pairSlug(p.pairKey) ?? p.pairKey, veredito: veredito(p),
-    origem: p.origin ? { id: p.origin, nome: programName(p.origin) } : null, destino: p.destination ? { id: p.destination, nome: programName(p.destination) } : null,
+    origem: identidadeDoPar(p.pairKey).origem, destino: identidadeDoPar(p.pairKey).destino, proprias: proprias.get(p.pairKey) ?? 0,
     minimoBonus12m: p.min12m ?? null, intervaloDias: p.typicalGapDays ?? null, diasDesdeUltima: p.daysSinceLast ?? null,
     vigenteAte: p.current?.until ?? null,
-    chave: p.pairKey, rotulo: p.label, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
+    chave: p.pairKey, rotulo: identidadeDoPar(p.pairKey).rotulo, tipo: p.kind, campanhas12m: p.count12m, mediaBonus12m: p.mean12m, maiorBonus12m: p.max12m,
     ultima: p.last ? { bonus: p.last.bonusPct, vistaEm: p.last.firstSeenAt } : null,
     vigente: p.current ? { bonus: p.current.bonusPct, posicao: p.current.vsMean, nota: p.current.score, todosOsParceiros: p.current.allPartners ?? false } : null,
     proximoBonus30d: faixaProximoBonus(p),
@@ -126,7 +159,8 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
   const vigente = cs.find((x) => x.status !== 'encerrada') ?? null;
   return json({
     data: {
-      chave, slug: pairSlug(chave), rotulo: foto?.label ?? cs.find((x) => x.pairKey === chave)?.label ?? cs[0]!.label,
+      chave, slug: pairSlug(chave), rotulo: chave.startsWith('transfer_bonus|') ? identidadeDoPar(chave).rotulo : foto?.label ?? cs.find((x) => x.pairKey === chave)?.label ?? cs[0]!.label,
+      proprias: cs.filter((x) => x.pairKey === chave).length,
       resumo: resumo ? {
         campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
         intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,

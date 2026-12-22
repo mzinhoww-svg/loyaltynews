@@ -18,6 +18,9 @@ import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
+import { regrasDeLink } from '../../_lib/links-materia';
+import { lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
+import { tituloSeo } from '../../_lib/seo-textos';
 import { ofertaEncerradaEm } from '../../_lib/oferta-encerrada';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
@@ -39,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/noticia/${a.slug}`;
   const imagem = ogImagemDaMateria(a);
   return {
-    title: a.title,
+    title: tituloSeo(a.title),
     description: a.summary,
     alternates: { canonical: url },
     // Conteúdo MOCK nunca deve ser indexado. Sem `robots` a matéria HERDA o do layout (index,follow + prévia grande em produção indexável; noindex fora):
@@ -77,8 +80,12 @@ export default async function ArticlePage({ params }: Props) {
   }
   if (!a) notFound();
   const related = await src.getRelated(a, 3);
-  // Links internos publicados no Studio: 1ª ocorrência de cada termo vira link (só em parágrafos; nunca em títulos ou citações).
-  const linkRules = (await src.getSiteConfig())?.internalLinks ?? [];
+  // Links internos: os publicados no Studio e, depois deles, os programas da base citados na matéria. 1ª ocorrência de cada termo vira link (só em parágrafos; nunca em títulos ou citações).
+  const linkRules = regrasDeLink(
+    a.body.filter((b) => b.type !== 'heading' && b.type !== 'quote').map((b) => b.text),
+    programasDeExemplo() ? [] : (await lerListaProgramas())?.programas ?? [],
+    (await src.getSiteConfig())?.internalLinks ?? [],
+  );
   const linked = new Set<string>();
 
   const jsonLd = {

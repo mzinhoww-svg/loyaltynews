@@ -1,3 +1,4 @@
+import { idCurtoDoSlug, slugEvento } from '@/lib/agenda-slug';
 import { paraLF } from '../../../lib/quebras-de-linha';
 import { imageLabel } from '@ln/contracts';
 import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
@@ -204,7 +205,8 @@ export function mapEvent(r: RawEvent): EventItem {
     ? r.editorias.filter((e): e is string => typeof e === 'string' && e.trim() !== '').map((e) => e.trim())
     : [];
   return {
-    slug: r.id,
+    id: r.id,
+    slug: slugEvento({ id: r.id, titulo: r.titulo, inicio: r.inicio }),
     title: r.titulo,
     startsAt: r.inicio,
     endsAt: r.fim,
@@ -357,19 +359,21 @@ export function createApiSlice(baseUrl: string, fetchImpl: typeof fetch = fetch)
       return fetchEvents();
     },
     async getEvent(id) {
+      // `id`: endereço legível (nome-ano-código curto) ou o código completo dos endereços antigos; a página redireciona ao atual
+      const curto = idCurtoDoSlug(id);
       // Rota por id (Backend): evento aprovado em qualquer data. Enquanto ela não existir, procura na lista pública,
       // que traz só eventos que ainda não terminaram.
       const res = await get(`/api/publico/agenda/${encodeURIComponent(id)}`, 'evento');
       if (res?.ok) {
         try {
           const data = ((await res.json()) as { data?: unknown }).data;
-          if (isRawEvent(data) && data.id === id) return { event: mapEvent(data) };
+          if (isRawEvent(data) && (data.id === id || (curto !== null && data.id.startsWith(`${curto}-`)))) return { event: mapEvent(data) };
         } catch {
           /* cai para a lista */
         }
       }
       const all = await fetchEvents();
-      const found = all.items.find((e) => e.slug === id);
+      const found = all.items.find((e) => e.slug === id || idCurtoDoSlug(e.slug) === (curto ?? id.slice(0, 8)));
       if (found) return { event: found };
       return { event: null, unavailable: all.unavailable };
     },

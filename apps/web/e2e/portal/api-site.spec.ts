@@ -125,7 +125,7 @@ test.describe('nada publicado (vazio) ou resposta inválida: padrão do portal, 
 
   test('home usa o fluxo padrão com as matérias da API; menu, rodapé e SEO padrão', async ({ page }, info) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/Loyalty News — Portal de inteligência sobre fidelização/);
+    await expect(page).toHaveTitle(/Loyalty News: programas de fidelidade, pontos e milhas/);
     await expect(page.getByRole('heading', { name: 'Em foco do dia (MOCK)' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Destaques' })).toBeVisible();
     const bar = await headerLinks(page, info.project.name);

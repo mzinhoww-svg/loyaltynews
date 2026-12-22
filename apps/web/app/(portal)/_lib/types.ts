@@ -84,8 +84,10 @@ export interface Page<T> {
 }
 
 export interface EventItem {
-  /** Fonte api: o id do evento no Studio. */
+  /** Endereço em /agenda (lib/agenda-slug). */
   slug: string;
+  /** Código do evento no Studio: não muda com o título (UID do .ics). */
+  id?: string;
   title: string;
   /** `YYYY-MM-DD` (evento do Studio, só data) ou ISO com hora. */
   startsAt: string;

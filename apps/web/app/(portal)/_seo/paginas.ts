@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ogImagemPadrao } from '../_lib/seo';
 import { SITE_NAME, SITE_URL } from '../_lib/site';
+import { tituloSeo } from '../_lib/seo-textos';
 import { getSource } from '../_lib/source';
 
 /**
@@ -30,7 +31,7 @@ export async function metadadosPagina(p: PaginaSeo): Promise<Metadata> {
   const ogPublicada = (await getSource().getSiteConfig())?.seo?.ogImage;
   const imagem = ogPublicada ? { url: ogPublicada } : OG_PADRAO;
   return {
-    title: p.title,
+    title: tituloSeo(p.title),
     description: p.description,
     alternates: { canonical: p.path },
     openGraph: { type: p.type ?? 'website', siteName: SITE_NAME, locale: 'pt_BR', title: p.title, description: p.description, url: p.path, images: [imagem] },

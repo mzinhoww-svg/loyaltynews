@@ -97,6 +97,9 @@ export const PUBLISHER_LD = {
   logo: { '@type': 'ImageObject', url: `${SITE_URL}${LOGO_QUADRADO_URL}`, width: 512, height: 512 },
 } as const;
 
+/** Página oficial da marca no LinkedIn (rodapé e dados estruturados). */
+export const LINKEDIN_URL = 'https://www.linkedin.com/company/loyalty-news';
+
 /** BreadcrumbList (schema.org); `path` ausente = página atual. */
 export function breadcrumbLd(trilha: { nome: string; path?: string }[]) {
   return {

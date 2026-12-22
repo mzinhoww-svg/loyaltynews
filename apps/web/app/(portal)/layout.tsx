@@ -25,7 +25,7 @@ import { diretorioIntelligenceAtivo, executivosPublicosAtivos } from '@/lib/inte
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { indexingBlocked } from './_lib/indexing';
 import { ROBOTS_INDEXAVEL, ogImagemPadrao } from './_lib/seo';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from './_lib/site';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITULO, SITE_URL } from './_lib/site';
 import { getSource, isMockSource } from './_lib/source';
 
 /**
@@ -46,7 +46,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = (await getSource().getSiteConfig())?.seo ?? null;
-  const title = seo?.title ?? `${SITE_NAME} — ${SITE_TAGLINE}`;
+  const title = seo?.title ?? SITE_TITULO;
   const description = seo?.description ?? SITE_DESCRIPTION;
   return {
     metadataBase: new URL(SITE_URL),

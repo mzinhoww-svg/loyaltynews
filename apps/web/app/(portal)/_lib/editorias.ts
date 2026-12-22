@@ -18,6 +18,21 @@ const DESCRIPTIONS: Record<EditoriaSlug, string> = {
   regulacao: 'Defesa do consumidor, LGPD, regras de programas e regulação financeira adjacente.',
 };
 
+/** `<title>` de cada editoria com o termo que se busca; o nome da editoria (H1 e menu) não muda. */
+const TITULOS_SEO: Record<EditoriaSlug, string> = {
+  mercado: 'Mercado de fidelidade: fusões, resultados e estratégia',
+  programas: 'Programas de fidelidade: notícias e mudanças de regras',
+  pontos: 'Pontos e milhas: notícias, bônus e transferências',
+  bancos: 'Cartões e bancos: notícias de pontos e benefícios',
+  varejo: 'Fidelidade no varejo: programas, assinatura e retail media',
+  travel: 'Viagens e milhas: notícias de companhias aéreas e hotéis',
+  tech: 'Tecnologia de fidelidade: plataformas, dados e antifraude',
+  crm: 'CRM e retenção de clientes: notícias e estratégia',
+  global: 'Programas de fidelidade no mundo: notícias e exemplos',
+  regulacao: 'Regulação de pontos e milhas: consumidor, LGPD e regras',
+};
+export const tituloDaEditoria = (slug: string): string | undefined => TITULOS_SEO[slug as EditoriaSlug];
+
 export const EDITORIAS: readonly Editoria[] = CONTRACT_EDITORIAS.map((e) => ({
   slug: e.slug,
   name: e.nome,

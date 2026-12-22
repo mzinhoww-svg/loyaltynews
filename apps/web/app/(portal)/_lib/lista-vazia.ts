@@ -11,3 +11,7 @@ export const temPublicado = (total: number | null | undefined): boolean => typeo
 /** Metadado `robots` da lista: noindex enquanto vazia; indexável (herda do layout) com 1 item publicado. */
 export const robotsDaLista = (total: number | null | undefined): Pick<Metadata, 'robots'> =>
   temPublicado(total) ? {} : { robots: { ...ROBOTS_LISTA_VAZIA } };
+
+/** Recorte por filtro na URL (cidade, segmento, origem...): fora do índice, com os links seguidos. Sem filtro, herda do layout. */
+export const robotsDoFiltro = (valores: readonly (string | string[] | undefined)[]): Pick<Metadata, 'robots'> =>
+  (valores.some((v) => Boolean(Array.isArray(v) ? v[0] : v)) ? { robots: { ...ROBOTS_LISTA_VAZIA } } : {});

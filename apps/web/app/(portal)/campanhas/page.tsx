@@ -8,6 +8,7 @@ import { PageHead } from '../_components/ui';
 import { SubmenuCampanhas } from './_components/SubmenuCampanhas';
 import { jsonLdString } from '../_lib/jsonld';
 import { breadcrumbLd } from '../_lib/seo';
+import { tituloSeo } from '../_lib/seo-textos';
 import { SITE_URL } from '../_lib/site';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from '../_lib/campanhas-ln';
 import { EventosLn } from '../programas/_components/EventosLn';
@@ -29,7 +30,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const f = lerFiltros(await searchParams);
   const filtrada = Boolean(f.programa || f.tipo || f.segmento || f.aba !== 'ativas' || f.vista !== 'lista' || f.mes);
   return {
-    title: TITULO,
+    title: tituloSeo('Promoções de pontos e milhas: calendário de campanhas'),
     description: 'Bônus de transferência, compra de pontos com desconto e clubes: campanhas ativas, próximas e o histórico de cada programa.',
     alternates: { canonical: '/campanhas' },
     ...(filtrada ? { robots: { index: false, follow: true } } : {}),

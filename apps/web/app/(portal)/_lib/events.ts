@@ -32,3 +32,18 @@ export function eventWhere(ev: EventItem): string {
   if (ev.online === true) return 'Online';
   return ev.place ?? ev.city ?? 'Local a confirmar';
 }
+
+/** Título de busca do evento: nome, ano (se o nome ainda não traz) e onde. */
+export function tituloEvento(ev: EventItem): string {
+  const ano = ev.startsAt.slice(0, 4);
+  const nome = ev.title.includes(ano) ? ev.title : `${ev.title} ${ano}`;
+  if (ev.onlineDeclared === true) return `${nome}: data e como participar`;
+  return ev.city && !nome.toLowerCase().includes(ev.city.toLowerCase()) ? `${nome} em ${ev.city}: data e local` : `${nome}: data e local`;
+}
+
+/** Uma frase com o que a fonte publicou: quando, onde e quem organiza. */
+export function resumoEvento(ev: EventItem): string {
+  const verbo = ev.status === 'cancelado' ? 'estava previsto para' : isUpcoming(ev, new Date()) ? 'acontece em' : 'aconteceu em';
+  const onde = ev.onlineDeclared === true ? ', online' : ev.place ?? ev.city ? `, em ${ev.place ?? ev.city}` : '';
+  return `${ev.title} ${verbo} ${eventWhen(ev)}${onde}${ev.organizer ? `. Organização: ${ev.organizer}` : ''}.`;
+}

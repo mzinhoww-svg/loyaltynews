@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { Arrow, MockTag, PageHead } from '../../_components/ui';
-import { eventWhen, eventWhere } from '../../_lib/events';
+import { eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
 import { jsonLdString } from '../../_lib/jsonld';
 import { metadadosPagina } from '../../_seo/paginas';
 import { getSource } from '../../_lib/source';
@@ -22,8 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { event: ev, unavailable } = await loadEvent(slug);
   if (!ev) return { title: unavailable ? 'Agenda' : 'Evento não encontrado', robots: { index: false } };
   return metadadosPagina({
-    title: ev.title,
-    description: `${ev.title} — ${eventWhen(ev)}, ${eventWhere(ev)}.`,
+    title: tituloEvento(ev),
+    description: resumoEvento(ev),
     path: `/agenda/${encodeURIComponent(ev.slug)}`,
     noindex: ev.mock,
   });
@@ -43,6 +43,8 @@ export default async function EventPage({ params }: Props) {
     );
   }
   if (!ev) notFound();
+  // endereço antigo (código do evento) ou título que mudou: leva ao endereço legível
+  if (slug !== ev.slug && decodeURIComponent(slug) !== ev.slug) permanentRedirect(`/agenda/${encodeURIComponent(ev.slug)}`);
 
   // Só o que a fonte publica: sem organizador, modalidade ou local inventados.
   const jsonLd = {
@@ -69,6 +71,7 @@ export default async function EventPage({ params }: Props) {
           {ev.mock && <p><MockTag /> Evento sintético de teste.</p>}
           {ev.status === 'cancelado' && <p className="pt-state">Evento cancelado</p>}
           {ev.sponsored && <p><span className="pt-sponsored" data-testid="event-sponsored">Patrocinado</span> Evento patrocinado: o patrocínio não influencia a seleção editorial.</p>}
+          <p className="pt-article-sub">{resumoEvento(ev)}</p>
           <dl className="pt-panel" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 18px' }}>
             <dt>Quando</dt>
             <dd style={row}><time dateTime={ev.startsAt}>{eventWhen(ev)}</time></dd>

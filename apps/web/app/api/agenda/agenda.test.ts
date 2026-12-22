@@ -5,6 +5,7 @@ import { schema } from '@ln/db';
 import { traduzirDetalhe } from '../../../lib/studio/erros';
 import { call, makeApp, type Actor } from '../_lib/testkit';
 import { MAX_SUGESTOES_PENDENTES } from '../_lib/agenda';
+import { slugEvento } from '../../../lib/agenda-slug';
 import * as agenda from './route';
 import * as agendaUma from './[id]/route';
 import * as moderacao from './[id]/moderacao/route';
@@ -52,6 +53,18 @@ describe('evento da redação: moderação por papel', () => {
     const e = pub.body.data.find((x: any) => x.titulo === titulo);
     expect(e).toBeTruthy();
     for (const k of ['moderacao', 'origem', 'moderadoPor', 'motivoRejeicao', 'chaveDedupe', 'criadoEm']) expect(e[k]).toBeUndefined();
+  });
+
+  it('público por endereço legível: acha pelo começo do código, só aprovado; código inventado dá 404', async () => {
+    const r = await criar('Fórum do endereço legível', chefe);
+    const slug = slugEvento(r.body.data);
+    expect(slug).toMatch(/^forum-do-endereco-legivel-2026-[0-9a-f]{8}$/);
+    const um = await publicoUm(slug);
+    expect(um.status).toBe(200);
+    expect(um.body.data.id).toBe(r.body.data.id);
+    expect((await publicoUm('forum-do-endereco-legivel-2026-00000000')).status).toBe(404);
+    const p = await criar('Fórum pendente', editor);
+    expect((await publicoUm(slugEvento(p.body.data))).status).toBe(404);
   });
 
   it('criado por editor ⇒ pendente, sem moderador, fora da lista e da página pública; público só depois de a chefia aprovar', async () => {

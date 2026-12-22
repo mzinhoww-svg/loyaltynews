@@ -205,6 +205,7 @@
 /* Detalhe do par */
 .mkp-par-cab { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .mkp-par-cab h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -0.02em; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mkp-par-abertura { margin: 0; max-width: 72ch; font-size: 1.0625rem; line-height: 1.55; }
 .mkp-par-cab h1 svg { color: var(--tinta-3); }
 .mkp-veredito { display: grid; gap: 16px; }
 @media (min-width: 900px) { .mkp-veredito { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }

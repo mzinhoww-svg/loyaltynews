@@ -8,6 +8,8 @@ import type { CartoesPublicos, MilheiroPublico, ParDetalhe } from '../../_lib/ca
 import { PageHead } from '../../_components/ui';
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro, hrefPlanilhaPar } from './pro';
+import type { TextosDoPar } from '../../_lib/seo-textos';
+import { PerguntasDoPar } from '../transferencias/_components/PerguntasDoPar';
 import { AlertaPar, CalculadoraMilhas } from '../../_components/market-client';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { comP, type Proposta } from './ativa';
@@ -20,7 +22,7 @@ export const dataMesAno = (iso: string): string => {
   return `${MESES[d.getUTCMonth()]}/${d.getUTCFullYear()}`;
 };
 
-export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
+export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; textos: TextosDoPar | null }) {
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const prazo = vigente ? timeLeft(vigente.ate, new Date().toISOString()) : null;
@@ -38,8 +40,9 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
       </div>
       <header className="mkp-par-cab">
         <LogoPar p={par} tamanho="grande" />
-        <h1><NomePar p={par} /></h1>
+        <h1>{!textos ? d.rotulo : d.chave.split('|')[1] === '*' ? textos.titulo : <><span className="mkp-par-cab__acao">Transferir pontos </span><NomePar p={par} /></>}</h1>
       </header>
+      {textos ? <p className="mkp-par-abertura">{textos.abertura}</p> : null}
 
       {r ? (
         <section className="lnk-painel" aria-label="Veredito">
@@ -122,6 +125,7 @@ export function ParProposta({ p, d }: { p: Proposta; d: ParDetalhe }) {
         </div>
         </BlocoPro>
       </Painel>
+      {textos ? <PerguntasDoPar perguntas={textos.perguntas} /> : null}
     </div>
   );
 }

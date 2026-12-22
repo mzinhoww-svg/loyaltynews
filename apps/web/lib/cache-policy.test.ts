@@ -66,6 +66,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/programas/:slug': 'padrao-next',
   '/programas/comparar': 'padrao-next',
   '/robots.txt': 'padrao-next',
+  '/llms.txt': 'padrao-next',
   '/sitemap.xml': 'no-store',
   '/the-loyal': 'padrao-next',
   '/the-loyal/exemplo': 'padrao-next',

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Listing, parsePage } from '../../_components/Listing';
-import { EDITORIAS, getEditoria } from '../../_lib/editorias';
+import { tituloSeo } from '../../_lib/seo-textos';
+import { EDITORIAS, getEditoria, tituloDaEditoria } from '../../_lib/editorias';
 import { breadcrumbLd, canonicalPaginado, descricaoPaginada, ogImagemDaEditoria, paginaDe, tituloPaginado } from '../../_lib/seo';
 import { jsonLdString } from '../../_lib/jsonld';
 import { SITE_NAME, SITE_URL } from '../../_lib/site';
@@ -24,12 +25,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const e = getEditoria(slug);
   if (!e) return {};
   const page = paginaDe((await searchParams).page);
-  const titulo = tituloPaginado(e.name, page);
+  const titulo = tituloPaginado(tituloDaEditoria(e.slug) ?? e.name, page);
   const descricao = descricaoPaginada(e.description, page);
   const canonical = canonicalPaginado(`/editoria/${e.slug}`, page);
   const img = ogImagemDaEditoria(e.slug);
   return {
-    title: titulo,
+    title: tituloSeo(titulo),
     description: descricao,
     alternates: { canonical },
     openGraph: { type: 'website', siteName: SITE_NAME, locale: 'pt_BR', title: `${titulo} | ${SITE_NAME}`, description: descricao, url: canonical, images: [img] },
