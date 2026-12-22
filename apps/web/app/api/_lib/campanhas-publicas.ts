@@ -12,6 +12,7 @@ import { schema } from '@ln/db';
 import { cardBenchmark, diaSP, isPublicPair, pairLabel, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
+import { comCache } from '@/lib/cache-leitura';
 import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
 import { HttpError, json, type RouteFn } from './http';
 
@@ -79,25 +80,29 @@ export function contarProprias(cs: ReadonlyArray<{ pairKey: string }>): Map<stri
   return m;
 }
 
-/** Contagem guardada por 10 min ou até a próxima foto do motor: a lista é lida a cada página do Market Data e a base inteira é pesada. */
+/**
+ * Contagem por foto do motor: a base inteira é pesada. Vale 10 min e segue valendo por mais 10 se o banco falhar, sempre mais
+ * que a foto guardada, para a lista não cair com a foto ainda boa.
+ */
 const PROPRIAS_TTL_MS = 10 * 60_000;
-const guardadas = new WeakMap<object, { foto: number; ate: number; mapa: Promise<Map<string, number>> }>();
-function propriasPorPar(db: Db, now: Date, foto: Date): Promise<Map<string, number>> {
-  const g = guardadas.get(db);
-  if (g && g.foto === foto.getTime() && Date.now() < g.ate) return g.mapa;
-  const mapa = historicoParaProdutos(now).then((hist) => loadStoredCampaigns(db, now, hist)).then(contarProprias);
-  guardadas.set(db, { foto: foto.getTime(), ate: Date.now() + PROPRIAS_TTL_MS, mapa });
-  mapa.catch(() => guardadas.delete(db)); // falha não fica guardada
-  return mapa;
-}
+const propriasPorPar = async (db: Db, now: Date, foto: Date): Promise<Map<string, number>> =>
+  (await comCache(`mercado:proprias:${foto.getTime()}`, async () => contarProprias(await loadStoredCampaigns(db, now, await historicoParaProdutos(now))), { ttlMs: PROPRIAS_TTL_MS, velhoMs: 2 * PROPRIAS_TTL_MS }))!;
 
 function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
 
-export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
+/** Fotos do motor como vieram do banco. O que depende de hoje (campanha vencida, veredito) é calculado depois do cache. */
+const fotosDoMotor = (db: Db, now: Date) => comCache('mercado:fotos', async () => {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
+  return { h, m, indice: i && i.gatesOk && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS ? i : null };
+});
+
+export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
+  const fotos = await fotosDoMotor(db, now);
+  if (!fotos) return null;
+  const { h, m, indice } = fotos;
   const proprias = await propriasPorPar(db, now, h.computedAt);
   // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
   const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p) => semVencida(p, now)).map((p): ParPublico => ({
@@ -111,8 +116,7 @@ export async function loadCampanhasPublicas(db: Db, now: Date): Promise<Campanha
     proximoBonus30d: faixaProximoBonus(p),
   }));
   const mapa = m.payload as { month: string; edges: PartnershipEdge[] };
-  const indicePronto = i && i.gatesOk && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;
-  const idx = indicePronto ? (i!.payload as AggressivenessIndex) : null;
+  const idx = indice ? (indice.payload as AggressivenessIndex) : null;
   return {
     atualizadoEm: [h.computedAt, m.computedAt].sort((a, b) => a.getTime() - b.getTime())[0]!.toISOString(),
     pares,
@@ -150,31 +154,37 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
   const dado = decodeURIComponent(c.params.par ?? '');
   const chave = PAR.test(dado) ? dado : pairKeyFromSlug(dado) ?? '';
   if (!PAR.test(chave) || chave.length > 80) indisponivel();
-  const cs = await pairCampaigns(c.deps.db, chave, c.deps.now(), await historicoParaProdutos(c.deps.now()));
-  if (!cs.length) indisponivel();
-  const h = await latestSnapshot(c.deps.db, 'historico_pares');
+  const now = c.deps.now();
+  // Situação, médias e previsão do par mudam com o dia e já saem calculadas do pacote do motor: por isso o dia de São Paulo entra na
+  // chave (a spec pedia recalcular depois do cache). Na virada do dia, lê de novo; nunca mostra como vigente o que venceu ontem.
+  const data = await comCache(`mercado:par:${chave}:${diaSP(now)}`, () => lerParPublico(c.deps.db, chave, now));
+  if (!data) indisponivel();
+  return json({ data });
+};
+
+async function lerParPublico(db: Db, chave: string, now: Date) {
+  const [cs, h] = await Promise.all([historicoParaProdutos(now).then((hist) => pairCampaigns(db, chave, now, hist)), latestSnapshot(db, 'historico_pares')]);
+  if (!cs.length) return null;
   const foto = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
   // resumo calculado na hora sobre as campanhas da tabela (motor + histórico desde 2022): não depende de o worker ter rodado
-  const resumo = pairSummaries(cs, c.deps.now().toISOString()).find((p) => p.pairKey === chave) ?? foto;
+  const resumo = pairSummaries(cs, now.toISOString()).find((p) => p.pairKey === chave) ?? foto;
   const vigente = cs.find((x) => x.status !== 'encerrada') ?? null;
-  return json({
-    data: {
-      chave, slug: pairSlug(chave), rotulo: chave.startsWith('transfer_bonus|') ? identidadeDoPar(chave).rotulo : foto?.label ?? cs.find((x) => x.pairKey === chave)?.label ?? cs[0]!.label,
-      proprias: cs.filter((x) => x.pairKey === chave).length,
-      resumo: resumo ? {
-        campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
-        intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
-        proximoBonus30d: faixaProximoBonus(resumo), veredito: veredito(resumo),
-        vigenteAte: vigente?.validTo ?? null,
-        ...totaisDoPar(cs),
-      } : null,
-      campanhas: cs.map((x) => ({
-        vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,
-        relampago: x.flash, confirmadaPeloPrograma: x.officialConfirmed, link: x.firstUrl,
-      })),
-    },
-  });
-};
+  return {
+    chave, slug: pairSlug(chave), rotulo: chave.startsWith('transfer_bonus|') ? identidadeDoPar(chave).rotulo : foto?.label ?? cs.find((x) => x.pairKey === chave)?.label ?? cs[0]!.label,
+    proprias: cs.filter((x) => x.pairKey === chave).length,
+    resumo: resumo ? {
+      campanhas12m: resumo.count12m, media12m: resumo.mean12m, maximo12m: resumo.max12m, minimo12m: resumo.min12m ?? null,
+      intervaloDias: resumo.typicalGapDays ?? null, diasDesdeUltima: resumo.daysSinceLast ?? null,
+      proximoBonus30d: faixaProximoBonus(resumo), veredito: veredito(resumo),
+      vigenteAte: vigente?.validTo ?? null,
+      ...totaisDoPar(cs),
+    } : null,
+    campanhas: cs.map((x) => ({
+      vistaEm: x.firstSeenAt, bonus: x.bonusPct, ate: x.validTo, situacao: x.status, nota: x.score, todosOsParceiros: x.allPartners,
+      relampago: x.flash, confirmadaPeloPrograma: x.officialConfirmed, link: x.firstUrl,
+    })),
+  };
+}
 
 export const publicMilheiro: RouteFn = async (_req, c) => {
   if (!campanhasPublicasAtivas()) indisponivel();

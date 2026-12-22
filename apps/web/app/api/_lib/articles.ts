@@ -529,7 +529,7 @@ export const publicListArticles: RouteFn = async (_req, c) => {
     ranking ? inArray(schema.articles.slug, ranking) : undefined,
     termo ? or(ilike(schema.articles.titulo, termo), ilike(schema.articles.resumo, termo)) : undefined, // a busca casa título OU resumo
   );
-  const rows = await c.deps.db
+  const [rows, [total]] = await Promise.all([c.deps.db
     .select()
     .from(schema.articles)
     .where(where)
@@ -539,8 +539,8 @@ export const publicListArticles: RouteFn = async (_req, c) => {
       asc(schema.articles.id),
     )
     .limit(q.limit)
-    .offset(q.offset);
-  const [total] = await c.deps.db.select({ n: count() }).from(schema.articles).where(where);
+    .offset(q.offset),
+  c.deps.db.select({ n: count() }).from(schema.articles).where(where)]);
   // Defesa em profundidade: além do filtro SQL, só sai card com fonte nomeada e as duas datas.
   const data = (await publicCards(c.deps.db, rows, c.deps.now())).flatMap((card) =>
     card.fontes.length > 0 && card.dataPublicacao && card.dataValidacao ? [card] : [],

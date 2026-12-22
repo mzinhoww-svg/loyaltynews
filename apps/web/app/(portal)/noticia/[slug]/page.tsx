@@ -79,12 +79,18 @@ export default async function ArticlePage({ params }: Props) {
     );
   }
   if (!a) notFound();
-  const related = await src.getRelated(a, 3);
+  const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
+  const [related, programas, site, citados] = await Promise.all([
+    src.getRelated(a, 3),
+    programasDeExemplo() ? null : lerListaProgramas(),
+    src.getSiteConfig(),
+    programasCitados(textoCompleto),
+  ]);
   // Links internos: os publicados no Studio e, depois deles, os programas da base citados na matéria. 1ª ocorrência de cada termo vira link (só em parágrafos; nunca em títulos ou citações).
   const linkRules = regrasDeLink(
     a.body.filter((b) => b.type !== 'heading' && b.type !== 'quote').map((b) => b.text),
-    programasDeExemplo() ? [] : (await lerListaProgramas())?.programas ?? [],
-    (await src.getSiteConfig())?.internalLinks ?? [],
+    programas?.programas ?? [],
+    site?.internalLinks ?? [],
   );
   const linked = new Set<string>();
 
@@ -106,9 +112,7 @@ export default async function ArticlePage({ params }: Props) {
     // Rich results de matéria exigem imagem: a da matéria ou, sem ela, a da editoria.
     image: [new URL(a.image ? a.image.src : ogImagemDaEditoria(a.editoriaSlug).url, SITE_URL).toString()],
   };
-  const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
   const loyalAberta = theLoyalInscricaoAberta();
-  const citados = await programasCitados(textoCompleto);
   const encerrada = ofertaEncerradaEm(a);
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 

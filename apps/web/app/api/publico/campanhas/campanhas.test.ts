@@ -1,9 +1,10 @@
 // Campanhas públicas (Fase 2): desligadas = 404; ligadas, leem as fotos do motor; índice só com portão de qualidade e 28 dias de motor.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import { intelProductsTask } from '@ln/workers/intel-products';
 import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
+import { esquecerCache } from '@/lib/cache-leitura';
 import { call, makeApp } from '../../_lib/testkit';
 import * as lista from './route';
 import * as par from './[par]/route';
@@ -73,5 +74,31 @@ describe('GET /api/publico/campanhas', () => {
     expect(l.body.data.pares[0]).toMatchObject({ slug: 'livelo-smiles', rotulo: 'Transferência: Livelo → Smiles', origem: { id: 'livelo', nome: 'Livelo' }, proprias: 5 });
     const d = await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'livelo-smiles' }, as: null });
     expect(d.body.data).toMatchObject({ rotulo: 'Transferência: Livelo → Smiles', proprias: 5 });
+  });
+});
+
+describe('cache de leitura (R2)', () => {
+  afterAll(() => { app.clock.now = NOW; esquecerCache(); vi.unstubAllEnvs(); });
+
+  it('com as fotos guardadas, a campanha vencida deixa de aparecer como vigente no dia seguinte, na lista e no par', async () => {
+    __forcarCampanhasPublicas(true);
+    await app.db.insert(schema.loyaltyCampaigns).values(row('2026-12-14T12:00:00Z', 100, { status: 'vigente', validTo: new Date('2026-12-16T15:00:00Z') }));
+    await intelProductsTask(app.db, NOW);
+    vi.stubEnv('LN_CACHE_LEITURA', 'on');
+    esquecerCache();
+    const ler = async () => ({
+      lista: (await call(lista.GET, 'GET', { path: P, as: null })).body.data.pares[0],
+      par: (await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'livelo-smiles' }, as: null })).body.data,
+    });
+    const hoje = await ler();
+    expect(hoje.par.resumo.vigenteAte).not.toBeNull();
+    // a foto some do banco: a lista só continua respondendo se vier do cache
+    await app.db.delete(schema.intelSnapshots);
+    app.clock.now = new Date('2026-12-18T15:00:00Z');
+    const depois = await ler();
+    expect(depois.par.resumo.vigenteAte).toBeNull();
+    expect(depois.lista.chave).toBe('transfer_bonus|livelo|smiles');
+    expect(hoje.lista.vigente).toMatchObject({ bonus: 100 });
+    expect(depois.lista.vigente).toBeNull();
   });
 });

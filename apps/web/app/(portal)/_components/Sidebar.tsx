@@ -1,10 +1,13 @@
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { cache, type ReactNode } from 'react';
 import { getSource } from '../_lib/source';
 import type { AdSlotId } from '../_lib/types';
 import { AD_POSITION_OF } from '../_lib/ads';
 import { AdSlot, Arrow, loadAdPlan, RankedList } from './ui';
+
+/** Uma leitura por requisição: WithSidebar decide se há lateral e Sidebar a desenha com o mesmo ranking. */
+const lerEmAlta = cache(() => getSource().getTrending('24h'));
 
 /**
  * Barra lateral: "Em alta" (só quando há ranking real), anúncios reais e The Loyal (flag). Sem texto de vazio repetido.
@@ -12,7 +15,7 @@ import { AdSlot, Arrow, loadAdPlan, RankedList } from './ui';
  * `trending={false}` tira o painel onde o próprio ranking é o conteúdo (/em-alta). A home usa a versão completa.
  */
 export async function Sidebar({ compact = false, trending: showTrending = true, topo, semTheLoyal = false }: { compact?: boolean; trending?: boolean; topo?: ReactNode; semTheLoyal?: boolean } = {}) {
-  const trending = showTrending ? (await getSource().getTrending('24h')).slice(0, 5) : [];
+  const trending = showTrending ? (await lerEmAlta()).slice(0, 5) : [];
   return (
     <aside className={compact ? 'pt-side pt-side--compact' : 'pt-side'} aria-label="Barra lateral">
       {topo}
@@ -54,7 +57,7 @@ const SIDE_ADS: AdSlotId[] = ['sidebar-1', 'sidebar-2', 'sidebar-3'];
 export async function WithSidebar({ children, trending: showTrending = true, topo, semTheLoyal = false }: { children: ReactNode; trending?: boolean; topo?: ReactNode; semTheLoyal?: boolean }) {
   const src = getSource();
   const [trending, hasSideAd] = await Promise.all([
-    showTrending ? src.getTrending('24h') : Promise.resolve([]),
+    showTrending ? lerEmAlta() : Promise.resolve([]),
     src.kind === 'api'
       ? loadAdPlan().then((plan) => SIDE_ADS.some((s) => plan.has(AD_POSITION_OF[s])))
       : Promise.all(SIDE_ADS.map((s) => src.getAd(s))).then((ads) => ads.some(Boolean)),

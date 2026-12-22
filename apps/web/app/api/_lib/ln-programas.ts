@@ -12,6 +12,7 @@ import {
   BLOCOS, CATEGORIAS_MUDANCA, STATUS_EDITORIAL, TIPOS_PROGRAMA, blocosSemFonte, desatualizado, diffConteudo, fotoPublica, podeTransitar,
   type Bloco, type ConteudoPrograma, type FontePublica, type MarcaPublica, type ProgramaPublico, type StatusEditorial,
 } from '@/lib/ln/programas';
+import { comCache, esquecerCache } from '@/lib/cache-leitura';
 import { getBlobStore, type BlobStore } from './blob';
 import { HttpError, json, newId, readBody, type RouteCtx, type RouteFn } from './http';
 
@@ -159,6 +160,8 @@ export const editarPrograma: RouteFn = async (req, c) => {
       if (outro && outro.id !== r.id) throw new HttpError(409, 'MOTOR_EM_USO', `As campanhas desse programa já estão ligadas a ${outro.nome}.`);
     }
     await db.update(P).set({ motorProgramId: b.motorId }).where(eq(P.id, r.id));
+    esquecerCache('programas:');
+    esquecerCache('campanhas:'); // a base de campanhas guarda o endereço do programa
     if (Object.keys(b).length === 1) return json({ data: { id: r.id, status: r.status, salvoEm: c.deps.now().toISOString() } });
   }
   if (r.status === 'em_revisao' && !can(c.session!.role, 'programas', 'publish')) throw new HttpError(409, 'EM_REVISAO', 'Programa em revisão: espere a chefia devolver ou publicar.');
@@ -252,6 +255,8 @@ export const transitarPrograma: RouteFn = async (req, c) => {
   }
   if (b.para === 'despublicado') set.published = null;
   await db.update(P).set(set).where(eq(P.id, r.id));
+  esquecerCache('programas:');
+  esquecerCache('campanhas:');
   await revisao(db, { entity: 'program', entityId: r.id, authorId: c.session!.userId, de, para: b.para, comentario: b.comentario, diff, at: now });
   await audit(db, { actorId: c.session!.userId, actorRole: role, action: `ln.programa_${b.para}`, resource: 'programas', resourceId: r.id, ip: c.ip, at: now });
   return json({ data: { id: r.id, status: b.para } });
@@ -274,6 +279,7 @@ export const criarMudanca: RouteFn = async (req, c) => {
   const status = can(c.session!.role, 'programas', 'publish') && !r.example ? 'publicado' : 'em_revisao';
   await db.insert(C).values({ id, programId: r.id, date: b.data, category: b.categoria, summary: b.resumo, sourceId: sid, newsId: b.noticiaId ?? null, status, example: r.example, createdAt: now });
   await db.insert(L).values({ sourceId: sid, entity: 'program_change', entityId: id, block: 'geral' });
+  esquecerCache('programas:');
   await revisao(db, { entity: 'program_change', entityId: id, authorId: c.session!.userId, de: 'rascunho', para: status, at: now });
   return json({ data: { id, status } }, 201);
 };
@@ -288,6 +294,7 @@ export const transitarMudanca: RouteFn = async (req, c) => {
   if (m.example && b.para === 'publicado') throw new HttpError(422, 'TRANSICAO_RECUSADA', 'Registro de exemplo nunca é publicado.');
   const now = c.deps.now();
   await c.deps.db.update(C).set({ status: b.para }).where(eq(C.id, m.id));
+  esquecerCache('programas:');
   await revisao(c.deps.db, { entity: 'program_change', entityId: m.id, authorId: c.session!.userId, de: m.status, para: b.para, at: now });
   return json({ data: { id: m.id, status: b.para } });
 };
@@ -301,6 +308,7 @@ export const definirNoticias: RouteFn = async (req, c) => {
   const now = c.deps.now();
   await c.deps.db.delete(N).where(eq(N.programId, r.id));
   if (b.noticias.length) await c.deps.db.insert(N).values([...new Set(b.noticias)].map((newsId) => ({ programId: r.id, newsId, confirmedBy: c.session!.userId, confirmedAt: now })));
+  esquecerCache('programas:');
   return json({ data: { noticias: b.noticias.length } });
 };
 
@@ -467,15 +475,19 @@ export interface ListaPublica { programas: ProgramaPublico[]; atualizadoEm: stri
 /** Leitura pública: só foto publicada, nunca exemplo. Função separada para o teste de proteção contra exemplo. */
 export async function lerProgramasPublicos(db: Db, agora: Date): Promise<ListaPublica> {
   // Foto no ar: segue publicada enquanto uma nova versão está em edição ou revisão; despublicar apaga a foto.
-  const rows = await db.select({ published: P.published }).from(P).where(and(isNotNull(P.published), eq(P.example, false)));
+  const rows = await db.select({ id: P.id, published: P.published }).from(P).where(and(isNotNull(P.published), eq(P.example, false)));
   const programas = rows.map((r) => r.published as ProgramaPublico);
-  const ids = await db.select({ id: P.id }).from(P).where(and(isNotNull(P.published), eq(P.example, false)));
   const desde = new Date(agora.getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
-  const mud = ids.length
-    ? await db.selectDistinct({ p: C.programId }).from(C).where(and(inArray(C.programId, ids.map((i) => i.id)), eq(C.status, 'publicado'), eq(C.example, false), sql`${C.date} >= ${desde}`))
+  const mud = rows.length
+    ? await db.selectDistinct({ p: C.programId }).from(C).where(and(inArray(C.programId, rows.map((r) => r.id)), eq(C.status, 'publicado'), eq(C.example, false), sql`${C.date} >= ${desde}`))
     : [];
   const atualizadoEm = programas.map((p) => p.verificadoEm).sort().at(-1) ?? null;
   return { programas: programas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), atualizadoEm, mudaram30d: mud.length };
+}
+
+/** Lista do site, com cache de leitura (o dia entra na chave por causa de `mudaram30d`). Objeto compartilhado entre visitantes: não altere. */
+export async function lerProgramasDoSite(db: Db, agora: Date): Promise<ListaPublica> {
+  return (await comCache(`programas:lista:${agora.toISOString().slice(0, 10)}`, () => lerProgramasPublicos(db, agora)))!;
 }
 
 export interface MudancaPublica { data: string; categoria: string; resumo: string; fonte: { url: string; titulo: string } | null; noticiaId: string | null }
@@ -488,8 +500,10 @@ export interface DetalhePublico {
 export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalhePublico | null> {
   const [r] = await db.select().from(P).where(and(eq(P.slug, slug), isNotNull(P.published), eq(P.example, false), sql`${P.status} <> 'despublicado'`));
   if (!r) return null;
-  const mud = await db.select({ m: C, s: S }).from(C).leftJoin(S, eq(S.id, C.sourceId)).where(and(eq(C.programId, r.id), eq(C.status, 'publicado'), eq(C.example, false))).orderBy(desc(C.date));
-  const noticias = await db.select({ id: N.newsId }).from(N).where(eq(N.programId, r.id));
+  const [mud, noticias] = await Promise.all([
+    db.select({ m: C, s: S }).from(C).leftJoin(S, eq(S.id, C.sourceId)).where(and(eq(C.programId, r.id), eq(C.status, 'publicado'), eq(C.example, false))).orderBy(desc(C.date)),
+    db.select({ id: N.newsId }).from(N).where(eq(N.programId, r.id)),
+  ]);
   return {
     programa: r.published as ProgramaPublico,
     mudancas: mud.map(({ m, s }) => ({ data: m.date, categoria: m.category, resumo: m.summary, fonte: s ? { url: s.url, titulo: s.title } : null, noticiaId: m.newsId })),
@@ -500,13 +514,13 @@ export async function lerProgramaPublico(db: Db, slug: string): Promise<DetalheP
 
 export const getProgramasPublicos: RouteFn = async (_req, c) => {
   if (!programasAtivo(c)) throw new HttpError(404, 'NOT_FOUND', 'Não encontrado.');
-  return json({ data: await lerProgramasPublicos(c.deps.db, c.deps.now()) }, 200, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
+  return json({ data: await lerProgramasDoSite(c.deps.db, c.deps.now()) }, 200, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
 };
 
 export const getProgramaPublico: RouteFn = async (_req, c) => {
   if (!programasAtivo(c)) throw new HttpError(404, 'NOT_FOUND', 'Não encontrado.');
   const slug = c.params.slug ?? '';
-  const d = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? await lerProgramaPublico(c.deps.db, slug) : null;
+  const d = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 60 ? await comCache(`programas:detalhe:${slug}`, () => lerProgramaPublico(c.deps.db, slug)) : null;
   if (!d) throw new HttpError(404, 'NOT_FOUND', 'Programa não encontrado.');
   return json({ data: d }, 200, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
 };

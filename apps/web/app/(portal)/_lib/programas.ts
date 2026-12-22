@@ -1,7 +1,9 @@
-// LN 2027, Fase 1: leitura da base de programas pelo portal. Chama a rota pública no próprio processo (só publicado e não exemplo).
+// LN 2027, Fase 1: leitura da base de programas pelo portal. O detalhe chama a rota pública no próprio processo; a lista vem
+// direto da função dela, sem ida e volta por JSON (só publicado e não exemplo).
 // Fonte MOCK (dev, testes e vitrine do staging): programas FICTÍCIOS com selo de exemplo; o módulo de exemplo sai do bundle de produção.
-import type { DetalhePublico, ListaPublica } from '@/app/api/_lib/ln-programas';
-import * as lista from '@/app/api/publico/programas/route';
+import { cache } from 'react';
+import { getDeps } from '@/app/api/_lib/deps';
+import { lerProgramasDoSite, type DetalhePublico, type ListaPublica } from '@/app/api/_lib/ln-programas';
 import * as item from '@/app/api/publico/programas/[slug]/route';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { isMockSource } from './source';
@@ -28,17 +30,17 @@ export function programasDeExemplo(): boolean {
 export async function lerListaProgramas(): Promise<ListaPublica | null> {
   if (!programasLigados()) return null;
   if (programasDeExemplo()) return exemplos()!.listaExemplo();
-  try {
-    const r = await lista.GET(new Request('http://127.0.0.1/api/publico/programas'));
-    return r.ok ? ((await r.json()) as { data: ListaPublica }).data : null;
-  } catch { return null; }
+  const deps = getDeps();
+  if (!deps) return null;
+  try { return await lerProgramasDoSite(deps.db, deps.now()); } catch { return null; }
 }
 
-export async function lerDetalhePrograma(slug: string): Promise<DetalhePublico | null> {
+/** Uma leitura por requisição (metadados e página compartilham). */
+export const lerDetalhePrograma = cache(async (slug: string): Promise<DetalhePublico | null> => {
   if (!programasLigados() || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
   if (programasDeExemplo()) return exemplos()!.detalheExemplo(slug);
   try {
     const r = await item.GET(new Request(`http://127.0.0.1/api/publico/programas/${slug}`), { params: Promise.resolve({ slug }) });
     return r.ok ? ((await r.json()) as { data: DetalhePublico }).data : null;
   } catch { return null; }
-}
+});

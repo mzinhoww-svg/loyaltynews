@@ -45,14 +45,15 @@ export interface ParDetalhe {
     campanhasTotal?: number; mediaTotal?: number | null; maximoTotal?: number | null; desde?: string | null } | null;
 }
 
-export async function lerPar(chave: string): Promise<ParDetalhe | null> {
+/** Uma leitura por requisição (metadados e página compartilham). */
+export const lerPar = cache(async (chave: string): Promise<ParDetalhe | null> => {
   const r0 = await remoto<ParDetalhe>(`/api/publico/campanhas/${encodeURIComponent(chave)}`);
   if (r0 !== undefined) return r0;
   try {
     const r = await par.GET(new Request(`http://127.0.0.1/api/publico/campanhas/${encodeURIComponent(chave)}`), { params: Promise.resolve({ par: chave }) });
     return r.ok ? ((await r.json()) as { data: ParDetalhe }).data : null;
   } catch { return null; }
-}
+});
 
 export const FAIXA_PUBLICA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
 export const POSICAO_PUBLICA = { acima: 'acima da média do par', na_media: 'na média do par', abaixo: 'abaixo da média do par' } as const;

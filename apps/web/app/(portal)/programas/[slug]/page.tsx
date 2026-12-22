@@ -37,15 +37,19 @@ export default async function ProgramaPage({ params }: Props) {
   if (!d) notFound();
   const p = d.programa;
   const src = getSource();
-  const noticias = (await Promise.all(d.noticias.slice(0, 12).map(async (slug) => {
+  const exemplo = programasDeExemplo();
+  const lerNoticias = async () => (await Promise.all(d.noticias.slice(0, 12).map(async (slug) => {
     const r = await src.getArticle(slug).catch(() => null);
     return r && 'article' in r && r.article ? { titulo: r.article.title, href: `/noticia/${r.article.slug}`, data: r.article.publishedAt } : null;
   }))).filter((x): x is { titulo: string; href: string; data: string } => x !== null).sort((a, b) => b.data.localeCompare(a.data));
-  const exemplo = programasDeExemplo();
-  const resumo = await lerCampanhasDoPrograma({ slug: p.slug, motorId: d.motorId ?? null });
+  const [noticias, resumo, mercado] = await Promise.all([
+    lerNoticias(),
+    lerCampanhasDoPrograma({ slug: p.slug, motorId: d.motorId ?? null }),
+    !exemplo && campanhasPublicasAtivas() ? lerCampanhas() : null,
+  ]);
   const idMotor = d.motorId ?? resumo?.ativas.flatMap((c) => [c.origem, c.destino]).find((x) => x?.slug === p.slug)?.id ?? null;
   // atalho para os bônus de transferência do programa, só quando a página existe (programa aparece em algum par público)
-  const pares = !exemplo && idMotor && campanhasPublicasAtivas() ? (await lerCampanhas())?.pares ?? [] : [];
+  const pares = idMotor ? mercado?.pares ?? [] : [];
   const transferencias = pares.some((x) => x.origem?.id === idMotor || x.destino?.id === idMotor) ? `/indicadores/programas/${idMotor}` : null;
   const campanhas = resumo ? { ...resumo, calendario: hrefCampanhas({ programa: idMotor }), transferencias } : null;
   const ld = [
