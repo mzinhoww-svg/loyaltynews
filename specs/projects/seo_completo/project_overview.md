@@ -1,5 +1,5 @@
 ---
-status: draft
+status: complete
 ---
 
 # SEO completo do Loyalty News

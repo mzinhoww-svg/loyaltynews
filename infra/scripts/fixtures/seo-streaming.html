@@ -1,0 +1,9 @@
+<!DOCTYPE html><!-- Página MOCK com o formato de envio em partes do React: o conteúdo lento chega depois do rodapé e entra no lugar dos templates. -->
+<html lang="pt-BR"><head><title>Título &amp; pontos</title><link rel="canonical" href="https://portal.example/noticia/mock-a"/><link rel="stylesheet" href="/_next/static/a.css"/></head>
+<body><div hidden=""><!--$--><!--/$--></div><header class="ln-header"><a href="/do-cabecalho">Menu</a></header>
+<main id="conteudo"><h1>Matéria</h1><a href="/direto?x=1#y">direto</a><!--$?--><template id="B:0"></template><p>carregando <a href="/da-espera">espera</a></p><!--/$--></main>
+<footer><a href="/do-rodape">Rodapé</a></footer>
+<script>"<main><a href='/dentro-de-script'></a></main>"</script>
+<div hidden id="S:0"><section><a href="/atrasado/">atrasado</a><template id="P:1"></template></section><svg><title>ícone</title></svg></div><script>$RC=function(a,b){};$RC("B:0","S:0")</script>
+<div hidden id="S:1"><a href="https://portal.example/aninhado">aninhado</a><a href="https://fora.example/x">fora</a><img src="/f.jpg"></div><script>$RS=function(a,b){};$RS("S:1","P:1")</script>
+</body></html>
