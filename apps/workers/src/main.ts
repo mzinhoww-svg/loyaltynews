@@ -10,7 +10,7 @@ import { errLine, installOutputFilter, installProcessGuards, onClientError } fro
 import type { Db } from '@ln/auth';
 import { flushAdDelivery, type AdRedis } from './ad-redis';
 import { startAttemptRetention } from './attempt-retention';
-import { startBatimento } from './batimento';
+import { religadasDoAmbiente, startBatimento } from './batimento';
 import { startLeadRetention } from './lead-retention';
 import { startAuditIpRetention } from './audit-ip-retention';
 import { roundLogLine, startEditorialCollector } from './editorial-collector';
@@ -58,7 +58,7 @@ import { regulatoryTask } from './regulatory-monitor';
 import { GA4_SCHEDULE, ga4MotorTasks } from './ga4-collector';
 import { memoryWatchdogConfig, startMemoryWatchdog } from './memory-watchdog';
 import { runsFactory, runsIntelligence, workerRole, type WorkerRole } from './worker-role';
-import { CHILD_ENV, heapArgFor, runSupervisor, shouldSupervise } from './supervisor';
+import { CHILD_ENV, heapArgFor, RELIGADAS_ENV, runSupervisor, shouldSupervise } from './supervisor';
 import { spawn } from 'node:child_process';
 
 // Incidente de 23/11: nenhum erro de conexão pode sair com o objeto inteiro (ca/cert/key do TLS). C4: filtro de PEM na saída; C2: rejeição/exceção sem tratamento sai com 1.
@@ -316,6 +316,7 @@ async function main() {
   const batimento = !fab || !workers ? null : startBatimento({
     redis: hbRedis,
     ligadas,
+    religadas: religadasDoAmbiente(process.env[RELIGADAS_ENV]),
     filas: () => workers!.workers.filter((w) => w.isRunning()).map((w) => w.name),
     falhasDe: async (fila) => {
       const q = contadas.get(fila as QueueName)!;
@@ -388,7 +389,7 @@ async function main() {
 if (shouldSupervise(process.env)) {
   const limitMb = memoryWatchdogConfig(process.env).limitMb;
   const sup = runSupervisor({
-    spawnChild: () => spawn(process.execPath, [heapArgFor(limitMb), ...process.execArgv, process.argv[1]!], { stdio: 'inherit', env: { ...process.env, [CHILD_ENV]: '1' } }),
+    spawnChild: (religadas) => spawn(process.execPath, [heapArgFor(limitMb), ...process.execArgv, process.argv[1]!], { stdio: 'inherit', env: { ...process.env, [CHILD_ENV]: '1', [RELIGADAS_ENV]: religadas.join(',') } }),
   });
   console.log(`[supervisor] worker rodando como processo filho (heap ${heapArgFor(limitMb)}); religa sozinho quando ele sai`);
   process.on('SIGTERM', () => sup.stop('SIGTERM'));

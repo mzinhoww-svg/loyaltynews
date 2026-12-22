@@ -93,62 +93,84 @@ export function prebuiltStartProblems(root, release) {
 
 /**
  * Vigia do worker, rodando no processo do web (que fica no ar). Incidente de 10/12/2026: o worker morreu por falta de memória às 03:41
- * (Cuiabá), a Vertra não o religou e a Fábrica ficou 12 h e meia parada sem ninguém saber. O web consulta a própria sonda
- * /api/status/workers (batimento do worker no Redis); com `estado: parado` em `falhasParaReiniciar` consultas seguidas, pede à API da
- * Vertra que reinicie o app do worker. Desligado sem VERTRA_API_KEY e LN_WORKER_APP_ID. Limites: uma reinicialização a cada 30 min e
- * no máximo 6 por dia, para nunca virar laço. A chave nunca aparece no log (só o código HTTP da resposta).
+ * (Cuiabá), a Vertra não o religou e a Fábrica ficou 12 h e meia parada sem ninguém saber. O web consulta as próprias sondas e, com o mesmo
+ * problema em `falhasParaReiniciar` consultas seguidas, pede à API da Vertra que reinicie o app do worker:
+ *  - /api/status/workers com `estado: parado` (sem batimento): no máximo um pedido a cada 30 min;
+ *  - /api/status/fabrica com `estado: atrasada` e o worker batendo (vivo mas travado, como em 08/12): no máximo um pedido a cada 6 h.
+ * No máximo 6 pedidos ACEITOS por dia, para nunca virar laço; pedido que falha espera o intervalo, mas não gasta o limite do dia.
+ * Sem VERTRA_API_KEY ou LN_WORKER_APP_ID o vigia não religa, mas continua consultando e avisa no log (ensaio de 22/12/2026: ele ficava
+ * desligado em silêncio). LN_WORKER_WATCHDOG=off desliga tudo. A chave nunca aparece no log (só o código HTTP da resposta).
  */
 export function workerWatchdogConfig(env) {
   const key = String(env.VERTRA_API_KEY ?? '').trim();
   const appId = String(env.LN_WORKER_APP_ID ?? '').trim();
-  const ok = key !== '' && /^[0-9a-f-]{36}$/i.test(appId);
+  const faltam = [...(key === '' ? ['VERTRA_API_KEY'] : []), ...(/^[0-9a-f-]{36}$/i.test(appId) ? [] : ['LN_WORKER_APP_ID'])];
+  const off = String(env.LN_WORKER_WATCHDOG ?? '').toLowerCase() === 'off';
   return {
-    enabled: ok && String(env.LN_WORKER_WATCHDOG ?? '').toLowerCase() !== 'off',
-    key, appId,
+    enabled: faltam.length === 0 && !off,
+    off, faltam, key, appId,
     api: 'https://api.vertracloud.app/v1',
-    intervalMs: 120_000, firstDelayMs: 300_000, falhasParaReiniciar: 3, cooldownMs: 30 * 60_000, maxPorDia: 6,
+    intervalMs: 120_000, firstDelayMs: 300_000, falhasParaReiniciar: 3, cooldownMs: 30 * 60_000, cooldownTravadoMs: 6 * 3_600_000, maxPorDia: 6,
   };
 }
 
 export function startWorkerWatchdog({ config, port = 80, fetchImpl = fetch, log = (l) => console.log(l), now = () => Date.now(), setTimer = setTimeout, setEvery = setInterval }) {
-  if (!config.enabled) return null;
+  if (config.off) { log('[start-web] vigia do worker desligado por LN_WORKER_WATCHDOG=off'); return null; }
+  let problema = null;
   let seguidas = 0;
   let ultima = Number.NEGATIVE_INFINITY;
+  let ultimoAviso = Number.NEGATIVE_INFINITY;
   const feitas = [];
-  const sonda = async () => {
+  const estado = async (rota) => {
     try {
-      const r = await fetchImpl(`http://127.0.0.1:${port}/api/status/workers`, { signal: AbortSignal.timeout(10_000) });
-      const corpo = await r.json().catch(() => ({}));
-      return corpo && corpo.estado === 'parado';
-    } catch { return false; } // web sem resposta não é prova de worker parado
+      const r = await fetchImpl(`http://127.0.0.1:${port}${rota}`, { signal: AbortSignal.timeout(10_000) });
+      return (await r.json().catch(() => null))?.estado ?? null;
+    } catch { return null; } // web sem resposta não é prova de worker parado
+  };
+  const sonda = async () => {
+    const w = await estado('/api/status/workers');
+    if (w === 'parado') return 'worker parado';
+    return w === 'ok' && (await estado('/api/status/fabrica')) === 'atrasada' ? 'worker no ar, mas a Fábrica está atrasada' : null;
   };
   const tick = async () => {
-    if (!(await sonda())) { seguidas = 0; return; }
+    const p = await sonda();
+    if (p !== problema) { problema = p; seguidas = 0; }
+    if (!p) return;
     seguidas += 1;
     if (seguidas < config.falhasParaReiniciar) return;
     const t = now();
-    while (feitas.length && t - feitas[0] > 86_400_000) feitas.shift();
-    if (t - ultima < config.cooldownMs || feitas.length >= config.maxPorDia) {
-      log(`[start-web] ALERTA vigia do worker: parado há ${seguidas} consultas, mas o limite de reinicializações foi atingido (${feitas.length} em 24 h)`);
+    if (!config.enabled) {
+      if (t - ultimoAviso < config.cooldownMs) return;
+      ultimoAviso = t;
+      log(`[start-web] ALERTA vigia do worker: ${p}; NÃO religa porque falta ${config.faltam.join(' e ')}`);
       return;
     }
-    ultima = t; feitas.push(t); seguidas = 0;
+    while (feitas.length && t - feitas[0] > 86_400_000) feitas.shift();
+    if (t - ultima < (p === 'worker parado' ? config.cooldownMs : config.cooldownTravadoMs) || feitas.length >= config.maxPorDia) {
+      log(`[start-web] ALERTA vigia do worker: ${p} há ${seguidas} consultas, mas o limite de reinicializações foi atingido (${feitas.length} em 24 h)`);
+      return;
+    }
+    ultima = t; seguidas = 0;
+    const pedir = async (acao) => {
+      const r = await fetchImpl(`${config.api}/apps/${config.appId}/${acao}`, { method: 'POST', headers: { authorization: `Bearer ${config.key}` }, signal: AbortSignal.timeout(20_000) });
+      if (r.status < 400) feitas.push(t);
+      return r.status;
+    };
     try {
-      const pedir = (acao) => fetchImpl(`${config.api}/apps/${config.appId}/${acao}`, { method: 'POST', headers: { authorization: `Bearer ${config.key}` }, signal: AbortSignal.timeout(20_000) });
-      const r = await pedir('restart');
-      log(`[start-web] ALERTA vigia do worker: worker parado; reinicialização pedida à Vertra (HTTP ${r.status})`);
+      const status = await pedir('restart');
+      if (status === 401 || status === 403) { log(`[start-web] ALERTA vigia do worker: ${p}; a Vertra RECUSOU a VERTRA_API_KEY (HTTP ${status}): trocar a chave`); return; }
+      log(`[start-web] ALERTA vigia do worker: ${p}; reinicialização pedida à Vertra (HTTP ${status})`);
       // app DESLIGADO (morto por falta de memória) pode recusar o restart: aí o pedido certo é ligar
-      if (r.status >= 400 && r.status !== 401 && r.status !== 403) {
-        const s = await pedir('start');
-        log(`[start-web] ALERTA vigia do worker: reinicialização recusada; pedido de ligar (HTTP ${s.status})`);
-      }
+      if (status >= 400) log(`[start-web] ALERTA vigia do worker: reinicialização recusada; pedido de ligar (HTTP ${await pedir('start')})`);
     } catch (e) {
-      log(`[start-web] ALERTA vigia do worker: worker parado; pedido de reinicialização falhou (${e instanceof Error ? e.name : 'erro'})`);
+      log(`[start-web] ALERTA vigia do worker: ${p}; pedido de reinicialização falhou (${e instanceof Error ? e.name : 'erro'})`);
     }
   };
   let every = null;
   const first = setTimer(() => { every = setEvery(() => void tick(), config.intervalMs); void tick(); }, config.firstDelayMs);
-  log('[start-web] vigia do worker ligado (reinicia o worker pela API da Vertra se o batimento parar)');
+  log(config.enabled
+    ? '[start-web] vigia do worker ligado (reinicia o worker pela API da Vertra se o batimento parar ou a Fábrica atrasar)'
+    : `[start-web] ALERTA vigia do worker SÓ AVISA, não religa: falta ${config.faltam.join(' e ')}`);
   return { tick, stop: () => { clearTimeout(first); if (every) clearInterval(every); } };
 }
 

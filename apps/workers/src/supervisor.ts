@@ -9,6 +9,10 @@
 export const BACKOFF_MS = [2_000, 5_000, 15_000, 30_000, 60_000] as const;
 export const STABLE_AFTER_MS = 10 * 60_000;
 export const CHILD_ENV = 'LN_WORKER_CHILD';
+/** Horas (ms, separadas por vírgula) das religadas recentes, passadas ao filho para o batimento denunciar queda em laço. */
+export const RELIGADAS_ENV = 'LN_WORKER_RELIGADAS';
+/** Janela das religadas que o supervisor guarda (a regra do alerta está em batimento.ts). */
+export const JANELA_DAS_RELIGADAS_MS = 30 * 60_000;
 
 export function shouldSupervise(env: Record<string, string | undefined>): boolean {
   return env[CHILD_ENV] !== '1' && (env.LN_WORKER_SUPERVISOR ?? '').toLowerCase() !== 'off';
@@ -24,7 +28,8 @@ export interface ChildLike {
 }
 
 export interface SupervisorDeps {
-  spawnChild: () => ChildLike;
+  /** `religadas`: horas (ms) em que o worker foi religado na última janela, a mais antiga primeiro. */
+  spawnChild: (religadas: readonly number[]) => ChildLike;
   log?: (line: string) => void;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
@@ -41,10 +46,12 @@ export function runSupervisor(d: SupervisorDeps) {
   let stopping = false;
   let attempt = 0;
   let restarts = 0;
+  let religadas: number[] = [];
   const start = () => {
     if (stopping) return;
     const startedAt = now();
-    child = d.spawnChild();
+    religadas = religadas.filter((t) => startedAt - t < JANELA_DAS_RELIGADAS_MS);
+    child = d.spawnChild(religadas);
     child.on('exit', (code, signal) => {
       child = null;
       if (stopping) { exit(0); return; }
@@ -52,6 +59,7 @@ export function runSupervisor(d: SupervisorDeps) {
       const wait = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
       attempt += 1; restarts += 1;
       log(`[supervisor] ALERTA worker saiu (código ${code ?? '-'}, sinal ${signal ?? '-'}); religando em ${Math.round(wait / 1000)} s (religadas: ${restarts})`);
+      religadas.push(now());
       setTimer(start, wait);
     });
   };

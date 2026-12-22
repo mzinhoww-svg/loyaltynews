@@ -8,6 +8,12 @@ export const INTERVALO_MS = 15_000;
 export const VALIDADE_MS = 60_000;
 /** Falha definitiva mais nova que isto deixa o estado em alerta; mais antiga continua contada, sem alerta. */
 export const JANELA_DO_ALERTA_MS = 24 * 3_600_000;
+/**
+ * Queda em laço (ensaio de 22/12/2026): cada subida grava um batimento novo e a espera máxima do supervisor é igual à validade, então um
+ * worker que cai sem parar aparecia "ok" 92% do tempo. Com este tanto de religadas dentro da janela o estado vira alerta.
+ */
+export const RELIGADAS_PARA_ALERTA = 3;
+export const JANELA_DAS_QUEDAS_MS = 20 * 60_000;
 /** A chave dura mais que a validade para a rota ainda dizer QUANDO parou. */
 const GUARDA_S = 7 * 86_400;
 const PRAZO_DA_LEITURA_MS = 3_000;
@@ -26,6 +32,12 @@ export interface Batimento {
   filas: string[];
   /** Nulo = a contagem daquela fila não pôde ser lida nesta batida. */
   falhas: Record<string, FalhasDaFila | null>;
+  /** Horas (ms) das religadas recentes pelo supervisor; ausente em batimento de versão anterior. */
+  religadas?: number[];
+}
+
+export function religadasDoAmbiente(valor: string | undefined): number[] {
+  return (valor ?? '').split(',').map(Number).filter((t) => Number.isInteger(t) && t > 0);
 }
 
 export interface RedisDoBatimento {
@@ -39,6 +51,8 @@ export interface BatimentoOpcoes {
   /** Filas ligadas (as que têm de ter worker). */
   ligadas: readonly string[];
   falhasDe: (fila: string) => Promise<FalhasDaFila>;
+  /** Horas (ms) das religadas recentes, recebidas do supervisor. */
+  religadas?: readonly number[];
   intervalMs?: number;
   now?: () => Date;
   log?: (linha: string) => void;
@@ -89,7 +103,7 @@ export function startBatimento(o: BatimentoOpcoes) {
       if (faltam && faltam !== semWorker) alerta(`[workers][ALERTA] fila(s) ligada(s) sem worker rodando: ${faltam}`);
       else if (!faltam && semWorker) log('[workers] todas as filas ligadas voltaram a ter worker');
       semWorker = faltam;
-      const b: Batimento = { em: agora().toISOString(), desde, filas, falhas };
+      const b: Batimento = { em: agora().toISOString(), desde, filas, falhas, religadas: [...(o.religadas ?? [])] };
       if (!parado) await comPrazo(o.redis.set(CHAVE_DO_BATIMENTO, JSON.stringify(b), 'EX', GUARDA_S), PRAZO_DA_LEITURA_MS);
     } catch (e) {
       o.onError?.(e);
@@ -105,7 +119,7 @@ export function startBatimento(o: BatimentoOpcoes) {
 }
 
 export type Estado = 'ok' | 'alerta' | 'parado';
-export type Motivo = 'sem_batimento' | 'batimento_antigo' | 'fila_sem_worker' | 'falha_definitiva' | 'contagem_indisponivel';
+export type Motivo = 'sem_batimento' | 'batimento_antigo' | 'fila_sem_worker' | 'falha_definitiva' | 'contagem_indisponivel' | 'reinicios_seguidos';
 
 export interface EstadoDosWorkers {
   estado: Estado;
@@ -132,6 +146,8 @@ export function estadoDosWorkers(gravado: string | null, agora: Date, ligadas: r
   const desconhecida = contagens.some((f) => !f || !Number.isInteger(f.total));
   const total = desconhecida ? null : contagens.reduce((n, f) => n + f!.total, 0);
   const alerta = (motivo: Motivo): EstadoDosWorkers => ({ estado: 'alerta', motivo, ultimoBatimentoEm: em, falhasDefinitivas: total });
+  const quedas = Array.isArray(b.religadas) ? b.religadas.filter((t) => agora.getTime() - t < JANELA_DAS_QUEDAS_MS).length : 0;
+  if (quedas >= RELIGADAS_PARA_ALERTA) return alerta('reinicios_seguidos');
   if (ligadas.some((f) => !b.filas.includes(f))) return alerta('fila_sem_worker');
   if (contagens.some((f) => !!f && f.total > 0 && (f.ultimaEm === null || agora.getTime() - f.ultimaEm < JANELA_DO_ALERTA_MS))) return alerta('falha_definitiva');
   if (desconhecida) return alerta('contagem_indisponivel');

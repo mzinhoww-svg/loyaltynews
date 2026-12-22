@@ -161,6 +161,8 @@ async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest,
   return vazio;
 }
 
+/** Quantas vezes uma etapa pode ser refeita com chave nova quando a resposta anterior, já paga, se perdeu num reinício. */
+export const REFAZER_EXECUCAO = 3;
 const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);
 const CHECK_TASKS: ReadonlySet<TaskClass> = new Set(['factcheck', 'review']);
 
@@ -182,7 +184,7 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
         if (!o.opencode) return { ok: false, refusal: 'model_disabled', detail: `${model} exige LN_OPENCODE_API_KEY (OpenCode Go)` };
         return callOpenCode(o.opencode, model, req, triage ? Math.max(req.estimate.maxOutputTokens, 4_000) : Math.max(req.estimate.maxOutputTokens, 16_000));
       }
-      const out = await callAnthropic(o.deps, {
+      const chamar = (idempotencyKey: string) => callAnthropic(o.deps, {
         task, model,
         system: req.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n'),
         user: req.messages.filter((m) => m.role !== 'system').map((m) => m.content).join('\n\n'),
@@ -191,9 +193,13 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
         promptTokens: req.estimate.promptTokens,
         effort: triage ? 'low' : 'medium',
         stream: !triage,
-        idempotencyKey: req.idempotencyKey,
+        idempotencyKey,
         now: (o.now ?? (() => new Date()))(),
       });
+      // Execução repetida: o worker reiniciou no meio da rodada, a chamada anterior foi paga e a resposta se perdeu. A matéria refaz a etapa com
+      // chave nova (no máximo REFAZER_EXECUCAO vezes). Antes isto virava "orçamento esgotado" e parava a RODADA inteira (22/12/2026 03:59Z).
+      let out = await chamar(req.idempotencyKey);
+      for (let n = 1; n <= REFAZER_EXECUCAO && out.status === 'blocked' && out.reason === 'budget_duplicate_execution'; n++) out = await chamar(`${req.idempotencyKey}:r${n}`);
       if (out.status === 'ok') {
         return {
           ok: true, provider: ANTHROPIC_PROVIDER, model: out.model, text: out.text,
@@ -201,7 +207,7 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
         };
       }
       // recusa do modelo ou saída cortada: a matéria é bloqueada pelo estágio (saída inválida), sem parar a rodada inteira
-      if (out.reason === 'model_refusal' || out.reason === 'max_tokens') {
+      if (out.reason === 'model_refusal' || out.reason === 'max_tokens' || out.reason === 'budget_duplicate_execution') {
         return { ok: true, provider: ANTHROPIC_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: Math.round((out.costUsd ?? 0) * 1_000_000) } };
       }
       return { ok: false, ...refusalOf(out.reason, out.detail) };
