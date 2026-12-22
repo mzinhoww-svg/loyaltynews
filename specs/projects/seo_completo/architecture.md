@@ -25,7 +25,9 @@ Antes de aplicar, medir cada leitura para confirmar qual domina. Se a lentidão 
 
 ## 2. Relacionadas (R3)
 
-`P/_lib/relacionadas.ts`, função pura:
+O mínimo de links vem de um anel (`P/_lib/anel.ts`): cada coleção é ordenada e cada página aponta para as seguintes, dando a volta. A relevância entra por cima, em `P/_lib/relacionadas.ts`; a leitura leve do acervo fica em `P/_lib/acervo.ts`.
+
+Desenho original, mantido na pontuação:
 
     escolherRelacionadas(atual, candidatas, recebidos: Map<string, number>, limite = 6)
 
@@ -35,7 +37,7 @@ Pontuação: programa em comum 4, tag em comum 2, mesma editoria 1. Desempate: m
 
 ## 3. Textos (R4)
 
-Em `P/_lib/seo-textos.ts`: `tituloCurtoMateria(titulo)` corta no último separador (dois-pontos, travessão, vírgula) ou palavra antes de 65 e devolve o original se o corte perder número ou programa. `descricaoSeo(texto)` fecha na última frase até 160 ou na última palavra. `tituloDoPar` recebe o tipo da oferta quando dois pares gerariam o mesmo texto.
+`P/_lib/corte-texto.ts`: `tituloCurtoMateria(titulo)` aplica abreviações sem perda, uma a uma, até caber em 65; se não couber, devolve o original. `descricaoSeo(texto, complemento)` fecha na última frase até 160 ou corta em palavra com reticências. `tituloCampanha` compara com a lista de campanhas e, na repetição, mostra o dia de início.
 
 ## 4. Dados estruturados (R5)
 
@@ -51,7 +53,7 @@ Data de lista é a maior data dos itens dela. Data de evento e de indicador vem 
 
 ## 7. Vigia (R8)
 
-`infra/scripts/verificar-seo.mjs --base <url> [--amostra N]`, sem dependências. Lê o sitemap, baixa as páginas e aplica regras puras de `infra/scripts/seo-regras.mjs`, testadas com HTML de exemplo. CI usa `--amostra 60`; produção usa todas.
+`infra/scripts/verificar-seo.mjs --base <url> [--amostra N]`, sem dependências. Lê o sitemap, baixa as páginas e aplica regras puras de `infra/scripts/seo-regras.mjs`, testadas com HTML de exemplo. Produção é lida inteira, uma vez por dia, por `.github/workflows/vigia-seo.yml`.
 
 ## Testes
 

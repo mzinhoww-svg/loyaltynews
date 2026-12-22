@@ -13,7 +13,8 @@ export const REGRAS = {
   'titulo-repetido': { severidade: 'erro', texto: 'título único no site' },
   descricao: { severidade: 'erro', texto: `descrição presente, de ${LIMITES.descricaoMin} a ${LIMITES.descricaoMax} letras` },
   'descricao-repetida': { severidade: 'erro', texto: 'descrição única no site' },
-  'json-ld': { severidade: 'erro', texto: 'todo bloco JSON-LD é JSON válido (não confere se falta bloco)' },
+  'json-ld': { severidade: 'erro', texto: 'todo bloco JSON-LD é JSON válido' },
+  'json-ld-tipos': { severidade: 'erro', texto: 'dados estruturados esperados para o tipo de página' },
   'imagem-espaco': { severidade: 'erro', texto: 'imagem do conteúdo reserva espaço' },
   'og-imagem': { severidade: 'erro', texto: 'imagem de compartilhamento própria' },
   'links-recebidos': { severidade: 'erro', texto: 'mínimo de páginas que apontam para esta no conteúdo' },
@@ -27,6 +28,23 @@ const TIPOS_COM_META_DE_TEMPO = new Set(['home', 'noticias', 'noticia/*', 'campa
 /** Com menos leituras que isto, o p95 é só a leitura mais lenta: vale a mediana. */
 const LEITURAS_PARA_P95 = 20;
 const MINIMO_DE_LINKS = { 'noticia/*': 3, 'campanhas/*': 3, 'programas/*': 3, 'agenda/*': 2 };
+/** Manchete e nome de evento não são cortados para caber (o corte já trocou o sentido): o buscador encurta, e o excesso é só aviso. */
+const TITULO_LIVRE = new Set(['noticia/*', 'agenda/*']);
+const LISTA = ['CollectionPage', 'BreadcrumbList'];
+const PAGINA = ['WebPage', 'BreadcrumbList'];
+/** `@type` que cada tipo de página precisa declarar. Tipo fora do mapa não é cobrado. */
+const TIPOS_LD_ESPERADOS = new Map(Object.entries({
+  home: ['WebSite', 'Organization'],
+  'noticia/*': ['NewsArticle', 'BreadcrumbList'],
+  'agenda/*': ['Event', 'BreadcrumbList'],
+  programas: ['ItemList', 'BreadcrumbList'],
+  'indicadores/transferencias/*': ['BreadcrumbList'],
+  'midia-kit': ['WebPage'],
+  sobre: ['AboutPage', 'BreadcrumbList'],
+  contato: ['ContactPage', 'BreadcrumbList'],
+  ...Object.fromEntries(['noticias', 'flash', 'analises', 'entrevistas', 'opiniao', 'em-alta', 'agenda', 'executivos', 'editoria/*', 'indicadores', 'indicadores/transferencias'].map((t) => [t, LISTA])),
+  ...Object.fromEntries(['campanhas', 'campanhas/*', 'campanhas/pro', 'programas/*', 'indicadores/milheiro', 'indicadores/cartoes', 'indicadores/metodologia', 'indicadores/programas/*', 'politica-editorial', 'correcoes', 'privacidade', 'termos', 'publicidade', 'the-loyal', 'pro'].map((t) => [t, PAGINA])),
+}));
 /** Ferramentas e listas que moram no mesmo endereço das páginas de item. */
 const NAO_SAO_ITENS = new Set(['/campanhas/pro', '/programas/comparar']);
 
@@ -164,6 +182,13 @@ function elementosDoConteudo(nos) {
 export const folhasDeEstilo = (html) => [...percorrer(montarArvore(html))]
   .filter((n) => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href).map((n) => n.attrs.href);
 
+/** `@type` dos objetos de primeiro nível de um bloco, contando lista e `@graph`. */
+function tiposDoBloco(texto) {
+  let dados;
+  try { dados = JSON.parse(texto); } catch { return []; } // bloco inválido é da regra `json-ld`
+  return [dados].flat().flatMap((o) => o?.['@graph'] ?? [o]).flatMap((o) => o?.['@type'] ?? []);
+}
+
 /** O que as regras precisam de uma página. `css`: regras de `lerRegrasCss`; `cssCompleto` falso = alguma folha não foi lida. */
 export function extrairPagina(html, { url, css = [], cssCompleto = true }) {
   const raiz = montarArvore(html);
@@ -173,6 +198,7 @@ export function extrairPagina(html, { url, css = [], cssCompleto = true }) {
   const titulo = nos.find((n) => n.tag === 'title' && !temAncestral(n, new Set(['svg'])))?.texto;
   const conteudo = elementosDoConteudo(nos);
   const origem = new URL(url).origin;
+  const blocosLd = nos.filter((n) => n.tag === 'script' && n.attrs.type === 'application/ld+json').map((n) => n.texto);
   const links = new Set();
   for (const a of conteudo) {
     if (a.tag !== 'a' || !a.attrs.href || !URL.canParse(a.attrs.href, url)) continue;
@@ -186,9 +212,10 @@ export function extrairPagina(html, { url, css = [], cssCompleto = true }) {
     canonica: nos.find((n) => n.tag === 'link' && n.attrs.rel === 'canonical')?.attrs.href ?? null,
     ogImagem: meta('og:image'),
     h1: nos.filter((n) => n.tag === 'h1').length,
-    jsonLd: nos.filter((n) => n.tag === 'script' && n.attrs.type === 'application/ld+json').map((n) => {
-      try { JSON.parse(n.texto); return null; } catch (e) { return e.message; }
+    jsonLd: blocosLd.map((texto) => {
+      try { JSON.parse(texto); return null; } catch (e) { return e.message; }
     }),
+    tiposLd: [...new Set(blocosLd.flatMap(tiposDoBloco))],
     imagens: conteudo.filter((n) => n.tag === 'img').map((n) => ({ src: n.attrs.src ?? '', reserva: reservaDeEspaco(n, css, cssCompleto) })),
     links: [...links],
   };
@@ -290,6 +317,10 @@ const POR_PAGINA = {
   titulo: (p) => problemaDeTamanho(p.titulo, 1, LIMITES.tituloMax),
   descricao: (p) => problemaDeTamanho(p.descricao, LIMITES.descricaoMin, LIMITES.descricaoMax),
   'json-ld': (p) => p.jsonLd.filter(Boolean).join(' | ') || null,
+  'json-ld-tipos': (p) => {
+    const faltam = (TIPOS_LD_ESPERADOS.get(p.tipo) ?? []).filter((t) => !p.tiposLd.includes(t));
+    return faltam.length ? `falta ${faltam.join(', ')}` : null;
+  },
   'og-imagem': (p) => {
     if (!TIPOS_COM_IMAGEM_PROPRIA.has(p.tipo)) return null;
     if (!p.ogImagem) return 'ausente';
@@ -348,6 +379,9 @@ export function aplicarRegras({ paginas, completo, soRegras = Object.keys(REGRAS
   for (const [regra, problemaDe] of Object.entries(POR_PAGINA)) {
     executar[regra] = () => boas.flatMap((p) => { const valor = problemaDe(p); return valor ? [{ pagina: p.caminho, valor }] : []; });
   }
+  const titulos = executar.titulo;
+  const livres = new Set(boas.filter((p) => p.titulo && TITULO_LIVRE.has(p.tipo)).map((p) => p.caminho));
+  executar.titulo = () => titulos().map((a) => (livres.has(a.pagina) ? { ...a, severidade: 'aviso' } : a));
   const achados = Object.keys(REGRAS).filter((r) => soRegras.includes(r))
     .flatMap((regra) => executar[regra]().map((a) => ({ regra, severidade: REGRAS[regra].severidade, ...a })));
   return { achados, naoAplicadas };

@@ -4,8 +4,9 @@ import { Listing, parsePage } from '../../_components/Listing';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { EDITORIAS, getEditoria, tituloDaEditoria } from '../../_lib/editorias';
 import { breadcrumbLd, canonicalPaginado, descricaoPaginada, ogImagemDaEditoria, paginaDe, tituloPaginado } from '../../_lib/seo';
-import { jsonLdString } from '../../_lib/jsonld';
-import { SITE_NAME, SITE_URL } from '../../_lib/site';
+import { DadosEstruturados } from '../../_components/PaginaLd';
+import { descricaoSeo } from '../../_lib/corte-texto';
+import { SITE_NAME } from '../../_lib/site';
 import { programasLigados } from '../../_lib/programas';
 
 type Props = {
@@ -26,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!e) return {};
   const page = paginaDe((await searchParams).page);
   const titulo = tituloPaginado(tituloDaEditoria(e.slug) ?? e.name, page);
-  const descricao = descricaoPaginada(e.description, page);
+  const descricao = descricaoPaginada(descricaoSeo(e.description, 'Matérias da mais recente para a mais antiga.'), page);
   const canonical = canonicalPaginado(`/editoria/${e.slug}`, page);
   const img = ogImagemDaEditoria(e.slug);
   return {
@@ -43,15 +44,8 @@ export default async function EditoriaPage({ params, searchParams }: Props) {
   const e = getEditoria(slug);
   if (!e) notFound();
   const sp = await searchParams;
-  const ld = [
-    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: e.name, description: e.description, url: `${SITE_URL}/editoria/${e.slug}`, inLanguage: 'pt-BR', isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL } },
-    breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: e.name }]),
-  ];
   return (
     <>
-      {ld.map((o) => (
-        <script key={o['@type']} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(o) }} />
-      ))}
       {/* LN 2027 (LN-1.16): das editorias de programas e de pontos, um atalho para a base de programas (flag lnProgramas). */}
       {(e.slug === 'programas' || e.slug === 'pontos') && programasLigados() ? (
         <p className="pt-ln-atalho" data-estilo="ln"><a className="lnk-btn lnk-btn--quieto" href="/programas">Compare os programas de fidelidade</a></p>
@@ -66,6 +60,7 @@ export default async function EditoriaPage({ params, searchParams }: Props) {
       emptyTitle="Ainda não há matérias nesta editoria"
       emptyText={`A editoria ${e.name} não tem matérias publicadas.`}
     />
+      <DadosEstruturados ld={[breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: e.name }])]} />
     </>
   );
 }

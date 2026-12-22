@@ -1,7 +1,7 @@
 import { idCurtoDoSlug, slugEvento } from '@/lib/agenda-slug';
 import { paraLF } from '../../../lib/quebras-de-linha';
 import { imageLabel } from '@ln/contracts';
-import type { Article, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
+import type { Article, ArticleRef, ArticleBlock, ArticleImage, ContentType, EventItem, EventList, Page, PortalSource } from './types';
 import { lerLocal } from './agenda-filtros';
 import { autorDe } from '../../api/_lib/atribuicao';
 
@@ -36,6 +36,8 @@ export interface RawListItem {
   patrocinado?: boolean;
   publicadoEm: string;
   corrigida?: boolean;
+  /** Data da última correção. Ausente em resposta antiga. */
+  corrigidaEm?: string | null;
   /** Imagem do card (url pública, alt, crédito, rótulo) ou null. */
   imagem?: RawImage | null;
 }
@@ -124,6 +126,11 @@ export function isRawArticle(v: unknown): v is RawArticle {
   return isRawListItem(v) && typeof (v as { corpo?: unknown }).corpo === 'string';
 }
 
+/** Item da listagem leve (`campos=leves`): os campos de link; o resumo pode faltar em matéria antiga. */
+function isRawRef(v: unknown): v is Pick<RawListItem, 'slug' | 'titulo' | 'editoria' | 'publicadoEm' | 'patrocinado'> & { resumo?: unknown } {
+  return isObj(v) && isStr(v.slug) && isStr(v.titulo) && isStr(v.editoria) && isDate(v.publicadoEm);
+}
+
 export function mapListItem(r: RawListItem): Article {
   return {
     slug: r.slug,
@@ -134,6 +141,7 @@ export function mapListItem(r: RawListItem): Article {
     contentType: asContentType(r.tipoConteudo),
     authorLabel: r.assinatura,
     publishedAt: r.publicadoEm,
+    ...(isDate(r.corrigidaEm) ? { updatedAt: r.corrigidaEm } : {}),
     readingMinutes: r.tempoLeituraMin ?? 1,
     image: mapImage(r.imagem),
     body: [],
@@ -174,6 +182,7 @@ export interface RawEvent {
   editorias?: unknown;
   patrocinado?: boolean;
   fonteUrl?: string | null;
+  dataValidacao?: unknown;
 }
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 /** URL http(s) normalizada pelo parser (nunca o texto cru: < e > viram %3C e %3E); outra coisa = undefined. */
@@ -221,10 +230,11 @@ export function mapEvent(r: RawEvent): EventItem {
     status: 'validado',
     sponsored: r.patrocinado === true,
     dateOnly: DATE_ONLY.test(r.inicio),
+    updatedAt: isDate(r.dataValidacao) ? r.dataValidacao : undefined,
   };
 }
 
-export type ApiSlice = Pick<PortalSource, 'getHighlights' | 'getTrending' | 'getLatest' | 'getArticle' | 'getRelated' | 'search' | 'listEvents' | 'getEvent'>;
+export type ApiSlice = Pick<PortalSource, 'getHighlights' | 'getTrending' | 'getLatest' | 'getArticle' | 'getRelated' | 'listAcervo' | 'getCards' | 'search' | 'listEvents' | 'getEvent'>;
 
 const emptyPage = (page: number, pageSize: number, unavailable = false): Page<Article> => ({ items: [], page, pageSize, total: 0, ...(unavailable ? { unavailable: true } : {}) });
 
@@ -335,8 +345,9 @@ export function createApiSlice(baseUrl: string, fetchImpl: typeof fetch = fetch)
       return (await page({ pageSize: 6 })).items;
     },
     // Ranking pela contagem de leituras do próprio portal. Com menos de 3 matérias não há ranking: estado vazio honesto, nada é simulado.
-    async getTrending(janela) {
+    async getTrending(janela, o) {
       const r = await list({ limit: 10, offset: 0, maisLidas: janela });
+      if (r.unavailable && o?.exigir) throw new Error('ranking indisponível');
       return r.items.length >= MINIMO_EM_ALTA ? r.items.map(mapListItem) : [];
     },
     getLatest: (q) => page(q ?? {}),
@@ -383,6 +394,31 @@ export function createApiSlice(baseUrl: string, fetchImpl: typeof fetch = fetch)
     async getRelated(article, limit = 3) {
       const r = await page({ pageSize: limit + 1, editoriaSlug: article.editoriaSlug });
       return r.items.filter((a) => a.slug !== article.slug).slice(0, limit);
+    },
+    async listAcervo(): Promise<ArticleRef[] | null> {
+      const res = await get('/api/publico/materias?campos=leves', 'acervo');
+      if (!res) return null;
+      if (!res.ok) {
+        logFalha('acervo', `status ${res.status}`);
+        return null;
+      }
+      try {
+        const j = (await res.json()) as { data?: unknown; total?: unknown };
+        // API que não conhece `campos=leves` responde uma página só: acervo incompleto não garante os links, vale a regra anterior
+        if (!Array.isArray(j.data) || j.total !== j.data.length) throw new Error('formato');
+        return j.data.filter(isRawRef).map((r) => ({
+          slug: r.slug, title: r.titulo, summary: typeof r.resumo === 'string' ? r.resumo : '', editoriaSlug: r.editoria, publishedAt: r.publicadoEm, sponsored: r.patrocinado === true,
+        }));
+      } catch {
+        logFalha('acervo', 'resposta inválida');
+        return null;
+      }
+    },
+    async getCards(slugs) {
+      if (!slugs.length) return [];
+      const r = await list({ slugs: slugs.join(','), limit: slugs.length });
+      if (r.unavailable) return null;
+      return slugs.flatMap((s) => r.items.find((i) => i.slug === s) ?? []).map(mapListItem);
     },
     async search(q, pageNo = 1) {
       const term = q.trim().slice(0, 100);

@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { WithSidebar } from '../_components/Sidebar';
 import { ErrorState } from '../_components/states';
-import { AdSlot, EmptyState, MockTag, PageHead } from '../_components/ui';
-import { eventWhen, eventWhere, isUpcoming, noon } from '../_lib/events';
-import { dayOf, formatDate, monthAbbrev } from '../_lib/format';
+import { EventRow } from '../_components/EventRow';
+import { PaginaLd } from '../_components/PaginaLd';
+import { AdSlot, EmptyState, PageHead } from '../_components/ui';
+import { isUpcoming, noon } from '../_lib/events';
+import { formatDate } from '../_lib/format';
 import { editoriaName } from '../_lib/editorias';
 import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
 import { SelectFiltro } from '../_components/SelectFiltro';
@@ -13,8 +15,7 @@ import { getSource } from '../_lib/source';
 import { robotsDoFiltro } from '../_lib/lista-vazia';
 import { metadadosPagina } from '../_seo/paginas';
 import type { EventItem } from '../_lib/types';
-import { BlocoData, EstadoErro, EstadoVazio, Selo } from '@ln/ui';
-import { diaSP } from '@ln/intelligence';
+import { EstadoErro, EstadoVazio } from '@ln/ui';
 import { runtimeFlags } from '@/lib/runtime-flags';
 
 /**
@@ -35,54 +36,16 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return { ...base, ...robotsDoFiltro([sp.filtro, sp.regiao, sp.cidade, sp.mes, sp.segmento]) };
 }
 
+const TITULO = 'Agenda';
+const LEAD = 'Eventos do mercado de fidelidade, viagens, varejo e pagamentos, com data, local e link da fonte.';
+const TRILHA = [{ label: TITULO }];
+
 interface AgendaBusca {
   filtro?: string;
   regiao?: string;
   cidade?: string;
   mes?: string;
   segmento?: string;
-}
-
-function EventRow({ ev, ln }: { ev: EventItem; ln?: boolean }) {
-  if (ln) {
-    return (
-      <li data-testid="event-row">
-        <article className="lnk-item">
-          <BlocoData iso={diaSP(noon(ev.startsAt))} />
-          <div className="lnk-item__corpo">
-            <h3 className="lnk-item__titulo">
-              {ev.mock && <MockTag />}
-              <Link href={`/agenda/${encodeURIComponent(ev.slug)}`}>{ev.title}</Link>
-            </h3>
-            <div className="lnk-item__meta">
-              <time dateTime={ev.startsAt}>{eventWhen(ev)}</time><span aria-hidden="true">·</span><span>{eventWhere(ev)}</span>
-              {ev.organizer ? <><span aria-hidden="true">·</span><span>{ev.organizer}</span></> : null}
-              {ev.sponsored ? <Selo tipo="patrocinado" /> : null}
-            </div>
-          </div>
-        </article>
-      </li>
-    );
-  }
-  return (
-    <li className="pt-event" data-testid="event-row">
-      <div className="pt-date" aria-hidden="true">
-        <b>{dayOf(noon(ev.startsAt))}</b>
-        <span>{monthAbbrev(noon(ev.startsAt))}</span>
-      </div>
-      <div>
-        <h3 style={{ marginBottom: 4 }}>
-          {ev.mock && <MockTag />}
-          <Link href={`/agenda/${encodeURIComponent(ev.slug)}`}>{ev.title}</Link>
-        </h3>
-        <div className="pt-meta">
-          <time dateTime={ev.startsAt}>{eventWhen(ev)}</time> · {eventWhere(ev)}
-          {ev.organizer ? <> · {ev.organizer}</> : null}
-          {ev.sponsored ? <> · <span className="pt-sponsored">Patrocinado</span></> : null}
-        </div>
-      </div>
-    </li>
-  );
 }
 
 /** Rótulo de mês do filtro: "2026-12" -> "Dez 2026". */
@@ -162,6 +125,7 @@ async function AgendaList({ atual, ln }: { atual: AgendaBusca; ln?: boolean }) {
 
   return (
     <div>
+      <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/agenda" trilha={TRILHA} itens={list.unavailable ? [] : [...upcoming, ...past].map((e) => ({ nome: e.title, path: `/agenda/${encodeURIComponent(e.slug)}` }))} />
       {list.unavailable && ln ? (
         <EstadoErro href={hrefFiltro(filtro, {})}>
           <strong>Não conseguimos carregar a agenda agora.</strong> A agenda não respondeu. Isso não significa que não haja eventos: tente novamente em instantes.
@@ -218,9 +182,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
     <div data-estilo={ln ? 'ln' : undefined} style={{ display: 'contents' }}>
       <AdSlot slot="topo" />
       <PageHead
-        title="Agenda"
-        lead="Eventos do mercado de fidelidade, viagens, varejo e pagamentos, com data, local e link da fonte."
-        crumbs={[{ label: 'Agenda' }]}
+        title={TITULO}
+        lead={LEAD}
+        crumbs={TRILHA}
       />
       <WithSidebar>
         {/* Sem Suspense/esqueleto: sem JavaScript o esqueleto ficava no lugar da lista (decisão do PM sobre a recomendação da UI/UX). */}

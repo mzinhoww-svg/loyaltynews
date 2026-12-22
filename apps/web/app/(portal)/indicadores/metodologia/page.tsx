@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
+import { PaginaLd } from '../../_components/PaginaLd';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export default function MetodologiaPage() {
   if (!marketDataAtivo()) notFound();
   return (
     <>
+      <PaginaLd nome="Metodologia do Market Data" path="/indicadores/metodologia" trilha={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Metodologia' }]} />
       <PageHead title="Metodologia do Market Data" lead="O que contamos, o que deixamos de fora e quando um número pode aparecer." crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Metodologia' }]} />
       <section className="mk-grupo">
         <h2>O que é uma campanha</h2>

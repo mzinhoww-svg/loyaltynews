@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ogImagemPadrao } from '../_lib/seo';
+import { ogImagemPadrao, type OgImagem } from '../_lib/seo';
 import { SITE_NAME, SITE_URL } from '../_lib/site';
 import { tituloSeo } from '../_lib/seo-textos';
 import { getSource } from '../_lib/source';
@@ -25,11 +25,13 @@ export interface PaginaSeo {
   path: string;
   type?: 'website' | 'profile' | 'article';
   noindex?: boolean;
+  /** Imagem própria da página: vence a do site publicada no Studio, que é genérica. */
+  imagem?: OgImagem;
 }
 
 export async function metadadosPagina(p: PaginaSeo): Promise<Metadata> {
   const ogPublicada = (await getSource().getSiteConfig())?.seo?.ogImage;
-  const imagem = ogPublicada ? { url: ogPublicada } : OG_PADRAO;
+  const imagem = p.imagem ?? (ogPublicada ? { url: ogPublicada } : OG_PADRAO);
   return {
     title: tituloSeo(p.title),
     description: p.description,

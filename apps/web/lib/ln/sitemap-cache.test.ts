@@ -32,7 +32,7 @@ const { default: sitemap } = await import('../../app/(portal)/sitemap');
 const materias = async () => (await sitemap()).map((e) => e.url).filter((u) => u.includes('/noticia/')).map((u) => u.split('/').pop());
 
 beforeEach(() => { Object.assign(estado, { total: 250, paginaFora: 0, leituras: 0 }); vi.stubEnv('APP_ENV', 'production'); vi.stubEnv('LN_CACHE_LEITURA', 'on'); esquecerCache(); });
-afterEach(() => { esquecerCache(); vi.unstubAllEnvs(); });
+afterEach(() => { esquecerCache(); vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 it('lê as três páginas na ordem e a segunda visita não relê', async () => {
   const a = await materias();
@@ -44,10 +44,14 @@ it('lê as três páginas na ordem e a segunda visita não relê', async () => {
   expect(estado.leituras).toBe(3);
 });
 
-it('página que falhou: responde com o que leu, mas não guarda', async () => {
+it('página que falhou: responde com o que leu, sem remontar a cada pedido, e em 60 s tenta de novo', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
   estado.paginaFora = 2;
   expect(await materias()).toHaveLength(150);
   estado.paginaFora = 0;
+  expect(await materias()).toHaveLength(150);
+  expect(estado.leituras).toBe(3);
+  vi.setSystemTime(Date.now() + 60_000);
   expect(await materias()).toHaveLength(250);
   const lidas = estado.leituras;
   await materias();

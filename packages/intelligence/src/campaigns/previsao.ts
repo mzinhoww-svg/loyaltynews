@@ -18,9 +18,11 @@ export type StatusCampanha = 'proxima' | 'ativa' | 'encerrada';
 export type Faixa = 'baixa' | 'media' | 'alta';
 
 /** Data (AAAA-MM-DD) de um instante no fuso de São Paulo. */
+/** Um só para o processo: criar o formatador custa 40 vezes a conta em si, e as listas passam aqui milhares de vezes. */
+const DIA_SP = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_SP, year: 'numeric', month: '2-digit', day: '2-digit' });
 export function diaSP(instante: string | Date): string {
   const d = typeof instante === 'string' ? new Date(instante) : instante;
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_SP, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d);
+  const p = DIA_SP.formatToParts(d);
   const v = (t: string) => p.find((x) => x.type === t)!.value;
   return `${v('year')}-${v('month')}-${v('day')}`;
 }

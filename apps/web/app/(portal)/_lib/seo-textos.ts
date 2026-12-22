@@ -6,9 +6,8 @@ import type { ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import type { CampanhaPublica } from '@/lib/ln/campanhas';
 import { diaSP } from './dia-sp';
 import { SITE_NAME } from './site';
+import { DESCRICAO_MAX, TITULO_MAX, descricaoSeo, primeiroQueCabe } from './corte-texto';
 
-/** O Google corta o título por volta de 60 a 65 caracteres. */
-export const TITULO_MAX = 65;
 
 /** `<title>` com o nome do site só quando cabe; título longo vai sozinho (o nome do site já aparece no resultado). */
 export function tituloSeo(titulo: string): NonNullable<Metadata['title']> {
@@ -55,6 +54,7 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
   const agora = vigente
     ? `Há bônus de transferência ${rota} no ar${vigente.bonus !== null ? `: até ${pct(vigente.bonus)}` : ''}${vigente.ate ? `, válido até ${dia(vigente.ate)}` : ''}.`
     : `Não há bônus de transferência ${rota} registrado no ar neste momento.`;
+  const agoraCurto = vigente ? agora : `Sem bônus de transferência ${rota} no ar neste momento.`;
   const anterior = ultima ? `${vigente ? 'A campanha anterior' : 'A última campanha'} foi registrada em ${dia(ultima.vistaEm)}${ultima.bonus !== null ? `, com até ${pct(ultima.bonus)}` : ''}${ultima.todosOsParceiros && n.origem ? ' para todos os parceiros' : ''}.` : null;
   const media = r && r.campanhas12m > 0
     ? r.campanhas12m === 1 ? `Em 12 meses foi registrada 1 campanha${r.maximo12m !== null ? `, com bônus de até ${pct(r.maximo12m)}` : ''}.`
@@ -66,7 +66,7 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
     ...(media ? [{ p: `Qual é o bônus médio ${rota}?`, r: junta(media, r?.campanhasTotal && r.desde && r.mediaTotal != null ? `No histórico desde ${mesPorExtenso(r.desde)}, a média é de ${pct(r.mediaTotal)} em ${plural(r.campanhasTotal, 'campanha', 'campanhas')}.` : null) }] : []),
     ...(volta ? [{ p: 'Quando costuma voltar?', r: junta(volta, r?.diasDesdeUltima === 0 ? 'A mais recente começou hoje.' : r?.diasDesdeUltima != null ? `A mais recente começou há ${plural(r.diasDesdeUltima, 'dia', 'dias')}.` : null, 'É uma média do histórico, não uma promessa do programa.') }] : []),
   ];
-  return { titulo: tituloDoPar(n), descricao: junta(agora, media), abertura: junta(agora, anterior, media, volta), perguntas };
+  return { titulo: tituloDoPar(n), descricao: descricaoSeo(primeiroQueCabe([junta(agora, media), junta(agoraCurto, media), agoraCurto], DESCRICAO_MAX), anterior ?? ''), abertura: junta(agora, anterior, media, volta), perguntas };
 }
 
 /** Nomes do par a partir do rótulo e da chave: a chave manda; o rótulo só completa programa fora do cadastro. */
@@ -78,8 +78,19 @@ export function nomesDoPar(d: Pick<ParDetalhe, 'chave' | 'rotulo'>): NomesDoPar 
 
 // ---------------------------------------------------------------- campanhas
 
-/** Título da campanha com mês e ano do início: a mesma combinação volta várias vezes por ano com o mesmo nome. */
-export const tituloCampanha = (c: Pick<CampanhaPublica, 'titulo' | 'inicio'>): string => `${c.titulo} (${mesPorExtenso(c.inicio)})`;
+/**
+ * Título da campanha com mês e ano do início: a mesma combinação volta várias vezes por ano com o mesmo nome. Se outra do mesmo mês
+ * (`irmas`, a lista de campanhas) ficaria com o título igual, entra o dia de início.
+ * Desvio da arquitetura: ela previa o tipo da oferta em `tituloDoPar`, mas os títulos repetidos eram destas campanhas, do mesmo tipo.
+ */
+export function tituloCampanha(c: Pick<CampanhaPublica, 'titulo' | 'inicio'>, irmas: readonly Pick<CampanhaPublica, 'titulo' | 'inicio'>[] = []): string {
+  const mes = mesPorExtenso(c.inicio);
+  const repetiria = irmas.some((x) => x.titulo === c.titulo && x.inicio !== c.inicio && mesPorExtenso(x.inicio) === mes);
+  const quando = repetiria ? [`início em ${dia(c.inicio)}`, dia(c.inicio)] : [mes, `${mes.slice(0, 3)}/${mes.slice(-4)}`];
+  // "Itaú (Pontos Itaú / Iupp)" vira "Itaú" só quando o nome inteiro não cabe; o bônus e a data nunca saem
+  const semParenteses = c.titulo.replace(/ \([^)]+\)/g, '');
+  return primeiroQueCabe([c.titulo, semParenteses, semParenteses.replace(/ com até ([\d.,]+%) de bônus$/, ', até $1')].flatMap((t) => quando.map((q) => `${t} (${q})`)));
+}
 
 /**
  * Campanhas no índice. Padrão: todas (LN 2027, Fase 2: o histórico tem valor de busca). Com LN_SEO_CAMPANHAS_REPETIDAS=noindex, das

@@ -1,9 +1,8 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { ImageResponse } from 'next/og';
 import { getEditoria } from '../../../(portal)/_lib/editorias';
 import { getSource } from '../../../(portal)/_lib/source';
 import { OG_COLORS, OgCardRefusal, planejarOgCard } from '../../../../lib/og-card';
+import { textoSeguro } from '../../../../lib/og-pagina';
+import { FilaDeOgCheia, desenharPng, irParaPadrao, umaPorChave } from '../../../../lib/og-render';
 
 /**
  * OG image por matéria (1200×630, PNG real via next/og), desenhada com os tokens do design system.
@@ -14,25 +13,6 @@ import { OG_COLORS, OgCardRefusal, planejarOgCard } from '../../../../lib/og-car
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const FONTES = ['inter-og-regular.ttf', 'inter-og-bold.ttf'] as const;
-
-/** Lê a Inter estática do pacote de marca; o start da Vertra roda na raiz do repo, o npm workspace em apps/web. */
-function fonte(nome: string): Buffer {
-  const raiz = process.cwd();
-  const caminhos = [join(raiz, 'public', 'fonts', nome), join(raiz, 'apps', 'web', 'public', 'fonts', nome)];
-  for (const caminho of caminhos) {
-    // O Turbopack não precisa rastrear o projeto inteiro: os TTF vivem em public/, que é copiado para o deploy.
-    if (existsSync(/* turbopackIgnore: true */ caminho)) return readFileSync(/* turbopackIgnore: true */ caminho);
-  }
-  throw new Error(`fonte de OG ausente: ${nome}`);
-}
-
-let fontes: { regular: Buffer; bold: Buffer } | null = null;
-function carregarFontes() {
-  fontes ??= { regular: fonte(FONTES[0]), bold: fonte(FONTES[1]) };
-  return fontes;
-}
-
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { article } = await getSource().getArticle(slug);
@@ -41,15 +21,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const editoria = getEditoria(article.editoriaSlug)?.name ?? article.editoriaSlug;
   let plano;
   try {
-    plano = planejarOgCard({ title: article.title, editoria, credit: article.authorLabel, publishedAt: article.publishedAt });
+    // letra fora da fonte faria o desenho buscar outra na rede, sem prazo, com a vaga presa
+    plano = planejarOgCard({ title: textoSeguro(article.title), editoria: textoSeguro(editoria), credit: textoSeguro(article.authorLabel), publishedAt: article.publishedAt });
   } catch (erro) {
     if (erro instanceof OgCardRefusal) return new Response(erro.message, { status: 422 });
     throw erro;
   }
 
-  const { regular, bold } = carregarFontes();
-  return new ImageResponse(
-    (
+  const card = (
       <div
         style={{
           width: '100%',
@@ -85,15 +64,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           <div style={{ fontSize: 24, fontWeight: 700, color: OG_COLORS.headline }}>{plano.site}</div>
         </div>
       </div>
-    ),
-    {
-      width: plano.width,
-      height: plano.height,
-      fonts: [
-        { name: 'Inter', data: regular, weight: 400, style: 'normal' },
-        { name: 'Inter', data: bold, weight: 700, style: 'normal' },
-      ],
-      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60' },
-    },
   );
+  try {
+    // mesmas vagas dos outros cards (lib/og-render): o limite de desenhos é do processo
+    const png = await umaPorChave(`noticia:${JSON.stringify(plano)}`, () => desenharPng(card));
+    return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60' } });
+  } catch (erro) {
+    return irParaPadrao(erro instanceof FilaDeOgCheia ? 'no-store' : 'public, max-age=60');
+  }
 }

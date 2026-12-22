@@ -23,6 +23,12 @@ export const emptySource: PortalSource = {
   async getRelated() {
     return [];
   },
+  async listAcervo() {
+    return null;
+  },
+  async getCards() {
+    return null;
+  },
   async search(_q, page) {
     return emptyPage(page);
   },

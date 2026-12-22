@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
+import { PaginaLd } from '../../_components/PaginaLd';
 import { CartaoPar, EstadoEspera, SeloFonte, diaMes } from '../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerCampanhas } from '../../_lib/campanhas';
@@ -30,14 +31,16 @@ export default async function TransferenciasPage({ searchParams }: Props) {
   const sp = (await searchParams) ?? {};
   const filtro = String(sp.origem ?? '').slice(0, 30);
   const d = await lerCampanhas();
+  const ld = <PaginaLd tipo="CollectionPage" nome="Transferências bonificadas" path="/indicadores/transferencias" trilha={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências' }]} />;
   const proposta = propostaDe(sp.proposta);
   if (proposta && d) {
     const q = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string' && e[0] !== 'proposta')).toString();
-    return <TransferenciasProposta p={proposta} d={d} f={lerFiltrosTransf(sp)} sp={q ? `?${q}` : ''} />;
+    return <>{ld}<TransferenciasProposta p={proposta} d={d} f={lerFiltrosTransf(sp)} sp={q ? `?${q}` : ''} /></>;
   }
   if (!d) {
     return (
       <>
+        {ld}
         <PageHead title="Transferências bonificadas" lead="Para cada par de programas, o bônus de agora comparado com os últimos 12 meses." crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências' }]} />
         <EstadoEspera titulo="Histórico indisponível no momento">Tente de novo em alguns minutos.</EstadoEspera>
       </>
@@ -51,6 +54,7 @@ export default async function TransferenciasPage({ searchParams }: Props) {
   const agora = diaTxt(d.atualizadoEm);
   return (
     <>
+      {ld}
       <PageHead
         title="Transferências bonificadas"
         lead="Para cada par, o bônus de agora comparado com os últimos 12 meses: vale a pena ou é melhor esperar."

@@ -7,20 +7,24 @@ import { materiaQueFicou } from '@/lib/materias-unificadas';
 import { Fragment, cache } from 'react';
 import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
+import { ListaMaterias } from '../../_components/ListaMaterias';
+import { MateriasVizinhas } from '../../_components/MateriasVizinhas';
 import { NestaMateria, programasCitados } from '../../_components/NestaMateria';
 import { TheLoyalForm } from '../../the-loyal/TheLoyalForm';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { comEmails } from '../../_components/Email';
 import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
+import { lerLinksDaMateria } from '../../_lib/acervo';
 import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
 import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
-import { breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
+import { autorLd, breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
 import { regrasDeLink } from '../../_lib/links-materia';
 import { lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { tituloSeo } from '../../_lib/seo-textos';
+import { descricaoSeo, tituloCurtoMateria } from '../../_lib/corte-texto';
 import { ofertaEncerradaEm } from '../../_lib/oferta-encerrada';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
@@ -42,8 +46,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/noticia/${a.slug}`;
   const imagem = ogImagemDaMateria(a);
   return {
-    title: tituloSeo(a.title),
-    description: a.summary,
+    title: tituloSeo(tituloCurtoMateria(a.title)),
+    description: descricaoSeo(a.summary ?? '', a.subtitle ?? a.body[0]?.text),
     alternates: { canonical: url },
     // Conteúdo MOCK nunca deve ser indexado. Sem `robots` a matéria HERDA o do layout (index,follow + prévia grande em produção indexável; noindex fora):
     // `robots: undefined` sobrescrevia o do layout e a matéria ficava sem a meta.
@@ -80,8 +84,8 @@ export default async function ArticlePage({ params }: Props) {
   }
   if (!a) notFound();
   const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
-  const [related, programas, site, citados] = await Promise.all([
-    src.getRelated(a, 3),
+  const [links, programas, site, citados] = await Promise.all([
+    lerLinksDaMateria(a),
     programasDeExemplo() ? null : lerListaProgramas(),
     src.getSiteConfig(),
     programasCitados(textoCompleto),
@@ -102,7 +106,7 @@ export default async function ArticlePage({ params }: Props) {
     datePublished: a.publishedAt,
     dateModified: a.updatedAt ?? a.publishedAt,
     articleSection: editoriaName(a.editoriaSlug),
-    author: { '@type': 'Organization', name: a.authorLabel },
+    author: autorLd(a.authorLabel),
     publisher: PUBLISHER_LD,
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/noticia/${a.slug}` },
     url: `${SITE_URL}/noticia/${a.slug}`,
@@ -177,7 +181,7 @@ export default async function ArticlePage({ params }: Props) {
           )}
           {a.image && (
             <figure className="pt-figure" data-testid="article-image">
-              <img src={a.image.src} alt={a.image.alt} />
+              <img src={a.image.src} alt={a.image.alt} width={1200} height={675} fetchPriority="high" />
               <figcaption>
                 {a.image.label && (
                   <strong className="pt-img-label" data-testid="image-label">
@@ -242,13 +246,21 @@ export default async function ArticlePage({ params }: Props) {
               />
             </div>
           )}
-          {related.length > 0 && (
-            <Section title="Continue lendo">
-              <ArticleGrid items={related} cols={3} />
-              <p>
-                <Link className="pt-more" href={`/editoria/${a.editoriaSlug}`}>Mais de {editoriaName(a.editoriaSlug)} →</Link>
-              </p>
+          {links.relacionadas.length > 0 && (
+            <Section title="Continue lendo" id="continue-lendo">
+              <ArticleGrid items={links.relacionadas} cols={3} />
             </Section>
+          )}
+          {links.mais.length > 0 && (
+            <Section title={links.mais.every((m) => m.editoriaSlug === a.editoriaSlug) ? 'Mais desta editoria' : 'Leia também'} id="mais-materias">
+              <ListaMaterias itens={links.mais} />
+            </Section>
+          )}
+          <MateriasVizinhas anterior={links.anterior} proxima={links.proxima} />
+          {links.relacionadas.length + links.mais.length > 0 && (
+            <p>
+              <Link className="pt-more" href={`/editoria/${a.editoriaSlug}`}>Mais de {editoriaName(a.editoriaSlug)} →</Link>
+            </p>
           )}
         </article>
         </WithSidebar>

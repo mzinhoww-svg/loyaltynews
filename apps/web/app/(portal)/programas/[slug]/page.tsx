@@ -6,10 +6,14 @@ import Link from 'next/link';
 import { Breadcrumb } from '@ln/ui';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
+import { compartilhar, ogDoPrograma } from '../../_lib/og-dados';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
 import { tituloSeo } from '../../_lib/seo-textos';
-import { lerDetalhePrograma, programasDeExemplo } from '../../_lib/programas';
+import { materiasDoPrograma, materiasPorSlug } from '../../_lib/acervo';
+import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
+import { outrosProgramas } from '../../_lib/outros-programas';
+import { lerDetalhePrograma, lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
 import { lerCampanhasDoPrograma } from '../../_lib/campanhas-ln';
 import { contaLigada } from '../../_lib/conta-ln';
@@ -26,9 +30,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return { title: 'Página não encontrada' };
   const n = d.programa.nome;
   return {
-    title: tituloSeo(`${n}: regras, clube, parceiros e mudanças`),
-    description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`,
+    title: tituloSeo(primeiroQueCabe([`${n}: regras, clube, parceiros e mudanças`, `${n}: regras, clube e parceiros`, `${n}: regras e parceiros`, n])),
+    description: descricaoSeo(`Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`),
     alternates: { canonical: `/programas/${d.programa.slug}` },
+    ...compartilhar('programa', d.programa.slug, `/programas/${d.programa.slug}`, ogDoPrograma(d.programa, programasDeExemplo())),
   };
 }
 
@@ -38,15 +43,21 @@ export default async function ProgramaPage({ params }: Props) {
   const p = d.programa;
   const src = getSource();
   const exemplo = programasDeExemplo();
-  const lerNoticias = async () => (await Promise.all(d.noticias.slice(0, 12).map(async (slug) => {
-    const r = await src.getArticle(slug).catch(() => null);
-    return r && 'article' in r && r.article ? { titulo: r.article.title, href: `/noticia/${r.article.slug}`, data: r.article.publishedAt } : null;
-  }))).filter((x): x is { titulo: string; href: string; data: string } => x !== null).sort((a, b) => b.data.localeCompare(a.data));
-  const [noticias, resumo, mercado] = await Promise.all([
+  const lerNoticias = async () => {
+    const slugs = d.noticias.slice(0, 12);
+    const itens = (await materiasPorSlug(slugs)) ?? (await src.getCards(slugs)) ?? [];
+    return itens.map((m) => ({ titulo: m.title, href: `/noticia/${m.slug}`, data: m.publishedAt })).sort((x, y) => y.data.localeCompare(x.data));
+  };
+  const [confirmadas, citam, lista, resumo, mercado] = await Promise.all([
     lerNoticias(),
+    materiasDoPrograma(p.slug),
+    lerListaProgramas(),
     lerCampanhasDoPrograma({ slug: p.slug, motorId: d.motorId ?? null }),
     !exemplo && campanhasPublicasAtivas() ? lerCampanhas() : null,
   ]);
+  // primeiro as confirmadas pela redação; as que só citam o programa completam até 6
+  const noticias = [...confirmadas, ...citam.map((m) => ({ titulo: m.title, href: `/noticia/${m.slug}`, data: m.publishedAt })).filter((m) => !confirmadas.some((x) => x.href === m.href)).slice(0, Math.max(0, 6 - confirmadas.length))];
+  const outros = outrosProgramas(p, lista?.programas ?? [], new Set(p.parceiros.flatMap((x) => (x.slug ? [x.slug] : []))));
   const idMotor = d.motorId ?? resumo?.ativas.flatMap((c) => [c.origem, c.destino]).find((x) => x?.slug === p.slug)?.id ?? null;
   // atalho para os bônus de transferência do programa, só quando a página existe (programa aparece em algum par público)
   const pares = idMotor ? mercado?.pares ?? [] : [];
@@ -64,7 +75,7 @@ export default async function ProgramaPage({ params }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: p.nome }]} />
       <EventosLn evento="programa_aberto" props={{ program_slug: p.slug }} comOrigem />
-      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} conta={contaLigada()} />
+      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} outros={outros} conta={contaLigada()} />
     </div>
   );
 }

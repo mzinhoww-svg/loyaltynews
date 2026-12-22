@@ -443,11 +443,20 @@ export function provenienciaDoArtigo(row: { publicadoEm: Date | null }, fontes: 
   return { fonte, dataPublicacao: row.publicadoEm, dataValidacao };
 }
 
+/** Data da última correção de cada matéria corrigida (a mesma da errata). */
+async function ultimasCorrecoes(db: Db, ids: string[]): Promise<Map<string, Date>> {
+  if (!ids.length) return new Map();
+  const t = schema.articleTransitions;
+  const linhas = await db.select({ id: t.articleId, em: t.at }).from(t).where(and(inArray(t.articleId, ids), eq(t.para, 'corrigido'))).orderBy(asc(t.at));
+  return new Map(linhas.map((l) => [l.id, l.em]));
+}
+
 /** Cartão público da matéria (o MESMO formato da listagem `/api/publico/materias`): serve a listagem e a home resolvida em `/api/publico/site`. */
 export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
-  const [imagens, fontes] = await Promise.all([
+  const [imagens, fontes, correcoes] = await Promise.all([
     publicImagesOf(db, rows.map((r) => publishableImage(r.imagem)), now),
     fontesOfMany(db, rows.map((r) => r.id)),
+    ultimasCorrecoes(db, rows.filter((r) => r.status === 'corrigido').map((r) => r.id)),
   ]);
   return rows.map((r, i) => {
     const fontesDaMateria = fontes.get(r.id) ?? [];
@@ -466,6 +475,7 @@ export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
       dataPublicacao: r.publicadoEm,
       dataValidacao: dataDeValidacao(fontesDaMateria),
       corrigida: r.status === 'corrigido',
+      corrigidaEm: correcoes.get(r.id) ?? null,
       imagem: imageCard(imagens[i]),
       fontes: fontesDaMateria,
     };
@@ -511,11 +521,16 @@ async function maisLidas(db: Db, janela: keyof typeof DIAS_DA_JANELA, now: Date)
   return linhas.map((l) => l.path.slice('/noticia/'.length));
 }
 
+/** Teto da listagem leve: o mesmo do sitemap (50 páginas de 100). */
+const MAX_LEVES = 5000;
+/** Slugs de uma matéria por vírgula (cartões que o portal já escolheu). */
+const SlugsPedidos = z.string().max(3000).transform((v) => v.split(',').filter(Boolean)).pipe(z.array(z.string().max(250)).min(1).max(12));
+
 export const publicListArticles: RouteFn = async (_req, c) => {
   // `tipo` (tipo de conteúdo: noticia, flash, analise…) combina com editoria, q, limit e offset; o `total` já reflete todos os filtros
   // `q` aparado antes do teto de 100: só espaços vira vazio (400, nunca "lista tudo que tem espaço"); " milhas " busca "milhas"
   const PublicQ = z.string().trim().min(1).max(100).optional();
-  const q = parse(ArticleQuery.pick({ editoria: true }).extend({ q: PublicQ, tipo: ContentType.optional(), maisLidas: z.enum(['24h', '7d', '30d']).optional() }).extend(Paging.shape), queryObject(c.url));
+  const q = parse(ArticleQuery.pick({ editoria: true }).extend({ q: PublicQ, tipo: ContentType.optional(), maisLidas: z.enum(['24h', '7d', '30d']).optional(), campos: z.literal('leves').optional(), slugs: SlugsPedidos.optional() }).extend(Paging.shape), queryObject(c.url));
   const ranking = q.maisLidas ? await maisLidas(c.deps.db, q.maisLidas, c.deps.now()) : null;
   const termo = q.q ? `%${q.q.replace(/[%_\\]/g, '\\$&')}%` : null;
   const where = and(
@@ -527,8 +542,17 @@ export const publicListArticles: RouteFn = async (_req, c) => {
     q.editoria ? eq(schema.articles.editoria, q.editoria) : undefined,
     q.tipo ? eq(schema.articles.tipoConteudo, q.tipo) : undefined,
     ranking ? inArray(schema.articles.slug, ranking) : undefined,
+    q.slugs ? inArray(schema.articles.slug, q.slugs) : undefined,
     termo ? or(ilike(schema.articles.titulo, termo), ilike(schema.articles.resumo, termo)) : undefined, // a busca casa título OU resumo
   );
+  if (q.campos === 'leves') {
+    // links internos do portal (SEO completo, R3): o acervo inteiro, sem corpo, imagem nem fontes; `limit` e `offset` não valem aqui
+    const t = schema.articles;
+    const leves = await c.deps.db
+      .select({ slug: t.slug, titulo: t.titulo, resumo: t.resumo, editoria: t.editoria, publicadoEm: t.publicadoEm, patrocinado: t.patrocinado })
+      .from(t).where(where).orderBy(desc(t.publicadoEm), asc(t.id)).limit(MAX_LEVES);
+    return json({ data: leves, total: leves.length }, 200, { 'cache-control': 'public, max-age=60' });
+  }
   const [rows, [total]] = await Promise.all([c.deps.db
     .select()
     .from(schema.articles)

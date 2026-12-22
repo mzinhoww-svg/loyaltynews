@@ -211,7 +211,7 @@ describe('publicar, versionar, agendar e rollback', () => {
     const dest = h.blocos.find((b: any) => b.tipo === 'destaque');
     expect(dest.materias).toHaveLength(1);
     // mesmo cartão público da listagem /api/publico/materias (F-29): nada interno (id, status, versão, classe de dado, corpo) sai por aqui
-    expect(Object.keys(dest.materias[0]).sort()).toEqual(['assinatura', 'corrigida', 'dataPublicacao', 'dataValidacao', 'editoria', 'fontes', 'imagem', 'patrocinado', 'publicadoEm', 'resumo', 'rotuloPublieditorial', 'slug', 'subtitulo', 'tempoLeituraMin', 'tipoConteudo', 'titulo']);
+    expect(Object.keys(dest.materias[0]).sort()).toEqual(['assinatura', 'corrigida', 'corrigidaEm', 'dataPublicacao', 'dataValidacao', 'editoria', 'fontes', 'imagem', 'patrocinado', 'publicadoEm', 'resumo', 'rotuloPublieditorial', 'slug', 'subtitulo', 'tempoLeituraMin', 'tipoConteudo', 'titulo']);
     expect(h.blocos.find((b: any) => b.tipo === 'publicidade').dimensao).toEqual({ desktop: '1280x150', mobile: ['320x100', '300x250'] });
     await app.db.update(schema.articles).set({ status: 'despublicado' as any }).where(eq(schema.articles.slug, 'materia-no-ar'));
     const h2 = (await publico()).body.data.home;

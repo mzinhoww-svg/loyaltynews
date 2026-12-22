@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { Icone } from '@ln/ui';
 import { diaSP } from '@ln/intelligence';
 import { PageHead } from '../../_components/ui';
+import { PaginaLd } from '../../_components/PaginaLd';
+import { tituloSeo } from '../../_lib/seo-textos';
 import { campanhasLigadas } from '../../_lib/campanhas-ln';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import {
@@ -23,6 +25,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const TITULO = 'Campanhas Pro';
 const LEAD = 'Todas as campanhas de pontos e milhas desde janeiro de 2022, mês a mês, com os contra-ataques marcados.';
+const TRILHA = [{ label: 'Campanhas', href: '/campanhas' }, { label: 'Pro' }];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
@@ -34,7 +37,7 @@ const hora = (s: string) => s.slice(11, 16);
 export async function generateMetadata(): Promise<Metadata> {
   if (!campanhasLigadas()) return { title: 'Página não encontrada' };
   return {
-    title: `${TITULO}: histórico de campanhas de pontos e milhas desde 2022`,
+    title: tituloSeo(`${TITULO}: campanhas de pontos e milhas desde 2022`),
     description: 'Calendário mês a mês de transferências bonificadas, compra de pontos, clubes, acúmulo e resgates desde janeiro de 2022, com contra-ataques entre programas.',
     alternates: { canonical: '/campanhas/pro' },
   };
@@ -149,7 +152,8 @@ export default async function CampanhasProPage({ searchParams }: Props) {
   return (
     <div data-estilo="ln" className="lnk-tela lnp">
       <EventosLn evento="campanhas_pro_vista" props={{ mes: f.mes, filtros_ativos: [f.programa && 'programa', f.tipo && `tipo:${f.tipo}`, f.contra && 'contra'].filter(Boolean).join(',') || 'nenhum', n_resultados: domes.length }} />
-      <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Campanhas', href: '/campanhas' }, { label: 'Pro' }]} />
+      <PaginaLd nome={TITULO} descricao={LEAD} path="/campanhas/pro" trilha={TRILHA} />
+      <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
       <SubmenuCampanhas ativo="pro" />
       <div className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <SeloPremium recurso="campanhas_pro" />
