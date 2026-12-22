@@ -15,4 +15,4 @@ status: complete
 - Contra a linha de base: 188 títulos, 276 descrições, 4 títulos repetidos, 263 imagens de compartilhamento, 386 páginas com poucos links, 11 grupos lentos e 122 datas de sitemap resolvidos. Nenhum problema novo.
 - Avisos aceitos: 130 títulos de matéria ou evento acima de 65 letras, mantidos inteiros porque o corte perderia informação; 32 páginas sem `lastmod` por não terem data confiável; `/agenda` (mediana 890 ms) e `/executivos` (1.734 ms), fora da meta de tempo da spec.
 - CLS em celular simulado: 0 em home, notícias, programa, agenda, par e duas matérias; 0,028 em `/campanhas`.
-- O workflow está ativo no GitHub. A primeira execução agendada ainda não aconteceu na data desta nota.
+- A execução agendada das 09:20 UTC de 22/12 não aconteceu: o GitHub descarta agendamentos deste repositório. A vigia passou a rodar também depois de cada `monitor-producao`, que acontece de 3 a 5 vezes por dia.

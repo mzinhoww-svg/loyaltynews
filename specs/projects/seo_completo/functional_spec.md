@@ -59,7 +59,7 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 
 ## R8. Vigia
 
-- O verificador roda uma vez por dia sobre produção (`.github/workflows/vigia-seo.yml`) e abre a issue "Alerta de SEO". No CI rodam os testes das regras e o teste do sitemap contra as páginas: o portal de teste tem sitemap vazio.
+- O verificador roda todo dia sobre produção (`.github/workflows/vigia-seo.yml`), no próprio agendamento e depois de cada execução do monitor de produção, porque o GitHub descarta agendamentos, e abre a issue "Alerta de SEO". No CI rodam os testes das regras e o teste do sitemap contra as páginas: o portal de teste tem sitemap vazio.
 - O tempo de resposta fica fora da vigia diária, porque é lido de outro país; é medido depois de cada publicação.
 - Falha com código de saída diferente de zero quando R2 a R7 são violados. Lista a página, a regra e o valor.
 - Tolera falha isolada de rede: só acusa após 3 tentativas. Limite de 4 pedidos por vez, para não pesar no site.
