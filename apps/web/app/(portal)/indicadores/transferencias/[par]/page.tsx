@@ -11,6 +11,7 @@ import { propostaDe } from '../../_proposta/ativa';
 import { ParProposta } from '../../_proposta/detalhes';
 import { jsonLdString } from '../../../_lib/jsonld';
 import { breadcrumbLd } from '../../../_lib/seo';
+import { compartilhar, ogDoPar } from '../../../_lib/og-dados';
 import { nomesDoPar, parIndexavel, textosDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
 import { PerguntasDoPar } from '../_components/PerguntasDoPar';
 
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: tituloSeo(d.slug ? t.titulo : d.rotulo),
     description: d.slug ? t.descricao : `Histórico de campanhas de ${d.rotulo}, com o link da fonte.`,
     alternates: { canonical },
+    ...compartilhar('par', d.slug ?? d.chave, canonical, ogDoPar(d)),
     // par que só repete o histórico geral do destino fica no ar, fora do índice (seo-textos)
     ...(parIndexavel(d) ? {} : { robots: { index: false, follow: true } }),
   };

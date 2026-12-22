@@ -116,7 +116,7 @@ export function PortalAd({ position, width, height, desktop = true, mobileFormat
       <DsAdSlot position={position}>
         {ad ? (
           <a href={ad.href} rel="sponsored noopener noreferrer" target="_blank" aria-label={`Publicidade: ${ad.advertiser}`} onClick={() => enviarEvento('patrocinado_clique', { espaco_id: position, local: path })}>
-            <img src={ad.imageSrc} alt={ad.alt} width={ad.width} height={ad.height} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <img src={ad.imageSrc} alt={ad.alt} width={ad.width} height={ad.height} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           </a>
         ) : (
           <span aria-hidden="true" />

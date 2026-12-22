@@ -200,7 +200,7 @@ export async function AdSlot({ slot }: { slot: AdSlotId }) {
   return (
     <DsAdSlot position={AD_POSITION[slot]}>
       <a href={ad.href} rel="sponsored noopener">
-        <img src={ad.imageSrc} alt={ad.alt} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        <img src={ad.imageSrc} alt={ad.alt} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
       </a>
     </DsAdSlot>
   );

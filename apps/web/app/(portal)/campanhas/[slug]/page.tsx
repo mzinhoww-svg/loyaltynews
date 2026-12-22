@@ -7,6 +7,7 @@ import { contaLigada } from '../../_lib/conta-ln';
 import { CriarAlerta } from '../../conta/_components/AcoesConta';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
+import { compartilhar, ogDaCampanha } from '../../_lib/og-dados';
 import { campanhasNoIndice, nomesDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../../_lib/seo-textos';
 import { SITE_URL } from '../../_lib/site';
 import { campanhasDeExemplo, lerDetalheCampanha } from '../../_lib/campanhas-ln';
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: tituloSeo(tituloCampanha(c)),
     description: `${c.titulo}: ${bonus ? `bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta combinação.`,
     alternates: { canonical: `/campanhas/${c.slug}` },
+    ...compartilhar('campanha', c.slug, `/campanhas/${c.slug}`, ogDaCampanha(c, campanhasDeExemplo())),
     // Encerradas continuam indexáveis (o histórico tem valor de busca). Exemplos nunca.
     // LN_SEO_CAMPANHAS_REPETIDAS=noindex deixa só a encerrada mais recente de cada combinação (seo-textos).
     ...(campanhasDeExemplo() ? { robots: { index: false, follow: false } } : campanhasNoIndice([c, ...d.historico]).some((x) => x.slug === c.slug) ? {} : { robots: { index: false, follow: true } }),

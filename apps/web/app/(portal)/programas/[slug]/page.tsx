@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Breadcrumb } from '@ln/ui';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
+import { compartilhar, ogDoPrograma } from '../../_lib/og-dados';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
 import { tituloSeo } from '../../_lib/seo-textos';
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: tituloSeo(`${n}: regras, clube, parceiros e mudanças`),
     description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`,
     alternates: { canonical: `/programas/${d.programa.slug}` },
+    ...compartilhar('programa', d.programa.slug, `/programas/${d.programa.slug}`, ogDoPrograma(d.programa, programasDeExemplo())),
   };
 }
 

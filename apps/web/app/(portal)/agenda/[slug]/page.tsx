@@ -7,6 +7,7 @@ import { ErrorState } from '../../_components/states';
 import { Arrow, MockTag, PageHead } from '../../_components/ui';
 import { eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
 import { jsonLdString } from '../../_lib/jsonld';
+import { ogDoEvento, ogImagemDaPagina } from '../../_lib/og-dados';
 import { metadadosPagina } from '../../_seo/paginas';
 import { getSource } from '../../_lib/source';
 
@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: resumoEvento(ev),
     path: `/agenda/${encodeURIComponent(ev.slug)}`,
     noindex: ev.mock,
+    imagem: ogImagemDaPagina('evento', ev.slug, ogDoEvento(ev)),
   });
 }
 
