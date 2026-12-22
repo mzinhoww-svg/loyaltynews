@@ -349,6 +349,11 @@
 .pt .pt-article .pt-sources li > a { display: flex; align-items: center; min-height: var(--ln-touch-target); font-weight: var(--ln-weight-bold); color: var(--ln-color-primary); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .pt .pt-article .pt-sources .pt-meta { display: block; overflow-wrap: anywhere; }
 
+/* matéria anterior e próxima da editoria: lado a lado; uma embaixo da outra no celular */
+.pt-vizinhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--ln-space-3); margin: var(--ln-space-5) 0 var(--ln-space-4); }
+.pt-vizinhas a { display: grid; align-content: start; gap: 4px; padding: var(--ln-space-3); border: 1px solid var(--ln-color-border); border-radius: var(--ln-radius-md); font-weight: var(--ln-weight-bold); font-size: var(--ln-text-md); line-height: 1.33; color: var(--ln-color-primary); }
+.pt-vizinhas .pt-meta { font-weight: var(--ln-weight-regular, 400); }
+
 @media (min-width: 768px) {
   .pt .pt-article h1 { font-size: 2.5rem; line-height: 1.15; }
   .pt .pt-article .pt-article-sub { font-size: 1.3125rem; line-height: 1.45; }

@@ -46,12 +46,14 @@ export function resumoDaFicha(p: ProgramaPublico): [string, string][] {
   return linhas.filter((l): l is [string, string] => Boolean(l[1]));
 }
 
-export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, conta, linkPrograma = (slug) => `/programas/${slug}` }: {
+export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outros = [], conta, linkPrograma = (slug) => `/programas/${slug}` }: {
   p: ProgramaPublico;
   /** Conta LN ligada (flag lnConta): mostra "Seguir programa" e "Criar alerta". */
   conta?: boolean;
   /** Campanhas ativas e previsões do programa (só com /campanhas ligado). */
   campanhas?: (ResumoDoPrograma & { calendario: string; transferencias?: string | null }) | null;
+  /** Programas do mesmo tipo, para seguir navegando. */
+  outros?: ProgramaPublico[];
   mudancas: MudancaPublica[];
   noticias: { titulo: string; href: string; data?: string }[];
   exemplo?: boolean;
@@ -159,6 +161,13 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
           </ul>
         ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Ainda não há notícias da LN sobre este programa.</p>}
       </Painel>
+      {outros.length ? (
+        <Painel titulo="Outros programas" id="outros">
+          <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
+            {outros.map((x) => <li key={x.slug}><a className="lnk-chip" href={linkPrograma(x.slug)}><SeloLogo nome={x.nome} src={logoDoCadastro(x)} />{x.nome}</a></li>)}
+          </ul>
+        </Painel>
+      ) : null}
       <p className="lnk-ajuda"><Icone nome="info" tamanho={14} /> Dados conferidos pela redação com a fonte citada em cada bloco. Viu algo desatualizado? <a href="/contato">Avise a redação</a>.</p>
     </div>
   );

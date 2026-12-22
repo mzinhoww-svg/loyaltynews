@@ -182,6 +182,12 @@ export const mockSource: PortalSource = {
       articles.filter((a) => a.slug !== article.slug && a.editoriaSlug !== article.editoriaSlug),
     ).slice(0, limit);
   },
+  async listAcervo() {
+    return articles;
+  },
+  async getCards(slugs) {
+    return slugs.flatMap((s) => articles.find((a) => a.slug === s) ?? []);
+  },
   async search(q, page) {
     const n = normalize(q.trim());
     if (!n) return paginate([], page);

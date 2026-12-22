@@ -9,7 +9,8 @@ import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
 import { campanhasNoIndice, nomesDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../../_lib/seo-textos';
 import { SITE_URL } from '../../_lib/site';
-import { campanhasDeExemplo, lerDetalheCampanha } from '../../_lib/campanhas-ln';
+import { campanhasDeExemplo, lerDetalheCampanha, lerListaCampanhas } from '../../_lib/campanhas-ln';
+import { outrasCampanhas } from '../../_lib/outras-campanhas';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import { dataCurta } from '@/lib/ln/programas';
 import { ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
@@ -40,6 +41,7 @@ export default async function CampanhaPage({ params }: Props) {
   const d = await lerDetalheCampanha((await params).slug);
   if (!d) notFound();
   const c = d.campanha;
+  const outras = outrasCampanhas(c, (await lerListaCampanhas())?.campanhas ?? [], new Set(d.historico.map((h) => h.slug)));
   const exemplo = campanhasDeExemplo();
   // página do par (todas as campanhas da mesma transferência), quando o Market Data está no ar
   const par = !exemplo && c.tipo === 'transfer_bonus' && c.destino && campanhasPublicasAtivas() ? pairSlug(c.chave) : null;
@@ -129,6 +131,11 @@ export default async function CampanhaPage({ params }: Props) {
         <Painel titulo="Histórico desta combinação" id="historico">
           {d.historico.length ? <ListaCampanhas campanhas={d.historico} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
         </Painel>
+        {outras.length ? (
+          <Painel titulo="Outras campanhas" id="outras">
+            <ListaCampanhas campanhas={outras} compacto />
+          </Painel>
+        ) : null}
         {par ? <p><Link href={`/indicadores/transferencias/${par}`}>{tituloDoPar(nomesDoPar({ chave: c.chave, rotulo: `${c.origem?.nome ?? ''} → ${c.destino?.nome ?? ''}` }))}</Link></p> : null}
         <p><Link href="/campanhas">Ver todas as campanhas</Link></p>
       </div>

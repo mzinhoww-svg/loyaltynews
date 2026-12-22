@@ -7,6 +7,14 @@ export const MAX_LINKS_AUTOMATICOS = 4;
 const OUTROS_TERMOS: Readonly<Record<string, readonly string[]>> = { 'km-de-vantagens': ['Km de Vantagens'], 'pontos-itau': ['Pontos Itaú'], 'premmia': ['Premmia'] };
 const semSufixo = (nome: string) => nome.replace(/\s*\([^)]*\)\s*$/, '').trim();
 
+/** Formas do nome do programa que aparecem nas matérias. */
+export const termosDoPrograma = (p: { slug: string; nome: string }): string[] =>
+  [semSufixo(p.nome), ...(OUTROS_TERMOS[p.slug] ?? [])].filter((t) => t.length >= 3);
+
+/** Expressão que acha qualquer um dos termos como palavra inteira. Maiúsculas contam: "Esfera" é o programa, "na esfera federal" não. */
+export const expressaoDe = (termos: readonly string[]): RegExp =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'u');
+
 export function regrasDeLink(paragrafos: readonly string[], programas: readonly { slug: string; nome: string }[], doStudio: readonly RegraLink[]): RegraLink[] {
   const termosStudio = new Set(doStudio.map((r) => r.term.toLowerCase()));
   const destinosStudio = new Set(doStudio.map((r) => r.href));
@@ -16,10 +24,9 @@ export function regrasDeLink(paragrafos: readonly string[], programas: readonly 
     const href = `/programas/${p.slug}`;
     if (destinosStudio.has(href)) continue;
     let melhor: { regra: RegraLink; pos: number } | null = null;
-    for (const term of [semSufixo(p.nome), ...(OUTROS_TERMOS[p.slug] ?? [])]) {
-      if (term.length < 3 || termosStudio.has(term.toLowerCase())) continue;
-      // maiúsculas contam: "Esfera" é o programa, "na esfera federal" não
-      const m = new RegExp(`(?<![\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').exec(texto);
+    for (const term of termosDoPrograma(p)) {
+      if (termosStudio.has(term.toLowerCase())) continue;
+      const m = expressaoDe([term]).exec(texto);
       if (m && (!melhor || m.index < melhor.pos)) melhor = { regra: { term, href, exato: true }, pos: m.index };
     }
     if (melhor) achados.push(melhor);

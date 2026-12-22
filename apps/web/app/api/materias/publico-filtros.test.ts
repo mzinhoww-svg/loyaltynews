@@ -88,3 +88,18 @@ describe('GET /api/publico/materias com tipo', () => {
     expect((await list({ q: ` ${'x'.repeat(100)} ` })).status).toBe(200); // o teto vale para o termo aparado
   });
 });
+
+describe('GET /api/publico/materias para os links internos', () => {
+  it('campos=leves: o acervo público inteiro, sem corpo, imagem nem fontes', async () => {
+    const r = await list({ campos: 'leves', limit: '1' });
+    expect(slugs(r)).toEqual(['noticia-1', 'analise-1', 'flash-3', 'flash-2', 'flash-1']);
+    expect((r.body as any).total).toBe(5);
+    expect(Object.keys((r.body as any).data[0]).sort()).toEqual(['editoria', 'patrocinado', 'publicadoEm', 'resumo', 'slug', 'titulo']);
+    expect((await list({ campos: 'tudo' })).status).toBe(400);
+  });
+  it('slugs: só as pedidas e publicadas; até 12', async () => {
+    expect(slugs(await list({ slugs: 'flash-1,noticia-1,flash-rascunho,flash-interno,nao-existe' }))).toEqual(['noticia-1', 'flash-1']);
+    expect((await list({ slugs: ',' })).status).toBe(400);
+    expect((await list({ slugs: Array.from({ length: 13 }, (_, i) => `a${i}`).join(',') })).status).toBe(400);
+  });
+});

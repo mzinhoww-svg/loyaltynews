@@ -74,6 +74,9 @@ export interface Article {
   mock?: boolean;
 }
 
+/** Matéria só com o que os links internos usam (sem corpo, imagem nem fontes). */
+export type ArticleRef = Pick<Article, 'slug' | 'title' | 'summary' | 'editoriaSlug' | 'publishedAt' | 'sponsored'>;
+
 export interface Page<T> {
   items: T[];
   page: number;
@@ -351,6 +354,10 @@ export interface PortalSource {
   getLatest(q?: LatestQuery): Promise<Page<Article>>;
   getArticle(slug: string): Promise<ArticleResult>;
   getRelated(article: Article, limit?: number): Promise<Article[]>;
+  /** Todas as matérias publicadas, em campos leves; `null` = a leitura falhou ou a fonte não tem. */
+  listAcervo(): Promise<ArticleRef[] | null>;
+  /** Cartões das matérias pedidas, na ordem pedida; as que saíram do ar ficam de fora. `null` = a leitura falhou. */
+  getCards(slugs: readonly string[]): Promise<Article[] | null>;
   search(q: string, page?: number): Promise<Page<Article>>;
   listEvents(): Promise<EventList>;
   getEvent(slug: string): Promise<EventResult>;
