@@ -23,7 +23,7 @@ function camp(agora: Date, o: { n: string; tipo: TipoCampanha; origem: Prog | nu
   const status = statusDe({ inicio, fim, encerradaNaFonte: false }, agora);
   const hoje = diaSP(agora);
   const dias = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DIA);
-  const bonus = o.bonus !== null ? ` com ${o.bonus}% de bônus` : '';
+  const bonus = o.bonus !== null ? ` com até ${o.bonus}% de bônus` : '';
   return {
     slug: `exemplo-${o.n}`, chave: `${o.tipo}|${o.origem?.id ?? '?'}|${o.destino.id}`, tipo: o.tipo, tipoRotulo: ROTULO_TIPO[o.tipo],
     titulo: o.tipo === 'transfer_bonus' ? `${o.origem?.nome ?? 'Parceiros'} para ${o.destino.nome}${bonus}` : `${ROTULO_TIPO[o.tipo]} ${o.destino.nome}${bonus}`,

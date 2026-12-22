@@ -3,7 +3,7 @@ import { bonusConfiavel, clusterSignals, leituraDoBonus } from '../cluster';
 import type { CampaignSignal } from '../types';
 
 const sinal = (id: string, observedAt: string, bonusPct: number | null, official = false): CampaignSignal => ({
-  id, sourceId: official ? 'smiles' : `blog-${id}`, official, url: `https://fonte.example/${id}`, title: 'Bônus Smiles', observedAt, precision: 'exact',
+  id, sourceId: official ? 'smiles' : `blog-${id}`, official, url: `https://fonte.example/${id}`, title: 'Transferência bonificada para a Smiles', observedAt, precision: 'exact',
   kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct, allPartners: false, flash: false, validFrom: null, validTo: null, confidence: 1,
 });
 

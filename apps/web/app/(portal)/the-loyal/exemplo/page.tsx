@@ -32,7 +32,7 @@ export default async function ExemploPage() {
             <ul className="pt-list">
               {noAr.map((p) => (
                 <li key={p.chave}>
-                  <Link href={`/indicadores/transferencias/${p.slug}`}><strong>{p.rotulo}</strong></Link>: {p.vigente!.bonus !== null ? `${numTxt(p.vigente!.bonus)}% de bônus` : 'bônus não informado'}{p.vigenteAte ? ` até ${diaMes(p.vigenteAte)}` : ''}. <SeloVeredito v={p.veredito} />
+                  <Link href={`/indicadores/transferencias/${p.slug}`}><strong>{p.rotulo}</strong></Link>: {p.vigente!.bonus !== null ? `até ${numTxt(p.vigente!.bonus)}% de bônus` : 'bônus não informado'}{p.vigenteAte ? ` até ${diaMes(p.vigenteAte)}` : ''}. <SeloVeredito v={p.veredito} />
                 </li>
               ))}
             </ul>

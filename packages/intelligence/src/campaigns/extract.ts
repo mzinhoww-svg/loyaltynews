@@ -21,7 +21,10 @@ export const brtDay = (iso: string): string => toBrt(iso).toISOString().slice(0,
 export const brtTime = (iso: string): string => toBrt(iso).toISOString().slice(11, 16);
 
 const BONUS_RE = /(?:ate\s+)?(\d{2,3})\s?%\s*(?:de\s+)?(?:bonus|bonificad|a mais|extra)|bonus\s+(?:de\s+)?(?:ate\s+)?(\d{2,3})\s?%/g;
-const ANY_PCT_RE = /(\d{2,3})\s?%/g;
+/** Percentual solto, para "bônus" sem a frase completa. Desconto, cashback e fração de meta ("25% do padrão") não são bônus. */
+const ANY_PCT_RE = /(?<![\d,.])(\d{2,3})\s?%(?!\s*(?:de\s+)?(?:desconto|off|cashback|pointsback|menos))(?!\s*d[oa]s?\s)/g;
+/** Teto de leitura: compra de pontos passa de 300% (Azul 320%, Smiles 375%); acima de 500% é erro de leitura. */
+const MAX_BONUS = 500;
 
 function kindOf(t: string): CampaignKind | null {
   if (/\bclube\b/.test(t)) return 'club';
@@ -37,12 +40,12 @@ function bonusOf(t: string): number | null {
   let best: number | null = null;
   for (const m of t.matchAll(BONUS_RE)) {
     const v = Number(m[1] ?? m[2]);
-    if (v >= 10 && v <= 300 && (best === null || v > best)) best = v;
+    if (v >= 10 && v <= MAX_BONUS && (best === null || v > best)) best = v;
   }
   if (best === null && /\bbonus\b/.test(t)) {
     for (const m of t.matchAll(ANY_PCT_RE)) {
       const v = Number(m[1]);
-      if (v >= 10 && v <= 300 && (best === null || v > best)) best = v;
+      if (v >= 10 && v <= MAX_BONUS && (best === null || v > best)) best = v;
     }
   }
   return best;
@@ -101,10 +104,46 @@ const FLASH_RE = /\brelampago\b|\b(so|apenas|somente) hoje\b|\bate (hoje|amanha|
  */
 const NOT_A_CAMPAIGN_RE = /\bresumo\b|\bradar ppv\b|\bconfira (as |duas |tres |\d )?(ofertas|promocoes)\b|\bpontos ?\+ ?dinheiro\b|\bpontos mais dinheiro\b|\banunciam parceria\b|\bnova parceria\b/;
 
+/** Matéria sobre o programa, guia, cartão novo ou aviso de crédito: cita pontos e bônus, mas não anuncia oferta. */
+const NOTICIA_RE = /\bcomo (funciona|usar|aproveitar|acumular|juntar)\b|\bqual cartao\b|\bvale a pena\b|\bdiz ceo\b|\b(anuncia|lanca|estreia)\b.*\b(visa|mastercard|cartao|lider|fim)\b|\b(visa|mastercard|cartao)\b.*\bestreia\b|\bnovas regras\b|\bma noticia\b|\b(credita|creditar) o bonus\b|\bloterias?\b/;
+const PCT = '\\d{1,3}(?:,\\d)?\\s?%';
+const DESCONTO_RE = new RegExp(`${PCT}\\s*(?:de )?(?:desconto|off)\\b|\\bdesconto de (?:ate )?${PCT}|\\bpela metade\\b|\\bpointsback\\b`);
+const GANHO_RE = /\b\d+([.,]\d+)?( mil)? (pontos|milhas) (bonus|extras?|por|com|comprando|azul|esfera|livelo|smiles|latam)\b|\b(pontos|milhas) em dobro\b|\bem ate \d+x\b|\b\d+x (mais )?(pontos|milhas)\b|\bacumulo turbinado\b/;
+
+/**
+ * O TÍTULO anuncia a oferta do tipo lido? O resumo cita outras campanhas e outros números: "loterias acumuladas", a troca de um executivo e
+ * o custo do combustível da LATAM apareciam em /campanhas como "Acúmulo turbinado" (conferência com as fontes de 22/12/2026).
+ */
+export function tituloAnunciaOferta(title: string, kind: CampaignKind): boolean {
+  const t = fold(title);
+  const bonus = bonusOf(t) !== null;
+  switch (kind) {
+    // o verbo da transferência ou o percentual de bônus no título; crédito do bônus de campanha passada é notícia
+    case 'transfer_bonus': return !/\bcredita(r)? o bonus\b/.test(t) && (bonus || /\btransf(er|ir)|\benvi(e|o|ar|ando)\b|\bconver(sao|ta|ter)\b/.test(t));
+    case 'points_purchase': return !NOTICIA_RE.test(t) && (bonus || DESCONTO_RE.test(t));
+    case 'club': return !NOTICIA_RE.test(t) && /\bclube\b|\bassin|\bsignature\b/.test(t) && (bonus || DESCONTO_RE.test(t) || GANHO_RE.test(t));
+    // "a partir de 5.300 pontos" é preço de passagem, não desconto
+    case 'award_sale': return !NOTICIA_RE.test(t) && DESCONTO_RE.test(t);
+    case 'accrual': return !NOTICIA_RE.test(t) && (bonus || GANHO_RE.test(t));
+    default: return true;
+  }
+}
+
 /** Vale como leitura de campanha? Usado na extração e de novo ao reagrupar, para limpar leituras gravadas antes desta regra. */
 export function isCampaignSignal(s: Pick<CampaignSignal, 'title' | 'kind' | 'bonusPct'>): boolean {
   if (NOT_A_CAMPAIGN_RE.test(fold(s.title))) return false;
-  return !(s.kind === 'transfer_bonus' && s.bonusPct === null);
+  if (s.kind === 'transfer_bonus' && s.bonusPct === null) return false;
+  return tituloAnunciaOferta(s.title, s.kind);
+}
+
+/**
+ * Bônus que o título sustenta. Título com percentual manda (e desconto não é bônus); sem percentual no título, só a transferência aceita o
+ * número do resumo ("Gere o milheiro Smiles transferindo pontos Livelo"), porque nos outros tipos ele costuma ser de outra campanha.
+ */
+export function bonusDaLeitura(title: string, kind: CampaignKind, doResumo: number | null): number | null {
+  const t = fold(title);
+  if (/\d\s?%/.test(t)) return bonusOf(t);
+  return kind === 'transfer_bonus' || kind === 'other' ? doResumo : null;
 }
 
 export const signalId = (url: string, title: string): string => createHash('sha256').update(`${url}\n${title}`).digest('hex').slice(0, 16);
@@ -119,11 +158,12 @@ export class RuleExtractor implements CampaignExtractor {
     const fromTitle = programsMentioned(item.title);
     const progs = fromTitle.length ? fromTitle : programsMentioned(item.summary ?? '');
     if (!progs.length) return null;
-    const bonusPct = bonusOf(tt) ?? bonusOf(ts);
+    const bonusPct = bonusDaLeitura(item.title, kind, bonusOf(ts));
     // "Livelo dá 100% de bônus para Smiles": hub/banco + aérea + bônus percentual, sem outro mecanismo = transferência
     if (kind === 'other' && bonusPct !== null && progs.some((p) => p.role === 'airline') && progs.some((p) => p.role === 'hub' || p.role === 'bank')) kind = 'transfer_bonus';
     // transferência bonificada sem percentual não é medível (costuma ser matéria sobre a parceria ou o preço do milheiro): fica fora
     if (kind === 'transfer_bonus' && bonusPct === null) return null;
+    if (!tituloAnunciaOferta(item.title, kind)) return null;
     const { origin, destination } = roles(progs, kind);
     const allPartners = ALL_PARTNERS_RE.test(t);
     const flash = FLASH_RE.test(t);

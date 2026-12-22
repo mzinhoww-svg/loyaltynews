@@ -135,7 +135,7 @@ export function CartaoParLn({ p, href, compacto }: { p: ParPublico; href: string
         <span className="mkp-cartao__para"><Icone nome="arrow-right" tamanho={14} /><span className="lnk-sr"> para </span>{p.destino?.nome ?? '?'}</span>
       </a>
       <div className="mkp-cartao__num">
-        {bonus ? <><strong>{bonus}</strong><small>de bônus{p.vigenteAte ? <><br />até {diaMes(p.vigenteAte)}</> : null}</small></> : p.ultima ? (
+        {bonus ? <>{noAr!.bonus !== null ? <small>até</small> : null}<strong>{bonus}</strong><small>{noAr!.bonus !== null ? 'de bônus' : 'sem percentual lido'}{p.vigenteAte ? <><br />até {diaMes(p.vigenteAte)}</> : null}</small></> : p.ultima ? (
           <span className="mkp-ultimo"><small>Último bônus</small><strong>{pct(p.ultima.bonus)}</strong><small>em {dataCurta(p.ultima.vistaEm)}</small></span>
         ) : <span className="mkp-cartao__sem">Sem registro</span>}
       </div>

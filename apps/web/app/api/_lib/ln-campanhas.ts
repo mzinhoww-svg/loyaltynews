@@ -182,7 +182,7 @@ export async function lerCampanhasDoPrograma(db: Db, motorId: string, agora: Dat
   const previsoes = chaves.map((chave) => {
     const p = previsaoDaChave(base, chave, agora, historico);
     const ult = ordenar('historico', pub.filter((c) => c.chave === chave))[0]!;
-    return { chave, titulo: ult.titulo.replace(/ com \d+% de bônus$/, ''), previsao: previsaoPublica(p) };
+    return { chave, titulo: ult.titulo.replace(/ com até \d+% de bônus$/, ''), previsao: previsaoPublica(p) };
   }).filter((x) => x.previsao.existe);
   return { ativas: ordenar('ativas', pub.filter((c) => c.status === 'ativa')), previsoes };
 }

@@ -17,7 +17,7 @@ describe('campanhas: status, aba e texto', () => {
   });
   it('título, prazo e endereço', () => {
     const p = paraPublica(base(), '2027-05-15T15:00:00Z', nomes);
-    expect(p.titulo).toBe('Livelo para Smiles com 80% de bônus');
+    expect(p.titulo).toBe('Livelo para Smiles com até 80% de bônus');
     expect(p.prazoDias).toBe(4);
     expect(p.slug).toBe('livelo-smiles-transferencia-2027-05-10');
     expect(slugCampanha({ tipo: 'club', origem: null, destino: 'smiles', inicio: '2027-01-01T02:30:00Z' })).toBe('smiles-clube-2026-12-31');
