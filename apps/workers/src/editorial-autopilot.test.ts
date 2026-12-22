@@ -619,6 +619,28 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     await s.client.close();
   });
 
+  it('a rodada da Fábrica não pega a aprovada que o lote do acervo está ilustrando: publica uma vez só e o registro segue publicado (22/12/2026)', async () => {
+    const { s, id } = await barradaAntiga({});
+    // a barrada já tinha passado pela Fábrica no dia: era isso que a punha entre as pendentes da rodada
+    await s.store.appendAudit({ at: NOW.toISOString(), userId: null, action: AUTOPILOT_ARTICLE_ACTION, target: id, detail: 'bloqueado' });
+    let rodada: Promise<unknown> | null = null;
+    const ap = startEditorialAutopilot({
+      ...s.opts, env: { ...s.opts.env, LN_ACERVO_RETROATIVO: 'on' }, collector: collector(), usoOrcamento: async () => 0.5, acervoLock: { tryAcquire: async () => async () => {} },
+      hooks: {
+        illustrate: async (a) => {
+          s.illustrated.push(a.articleId);
+          if (!rodada) { rodada = ap.tick(); await rodada; }
+          await s.store.putArticle({ ...a, draft: { ...a.draft!, image: { mode: 'none', reason: 'foto escolhida depois' } } });
+        },
+      },
+    }, false)!;
+    expect(await ap.acervoAgora()).toBe(true);
+    expect(s.illustrated).toEqual([id]);
+    expect(s.port.receipts).toEqual([id]);
+    expect((await s.store.getArticle(id))!.status).toBe('publicado');
+    await s.client.close();
+  });
+
   it('OpenCode Go (LN_OPENCODE_API_KEY): DeepSeek Flash tria e redige, DeepSeek Pro checa e revisa; ignora o limite de uso; nada na Anthropic', async () => {
     const sdk = new FakeAnthropic();
     const { s, id } = await barradaAntiga({ ANTHROPIC_API_KEY: 'chave-de-teste' }, { modelGateway: undefined, anthropicMessages: sdk as never });
