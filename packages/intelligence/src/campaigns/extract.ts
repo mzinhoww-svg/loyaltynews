@@ -106,9 +106,9 @@ const NOT_A_CAMPAIGN_RE = /\bresumo\b|\bradar ppv\b|\bconfira (as |duas |tres |\
 
 /** Matéria sobre o programa, guia, cartão novo ou aviso de crédito: cita pontos e bônus, mas não anuncia oferta. */
 const NOTICIA_RE = /\bcomo (funciona|usar|aproveitar|acumular|juntar)\b|\bqual cartao\b|\bvale a pena\b|\bdiz ceo\b|\b(anuncia|lanca|estreia)\b.*\b(visa|mastercard|cartao|lider|fim)\b|\b(visa|mastercard|cartao)\b.*\bestreia\b|\bnovas regras\b|\bma noticia\b|\b(credita|creditar) o bonus\b|\bloterias?\b/;
-const PCT = '\\d{1,3}(?:,\\d)?\\s?%';
-const DESCONTO_RE = new RegExp(`${PCT}\\s*(?:de )?(?:desconto|off)\\b|\\bdesconto de (?:ate )?${PCT}|\\bpela metade\\b|\\bpointsback\\b`);
-const GANHO_RE = /\b\d+([.,]\d+)?( mil)? (pontos|milhas) (bonus|extras?|por|com|comprando|azul|esfera|livelo|smiles|latam)\b|\b(pontos|milhas) em dobro\b|\bem ate \d+x\b|\b\d+x (mais )?(pontos|milhas)\b|\bacumulo turbinado\b/;
+const PCT = '\\d{1,3}(?:,\\d)?\\s?(?:%|por ?cento\\b)';
+const DESCONTO_RE = new RegExp(`${PCT}\\s*(?:de )?(?:desconto|off)\\b|\\bdescontos? (?:de )?(?:ate )?${PCT}|\\bpela metade\\b|\\bpointsback\\b`);
+const GANHO_RE = /\b\d+([.,]\d+)?( mil)? (pontos|milhas) (bonus|extras?|por|com|comprando|azul|esfera|livelo|smiles|latam)\b|\b(pontos|milhas) em dobro\b|\bo dobro de (pontos|milhas)\b|\bem ate \d+x\b|\b\d+x (mais )?(pontos|milhas)\b|\bacumulo turbinado\b/;
 
 /**
  * O TÍTULO anuncia a oferta do tipo lido? O resumo cita outras campanhas e outros números: "loterias acumuladas", a troca de um executivo e
