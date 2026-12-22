@@ -87,8 +87,15 @@ describe('og:image por matéria: precedência', () => {
 
   it('imagem publicada vence o card gerado', () => {
     const i = ogImagemDaMateria({ ...base, image: { src: 'https://cdn.example/foto.jpg', alt: 'Foto da matéria' } });
-    expect(i.url).toBe('https://cdn.example/foto.jpg');
+    // foto de outro site sai pelo nosso domínio (há portal que recusa o robô do LinkedIn); trocar a foto troca o endereço
+    expect(i.url).toMatch(/^\/og\/foto\/materia-teste\?v=[0-9a-f]{8}$/);
+    expect([i.width, i.height]).toEqual([1200, 630]);
     expect(i.alt).toBe('Foto da matéria');
+    expect(ogImagemDaMateria({ ...base, image: { src: 'https://cdn.example/outra.jpg', alt: '' } }).url).not.toBe(i.url);
+  });
+
+  it('imagem do próprio site segue direta', () => {
+    expect(ogImagemDaMateria({ ...base, image: { src: '/media/x.jpg', alt: 'x' } }).url).toBe('/media/x.jpg');
   });
 
   it('sem imagem publicada e com manchete que cabe, usa o card da matéria', () => {
