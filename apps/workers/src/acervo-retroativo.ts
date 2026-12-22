@@ -89,18 +89,26 @@ export function acervoConfig(env: Env, mes = ''): AcervoConfig {
 
 export interface CandidatoAcervo { articleId: string; editoria: string; nota: number; dataOriginal: string }
 
+/** Código do bloqueio quando acaba a franquia do modelo: a matéria não foi julgada, só interrompida. */
+export const FRANQUIA_ESGOTADA = 'budget_exhausted';
+/**
+ * Reentrada que o próprio acervo registrou, mas a franquia acabou no meio (22/12/2026: uma candidata saía da fila a cada 5 min sem ter sido
+ * escrita). Volta a ser candidata; a decisão de uma pessoa continua valendo.
+ */
+const interrompida = sql`(u.usuario = ${ACERVO_AUTOR} AND u.decisao IN ('reentrou', 'reentrada_falhou') AND (a.record->'findings')::text LIKE ${`%"${FRANQUIA_ESGOTADA}"%`})`;
+
 /** Candidatas na ordem da nota (maior primeiro; empate: fato mais recente). Lê só as colunas e o campo da data, nunca a tabela inteira. */
 export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 'notaMin'> & Partial<Pick<AcervoConfig, 'decisoes'>>, limite: number): Promise<CandidatoAcervo[]> {
   if (limite <= 0) return [];
   const decisoes = cfg.decisoes?.length ? cfg.decisoes : [ACERVO_DECISAO];
   const r = await linhas<{ article_id: string; editoria: string; nota: number; data: string | null }>(db, sql`WITH ultima AS (
-      SELECT DISTINCT ON (article_id) article_id, decisao FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
+      SELECT DISTINCT ON (article_id) article_id, decisao, usuario FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
     SELECT r.article_id, r.editoria, r.nota, r.record->'original'->>'publicadoNaFonte' AS data
       FROM editorial_reavaliacao r
       JOIN editorial_article a ON a.article_id = r.article_id AND a.status = 'bloqueado'
       LEFT JOIN ultima u ON u.article_id = r.article_id
      WHERE r.versao = ${NOTA_VERSAO} AND r.nota >= ${cfg.notaMin} AND r.record->'nota'->>'decisao' IN (${sql.join(decisoes.map((d) => sql`${d}`), sql`, `)}) AND r.motivo_original <> 'duplicata'
-       AND u.article_id IS NULL
+       AND (u.article_id IS NULL OR ${interrompida})
        AND r.record->'original'->>'publicadoNaFonte' IS NOT NULL
      ORDER BY r.nota DESC, r.record->'original'->>'publicadoNaFonte' DESC, r.article_id
      LIMIT ${limite}`);
@@ -110,14 +118,14 @@ export async function candidatasAcervo(db: DrizzleLike, cfg: Pick<AcervoConfig, 
 /** Quantas barradas cada decisão da régua deixaria entrar no acervo, por faixa de nota (mesmos filtros de `candidatasAcervo`, sem lote). */
 export async function contarElegiveisAcervo(db: DrizzleLike): Promise<Array<{ decisao: string; faixa: string; n: number }>> {
   const r = await linhas<{ decisao: string | null; faixa: string; n: number | string }>(db, sql`WITH ultima AS (
-      SELECT DISTINCT ON (article_id) article_id FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
+      SELECT DISTINCT ON (article_id) article_id, decisao, usuario FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
     SELECT r.record->'nota'->>'decisao' AS decisao,
            CASE WHEN r.nota >= 70 THEN '70+' WHEN r.nota >= 60 THEN '60-69' WHEN r.nota >= 50 THEN '50-59' ELSE '<50' END AS faixa,
            count(*) AS n
       FROM editorial_reavaliacao r
       JOIN editorial_article a ON a.article_id = r.article_id AND a.status = 'bloqueado'
       LEFT JOIN ultima u ON u.article_id = r.article_id
-     WHERE r.versao = ${NOTA_VERSAO} AND r.motivo_original <> 'duplicata' AND u.article_id IS NULL
+     WHERE r.versao = ${NOTA_VERSAO} AND r.motivo_original <> 'duplicata' AND (u.article_id IS NULL OR ${interrompida})
        AND r.record->'original'->>'publicadoNaFonte' IS NOT NULL
      GROUP BY 1, 2 ORDER BY 1, 2`);
   return r.map((x) => ({ decisao: x.decisao ?? '?', faixa: x.faixa, n: Number(x.n) }));

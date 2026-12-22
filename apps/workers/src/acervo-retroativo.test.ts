@@ -114,6 +114,15 @@ describe('acervo retroativo', () => {
     const c = await candidatasAcervo(t.db as never, { notaMin: 60 }, 20);
     expect(c.map((x) => x.articleId)).not.toContain('a1');
   });
+  it('interrompida pela franquia do modelo volta à fila; decisão de pessoa e bloqueio por outro motivo, não (22/12/2026)', async () => {
+    const achado = (code: string) => q(`UPDATE editorial_article SET record = jsonb_set(record::jsonb, '{findings}', $1::jsonb)::json WHERE article_id IN ('a1', 'a7')`, [JSON.stringify([{ code, message: 'm' }])]);
+    await achado('budget_exhausted');
+    const ids = (await candidatasAcervo(t.db as never, { notaMin: 60 }, 20)).map((x) => x.articleId);
+    expect(ids).toContain('a1');
+    expect(ids).not.toContain('a7');
+    await achado('unsupported_claim');
+    expect((await candidatasAcervo(t.db as never, { notaMin: 60 }, 20)).map((x) => x.articleId)).not.toContain('a1');
+  });
   it('gasto do acervo no mês: só as chamadas das matérias que o acervo processou', async () => {
     const ins = (id: string, key: string, state: string, actual: number | null, max: number, month = '2026-12') => q(
       `INSERT INTO budget_reservations (id, task_id, idempotency_key, month_key, route, provider, model, max_estimated_microusd, actual_microusd, state, task_class, generation_id)
