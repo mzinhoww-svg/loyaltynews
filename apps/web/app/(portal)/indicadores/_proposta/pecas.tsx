@@ -53,7 +53,9 @@ export function LogoPar({ p, tamanho = 'padrao' }: { p: Pick<ParPublico, 'origem
   const d = p.destino?.nome ?? '?';
   return (
     <span className={`mkp-logopar${tamanho === 'grande' ? ' is-grande' : ''}`} aria-hidden="true">
-      <SeloLogo nome={o} src={logoDe(p.origem?.id) ?? logoDe(p.origem?.nome)} tamanho={tamanho} className="mkp-logopar__o" />
+      {p.origem && p.origem.nome.toLowerCase() !== 'todos os parceiros'
+        ? <SeloLogo nome={o} src={logoDe(p.origem.id) ?? logoDe(p.origem.nome)} tamanho={tamanho} className="mkp-logopar__o" />
+        : <span className="lnk-logo is-monograma mkp-logopar__o"><Icone nome="handshake" tamanho={tamanho === 'grande' ? 28 : 20} /></span>}
       <SeloLogo nome={d} src={logoDe(p.destino?.id) ?? logoDe(p.destino?.nome)} tamanho={tamanho} className="mkp-logopar__d" />
     </span>
   );

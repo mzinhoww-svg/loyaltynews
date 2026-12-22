@@ -129,19 +129,22 @@ function Vazio({ p }: { p: Proposta }) {
   );
 }
 
+const contar = (n: number, nome: string): string => `${n} ${nome}${n === 1 ? '' : 's'}`;
+
 function Parcerias({ d }: { d: CampanhasPublicas }) {
   if (!d.mapa.ligacoes.length) return null;
   return (
     <Painel titulo="Parcerias de transferência" subtitulo="Quantas vezes cada ligação teve bônus em 12 meses" icone="handshake" justo>
       <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label="Parcerias de transferência (role para o lado)">
         <table className="lnk-tabela">
-          <thead><tr><th scope="col" className="is-fixa">De</th><th scope="col">Para</th><th scope="col">Bônus em 12 meses</th><th scope="col">Último bônus</th><th scope="col">Última vez</th></tr></thead>
+          <thead><tr><th scope="col" className="is-fixa">De</th><th scope="col">Para</th><th scope="col">Bônus em 12 meses</th><th scope="col">Último bônus</th><th scope="col">Última vez</th><th scope="col">Quanto vale</th></tr></thead>
           <tbody>
             {d.mapa.ligacoes.map((e) => (
               <tr key={`${e.origem}>${e.destino}`}>
                 <th scope="row" className="is-fixa"><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.origem} src={logoDe(e.origem)} />{e.origem}</span></th>
                 <td><span className="lnk-linha" style={{ flexWrap: 'nowrap', gap: 8 }}><SeloLogo nome={e.destino} src={logoDe(e.destino)} />{e.destino}</span></td>
                 <td>{e.bonus12m}</td><td>{pct(e.ultimoBonus)}</td><td>{e.ultimaVez ? dataCurta(e.ultimaVez) + ' ' + e.ultimaVez.slice(0, 4) : 'Não informado'}</td>
+                <td>{e.paridade ? <a href={e.paridade.fonte} target="_blank" rel="noopener noreferrer">{contar(e.paridade.pontos, 'ponto')} = {contar(e.paridade.milhas, 'milha')}</a> : 'Não conferido'}</td>
               </tr>
             ))}
           </tbody>

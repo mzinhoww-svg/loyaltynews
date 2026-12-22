@@ -1,7 +1,7 @@
 'use client';
 // Área da conta (LN-3.04): perfil, programas seguidos, alertas, newsletters, consentimentos (histórico e revogar) e meus dados.
 import { useState } from 'react';
-import { Botao, BotaoLink, CampoTexto, Painel, Radio, Selecao, useAviso } from '@ln/ui';
+import { Botao, BotaoLink, CampoTexto, Painel, Radio, Selecao, SeloLogo, useAviso } from '@ln/ui';
 import {
   AREAS, NEWSLETTERS, NOMES_AREA, NOMES_FINALIDADE, NOMES_NEWSLETTER, RITMO_NEWSLETTER, FINALIDADE_DA_NEWSLETTER, type Finalidade, type Perfil,
 } from '@/lib/ln/conta';
@@ -13,7 +13,7 @@ import { EMAIL_INVALIDO, chamarConta, emailValido, mensagemDeErro } from './api'
 const dataHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
 const ORIGEM: Record<string, string> = { cadastro: 'Cadastro', conta: 'Minha conta', webinar: 'Webinar', bloco_newsletter: 'Bloco da newsletter', descadastro: 'Link de descadastro', exclusao: 'Exclusão da conta', migracao: 'Migração da lista' };
 
-export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoConta; comPro: boolean; bemVindo: boolean }) {
+export function ContaPainel({ inicial, logos, comPro, bemVindo }: { inicial: ResumoConta; logos: Record<string, string | null>; comPro: boolean; bemVindo: boolean }) {
   const aviso = useAviso();
   const [conta, setConta] = useState(inicial);
   const [p, setP] = useState({ email: inicial.perfil.email ?? '', nome: inicial.perfil.nome ?? '', perfil: (inicial.perfil.perfil ?? 'consumidor') as Perfil, cargo: inicial.perfil.cargo ?? '', empresa: inicial.perfil.empresa ?? '', area: inicial.perfil.area ?? '' });
@@ -57,7 +57,7 @@ export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoCont
           <ul className="lnk-conta-lista">
             {conta.favoritos.map((f) => (
               <li key={f.slug}>
-                <a href={`/programas/${f.slug}`}>{f.nome}</a>
+                <a className="lnk-conta-marca" href={`/programas/${f.slug}`}><SeloLogo nome={f.nome} src={logos[f.slug]} />{f.nome}</a>
                 <Botao carregando={ocupado === `fav-${f.slug}`} onClick={() => fazer(`fav-${f.slug}`, () => chamarConta(`/favoritos/${f.slug}`, 'DELETE'), `Você deixou de seguir ${f.nome}.`).then((ok) => ok && enviarEvento('programa_desseguido', { program_slug: f.slug }))}>Deixar de seguir</Botao>
               </li>
             ))}
@@ -70,9 +70,12 @@ export function ContaPainel({ inicial, comPro, bemVindo }: { inicial: ResumoCont
           <ul className="lnk-conta-lista">
             {conta.alertas.map((a) => (
               <li key={a.id} className={a.ativo ? undefined : 'lnk-conta-pausado'}>
-                <span>
-                  {[a.programaNome, a.tipo ? ROTULO_TIPO[a.tipo as TipoCampanha] ?? a.tipo : null].filter(Boolean).join(' · ')}
-                  <small>{a.ativo ? 'Ativo' : 'Pausado'}</small>
+                <span className="lnk-conta-marca">
+                  {a.programa ? <SeloLogo nome={a.programaNome ?? a.programa} src={logos[a.programa]} /> : null}
+                  <span>
+                    {[a.programaNome, a.tipo ? ROTULO_TIPO[a.tipo as TipoCampanha] ?? a.tipo : null].filter(Boolean).join(' · ')}
+                    <small>{a.ativo ? 'Ativo' : 'Pausado'}</small>
+                  </span>
                 </span>
                 <span className="lnk-conta-acoes">
                   <Botao carregando={ocupado === `pa-${a.id}`} onClick={() => fazer(`pa-${a.id}`, () => chamarConta(`/alertas/${a.id}`, 'PATCH', { ativo: !a.ativo }), a.ativo ? 'Alerta pausado.' : 'Alerta retomado.')}>{a.ativo ? 'Pausar' : 'Retomar'}</Botao>

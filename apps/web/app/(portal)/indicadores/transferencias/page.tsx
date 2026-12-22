@@ -23,6 +23,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
+const contar = (n: number, nome: string): string => `${n} ${nome}${n === 1 ? '' : 's'}`;
+
 export default async function TransferenciasPage({ searchParams }: Props) {
   if (!campanhasPublicasAtivas()) notFound();
   const sp = (await searchParams) ?? {};
@@ -109,7 +111,7 @@ export default async function TransferenciasPage({ searchParams }: Props) {
               {d.mapa.ligacoes.map((e) => (
                 <tr key={`${e.origem}>${e.destino}`}>
                   <td>{e.origem}</td><td>{e.destino}</td><td>{e.bonus12m}</td><td>{bonusTxt(e.ultimoBonus)}</td><td>{e.ultimaVez ? `${diaMes(e.ultimaVez)}/${e.ultimaVez.slice(0, 4)}` : '—'}</td>
-                  <td>{e.paridade ? <a href={e.paridade.fonte} target="_blank" rel="noopener noreferrer">{e.paridade.pontos} ponto(s) = {e.paridade.milhas} milha(s)</a> : '—'}</td>
+                  <td>{e.paridade ? <a href={e.paridade.fonte} target="_blank" rel="noopener noreferrer">{contar(e.paridade.pontos, 'ponto')} = {contar(e.paridade.milhas, 'milha')}</a> : 'não conferida'}</td>
                 </tr>
               ))}
             </tbody>

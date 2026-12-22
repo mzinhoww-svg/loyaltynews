@@ -50,6 +50,22 @@ const MARCAS: Record<string, string[]> = {
   carrefour: ['carrefour'],
   ifood: ['ifood'],
   'leroy-merlin': ['leroy merlin'],
+  ihg: ['ihg', 'ihg hotels resorts'],
+  hyatt: ['hyatt'],
+  wyndham: ['wyndham', 'wyndham hotels resorts'],
+  'petrobras-premmia': ['petrobras', 'petrobras premmia', 'premmia'],
+  elo: ['elo'],
+  edenred: ['edenred', 'edenred brasil', 'ticket'],
+  ambev: ['ambev'],
+  alelo: ['alelo'],
+  pluxee: ['pluxee', 'pluxee brasil'],
+  comarch: ['comarch'],
+  birdie: ['birdie'],
+  abemf: ['abemf'],
+  bravium: ['bravium'],
+  maxmilhas: ['maxmilhas'],
+  proponto: ['proponto'],
+  magalu: ['magalu', 'magazine luiza'],
 };
 const PORNOME = new Map<string, string>();
 for (const [slug, nomes] of Object.entries(MARCAS)) for (const n of nomes) PORNOME.set(n, slug);
