@@ -9,8 +9,8 @@ import { resetRuntimeFlagsForTest } from '../runtime-flags';
 const pessoa = (id: string, o: object = {}) => ({ id, nome: `Pessoa ${id}`, cargo: 'Diretora', empresa: 'Programa X', perfil: `https://www.linkedin.com/in/${id}`, resumo: null, ...o });
 const inicial = () => ({
   materias: [
-    { slug: 'antiga', title: 'Matéria antiga', summary: 'Resumo.', editoriaSlug: 'mercado', contentType: 'analise', publishedAt: '2026-12-01T12:00:00Z', tags: [] },
-    { slug: 'nova', title: 'Matéria nova', summary: 'Resumo.', editoriaSlug: 'bancos', contentType: 'noticia', publishedAt: '2026-12-20T12:00:00Z', tags: [] },
+    { slug: 'antiga', title: 'Matéria antiga', summary: 'Resumo.', editoriaSlug: 'mercado', contentType: 'analise', publishedAt: '2026-12-01T12:00:00Z', tags: [], body: [] },
+    { slug: 'nova', title: 'Matéria nova', summary: 'Resumo.', editoriaSlug: 'bancos', contentType: 'noticia', publishedAt: '2026-12-20T12:00:00Z', tags: [], body: [] },
   ],
   eventos: [
     { slug: 'feira-2027-aaaa1111', title: 'Feira 2027', startsAt: '2027-03-01', dateOnly: true, status: 'validado', updatedAt: '2026-12-07T10:00:00Z' },
@@ -29,9 +29,9 @@ const par = (o: string, d: string, vistaEm: string | null, proprias = 5) => ({
   origem: { id: o, nome: o }, destino: { id: d, nome: d }, ultima: vistaEm ? { bonus: 80, vistaEm } : null,
 });
 const PARES = [par('livelo', 'smiles', '2026-12-18T00:00:00Z'), par('esfera', 'smiles', '2026-12-05T00:00:00Z'), par('esfera', 'azul', null), par('caixa', 'azul', '2026-12-01T00:00:00Z', 1)];
-const campanha = (slug: string, o: object) => ({ slug, chave: `c-${slug}`, titulo: `Campanha ${slug}`, inicio: '2026-12-10T00:00:00Z', fim: null, status: 'ativa', verificadaEm: null, vistaEm: '2026-12-10T00:00:00Z', ...o });
+const campanha = (slug: string, o: object) => ({ slug, chave: `c-${slug}`, titulo: `Campanha ${slug}`, inicio: '2026-12-10T00:00:00Z', fim: null, bonus: null, tipoRotulo: 'Transferência', patrocinador: null, status: 'ativa', verificadaEm: null, vistaEm: '2026-12-10T00:00:00Z', ...o });
 const CAMPANHAS = [campanha('verificada', { verificadaEm: '2026-12-15T00:00:00Z' }), campanha('futura', { status: 'proxima', vistaEm: '2099-01-01T00:00:00Z' })];
-const PROGRAMAS = [{ slug: 'smiles', nome: 'Smiles', verificadoEm: '2026-12-12T00:00:00Z' }];
+const PROGRAMAS = [{ slug: 'smiles', nome: 'Smiles', verificadoEm: '2026-12-12T00:00:00Z', parceiros: [] }];
 const FONTE = { name: 'Fonte', url: 'https://fonte.example', retrievedAt: '2026-12-01T00:00:00Z' };
 const CARGO = { title: 'Diretora', company: { id: 'e1', name: 'Empresa' }, validFrom: '2026-01-01', validTo: null, validatedAt: '2026-12-02T00:00:00Z', source: FONTE };
 const MOVE = { id: 'm1', kind: 'appointment', basis: 'announcement', person: { id: 'p1', name: 'Pessoa' }, effectiveDate: null, observedOn: '2026-12-04', before: null, after: CARGO };

@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const imagem = ogImagemDaMateria(a);
   return {
     title: tituloSeo(tituloCurtoMateria(a.title)),
-    description: descricaoSeo(a.summary ?? '', a.subtitle ?? a.body?.[0]?.text),
+    description: descricaoSeo(a.summary ?? '', a.subtitle ?? a.body[0]?.text),
     alternates: { canonical: url },
     // Conteúdo MOCK nunca deve ser indexado. Sem `robots` a matéria HERDA o do layout (index,follow + prévia grande em produção indexável; noindex fora):
     // `robots: undefined` sobrescrevia o do layout e a matéria ficava sem a meta.
