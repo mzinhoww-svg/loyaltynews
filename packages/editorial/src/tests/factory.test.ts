@@ -231,6 +231,25 @@ test('publicação: flags desligadas = nada é emitido nem publicado (aprovada f
   assert.deepEqual(dup.rows, [], 'já publicada não é republicada');
 });
 
+test('publicação: a mesma notícia já publicada por outra fonte não sai de novo pelo worker; pelo Studio, a pessoa decide', async () => {
+  const id = await approvedStore();
+  const both = { publicacaoPortal: true, publicacaoAutonoma: true } as const;
+  const rec = (await store.getArticle(id))!;
+  await store.putArticle({
+    ...rec, articleId: 'irma', status: 'publicado', updatedAt: NOW.toISOString(), draft: { ...rec.draft!, slug: 'irma' },
+    publication: { receiptId: 'r', url: 'https://loyaltynews.example/noticia/irma', publishedAt: NOW.toISOString(), contentSha256: 'a'.repeat(64) },
+  });
+  const port = routePort();
+  const r = await publishApproved({ ...pdeps(port, both, 'worker'), now: () => NOW });
+  assert.deepEqual([r.rows[0]?.outcome, r.rows[0]?.code, r.haltedBy], ['failed', 'duplicate', null]);
+  assert.deepEqual(port.calls, []);
+  const depois = (await store.getArticle(id))!;
+  assert.deepEqual([depois.status, depois.blockers], ['bloqueado', ['duplicate']]);
+  await store.putArticle(rec);
+  const studio = await publishApproved({ ...pdeps(port, { publicacaoPortal: true }), now: () => NOW });
+  assert.equal(studio.rows[0]?.outcome, 'published');
+});
+
 test('publicação: worker com as duas flags; hash de recibo divergente, rota ok sem efeito e gate adulterado param sem publicar', async () => {
   const id = await approvedStore();
   const both = { publicacaoPortal: true, publicacaoAutonoma: true } as const;

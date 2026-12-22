@@ -3,11 +3,11 @@
 // foto de cada um em intel_snapshots (período corrente regravado a cada execução). Sem modelo, sem rede.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { gt, and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import {
-  HISTORICO_ARQUIVO, PRODUCTS_VERSION, chaveTodosOsParceiros, somarTodosOsParceiros, SOURCE_PROGRAMS, historicoParaStored, mesclarHistorico, type ArquivoHistorico, aggressivenessIndex, brtWeek, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, situacaoAgora, type Parity, type StoredCampaign,
+  HISTORICO_ARQUIVO, PRODUCTS_VERSION, chaveTodosOsParceiros, somarTodosOsParceiros, SOURCE_PROGRAMS, historicoParaStored, mesclarHistorico, type ArquivoHistorico, aggressivenessIndex, mileThermometer, newsletterBlock, programName, proEdition, yearbook, yearbookYears, pairSummaries, partnershipMap, qualityGates, situacaoAgora, type Parity, type StoredCampaign,
 } from '@ln/intelligence';
 
 const DAY = 86_400_000;
@@ -15,7 +15,7 @@ export const PRODUCT_HISTORY_DAYS = 760;
 
 export const toStored = (r: typeof schema.loyaltyCampaigns.$inferSelect, now: Date): StoredCampaign => ({
   id: r.id, pairKey: r.pairKey, kind: r.kind as StoredCampaign['kind'], origin: r.origin, destination: r.destination, bonusPct: r.bonusPct,
-  allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), validTo: r.validTo?.toISOString() ?? null,
+  allPartners: r.allPartners, flash: r.flash, firstSeenAt: r.firstSeenAt.toISOString(), startsAt: r.validFrom?.toISOString() ?? null, validTo: r.validTo?.toISOString() ?? null,
   status: situacaoAgora({ status: r.status as StoredCampaign['status'], validTo: r.validTo?.toISOString() ?? null }, now), score: r.score, scoreBadge: r.scoreBadge, retroactive: r.retroactive, officialConfirmed: r.officialConfirmed,
   label: r.label, firstUrl: r.firstUrl,
 });
@@ -84,7 +84,9 @@ export async function intelProductsTask(db: Db, now: Date, historico: readonly S
   const gates = qualityGates({ index, pairs });
   const day = new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
   await putSnapshot(db, { product: 'historico_pares', period: day, payload: { pairs }, gatesOk: true, gateNotes: gates.notes.filter((n) => n.includes('par(es)')), at: now });
-  await putSnapshot(db, { product: 'indice_agressividade', period: brtWeek(iso), payload: index, gatesOk: gates.indexPublic, gateNotes: gates.notes.filter((n) => n.startsWith('índice')), at: now });
+  // o índice é da última semana completa: foto de semana mais nova (gravada quando ele usava a semana corrente) sai, senão ela seria a "última"
+  await db.delete(schema.intelSnapshots).where(and(eq(schema.intelSnapshots.product, 'indice_agressividade'), gt(schema.intelSnapshots.period, index.week)));
+  await putSnapshot(db, { product: 'indice_agressividade', period: index.week, payload: index, gatesOk: gates.indexPublic, gateNotes: gates.notes.filter((n) => n.startsWith('índice')), at: now });
   await putSnapshot(db, { product: 'mapa_parcerias', period: map.month, payload: map, gatesOk: true, gateNotes: [], at: now });
   // bloco da newsletter: o índice só entra quando já pode ir a público (portão + 28 dias de motor no ar)
   const indexPublic = gates.indexPublic && (await motorDays(db, now)) >= INDEX_PUBLIC_MOTOR_DAYS;

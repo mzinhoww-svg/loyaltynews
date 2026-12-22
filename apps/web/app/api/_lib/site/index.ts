@@ -3,7 +3,7 @@
 //  - versão efetiva = a de maior data efetiva (publicadoEm ou publicarEm) já vencida; agendamento vale sozinho na hora marcada;
 //  - home e menus: só a chefia escreve e publica; SEO e links internos: a redação escreve, a chefia publica;
 //  - publicar revalida o conteúdo e o estado do sistema (matérias fixadas publicadas; posições publicitárias com dimensão reservada).
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, notInArray, lte, sql } from 'drizzle-orm';
 import { audit, can } from '@ln/auth';
 import { schema } from '@ln/db';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { HttpError, json, newId, parse, Paging, queryObject, readBody, type Rout
 import { publicArticlesWhere, publicCards } from '../articles';
 import { publicView as agendaPublicView } from '../agenda';
 import { hoje } from '../midia';
+import { SLUGS_REPETIDOS } from '@/lib/materias-unificadas';
 import {
   CHEFIA_ONLY, CONTEUDO, CaminhoInterno, Destino, SiteTipoSchema, dimensaoReservada, pendenciasDePublicacao, type HomeContentT, type SeoContentT, type SiteTipo,
 } from './content';
@@ -349,7 +350,7 @@ export const publicSitemap: RouteFn = async (_req, c) => {
   const rows = await c.deps.db
     .select({ slug: schema.articles.slug, publicadoEm: schema.articles.publicadoEm })
     .from(schema.articles)
-    .where(and(inArray(schema.articles.status, ['publicado', 'corrigido']), eq(schema.articles.classeDeDado, 'public')))
+    .where(and(inArray(schema.articles.status, ['publicado', 'corrigido']), eq(schema.articles.classeDeDado, 'public'), notInArray(schema.articles.slug, [...SLUGS_REPETIDOS])))
     .orderBy(desc(schema.articles.publicadoEm))
     .limit(5000);
   return json({ data: { indexacao: 'indexar', urls: rows.map((r) => ({ loc: `/noticia/${r.slug}`, lastmod: r.publicadoEm })) } }, 200, headers);

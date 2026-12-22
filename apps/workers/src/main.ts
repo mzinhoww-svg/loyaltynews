@@ -1,4 +1,5 @@
 // Processo de workers (build: dist/index.js; `node dist/index.js`). Ambiente: DATABASE_URL, REDIS_URL (obrigatórios).
+import { startLinkedInPendencias } from './linkedin-pendencias';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import IORedis from 'ioredis';
 import { Pool } from 'pg';
@@ -39,7 +40,9 @@ import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
-import { backfillImageBank, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
+import { repararFotosPublicadas } from './foto-publicada-reparo';
+import { backfillImageBank, createImageBankHooks, medirFotoCom, ownHostsFrom, PgImageBank } from './image-bank';
+import { fetchPhotoBytes, miniaturaJpeg } from '@ln/growth/article-photo';
 import { createImageJudge, imageJudgeEnabled } from './image-judge';
 import { aplicarAprovacoes } from './fontes-aprovadas';
 import { startOpsLog } from './ops-log';
@@ -251,12 +254,16 @@ async function main() {
   // passo (banco → imagem da editoria). Sem chave/política válida ou LN_IMAGE_JUDGE=off: sem juiz, como antes.
   let judgeComp: ReturnType<typeof productionComposition>['anthropic'];
   try { judgeComp = fab && imageJudgeEnabled(process.env) ? productionComposition({ db }, process.env).anthropic : undefined; } catch { judgeComp = undefined; }
-  const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel }) : undefined;
-  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, ...(judge ? { judge } : {}) });
+  const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel, baixar: async (u) => miniaturaJpeg(await fetchPhotoBytes(u)) }) : undefined;
+  const pequena = medirFotoCom((u) => fetchPhotoBytes(u));
+  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, pequena, ...(judge ? { judge } : {}) });
   if (fab) console.log(`[workers] relevância da imagem: ${judge ? 'ligada (modelo de triagem)' : 'desligada (sem modelo ou LN_IMAGE_JUDGE=off)'}`);
   if (fab) void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
     .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
-    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));
+    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)))
+    // 22/12/2026: troca as fotos ruins, repetidas ou ausentes das matérias no ar (só articles.imagem; uma vez por matéria)
+    .then(() => repararFotosPublicadas({ connect: conectarProgramas, store: imageBankStore, bank: imageBank, ownHosts, pequena, ...(judge ? { judge } : {}) }))
+    .catch((e) => console.error(errLine('[workers] reparo de fotos falhou', e)));
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   if (fab) try {
     autopilot = startEditorialAutopilot({
@@ -275,6 +282,8 @@ async function main() {
   }
   if (autopilot) console.log(`[workers] fábrica autônoma ligada (coleta das fontes habilitadas no CMS → pipeline → publicação automática); redes depois da publicação: ${social.channels.join(', ')}`);
   if (autopilot) console.log(`[workers] leitura via provedor (DP-127): ${providerChainLine(process.env)}`);
+  // matéria publicada que perdeu o gancho (resposta atrasada, reinício) tenta o LinkedIn de novo; toda matéria normal fica com post ou motivo
+  const pendencias = autopilot ? startLinkedInPendencias({ store: new PgEditorialStore(db), ledger: new PgUploadLedger(db), postar: social.onPublished }) : null;
   // coleta contínua sem modelo (caixa de pautas): DESLIGADA por padrão; só com a flag editorialCollector do resolvedor (ADR-022).
   // Com a Fábrica autônoma ligada ela NÃO sobe: guardaria os itens novos na caixa sem rascunho e a Fábrica os veria como já coletados.
   const collector = autopilot || !fab ? null : startEditorialCollector({
@@ -349,6 +358,7 @@ async function main() {
     agenda?.stop();
     motor?.stop();
     autopilot?.stop();
+    pendencias?.stop();
     if (adFlush) clearInterval(adFlush);
     adWatch?.stop();
     batimento?.stop();

@@ -39,6 +39,7 @@ export function funcoes({ ler, agora, commit }) {
     'coleta das fontes': () => estado('/api/status/coleta', ['ok']),
     'motor de fundo (worker)': () => estado('/api/status/workers', ['ok']),
     'entrada na Conta (WhatsApp)': () => estado('/api/status/conta', ['ok']),
+    'posts no LinkedIn': () => estado('/api/status/linkedin', ['ok']),
     'matéria nova': async () => {
       const r = await ler('/api/publico/materias');
       if (r.status !== 200 || !Array.isArray(r.j?.data)) return `HTTP ${r.status}`;

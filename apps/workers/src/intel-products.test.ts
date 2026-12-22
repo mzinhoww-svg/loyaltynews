@@ -17,11 +17,13 @@ describe('produtos do Intelligence no motor (Fase 1)', () => {
     const t = await createTestDb();
     const db = t.db as unknown as Db;
     await t.db.insert(schema.loyaltyCampaigns).values([
-      row('2026-06-10T12:00:00Z', 70), row('2026-09-10T12:00:00Z', 80),
+      row('2026-06-10T12:00:00Z', 70), row('2026-12-01T12:00:00Z', 80, { score: 60 }),
       row('2026-12-07T12:00:00Z', 100, { status: 'vigente', score: 90 }),
       row('2026-12-08T12:00:00Z', 50, { origin: 'esfera', pairKey: 'transfer_bonus|esfera|smiles', score: 30 }),
     ]);
     const now = new Date('2026-12-08T15:00:00Z');
+    // foto da semana corrente, do tempo em que o índice zerava na segunda: precisa sair
+    await t.db.insert(schema.intelSnapshots).values({ product: 'indice_agressividade', period: '2026-12-07', payload: { rows: [] }, methodology: 'produtos-v1', gatesOk: false, gateNotes: [], computedAt: now });
     const r = await intelProductsTask(db, now);
     expect(r).toMatchObject({ campanhas: 4, pares: 2, programasNoIndice: 1, arestas: 2 });
     await intelProductsTask(db, new Date('2026-12-08T16:00:00Z'));
@@ -31,8 +33,8 @@ describe('produtos do Intelligence no motor (Fase 1)', () => {
     expect((await latestSnapshot(db, 'bloco_newsletter'))!.payload).toMatchObject({ title: 'Radar de campanhas', week: '2026-12-07' });
 
     const idx = await latestSnapshot(db, 'indice_agressividade');
-    expect(idx).toMatchObject({ period: '2026-12-07', methodology: 'produtos-v1', gatesOk: false });
-    expect((idx!.payload as { rows: { program: string; sumScores: number }[] }).rows).toEqual([expect.objectContaining({ program: 'smiles', sumScores: 120 })]);
+    expect(idx).toMatchObject({ period: '2026-11-30', methodology: 'produtos-v1', gatesOk: false });
+    expect((idx!.payload as { rows: { program: string; sumScores: number }[] }).rows).toEqual([expect.objectContaining({ program: 'smiles', sumScores: 60 })]);
     expect(idx!.gateNotes[0]).toMatch(/^índice/);
     const hist = await latestSnapshot(db, 'historico_pares');
     expect(hist!.period).toBe('2026-12-08');

@@ -1,11 +1,12 @@
 // Componentes de dados do Market Data (UX fase A): veredito, régua de faixa, selo de fonte e data, cartão de par e estado de espera.
 // Server components, sem JavaScript no navegador; a cor nunca é o único sinal (todo estado tem texto). Números no padrão brasileiro.
+import { diaSP } from '../_lib/dia-sp';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 
 export const numTxt = (v: number): string => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-export const diaMes = (iso: string): string => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+export const diaMes = (iso: string): string => diaSP(iso).slice(5).split('-').reverse().join('/');
 
 const ESTADO_CLASSE: Record<string, string> = {
   recorde: 'mk-v--recorde', bom: 'mk-v--bom', media: 'mk-v--media', esperar: 'mk-v--esperar', sem_campanha: 'mk-v--neutro', aprendendo: 'mk-v--neutro',

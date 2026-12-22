@@ -13,6 +13,7 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { lerListaCampanhas } from '../../_lib/campanhas-ln';
 import { comAoVivo } from '@/lib/ln/campanhas-pro';
+import { textoSobre } from '@/lib/ln/cores-marcas';
 import { SubmenuCampanhas } from '../_components/SubmenuCampanhas';
 import './campanhas-pro.css';
 
@@ -53,7 +54,7 @@ function Fontes({ arq, c }: { arq: ArquivoPro; c: CampanhaPro }) {
   return (
     <span className="lnp-fontes">
       {c.s.filter(([b]) => (vistos.has(b) ? false : (vistos.add(b), true))).map(([b, url, pub]) => (
-        <a key={url} href={url} rel="noopener nofollow" target="_blank" title={`${arq.fontes[b].nome}, publicado em ${dma(pub)} às ${hora(pub)}`}>{arq.fontes[b].nome}</a>
+        <a key={url} href={url} rel="noopener nofollow" target="_blank" title={`${arq.fontes[b]?.nome ?? b}, publicado em ${dma(pub)} às ${hora(pub)}`}>{arq.fontes[b]?.nome ?? b}</a>
       ))}
       {c.s.length > vistos.size ? <span className="lnp-sutil">+{c.s.length - vistos.size} {c.s.length - vistos.size === 1 ? 'post' : 'posts'}</span> : null}
     </span>
@@ -98,7 +99,7 @@ function Gantt({ arq, lista, mes, hoje, maxLinhas, hrefProg }: { arq: ArquivoPro
                   {ln.map((b) => (
                     <a key={b.c.id} href={`#c-${b.c.id}`}
                       className={`lnp-barra${b.c.f ? '' : ' is-nc'}${b.c.ca ? ' is-contra' : ''}${b.cortaAntes ? ' corta-antes' : ''}${b.cortaDepois ? ' corta-depois' : ''}`}
-                      style={{ gridColumn: `${b.de} / ${b.ate + 1}`, ['--cor' as string]: corDe(arq, fx.programa) }}
+                      style={{ gridColumn: `${b.de} / ${b.ate + 1}`, ['--cor' as string]: corDe(arq, fx.programa), ['--cor-texto' as string]: textoSobre(corDe(arq, fx.programa)).texto, ['--cor-listra' as string]: textoSobre(corDe(arq, fx.programa)).listra }}
                       title={`${b.c.titulo}. ${dma(b.c.i)} a ${b.c.f ? dma(b.c.f) : 'fim n/c'}${b.c.ca ? '. Contra-ataque' : ''}`}>
                       {b.c.ca ? <Icone nome="zap" tamanho={11} /> : null}
                       <span>{b.c.p !== null ? `${b.c.p}% ` : ''}{b.c.t === 'transfer_bonus' ? nomeProg(arq, b.c.o) : b.c.tipoRotulo}</span>
@@ -127,6 +128,8 @@ export default async function CampanhasProPage({ searchParams }: Props) {
   const f = lerFiltrosPro(await searchParams, hoje);
   const base = await carregarPro();
   const { arq, lista } = comAoVivo(base, await lerListaCampanhas());
+  // o dia da leitura mais nova: o arquivo curado ou a campanha ao vivo somada a ele
+  const atualizadoEm = lista.reduce((m, c) => (c.id.startsWith('v-') && c.s[0]![2].slice(0, 10) > m ? c.s[0]![2].slice(0, 10) : m), arq.geradoEm.slice(0, 10));
   const meses = mesesDisponiveis(hoje);
   const idx = meses.indexOf(f.mes);
   const filtradas = filtrarPro(lista, f);
@@ -150,7 +153,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
       <SubmenuCampanhas ativo="pro" />
       <div className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <SeloPremium recurso="campanhas_pro" />
-        <span className="lnk-ajuda" style={{ margin: 0 }}>{lista.length.toLocaleString('pt-BR')} campanhas desde jan/2022 · atualizado em {dma(arq.geradoEm.slice(0, 10))}</span>
+        <span className="lnk-ajuda" style={{ margin: 0 }}>{lista.length.toLocaleString('pt-BR')} campanhas desde jan/2022 · atualizado em {dma(atualizadoEm)}</span>
       </div>
 
       <section aria-labelledby="mes-titulo" className="lnk-pilha" style={{ gap: 16 }}>
@@ -252,7 +255,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
       <section aria-labelledby="metodo-titulo" className="lnp-metodo">
         <h2 id="metodo-titulo">Como montamos</h2>
         <p>
-          A redação leu o arquivo completo de {Object.values(arq.fontes).map((x, i, a) => <span key={x.url}><a href={x.url} rel="noopener">{x.nome}</a>{i < a.length - 2 ? ', ' : i === a.length - 2 ? ' e ' : ''}</span>)} desde janeiro de 2022
+          A redação leu o arquivo completo de {Object.values(base.arq.fontes).map((x, i, a) => <span key={x.url}><a href={x.url} rel="noopener">{x.nome}</a>{i < a.length - 2 ? ', ' : i === a.length - 2 ? ' e ' : ''}</span>)} desde janeiro de 2022
           e registrou cada campanha uma única vez, mesmo quando mais de um blog a publicou. O início vem do texto da fonte; quando ela não diz,
           vale a primeira publicação. O fim só aparece quando a fonte declara; sem isso, marcamos n/c. O contra-ataque é a leitura do radar LN
           pelo horário de publicação: uma campanha de um grupo aéreo que sai até 36 horas depois de outra de um grupo rival, com a chance de

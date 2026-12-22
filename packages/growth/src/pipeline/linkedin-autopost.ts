@@ -143,6 +143,8 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /** Chave de idempotência do post automático do LinkedIn (o `requestId` do mLabs e a chave do registro derivam dela). */
 export const linkedinAutoPostKey = (articleId: string): string => `${articleId}:linkedin:auto:v1`;
+/** Reserva durável da matéria no registro: existe = já foi postada ou tentada; nunca sai um segundo post. */
+export const linkedinClaimKey = (articleId: string): string => `lipost:${sha(linkedinAutoPostKey(articleId)).slice(0, 40)}`;
 
 /** Crédito da fonte: domínios das fontes reais (até 2). Domínio com dígito vai como URL (não é número de afirmação para o motor de copy). */
 export function sourceCreditLine(facts: Fact[]): string {
@@ -342,7 +344,7 @@ async function run(rec: AutoPostArticle, deps: LinkedInAutoPostDeps): Promise<Li
   const ledger = deps.ledger;
   const idempotencyKey = linkedinAutoPostKey(articleId);
   const h = sha(idempotencyKey).slice(0, 40);
-  const claimKey = `lipost:${h}`;
+  const claimKey = linkedinClaimKey(articleId);
   if (await ledger.get(claimKey)) return skip('duplicado');
 
   // Limite diário: uma vaga por matéria (`lipost-dia:<dia>:<n>`); a primeira gravação vence, então execuções paralelas não passam do teto.

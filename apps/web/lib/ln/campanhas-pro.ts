@@ -1,7 +1,7 @@
 // Campanhas Pro: histórico mês a mês desde jan/2022 (arquivo curado em @ln/intelligence/data/campanhas-historico.v1.json, montado por
 // packages/intelligence/scripts/campanhas-pro-montar.ts). Regras puras, sem banco. Títulos e frases são da redação LN, gerados a partir
 // dos campos (nunca texto de blog); os blogs aparecem só como fonte, com link.
-import { historicoParaStored, type ArquivoHistorico, type StoredCampaign } from '@ln/intelligence';
+import { detectCounterMoves, fitModel, historicoParaStored, type ArquivoHistorico, type Campaign, type StoredCampaign } from '@ln/intelligence';
 
 export const TIPOS_PRO = ['transfer_bonus', 'points_purchase', 'club', 'award_sale', 'accrual', 'card', 'status'] as const;
 export type TipoPro = (typeof TIPOS_PRO)[number];
@@ -15,7 +15,8 @@ export const ROTULO_TIPO_PRO: Record<TipoPro, string> = {
   status: 'Status e categoria',
 };
 
-export type Blog = 'pp' | 'ppv' | 'mm';
+/** Chave da fonte em `arq.fontes`: as três do arquivo (`pp`, `ppv`, `mm`) ou o endereço do site, nas campanhas ao vivo. */
+export type Blog = string;
 export interface ProgramaPro { nome: string; papel: string; grupo: 'latam' | 'gol' | 'azul' | null; slug?: string | null; cor?: string | null }
 export interface RegistroPro {
   id: string; t: TipoPro; o: string | null; d: string | null; p: number | null; pk: 'bonus' | 'desconto' | null;
@@ -194,30 +195,100 @@ export interface AoVivo {
   todosOsParceiros: boolean; relampago: boolean; inicio: string; fim: string | null; fonte: { url: string }; vistaEm: string;
 }
 
+/** Dia e hora de Brasília de um instante ISO ("2026-12-23T02:59Z" é 22/12 às 23:59). */
+const noBrasil = (iso: string): string => new Date(Date.parse(iso) - 3 * 3_600_000).toISOString().slice(0, 16);
+const DIA_MS = 86_400_000;
+const FONTES_AO_VIVO: Array<[RegExp, string, string]> = [
+  [/passageirodeprimeira\.com/, 'pp', 'Passageiro de Primeira'], [/pontospravoar\.com/, 'ppv', 'Pontos pra Voar'], [/mestredasmilhas\.com/, 'mm', 'Mestre das Milhas'],
+  [/melhorescartoes\.com/, 'melhorescartoes', 'Melhores Cartões'], [/melhoresdestinos\.com/, 'melhoresdestinos', 'Melhores Destinos'], [/panrotas\.com/, 'panrotas', 'Panrotas'],
+];
+function fonteDe(u: string): { chave: Blog; nome: string; url: string } | null {
+  try {
+    const { hostname, origin } = new URL(u);
+    const c = FONTES_AO_VIVO.find(([re]) => re.test(hostname));
+    const host = hostname.replace(/^www\./, '');
+    return { chave: c?.[1] ?? host, nome: c?.[2] ?? host, url: origin };
+  } catch { return null; }
+}
+const caminho = (u: string): string => { try { const x = new URL(u); return x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/$/, ''); } catch { return u; } };
+
 /**
- * Soma ao histórico curado as campanhas ao vivo do motor que começaram depois da última data do arquivo (o arquivo é refeito pela
- * redação; entre uma carga e outra, o mês corrente continua completo). Sem contra-ataque calculado para essas: o motor do radar mostra
- * no Studio. Fonte: o link da leitura do motor (blog), com o blog identificado pelo endereço.
+ * A mesma campanha já está no arquivo: mesmo link, ou mesmo tipo e destino, origem compatível e
+ * início próximo (2 dias) ou, até a data da carga, dentro do período declarado. Depois da carga é outra campanha, mesmo com a antiga aberta. */
+function jaNoArquivo(r: RegistroPro, arq: RegistroPro[], corte: string): boolean {
+  const url = caminho(r.s[0]![1]);
+  const ini = dia(r.i);
+  return arq.some((c) => c.s.some((x) => caminho(x[1]) === url)
+    || (c.t === r.t && (c.d ?? c.o) === (r.d ?? r.o) && (c.o === r.o || !c.o || !r.o || Boolean(c.tod) || Boolean(r.tod)) && (c.p === null || r.p === null || c.p === r.p)
+      && (Math.abs(dia(c.i) - ini) <= 2 * DIA_MS || (r.i <= corte && c.i <= r.i && (c.f ?? c.i) >= r.i))));
+}
+
+// Mesma regra da montagem do arquivo (campanhas-pro-montar.ts): só a guerra por pontos vira gatilho ou resposta, com o mesmo limiar.
+const TATICOS: ReadonlySet<TipoPro> = new Set(['transfer_bonus', 'points_purchase', 'club']);
+const LIMIAR_CONTRA = 0.6;
+const HISTORICO_MODELO_DIAS = 365;
+function comoCampanha(r: RegistroPro, programas: ArquivoPro['programas']): Campaign {
+  const destino = r.d ?? r.o;
+  const utc = (s: string) => new Date(`${s.length === 10 ? `${s}T00:00` : s.slice(0, 16)}:00-03:00`).toISOString();
+  return {
+    id: r.id, key: `${r.t}|${r.o ?? '*'}|${destino ?? '?'}`, kind: r.t as Campaign['kind'], origin: r.o, destination: destino,
+    beneficiary: destino ? programas[destino]?.grupo ?? null : null, bonusPct: r.pk === 'desconto' ? null : r.p,
+    allPartners: Boolean(r.tod), flash: Boolean(r.rel), firstSeenAt: utc(r.s[0]![2]), firstSeenPrecision: 'exact', lastSeenAt: utc(r.s.at(-1)![2]),
+    validFrom: r.if === 'texto' ? utc(r.i) : null, validTo: r.f ? utc(`${r.f}T23:59`) : null, officialConfirmed: false, signals: [], label: '',
+  };
+}
+function contraAtaquesDosNovos(novos: RegistroPro[], arq: RegistroPro[], programas: ArquivoPro['programas']): Map<string, NonNullable<RegistroPro['ca']>> {
+  const out = new Map<string, NonNullable<RegistroPro['ca']>>();
+  const alvo = novos.filter((r) => TATICOS.has(r.t));
+  if (!alvo.length) return out;
+  const primeiro = Math.min(...alvo.map((r) => dia(r.i)));
+  const uteis = [...arq.filter((r) => TATICOS.has(r.t) && dia(r.i) >= primeiro - HISTORICO_MODELO_DIAS * DIA_MS), ...alvo].map((r) => comoCampanha(r, programas));
+  const agora = uteis.reduce((m, c) => (c.lastSeenAt > m ? c.lastSeenAt : m), '');
+  const modelo = fitModel(uteis, [], agora);
+  // a janela de resposta é de 36 h: para achar o gatilho basta a semana anterior
+  const recentes = uteis.filter((c) => Date.parse(c.firstSeenAt) >= primeiro - 7 * DIA_MS);
+  const ids = new Set(alvo.map((r) => r.id));
+  for (const cm of detectCounterMoves(recentes, modelo, [], LIMIAR_CONTRA)) {
+    if (ids.has(cm.response.id)) out.set(cm.response.id, { g: cm.trigger.id, pr: Math.round(cm.probability * 100), h: Math.round(cm.lagH) });
+  }
+  return out;
+}
+
+let vivoCache: { chave: string; base: object; r: ReturnType<typeof montar> } | null = null;
+
+/**
+ * Soma ao histórico curado as campanhas ao vivo do motor que o arquivo ainda não tem, de qualquer fonte, com datas de Brasília e com o
+ * contra-ataque calculado pelo mesmo motor e limiar do arquivo. Assim o mês corrente se mantém sozinho, sem nova carga.
  */
 export function comAoVivo(base: { arq: ArquivoPro; lista: CampanhaPro[]; porId: Map<string, CampanhaPro> }, vivo: { campanhas: AoVivo[] } | null) {
   if (!vivo?.campanhas.length) return base;
   const corte = base.arq.campanhas.reduce((m, c) => (c.s[0]![2] > m ? c.s[0]![2] : m), '').slice(0, 10);
-  const blogDe = (u: string): Blog | null => (/passageirodeprimeira/.test(u) ? 'pp' : /pontospravoar/.test(u) ? 'ppv' : /mestredasmilhas/.test(u) ? 'mm' : null);
+  const desde = new Date(dia(corte) - 15 * DIA_MS).toISOString().slice(0, 10);
+  const vizinhas = base.arq.campanhas.filter((c) => (c.f ?? c.i) >= desde);
   const novos: RegistroPro[] = [];
   const programas = { ...base.arq.programas };
+  const fontes = { ...base.arq.fontes };
   for (const v of vivo.campanhas) {
-    const i = v.inicio.slice(0, 10);
-    const blog = blogDe(v.fonte.url);
-    if (i <= corte || !blog || !(TIPOS_PRO as readonly string[]).includes(v.tipo)) continue;
-    for (const p of [v.origem, v.destino]) if (p && !programas[p.id]) programas[p.id] = { nome: p.nome, papel: 'other', grupo: null };
-    novos.push({
+    const i = noBrasil(v.inicio).slice(0, 10);
+    const fonte = fonteDe(v.fonte.url);
+    if (i < desde || !fonte || !(TIPOS_PRO as readonly string[]).includes(v.tipo)) continue;
+    const r: RegistroPro = {
       id: `v-${v.slug}`, t: v.tipo as TipoPro, o: v.origem?.id ?? null, d: v.destino?.id ?? null, p: v.bonus, pk: v.bonus !== null ? 'bonus' : null,
-      i, if: 'pub', f: v.fim ? v.fim.slice(0, 10) : null, tod: v.todosOsParceiros || undefined, rel: v.relampago || undefined,
-      s: [[blog, v.fonte.url, v.vistaEm.slice(0, 16)]],
-    });
+      i, if: 'pub', f: v.fim ? noBrasil(v.fim).slice(0, 10) : null, tod: v.todosOsParceiros || undefined, rel: v.relampago || undefined,
+      s: [[fonte.chave, v.fonte.url, noBrasil(v.vistaEm)]],
+    };
+    if (jaNoArquivo(r, vizinhas, corte)) continue;
+    fontes[fonte.chave] ??= { nome: fonte.nome, url: fonte.url };
+    for (const p of [v.origem, v.destino]) if (p && !programas[p.id]) programas[p.id] = { nome: p.nome, papel: 'other', grupo: null };
+    novos.push(r);
   }
   if (!novos.length) return base;
-  return montar({ ...base.arq, programas, campanhas: [...base.arq.campanhas, ...novos] });
+  const chave = JSON.stringify(novos);
+  if (vivoCache?.chave === chave && vivoCache.base === base.arq) return vivoCache.r;
+  const contra = contraAtaquesDosNovos(novos, base.arq.campanhas, programas);
+  const r = montar({ ...base.arq, fontes, programas, campanhas: [...base.arq.campanhas, ...novos.map((n) => ({ ...n, ...(contra.has(n.id) ? { ca: contra.get(n.id)! } : {}) }))] });
+  vivoCache = { chave, base: base.arq, r };
+  return r;
 }
 
 /** Histórico curado no formato dos produtos do Intelligence (pares, médias), para somar ao motor nas rotas do portal. */

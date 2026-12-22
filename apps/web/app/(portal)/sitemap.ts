@@ -1,3 +1,4 @@
+import { lerExecutivos } from './_lib/executivos';
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { MetadataRoute } from 'next';
 import { EDITORIAS } from './_lib/editorias';
@@ -92,11 +93,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const c of campanhas.campanhas) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: c.verificadaEm ?? c.vistaEm, changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
     }
   }
+  // Executivos do setor: só entra quando a página existe (mesma leitura dela; null = desligada).
+  const executivos = await lerExecutivos();
+  if (executivos !== null && executivos !== 'erro') entries.push({ url: abs('/executivos'), changeFrequency: 'weekly', priority: 0.6 });
   // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro.
   if (runtimeFlags().lnPro === true) entries.push({ url: abs('/pro'), changeFrequency: 'weekly', priority: 0.6 });
   // Listas que nascem vazias (webinars, estudos, fornecedores): só entram com 1 item publicado; vazias são noindex (_lib/lista-vazia).
   if (webinarsLigados() && temPublicado(await totalWebinarsPublicos())) entries.push({ url: abs('/webinars'), changeFrequency: 'weekly', priority: 0.6 });
   if (estudosLigados() && temPublicado((await lerEstudos())?.length)) entries.push({ url: abs('/pro/estudos'), changeFrequency: 'weekly', priority: 0.6 });
   if (fornecedoresLigados() && temPublicado((await lerFornecedores(null))?.length)) entries.push({ url: abs('/pro/fornecedores'), changeFrequency: 'weekly', priority: 0.6 });
-  return entries;
+  // o mesmo endereço pode vir de duas listas (campanha lida por duas fontes): uma vez só
+  const vistos = new Set<string>();
+  return entries.filter((e) => !vistos.has(e.url) && vistos.add(e.url));
 }

@@ -51,7 +51,7 @@ describe('institucional do lançamento', () => {
     // o único prazo de resposta prometido é o de 15 dias corridos (já no produto: PRAZO_DIAS; texto aprovado na DP-68); nenhum outro "em até N dias/horas"
     expect(tudo.replace(/em até 15 dias corridos/g, '')).not.toMatch(/em até \d+ (dias|horas)|prazo de \d+/i);
     expect(tudo).not.toMatch(/(?<!até )\b(?!15 )\d+ dias corridos/);
-    expect(texto('contato')).toMatch(/demais e-mails e as redes sociais oficiais ainda não foram confirmados/);
+    expect(texto('contato')).toMatch(/página oficial da Loyalty News no LinkedIn está no rodapé/);
     for (const s of ['privacidade', 'termos', 'publicidade']) expect(INFO_DOCS[s]?.draftNotice, s).toMatch(/validação jurídica/);
   });
 

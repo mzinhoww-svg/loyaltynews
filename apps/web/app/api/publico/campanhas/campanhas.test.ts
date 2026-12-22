@@ -18,7 +18,7 @@ const row = (firstSeenAt: string, bonusPct: number, extra: Partial<typeof schema
   retroactive: true, label: 'Livelo → Smiles 80%', signalCount: 1, firstSourceId: 'retro:blog', firstUrl: 'https://blog.example/x', status: 'encerrada', score: 60, updatedAt: new Date(firstSeenAt),
   ...extra,
 });
-const NOW = new Date('2026-12-08T15:00:00Z');
+const NOW = new Date('2026-12-15T15:00:00Z');
 
 beforeAll(async () => {
   app = await makeApp();
@@ -48,7 +48,7 @@ describe('GET /api/publico/campanhas', () => {
 
     await app.db.insert(schema.engineRuns).values({ task: 'produtos.calcular', startedAt: new Date(NOW.getTime() - 29 * 86_400_000), finishedAt: new Date(NOW.getTime() - 29 * 86_400_000), status: 'ok', counts: {} });
     const r2 = await call(lista.GET, 'GET', { path: P, as: null });
-    expect(r2.body.data.indice).toMatchObject({ semana: '2026-12-07' });
+    expect(r2.body.data.indice).toMatchObject({ semana: '2026-12-07' }); // a última semana COMPLETA (a de 14/12 ainda está em curso em 15/12)
     expect(r2.body.data.indice.linhas[0]).toMatchObject({ posicao: 1, programa: 'Smiles' });
   });
 

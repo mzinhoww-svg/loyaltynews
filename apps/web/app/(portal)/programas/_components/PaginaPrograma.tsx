@@ -1,5 +1,6 @@
 // Página de um programa (wireframe W3). Usada no portal (/programas/<slug>) e na pré-visualização do Studio: o mesmo componente
 // garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
+import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import type { ReactNode } from 'react';
 import { AvisosFlutuantes, BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
 import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta';
@@ -47,7 +48,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
   return (
     <div className="lnk-tela">
       <header className="lnk-linha" style={{ alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <SeloLogo nome={p.nome} src={p.marca?.logo ?? null} tamanho="grande" />
+        <SeloLogo nome={p.nome} src={logoDoCadastro(p)} tamanho="grande" />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <h1 style={{ margin: 0 }}>{p.nome}</h1>
           <p className="lnk-ajuda" style={{ fontSize: '0.9375rem' }}>{ROTULO_TIPO[p.tipo]}{p.empresa ? ` · ${p.empresa}` : ''}</p>

@@ -216,7 +216,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       <AdSlot slot="topo" />
       <PageHead
         title="Agenda"
-        lead="Eventos do mercado. Só listamos eventos aprovados pela redação, com data e fonte verificadas."
+        lead="Eventos do mercado de fidelidade, viagens, varejo e pagamentos, com data, local e link da fonte."
         crumbs={[{ label: 'Agenda' }]}
       />
       <WithSidebar>

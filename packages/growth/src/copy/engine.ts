@@ -78,11 +78,30 @@ export function withUtm(url: string, channel: Channel, article: Pick<Article, 'i
 }
 
 function normNumber(n: string): string {
-  return n.replace(/[.,]+$/, '').replace(/\./g, '').replace(/,/g, '.');
+  return n.replace(/[.,]+$/, '').replace(/\./g, '').replace(/,/g, '.').replace(/^0+(?=\d)/, '');
 }
 
 function numbersIn(s: string): string[] {
   return (s.match(/\d+(?:[.,]\d+)*/g) ?? []).map(normNumber);
+}
+
+const MES: Record<string, string> = {
+  janeiro: '1', fevereiro: '2', março: '3', abril: '4', maio: '5', junho: '6', julho: '7', agosto: '8', setembro: '9', outubro: '10', novembro: '11', dezembro: '12',
+};
+const POR_EXTENSO: Record<string, string> = { dois: '2', duas: '2', três: '3', quatro: '4', cinco: '5', seis: '6', sete: '7', oito: '8', nove: '9', dez: '10' };
+
+/**
+ * O mesmo número escrito de outro jeito no fato (21/12/2026): "4 de fevereiro" sustenta "4/2", "três voos" sustenta "3 voos" e
+ * "382 mil" sustenta "382.000". Sem isto a matéria ficava sem post por diferença de grafia (Anac e o balonismo, "até 4/2").
+ */
+function equivalentes(fatos: string): string[] {
+  const t = fatos.toLowerCase();
+  const out: string[] = [];
+  for (const m of t.matchAll(/\d{1,2}º?\s+de\s+([a-zç]+)/g)) { const n = MES[m[1] ?? '']; if (n) out.push(n); }
+  for (const m of t.matchAll(/\p{L}+/gu)) { const n = POR_EXTENSO[m[0]]; if (n) out.push(n); }
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)*)\s+mil\b/g)) out.push(String(Math.round(Number(normNumber(m[1]!)) * 1000)));
+  for (const m of t.matchAll(/\d+(?:[.,]\d+)*/g)) { const n = Number(normNumber(m[0])); if (n >= 1000 && n % 100 === 0) out.push(String(n / 1000)); }
+  return out;
 }
 
 /** Texto autoral do post sem URL, hashtags nem assinatura/crédito, para checar números. */
@@ -125,9 +144,8 @@ export function validateCopy(
 
   // 1. Todo número do texto final (inclusive o do título e do deck) precisa estar vinculado a um FATO COM FONTE.
   // Título e deck não são evidência: só valem números que constem em algum fato com `source` não vazia.
-  const evidenced = new Set<string>(
-    numbersIn(article.facts.filter((f) => f.source.trim()).map((f) => f.text).join(' ')),
-  );
+  const fatos = article.facts.filter((f) => f.source.trim()).map((f) => f.text).join(' . ');
+  const evidenced = new Set<string>([...numbersIn(fatos), ...equivalentes(fatos)]);
   for (const n of numbersIn(stripNonClaims(text, article.approvedImage?.credit, article.sponsored?.label))) {
     if (!evidenced.has(n)) {
       v.push({ rule: 'numero_sem_evidencia', detail: `número "${n}" não está vinculado a nenhum fato com fonte` });

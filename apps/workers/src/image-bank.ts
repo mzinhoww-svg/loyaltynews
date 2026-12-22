@@ -12,7 +12,7 @@ import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
   bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, looksLikeNonPhoto, rankBankImages,
-  type ArticleRecord, type BankImage, type EditorialStore, type ImageJudge, type ImageRightsBasis, type NewBankImage,
+  rasterInfo, type ArticleRecord, type BankImage, type EditorialStore, type ImageJudge, type ImageRightsBasis, type NewBankImage,
 } from '@ln/editorial';
 
 export const bankImageId = (url: string): string => createHash('sha256').update(url).digest('hex');
@@ -45,7 +45,7 @@ export class PgImageBank implements ImageBankRepo {
       .limit(500);
     return rows.map((r) => ({
       id: r.id, url: r.url, credit: r.credit, creditLink: r.creditLink, basis: r.basis as ImageRightsBasis, alt: r.alt, tags: r.tags,
-      editoria: r.editoria, sourceId: r.sourceId, useCount: r.useCount, lastUsedAt: r.lastUsedAt ? r.lastUsedAt.toISOString() : null,
+      editoria: r.editoria, sourceId: r.sourceId, firstArticleId: r.firstArticleId, useCount: r.useCount, lastUsedAt: r.lastUsedAt ? r.lastUsedAt.toISOString() : null,
     }));
   }
 
@@ -103,39 +103,69 @@ export interface ImageBankHooks {
   collect(rec: ArticleRecord): Promise<void>;
 }
 
+/** Menor que isto fica borrada na matéria e o card do LinkedIn a recusa (ícones de 32 px e miniaturas de 150 px foram ao ar em dezembro/2026). */
+export const LARGURA_MINIMA = 600;
+export const ALTURA_MINIMA = 300;
+/** Mede a foto pelos bytes: true = pequena demais; false = serve; null = não deu para medir (a foto fica: a checagem nunca trava a publicação). */
+export type MedirFoto = (url: string) => Promise<boolean | null>;
+export const medirFotoCom = (buscar: (url: string) => Promise<Uint8Array>): MedirFoto => async (url) => {
+  try { const i = rasterInfo(await buscar(url)); return i ? i.width < LARGURA_MINIMA || i.height < ALTURA_MINIMA : null; } catch { return null; }
+};
+
+/** WordPress publica miniaturas como `foto-150x150.jpg`; o endereço sem o tamanho é o arquivo original. Null quando não há o que tirar. */
+export function fotoOriginal(url: string): string | null {
+  const m = /^([^?#]+)-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp))(?:[?#].*)?$/i.exec(url);
+  return m ? `${m[1]}${m[2]}` : null;
+}
+
 /** Fotos do banco que o juiz pode olhar por matéria (cada uma é uma chamada barata ao modelo de triagem). */
 export const BANK_JUDGE_TRIES = 3;
+/** Fotos do banco medidas por matéria (cada uma é um download): teto para a etapa não segurar a rodada. */
+export const BANK_SIZE_TRIES = 8;
 
-export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBankRepo; ownHosts?: readonly string[]; log?: (l: string) => void; now?: () => Date; judge?: ImageJudge }): ImageBankHooks {
+export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBankRepo; ownHosts?: readonly string[]; log?: (l: string) => void; now?: () => Date; judge?: ImageJudge; pequena?: MedirFoto }): ImageBankHooks {
   const log = o.log ?? ((l: string) => console.log(l));
   const now = o.now ?? (() => new Date());
   const hosts = o.ownHosts ?? ['loyaltynews.com.br'];
   return {
     async illustrate(rec) {
-      const d = rec.draft;
-      if (!d) return;
+      if (!rec.draft) return;
+      let d = rec.draft;
       const article = { articleId: rec.articleId, headline: d.headline, resumo: d.resumo, editoria: rec.editoria };
       // 1) og:image da fonte: fica se o juiz não recusar (sem juiz ou sem veredito, fica como sempre ficou)
       let rejectedOg: string | null = null;
+      let ampliada = false;
+      if (d.image.mode === 'source_image' && o.pequena && await o.pequena(d.image.url)) {
+        const maior = fotoOriginal(d.image.url);
+        if (maior && await o.pequena(maior) === false) { d = { ...d, image: { ...d.image, url: maior } }; ampliada = true; }
+      }
       if (d.image.mode === 'source_image') {
         const img = d.image;
         if (looksLikeNonPhoto(img.url)) rejectedOg = 'endereço de banner/logotipo';
+        else if (await o.pequena?.(img.url)) rejectedOg = `menor que ${LARGURA_MINIMA}×${ALTURA_MINIMA}`;
         else if (o.judge) {
           const v = await o.judge({ url: img.url, alt: img.alt ?? null, credit: img.credit }, article);
           if (v && !v.fits) rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`;
         }
-        if (!rejectedOg) return;
+        if (!rejectedOg) { if (ampliada) await o.store.putArticle({ ...rec, draft: d }); return; }
         log(`[workers] relevância da imagem: foto da fonte recusada em ${rec.articleId} (${rejectedOg}); tenta o banco`);
       } else if (d.image.mode !== 'none') return;
       // 2) banco próprio por etiquetas, na ordem; o juiz pode recusar (banner/arte sai do banco de vez)
       const tags = imageTagsFor({ editoria: rec.editoria, headline: d.headline, subtitulo: d.subtitulo ?? null, resumo: d.resumo, sourceId: rec.evidences[0]?.sourceId ?? null });
       const ranked = rankBankImages(await o.bank.candidates(tags), tags, now());
       let tries = 0;
+      let medidas = 0;
       for (const pick of ranked) {
+        if (o.pequena) {
+          if (medidas >= BANK_SIZE_TRIES) break;
+          medidas++;
+          if (await o.pequena(pick.image.url)) { await o.bank.deactivate(pick.image.id); log(`[workers] banco de imagens: foto ${pick.image.id.slice(0, 12)} desativada (menor que ${LARGURA_MINIMA}×${ALTURA_MINIMA})`); continue; }
+        }
         if (o.judge) {
           if (tries >= BANK_JUDGE_TRIES) break;
           tries++;
-          const v = await o.judge({ url: pick.image.url, alt: pick.image.alt, credit: pick.image.credit }, article);
+          const origem = pick.image.firstArticleId ? (await o.store.getArticle(pick.image.firstArticleId))?.draft?.headline ?? null : null;
+          const v = await o.judge({ url: pick.image.url, alt: pick.image.alt, credit: pick.image.credit, origem }, article);
           if (v && !v.fits) {
             if (v.kind === 'not_a_photo') { await o.bank.deactivate(pick.image.id); log(`[workers] banco de imagens: foto ${pick.image.id.slice(0, 12)} desativada (${v.reason || 'não é foto'})`); }
             else log(`[workers] banco de imagens: foto ${pick.image.id.slice(0, 12)} recusada para ${rec.articleId} (${v.reason || 'sem relação'})`);

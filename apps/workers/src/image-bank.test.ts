@@ -4,7 +4,7 @@ import { schema } from '@ln/db';
 import { createTestDb } from '@ln/db/testing';
 import { DP126_BASIS, InMemoryEditorialStore, checkImage, type ArticleRecord, type ImageDecision, type ImageJudge } from '@ln/editorial';
 import { PgEditorialStore } from './editorial-store';
-import { backfillImageBank, bankImageId, createImageBankHooks, ownHostsFrom, PgImageBank } from './image-bank';
+import { backfillImageBank, bankImageId, createImageBankHooks, medirFotoCom, ownHostsFrom, PgImageBank } from './image-bank';
 
 const NOW = new Date('2026-12-07T18:00:00Z');
 const FOTO = 'https://img.fonte.example/livelo-campanha.jpg';
@@ -103,6 +103,33 @@ describe('banco de imagens: ganchos da Fábrica', () => {
       await s.hooks.illustrate(com);
       expect((await s.store.getArticle('a3'))!.draft!.image).toMatchObject({ url: 'https://img.fonte.example/outra.jpg' });
     } finally { await s.t.close(); }
+  });
+
+  it('foto pequena (ícone, miniatura) da fonte cai no banco; a pequena do banco sai dele; sem conseguir medir, a foto fica', async () => {
+    const t = await createTestDb();
+    try {
+      const store = new InMemoryEditorialStore();
+      const bank = new PgImageBank(t.db as unknown as Db);
+      const MINI = 'https://img.fonte.example/mini-150.jpg';
+      const ICONE = 'https://img.fonte.example/marca-32.png';
+      const png = (w: number, h: number) => { const b = new Uint8Array(24); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); b.set([0x49, 0x48, 0x44, 0x52], 12); new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return b; };
+      const pequena = medirFotoCom(async (u) => { if (u.includes('fora')) throw new Error('rede'); return u === MINI ? png(150, 150) : u === ICONE ? png(32, 32) : png(1200, 675); });
+      const origens: Array<string | null | undefined> = [];
+      const hooks = createImageBankHooks({ store, bank, log: () => {}, now: () => NOW, pequena, judge: async (i) => { origens.push(i.origem); return null; } });
+      const antiga = rec('b2', 'publicado', 'Livelo amplia parceria de transferência bonificada', fonteImg());
+      await store.putArticle(antiga);
+      await hooks.collect(rec('b1', 'publicado', 'Livelo abre campanha de transferência bonificada', fonteImg(MINI)));
+      await hooks.collect(antiga);
+      const a = rec('a1', 'aprovado', 'Livelo lança campanha com bônus', fonteImg(ICONE));
+      await store.putArticle(a);
+      await hooks.illustrate(a);
+      expect((await store.getArticle('a1'))!.draft!.image).toMatchObject({ mode: 'source_image', url: FOTO });
+      expect(origens).toEqual(['Livelo amplia parceria de transferência bonificada']);
+      const c = rec('a3', 'aprovado', 'Smiles de novo', fonteImg('https://img.fonte.example/fora.jpg'));
+      await store.putArticle(c);
+      await hooks.illustrate(c);
+      expect((await store.getArticle('a3'))!.draft!.image).toMatchObject({ url: 'https://img.fonte.example/fora.jpg' });
+    } finally { await t.close(); }
   });
 
   it('relevância: foto da fonte recusada pelo juiz cai no banco; banner recusado sai do banco; sem nada, fica sem foto (imagem da editoria)', async () => {

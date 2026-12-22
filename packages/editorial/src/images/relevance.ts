@@ -9,7 +9,7 @@
  * Sem veredito (modelo fora, orçamento, imagem que o provedor não consegue abrir) a foto é mantida: a checagem nunca trava a publicação.
  */
 
-export const IMAGE_RELEVANCE_PROMPT_VERSION = 'img-relevancia-v1';
+export const IMAGE_RELEVANCE_PROMPT_VERSION = 'img-relevancia-v2';
 
 export interface ImageVerdict {
   fits: boolean;
@@ -23,7 +23,7 @@ export interface ImageVerdict {
 
 /** Juiz de relevância. null = sem veredito (mantém a foto). */
 export type ImageJudge = (
-  img: { url: string; alt?: string | null; credit?: string | null },
+  img: { url: string; alt?: string | null; credit?: string | null; /** Manchete da matéria em que a foto do banco saiu primeiro: diz que lugar ela mostra. */ origem?: string | null },
   article: { articleId: string; headline: string; resumo?: string | null; editoria?: string | null },
 ) => Promise<ImageVerdict | null>;
 
@@ -34,15 +34,19 @@ export const IMAGE_RELEVANCE_SYSTEM = [
   'imagem dominada por texto ou números grandes, logotipo isolado, montagem gráfica ou print de tela de site/app.',
   'RECUSE com "sem_relacao" se for foto real mas sem relação com o assunto da notícia, ou se mostrar em destaque marca, empresa, avião ou produto',
   'de OUTRA empresa que não a da notícia.',
+  'RECUSE também com "sem_relacao" a foto de um lugar identificado (aeroporto, cidade, estado, hotel, prédio) quando a notícia for sobre OUTRO lugar:',
+  'a foto do Galeão não ilustra o aeroporto de Brasília. A legenda e a origem da foto, quando vierem, dizem que lugar ela mostra.',
   'ACEITE foto real que combine com o assunto, mesmo genérica (avião da companhia citada, aeroporto, balcão de check-in, cartão, loja, hotel,',
   'pessoas em atendimento, fachada ou executivo da empresa citada).',
   'Responda só com JSON, sem texto fora dele: {"veredito":"aceita"|"nao_e_foto"|"sem_relacao","motivo":"até 15 palavras"}.',
 ].join('\n');
 
-export function imageRelevanceUser(article: { headline: string; resumo?: string | null; editoria?: string | null }): string {
+export function imageRelevanceUser(article: { headline: string; resumo?: string | null; editoria?: string | null }, img: { alt?: string | null; origem?: string | null } = {}): string {
   const lines = [`Manchete: ${article.headline.trim()}`];
   if (article.resumo?.trim()) lines.push(`Resumo: ${article.resumo.trim()}`);
   if (article.editoria) lines.push(`Editoria: ${article.editoria}`);
+  if (img.alt?.trim()) lines.push(`Legenda da foto: ${img.alt.trim().slice(0, 300)}`);
+  if (img.origem?.trim()) lines.push(`A foto saiu antes na matéria: ${img.origem.trim().slice(0, 300)}`);
   lines.push('A imagem serve para ilustrar esta notícia?');
   return lines.join('\n');
 }

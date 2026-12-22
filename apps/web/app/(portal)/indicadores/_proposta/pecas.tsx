@@ -1,6 +1,7 @@
 // Peças das propostas do Market Data (estilo LN 2027). Server components, sem JavaScript no navegador.
 // Regras: a cor nunca fala sozinha (todo estado tem texto); logo só de arquivo oficial aprovado, senão monograma (SeloLogo);
 // números sempre do site no ar, no padrão brasileiro. Candidatas a subir para packages/ui depois da escolha do dono.
+import { diaSP } from '../../_lib/dia-sp';
 import type { ReactNode } from 'react';
 import { Icone, SeloLogo, Selo, type NomeIconeLn } from '@ln/ui';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
@@ -12,10 +13,10 @@ import './contraste.css';
 
 export const num = (v: number): string => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 export const pct = (v: number | null | undefined): string => (v === null || v === undefined ? '—' : `${num(v)}%`);
-export const diaMes = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-export const dataBr = (iso: string): string => iso.slice(0, 10).split('-').reverse().join('/');
+export const diaMes = (iso: string): string => diaSP(iso).slice(5).split('-').reverse().join('/');
+export const dataBr = (iso: string): string => diaSP(iso).split('-').reverse().join('/');
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-export const dataCurta = (iso: string): string => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]}`;
+export const dataCurta = (iso: string): string => `${Number(diaSP(iso).slice(8))} ${MESES[Number(diaSP(iso).slice(5, 7)) - 1]}`;
 
 /** Faixa de proposta: só na revisão, para o dono saber qual variação está vendo. */
 export function FaixaProposta({ p, caminho }: { p: Proposta; caminho: string }) {

@@ -2,7 +2,8 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { BlocoNewsletter, Breadcrumb } from '@ln/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { materiaQueFicou } from '@/lib/materias-unificadas';
 import { Fragment, cache } from 'react';
 import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
@@ -17,8 +18,11 @@ import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
+import { ofertaEncerradaEm } from '../../_lib/oferta-encerrada';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
+
+const dataCurta = (iso: string): string => iso.split('-').reverse().join('/');
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -59,6 +63,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
+  const ficou = materiaQueFicou(slug);
+  if (ficou) permanentRedirect(`/noticia/${ficou}`);
   const src = getSource();
   const { article: a, unavailable } = await loadArticle(slug);
   if (!a && unavailable) {
@@ -96,6 +102,7 @@ export default async function ArticlePage({ params }: Props) {
   const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
   const loyalAberta = theLoyalInscricaoAberta();
   const citados = await programasCitados(textoCompleto);
+  const encerrada = ofertaEncerradaEm(a);
   const crumbs = breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: editoriaName(a.editoriaSlug), path: `/editoria/${a.editoriaSlug}` }, { nome: a.title }]);
 
   return (
@@ -136,6 +143,12 @@ export default async function ArticlePage({ params }: Props) {
             <aside className="pt-resumo" aria-labelledby="em-resumo">
               <h2 id="em-resumo">Em resumo</h2>
               <p>{a.summary}</p>
+            </aside>
+          )}
+          {encerrada && (
+            <aside className="pt-correction" role="note" data-testid="oferta-encerrada">
+              <h2>Oferta encerrada</h2>
+              <p>O prazo informado nesta matéria terminou em <time dateTime={encerrada}>{dataCurta(encerrada)}</time>. O texto fica no ar como registro.</p>
             </aside>
           )}
           {a.corrections.length > 0 && (

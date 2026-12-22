@@ -14,6 +14,7 @@ import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';
 import { MedicaoPropria } from './_medicao/MedicaoPropria';
 import { AfiliadoCliques } from './_components/AfiliadoCliques';
+import { ImagemReserva } from './_components/ImagemReserva';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { contaNoCabecalho } from '@/lib/ln/conta-cabecalho';
 import { SiteFooter } from './_components/SiteFooter';
@@ -81,6 +82,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       {/* Contagem própria agregada, sem cookie (flag analytics): é o número que aparece no Studio > Analytics. */}
       <MedicaoPropria ativa={runtimeFlags().analytics === true} />
       <AfiliadoCliques />
+      <ImagemReserva />
     </div>
   );
 }

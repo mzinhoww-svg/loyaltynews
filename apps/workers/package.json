@@ -16,6 +16,7 @@
     "./openbot-pg": "./src/openbot-pg.ts",
     "./queues": "./src/queues.ts",
     "./batimento": "./src/batimento.ts",
+    "./linkedin-pendencias": "./src/linkedin-pendencias.ts",
     "./factory-health": "./src/factory-health.ts",
     "./motor": "./src/motor.ts",
     "./campaign-sync": "./src/campaign-sync.ts",

@@ -49,7 +49,7 @@ describe('marcação das empresas citadas', () => {
     assert.deepEqual(findCompanies(post('O Latam Pass muda.'), PAGES_P), []);
     assert.deepEqual(findCompanies(post('Smiles e Latam mudam regra.'), PAGES_P).map((p) => p.name), ['Smiles', 'LATAM Airlines']);
     assert.deepEqual(findCompanies('Manchete\nTexto #Latam e @Smiles e latamairlines', PAGES_P), []);
-    assert.deepEqual(findCompanies(post('Nada aqui.', 'Smiles e Latam'), PAGES_P), []);
+    assert.deepEqual(findCompanies(post('Nada aqui.', 'Smiles e Latam'), PAGES).map((p) => p.name), ['Smiles']); // só na manchete: marca quando o nome escrito já é o da página (21/12/2026)
   });
 
   test('nome completo da página é trocado inteiro', () => {

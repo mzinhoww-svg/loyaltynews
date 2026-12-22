@@ -20,6 +20,16 @@ const TICK_MS = 6 * 3_600_000;
 export type FlagResolver = (flag: 'intelligencePessoas' | 'leitorViaProvedor') => boolean;
 const NO_FLAGS: FlagResolver = () => false;
 
+/** Página aberta que só monta o texto com JavaScript (uber-gov): a leitura direta devolve um resto curto; o serviço devolve a página montada. */
+export function comTextoCurtoPeloServico(direta: PageReader, servico: PageReader | undefined, minimo = 800): PageReader {
+  return async (url) => {
+    const r = await direta(url);
+    if (!servico || !r.ok || (r.text ?? '').length >= minimo) return r;
+    const s = await servico(url);
+    return s.ok && (s.text ?? '').length > (r.text ?? '').length ? s : r;
+  };
+}
+
 export function startIntelligenceReread(opts: {
   db: IntelDb;
   env?: Env;
@@ -66,7 +76,7 @@ export function startIntelligenceReread(opts: {
       return { ok: true, text: r.body, finalUrl: url };
     } catch (e) { return { ok: false, failure: `leitura pelo serviço falhou: ${e instanceof Error ? e.message.slice(0, 60) : 'erro'}` }; }
   } : undefined;
-  const read = createDirectPageReader({ fallback, ...(blockedFallback ? { blockedFallback } : {}) });
+  const read = comTextoCurtoPeloServico(createDirectPageReader({ fallback, ...(blockedFallback ? { blockedFallback } : {}) }), blockedFallback);
   const intervalHours = Math.max(Number(env.LN_REREAD_INTERVAL_HOURS) || DEFAULT_REREAD_CONFIG.intervalHours, 24);
   let running = false;
   const tick = async () => {

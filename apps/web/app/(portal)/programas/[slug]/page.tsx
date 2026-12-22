@@ -1,3 +1,4 @@
+import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import { EventosLn } from '../_components/EventosLn';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -45,7 +46,7 @@ export default async function ProgramaPage({ params }: Props) {
     breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Programas', path: '/programas' }, { nome: p.nome }]),
     {
       '@context': 'https://schema.org', '@type': 'WebPage', name: `${p.nome}: regras, clube, parceiros e mudanças`, url: `${SITE_URL}/programas/${p.slug}`, dateModified: p.verificadoEm,
-      about: { '@type': 'Organization', name: p.empresa ?? p.nome, ...(p.site ? { url: p.site } : {}), ...(p.marca?.logo ? { logo: `${SITE_URL}${p.marca.logo}` } : {}) },
+      about: { '@type': 'Organization', name: p.empresa ?? p.nome, ...(p.site ? { url: p.site } : {}), ...(logoDoCadastro(p) ? { logo: `${SITE_URL}${logoDoCadastro(p)}` } : {}) },
     },
   ];
   return (

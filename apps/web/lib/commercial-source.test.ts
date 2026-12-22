@@ -235,7 +235,7 @@ describe('botões sobre o bloco escuro do mídia kit (auditoria V-04)', () => {
     expect(ratio(primary, primary)).toBe(1); // o bug: botão e bloco com a mesma cor = contraste 1:1
   });
   it('secundário: transparente com texto e contorno brancos (≥ 4,5:1 sobre o bloco)', () => {
-    const body = /\.pt-hero-band a\.ln-btn--ghost, \.ln-root \.pt-hero-band a\.ln-btn--ghost \{([^}]*)\}/.exec(css)![1]!;
+    const body = /\.pt-hero-band \.ln-btn--ghost, \.ln-root \.pt-hero-band \.ln-btn--ghost \{([^}]*)\}/.exec(css)![1]!;
     expect(body).toContain('background: transparent'); expect(body).toContain('color: var(--ln-color-white)'); expect(body).toContain('border-color: var(--ln-color-white)');
     expect(ratio(white, primary)).toBeGreaterThanOrEqual(4.5);
   });
@@ -245,7 +245,7 @@ describe('botões sobre o bloco escuro do mídia kit (auditoria V-04)', () => {
   });
   it('as regras valem com a especificidade do tema (.ln-root a.ln-btn--*), para não serem anuladas', () => {
     expect(css).toContain('.ln-root .pt-hero-band a.ln-btn--primary');
-    expect(css).toContain('.ln-root .pt-hero-band a.ln-btn--ghost');
+    expect(css).toContain('.ln-root .pt-hero-band .ln-btn--ghost');
   });
 });
 

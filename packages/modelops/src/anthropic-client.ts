@@ -72,6 +72,8 @@ export interface AnthropicCall {
   user: string;
   /** Opcional: imagem pública (https) enviada junto com o texto do usuário (checagem de relevância da foto da matéria). */
   imageUrl?: string;
+  /** Opcional: a imagem já baixada (tem preferência sobre imageUrl; serve para sites que recusam o robô do provedor, como gov.br). */
+  imageData?: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif'; base64: string };
   maxOutputTokens: number;
   /** Estimativa de tokens de entrada (para a reserva). */
   promptTokens: number;
@@ -108,7 +110,9 @@ export async function callAnthropic(deps: AnthropicDeps, call: AnthropicCall): P
     system: [{ type: 'text', text: call.system, cache_control: { type: 'ephemeral' } }],
     messages: [{
       role: 'user',
-      content: call.imageUrl
+      content: call.imageData
+        ? [{ type: 'image', source: { type: 'base64', media_type: call.imageData.mediaType, data: call.imageData.base64 } }, { type: 'text', text: call.user }]
+        : call.imageUrl
         ? [{ type: 'image', source: { type: 'url', url: call.imageUrl } }, { type: 'text', text: call.user }]
         : call.user,
     }],

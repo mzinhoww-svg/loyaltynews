@@ -10,6 +10,7 @@ const bom = {
   '/api/status/coleta': { estado: 'ok' },
   '/api/status/workers': { estado: 'ok' },
   '/api/status/conta': { estado: 'ok' },
+  '/api/status/linkedin': { estado: 'ok' },
   '/api/publico/materias': { data: [{ publicadoEm: '2026-12-21T20:00:00Z' }] },
   '/api/publico/campanhas': { data: { pares: [{ slug: 'mock-a', vigente: { bonus: 80 }, vigenteAte: '2026-12-22T02:59:00Z' }, { slug: 'mock-b', vigente: null, vigenteAte: null }] } },
   '/api/publico/promocoes': { data: { campanhas: [{ slug: 'mock-c', status: 'encerrada', fim: '2026-01-01T00:00:00Z' }] } },

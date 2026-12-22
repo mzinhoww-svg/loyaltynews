@@ -2,7 +2,7 @@
 // Regras: publicar só a partir de `aprovado`, com recibo da versão atual (hash do conteúdo igual), pela
 // papel com permissão `publish` (a identidade de publicação do recibo é o canal `portal`, ADR-017 §5). Conteúdo publicado é imutável;
 // `corrigido` registra errata (nota) sobre a versão publicada; corrigir o texto exige despublicar → rascunho.
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
 import { canTransition, imageLabel, isImagePublishable, readingTimeMinutes, ContentType, ImageRights, type ArticleStatus } from '@ln/contracts';
@@ -17,6 +17,7 @@ import { atribuicaoDe } from './atribuicao';
 import { issueRevisionReceipt, openRevision } from './correcao';
 import { HttpError, json, newId, parse, Paging, queryObject, readBody, type RouteFn } from './http';
 import type { Db } from '@ln/auth';
+import { SLUGS_REPETIDOS } from '@/lib/materias-unificadas';
 import {
   ArticleCreate,
   ArticleQuery,
@@ -487,7 +488,7 @@ const HAS_SOURCE = sql`EXISTS (
 
 /** Matérias que o público pode ver: publicado/corrigido, classe `public` e com ao menos uma fonte nomeada. */
 export const publicArticlesWhere = (...extra: Array<ReturnType<typeof eq> | undefined>) =>
-  and(inArray(schema.articles.status, [...PUBLIC_STATUS]), sql`${schema.articles.classeDeDado} = 'public'`, HAS_SOURCE, ...extra);
+  and(inArray(schema.articles.status, [...PUBLIC_STATUS]), sql`${schema.articles.classeDeDado} = 'public'`, HAS_SOURCE, notInArray(schema.articles.slug, [...SLUGS_REPETIDOS]), ...extra);
 
 export const publicListArticles: RouteFn = async (_req, c) => {
   // `tipo` (tipo de conteúdo: noticia, flash, analise…) combina com editoria, q, limit e offset; o `total` já reflete todos os filtros
@@ -500,6 +501,7 @@ export const publicListArticles: RouteFn = async (_req, c) => {
     sql`${schema.articles.classeDeDado} = 'public'`,
     sql`${schema.articles.publicadoEm} IS NOT NULL`, // sem data de publicação não há proveniência completa
     HAS_SOURCE, // sem fonte nomeada o item não sai (fail-closed)
+    notInArray(schema.articles.slug, [...SLUGS_REPETIDOS]), // a repetida leva para a que ficou
     q.editoria ? eq(schema.articles.editoria, q.editoria) : undefined,
     q.tipo ? eq(schema.articles.tipoConteudo, q.tipo) : undefined,
     like ? or(ilike(schema.articles.titulo, like), ilike(schema.articles.resumo, like)) : undefined, // a busca casa título OU resumo

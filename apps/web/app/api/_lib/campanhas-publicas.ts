@@ -164,7 +164,8 @@ export const publicCartoes: RouteFn = async (_req, c) => {
   const vivos = b.rows.filter((r) => !r.stale);
   return json({
     data: {
-      atualizadoEm: b.computedAt,
+      // a página diz "data da última conferência na fonte": é a conferência mais nova dos cartões exibidos, não a hora do pedido
+      atualizadoEm: vivos.map((r) => r.verifiedAt).sort().at(-1) ?? b.computedAt,
       cartoes: vivos.map((r, i) => ({
         posicao: i + 1, emissor: r.issuer, cartao: r.name, programa: r.programName, pontosPorDolar: r.pointsPerUsd, anuidade: r.annualFeeBrl, rendaMinima: r.minIncomeBrl,
         destaques: r.perks, conferidoEm: r.verifiedAt, link: r.sourceUrl,

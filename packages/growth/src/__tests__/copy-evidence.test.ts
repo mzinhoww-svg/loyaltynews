@@ -49,3 +49,15 @@ test('crédito da imagem com ano não conta como afirmação numérica', () => {
   const a: Article = { ...MOCK_ARTICLE, approvedImage: { ref: 'r', credit: 'Foto: Agência Exemplo 2026' } };
   assert.equal(generateLinkedInCopy(a).violations.length, 0);
 });
+
+test('o mesmo número com outra grafia no fato vale como evidência (data, por extenso, mil)', () => {
+  const regras = (title: string, fato: string) => {
+    const a: Article = { ...MOCK_ARTICLE, title, deck: '', facts: [{ text: fato, source: 's' }] };
+    return validateCopy(`${title}\nhttps://x.invalid/a?utm_source=linkedin&utm_campaign=c`, a, []).filter((v) => v.rule === 'numero_sem_evidencia').length;
+  };
+  assert.equal(regras('Anac ouve o setor até 4/2', 'As contribuições seguem até 4 de fevereiro de 2027.'), 0);
+  assert.equal(regras('Rota tem 3 voos por semana', 'A rota terá três voos semanais.'), 0);
+  assert.equal(regras('Clube chega a 382.000 pontos', 'O clube dá até 382 mil pontos.'), 0);
+  assert.equal(regras('Anac ouve o setor até 4/3', 'As contribuições seguem até 4 de fevereiro de 2027.'), 1);
+  assert.equal(regras('Clube chega a 383.000 pontos', 'O clube dá até 382 mil pontos.'), 1);
+});

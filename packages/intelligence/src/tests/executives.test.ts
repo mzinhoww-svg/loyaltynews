@@ -118,6 +118,12 @@ describe('cards de executivos (DP-138)', () => {
     await art('a4', 'Outra coisa', 'publicado', '2026-12-04');
     const r = await relatedArticles(db, 'Ana Teste Silva', 'Empresa Alfa');
     expect(r.map((a) => [a.slug, a.match])).toEqual([['a1', 'pessoa'], ['a2', 'empresa']]);
+    // empresa é nome próprio e palavra inteira: "a esfera" da arena e "Milestones" não são a Esfera nem a Stone
+    await art('b1', 'Arena com a esfera gigante abre em Orlando', 'publicado', '2026-12-06');
+    await art('b2', 'Milestones do varejo', 'publicado', '2026-12-06');
+    await art('b3', 'ESFERA dobra pontos', 'publicado', '2026-12-07');
+    expect((await relatedArticles(db, 'X', 'Esfera')).map((x) => x.slug)).toEqual(['b3']);
+    expect(await relatedArticles(db, 'X', 'Stone')).toEqual([]);
     expect(await relatedArticles(db, 'Ana', null)).toEqual([]);
     await art('a5', 'Carla Fonseca fala sobre o programa', 'publicado', '2026-12-05');
     expect((await relatedArticles(db, 'Carla Patricia Cabral Da Fonseca', null)).map((a) => a.slug)).toEqual(['a5']);

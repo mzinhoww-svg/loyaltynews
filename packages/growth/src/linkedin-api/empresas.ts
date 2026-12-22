@@ -172,4 +172,8 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'Marriott International', orgId: '2311', aliases: ['Marriott Bonvoy', 'Bonvoy'], manterTexto: true },
   { name: 'Hilton', orgId: '2449', aliases: ['Hilton Honors'], manterTexto: true },
   { name: 'Mercado Libre', orgId: '14226', aliases: ['Meli+', 'Meli Dólar', 'Mercado Pontos'], manterTexto: true },
+  // 21/12/2026: citadas em matérias e sem marcação até aqui; id e nome conferidos pela ferramenta de menção do Postiz (aena-brasil, fecomercio, tbo-com)
+  { name: 'Aena Brasil', orgId: '20369886', aliases: ['Aena Brasil', 'Aena'], exato: true },
+  { name: 'FecomercioSP', orgId: '272606', aliases: ['FecomercioSP', 'Fecomercio-SP'], exato: true },
+  { name: 'TBO.COM', orgId: '6753933', aliases: ['TBO.COM', 'TBO'], exato: true },
 ];
