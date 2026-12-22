@@ -58,7 +58,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
       <DashboardSummaryCards summary={resumo.body as DashboardSummary} />
       <MetricasMlabs metricas={(resumo.body as DashboardSummary).metrics} />
       <p className="st-hint">
-        Posts automáticos (fora desta tela): LinkedIn {flagAtiva('linkedin') ? 'ligado' : 'desligado'} · Instagram desligado (sem perfil próprio) · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado'}.
+        Posts automáticos: LinkedIn {flagAtiva('linkedin') ? 'ligado' : 'desligado'} · Instagram desligado (sem perfil próprio) · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado'}.
       </p>
 
       <h2>Fila de pacotes</h2>
