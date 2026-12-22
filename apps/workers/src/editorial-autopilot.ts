@@ -43,7 +43,10 @@ import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions }
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
 import { restaurarPublicadas } from './publicada-regredida';
-import { acervoConfig, contarElegiveisAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
+import { acervoConfig, FRANQUIA_ESGOTADA, contarElegiveisAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
+
+/** Espera do acervo depois que a franquia do modelo acaba (a do OpenCode Go renova em janelas de 5 h). */
+export const ACERVO_ESPERA_FRANQUIA_MS = 60 * 60_000;
 
 const EDITORIA_SLUGS: ReadonlySet<string> = new Set(EDITORIAS.map((e) => e.slug));
 
@@ -354,6 +357,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   let running = false;
   /** Lote do acervo em curso (21/12/2026: separado de `running` para não esperar a rodada da Fábrica, que leva mais de 1 h). */
   let acervoRodando = false;
+  /** Franquia do modelo esgotada (22/12/2026): até este instante nenhum lote do acervo começa. */
+  let acervoEsperaAte = 0;
   /**
    * Matérias em tratamento agora pelo lote do acervo ou pela rodada da Fábrica (22/12/2026). Os dois andam juntos: sem isto, um publicava a
    * mesma aprovada enquanto o outro escolhia a foto, e a gravação atrasada devolvia a publicada a 'aprovado'.
@@ -390,7 +395,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   /** Acervo retroativo: um lote por rodada, depois das novas, só abaixo do limite de uso do orçamento. */
   const acervo = async (cfg: ReturnType<typeof autopilotConfig>): Promise<void> => {
     const ac = acervoConfig(env, monthKey(now()));
-    if (!ac.ligado) return;
+    if (!ac.ligado || now().getTime() < acervoEsperaAte) return;
     const uso: LerUsoOrcamento = o.usoOrcamento ?? (async () => {
       const cap = gateConfigFromPolicy(loadProductionPolicy(env), now()).capMicro;
       const s = await readMonthSpend(o.db as unknown as SqlDatabase, monthKey(now()));
@@ -461,6 +466,10 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       }
       await store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.acervo', target: a.articleId, detail: `${resultado}; estágios ${a.stages.join('>') || '-'}` });
       await decidirAcervo(o.db as never, a.articleId, a.stages.length ? 'reentrou' : 'reentrada_falhou', `acervo: ${resultado}; estágios ${a.stages.join('>') || '-'}`, now());
+    }
+    if (fr.haltedBy === FRANQUIA_ESGOTADA) {
+      acervoEsperaAte = now().getTime() + ACERVO_ESPERA_FRANQUIA_MS;
+      log(`[workers] acervo retroativo: franquia do modelo esgotada; próximo lote só depois de ${new Date(acervoEsperaAte).toISOString()} (a interrompida continua na fila)`);
     }
     const bloqueadas = fr.articles.filter((x) => x.retomada && x.status === 'bloqueado').map((x) => `${x.blockers[0] ?? 'sem_codigo'}@${x.stages[x.stages.length - 1] ?? '-'}`);
     log(`[workers] acervo retroativo: lote ${lote.retomar.length}, publicadas ${publicadas}, bloqueadas ${bloqueadas.length}${bloqueadas.length ? ` (${Object.entries(bloqueadas.reduce<Record<string, number>>((m, b) => ({ ...m, [b]: (m[b] ?? 0) + 1 }), {})).map(([b, n]) => `${b} x${n}`).join(', ')})` : ''}, repetidas ${lote.repetidas.length}, sem âncora ${lote.semAncora.length}; uso do orçamento antes ${verba.usoPct}%, acervo no mês antes US$ ${(gasto.micro / 1_000_000).toFixed(2)}${media}${fr.haltedBy ? `; parada ${fr.haltedBy}` : ''}`);

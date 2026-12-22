@@ -15,7 +15,7 @@ import {
 import { PgEditorialStore } from './editorial-store';
 import { createImageBankHooks, type ImageBankRepo } from './image-bank';
 import { PUBLISHED_ACTION } from './factory-health';
-import { AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
+import { ACERVO_ESPERA_FRANQUIA_MS, AUTOPILOT_ARTICLE_ACTION, AUTOPILOT_PUBLISH_SLOT_ACTION, autopilotConfig, saoPauloDayStart, startEditorialAutopilot, type AutopilotLock, type EditorialAutopilotOptions } from './editorial-autopilot';
 import { enableSources, parseSourcesEnableArgs } from './sources-enable';
 import { factoryHealth, parseRun, parseSkip, RUN_ACTION, runDetail, SKIP_ACTION } from './factory-health';
 import { COLLECT_ON, FakeResolver, MOCK_ARTICLE_ALFA, MOCK_PUBLIC_IP, MockFetcher } from '../../../packages/editorial/fixtures/mock-web.mock';
@@ -666,6 +666,24 @@ describe('acervo retroativo (17/12/2026): barrada antiga de nota alta vai ao ar 
     expect(rec.status).toBe('publicado');
     expect(rec.draft).toMatchObject({ modelProvider: 'opencode-go', modelId: 'deepseek-v4.1-flash' });
     expect(rec.factcheck).toMatchObject({ model: 'deepseek-v4-pro' });
+    await s.client.close();
+  });
+
+  it('franquia do modelo esgotada no meio: a matéria continua na fila, o acervo espera 1 h e depois a publica (22/12/2026)', async () => {
+    const { s, id } = await barradaAntiga({});
+    const gateway = s.opts.modelGateway!;
+    let esgotada = true, chamadas = 0, agora = NOW.getTime();
+    const modelGateway = { ...gateway, invoke: async (req: never) => { chamadas++; return esgotada ? { ok: false as const, refusal: 'budget_exhausted' as const, detail: 'franquia (HTTP 429)' } : gateway.invoke(req); } } as typeof gateway;
+    const ap = startEditorialAutopilot({ ...s.opts, modelGateway, now: () => new Date(agora), env: { ...s.opts.env, LN_ACERVO_RETROATIVO: 'on' }, collector: collector(), usoOrcamento: async () => 0.5 }, false)!;
+    await ap.acervoAgora();
+    expect(chamadas).toBe(1);
+    expect((await s.store.getArticle(id))!.status).toBe('bloqueado');
+    esgotada = false;
+    await ap.acervoAgora(); // 5 min depois: ainda espera
+    expect(chamadas).toBe(1);
+    agora += ACERVO_ESPERA_FRANQUIA_MS;
+    await ap.acervoAgora();
+    expect((await s.store.getArticle(id))!.status).toBe('publicado');
     await s.client.close();
   });
 
