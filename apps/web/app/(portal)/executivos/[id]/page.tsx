@@ -8,6 +8,8 @@ import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { lerExecutivo, mesTxt } from '../../_lib/executivos';
 import { logoEmpresa } from '../../_lib/executivos-marcas';
+import { ROBOTS_LISTA_VAZIA } from '../../_lib/lista-vazia';
+import { executivoIndexavel } from '@/lib/executivos-indice';
 import { Foto } from '../_foto';
 import s from '../executivos.module.css';
 
@@ -24,6 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: tituloSeo(primeiroQueCabe([quem, x.empresa, x.cargo].filter(Boolean).map((q) => `${x.nome} — ${q}`).concat(x.nome))),
     description: descricaoSeo(x.resumo ?? '', `Trajetória profissional de ${x.nome} e notícias da Loyalty News que o citam.`),
     alternates: { canonical: `/executivos/${x.id}` },
+    // perfil incompleto fica aberto ao leitor, fora do índice (mesma regra do sitemap)
+    ...(executivoIndexavel(x) ? {} : { robots: { ...ROBOTS_LISTA_VAZIA } }),
   };
 }
 

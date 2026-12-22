@@ -118,6 +118,8 @@ export interface EventItem {
   sponsored?: boolean;
   /** `startsAt`/`endsAt` são datas sem hora. */
   dateOnly?: boolean;
+  /** Quando o evento foi aprovado para publicação. */
+  updatedAt?: string;
   mock?: boolean;
 }
 
@@ -350,7 +352,8 @@ export interface SiteConfig {
 export interface PortalSource {
   readonly kind: 'empty' | 'mock' | 'api';
   getHighlights(): Promise<Article[]>;
-  getTrending(window: TrendingWindow): Promise<Article[]>;
+  /** `exigir`: lança quando a leitura falha, em vez de devolver o ranking vazio. */
+  getTrending(window: TrendingWindow, o?: { exigir?: boolean }): Promise<Article[]>;
   getLatest(q?: LatestQuery): Promise<Page<Article>>;
   getArticle(slug: string): Promise<ArticleResult>;
   getRelated(article: Article, limit?: number): Promise<Article[]>;

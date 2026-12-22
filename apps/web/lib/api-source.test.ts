@@ -141,6 +141,11 @@ describe('cliente da API pública', () => {
     expect(await api.getTrending('7d')).toEqual([]);
     expect(String((f.mock.calls as unknown[][])[0]![0])).toContain('maisLidas=7d');
   });
+  it('em alta com a API fora: vazio na página, e lança para quem exige a leitura', async () => {
+    const api = createApiSlice('http://api.test', (async () => new Response('', { status: 503 })) as unknown as typeof fetch);
+    expect(await api.getTrending('24h')).toEqual([]);
+    await expect(api.getTrending('24h', { exigir: true })).rejects.toThrow('ranking');
+  });
   it('busca vazia não chama a API', async () => {
     const f = vi.fn();
     const api = createApiSlice('http://api.test', f as unknown as typeof fetch);
