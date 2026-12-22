@@ -14,6 +14,7 @@
 [data-estilo='ln'] .lnk-conta-lista > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
 [data-estilo='ln'] .lnk-conta-lista > li:last-child { border-bottom: 0; }
 [data-estilo='ln'] .lnk-conta-lista small { color: var(--tinta-3); display: block; }
+[data-estilo='ln'] .lnk-conta-marca { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
 [data-estilo='ln'] .lnk-conta-pausado { color: var(--tinta-3); }
 [data-estilo='ln'] .lnk-conta-programas { max-height: 280px; overflow: auto; }
 [data-estilo='ln'] .lnk-conta-perigo { border-color: var(--erro); }

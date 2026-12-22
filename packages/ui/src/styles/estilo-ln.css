@@ -258,6 +258,7 @@
 }
 .lnk-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .lnk-logo.is-grande { --lnk-logo-tam: 64px; }
+.lnk-chip .lnk-logo { --lnk-logo-tam: 28px; margin-left: -6px; }
 .lnk-logo.is-monograma { background: var(--rebaixo); color: var(--tinta-2); font-weight: 600; font-size: calc(var(--lnk-logo-tam) * 0.36); letter-spacing: -0.02em; padding: 0; }
 
 /* Indicadores (KPI) */
