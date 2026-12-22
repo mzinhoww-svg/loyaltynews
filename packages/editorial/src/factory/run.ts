@@ -8,7 +8,7 @@ import type { PilotRowSink } from '../pipeline/pilot-sink';
 import type { ArticleJob, BlockerCode, Stage, StageOutcome } from '../pipeline/jobs';
 import { SourceRegistry } from '../sources/registry';
 import { resolveEffectiveSources } from '../sources/state';
-import { applyOutcome, articlesWhere, slugTaken } from '../api/store';
+import { applyOutcome, eachArticlesWhere, slugTaken } from '../api/store';
 import { sourcePriority } from '../sources/priority';
 import type { EditorialStore } from '../api/store';
 import { collectFromSources } from './collect';
@@ -16,7 +16,7 @@ import { anchorEvidences } from './anchor';
 import type { CollectOutcome, SourceCollectReport } from './collect';
 import { isOffTopicSecondary, isPermittedBlogAnchor } from '../rules/blog-anchor';
 import { isLoyaltyTopic } from '../rules/loyalty-topic';
-import { agruparPorAssunto, anterioresDoMesmoAssunto, JANELA_MS, MAX_JUNTOS } from './agrupar';
+import { agruparPorAssunto, anterioresDoMesmoAssunto, JANELA_MS, MAX_JUNTOS, registroSuperavel, resumoDoAnterior, type RegistroAnterior } from './agrupar';
 import type { Finding } from '../types';
 
 /**
@@ -199,7 +199,10 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
   }
   const grupos = agruparPorAssunto(fresh.filter((i) => !retomadas.has(i.articleId)));
   // só as barradas recentes interessam a anterioresDoMesmoAssunto (antes: a tabela inteira, segura a rodada toda; incidente de 17/12/2026)
-  const anteriores = await articlesWhere(deps.store, { statuses: ['bloqueado'], updatedSinceIso: new Date(now().getTime() - JANELA_MS).toISOString() });
+  const anteriores: RegistroAnterior[] = [];
+  await eachArticlesWhere(deps.store, { statuses: ['bloqueado'], updatedSinceIso: new Date(now().getTime() - JANELA_MS).toISOString() }, (lote) => {
+    for (const r of lote) if (registroSuperavel(r)) anteriores.push(resumoDoAnterior(r));
+  });
   const juntosDe = new Map(grupos.map((g) => [g.lider.articleId, g.juntos] as const));
   const ordem = grupos.map((g) => g.lider);
   for (const item of ordem) {

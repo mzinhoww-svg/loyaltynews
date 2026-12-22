@@ -4,7 +4,7 @@ import { canonicalUrl, Deduper, sha256 } from '../dedupe/dedupe';
 import { eligibility, SourceRegistry } from '../sources/registry';
 import { effectiveSource, resolveEffectiveSources } from '../sources/state';
 import type { Editoria, Evidence, Source } from '../types';
-import { articlesWhere, evidenceKeys } from '../api/store';
+import { eachArticlesWhere, evidenceKeys } from '../api/store';
 import type { ArticleRecord, EditorialStore } from '../api/store';
 import { sourceTier } from '../types';
 
@@ -58,10 +58,13 @@ export async function seedKnown(dedupe: Deduper, known: readonly ArticleRecord[]
   return knownUrls;
 }
 
-/** Registros recentes só dentro desta função: saem da memória antes da coleta, que dura a rodada inteira. */
+/** Registros recentes em lotes: cada lote vira impressão no dedupe e sai da memória antes do seguinte. */
 async function seedRecent(store: EditorialStore, dedupe: Deduper, now: Date): Promise<Set<string>> {
-  const recentes = await articlesWhere(store, { updatedSinceIso: new Date(now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000).toISOString() });
-  return seedKnown(dedupe, recentes, now);
+  const urls = new Set<string>();
+  await eachArticlesWhere(store, { updatedSinceIso: new Date(now.getTime() - KNOWN_SIMILARITY_WINDOW_DAYS * 86_400_000).toISOString() }, async (lote) => {
+    for (const u of await seedKnown(dedupe, lote, now)) urls.add(u);
+  });
+  return urls;
 }
 
 export async function collectFromSources(

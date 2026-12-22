@@ -130,6 +130,11 @@ export interface EditorialStore {
    * Opcional para lojas antigas: `articlesWhere` cai no filtro em memória.
    */
   listArticlesWhere?(q: ArticleQuery): Promise<ArticleRecord[]>;
+  /**
+   * As mesmas matérias de `listArticlesWhere`, entregues em lotes: só um lote fica na memória. Use quando a janela pedida cobre boa parte
+   * da tabela (22/12/2026: 30 dias já eram 8 mil registros com texto, e a rodada passava do limite de memória do worker).
+   */
+  eachArticlesWhere?(q: ArticleQuery, cada: (lote: ArticleRecord[]) => void | Promise<void>): Promise<void>;
   /** Chaves de todas as evidências (id da matéria e URL canônica), sem texto. Opcional: `evidenceKeys` cai em `listArticles`. */
   listEvidenceKeys?(): Promise<Array<{ articleId: string; canonicalUrl: string }>>;
   /** Algum rascunho já usa este slug? Opcional: `slugTaken` cai em `listArticles`. */
@@ -166,6 +171,13 @@ export async function articlesWhere(store: EditorialStore, q: ArticleQuery): Pro
   if (q.statuses && q.statuses.length === 0) return [];
   if (store.listArticlesWhere) return store.listArticlesWhere(q);
   return (await store.listArticles()).filter((a) => matchesArticle(a, q));
+}
+
+/** Em lotes, sem segurar a lista inteira; loja sem lotes entrega um lote só. */
+export async function eachArticlesWhere(store: EditorialStore, q: ArticleQuery, cada: (lote: ArticleRecord[]) => void | Promise<void>): Promise<void> {
+  if (q.statuses && q.statuses.length === 0) return;
+  if (store.eachArticlesWhere) return store.eachArticlesWhere(q, cada);
+  await cada(await articlesWhere(store, q));
 }
 
 export async function evidenceKeys(store: EditorialStore): Promise<Array<{ articleId: string; canonicalUrl: string }>> {

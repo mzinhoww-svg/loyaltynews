@@ -31,6 +31,11 @@ beforeAll(async () => {
 afterAll(async () => { await t.close(); });
 
 describe('PgEditorialStore: consultas filtradas no banco', () => {
+  it('eachArticlesWhere entrega em lotes as mesmas matérias do filtro', async () => {
+    const ids: string[] = [];
+    await store.eachArticlesWhere({ statuses: ['bloqueado'] }, (lote) => { ids.push(...lote.map((a) => a.articleId)); });
+    expect(ids).toEqual(['a', 'c']);
+  });
   it('listArticlesWhere', async () => {
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'] })).map((a) => a.articleId).sort()).toEqual(['a', 'c']);
     expect((await store.listArticlesWhere({ statuses: ['bloqueado'], updatedSinceIso: '2026-12-10T00:00:00.000Z' })).map((a) => a.articleId)).toEqual(['a']);

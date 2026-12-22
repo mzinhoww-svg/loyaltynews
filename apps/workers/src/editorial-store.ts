@@ -104,10 +104,27 @@ export class PgEditorialStore implements EditorialStore {
   async listArticlesWhere(q: ArticleQuery) {
     const t = schema.editorialArticle;
     if (q.statuses && q.statuses.length === 0) return [];
+    return (await this.db.select({ record: t.record }).from(t).where(this.filtroDe(q))).map((r) => r.record as ArticleRecord);
+  }
+  private filtroDe(q: ArticleQuery) {
+    const t = schema.editorialArticle;
     const conds = [sql`true`];
     if (q.statuses) conds.push(sql`${t.status} in (${sql.join(q.statuses.map((x) => sql`${x}`), sql`, `)})`);
     if (q.updatedSinceIso !== undefined) conds.push(sql`${t.updatedAt} >= ${new Date(q.updatedSinceIso)}`);
-    return (await this.db.select({ record: t.record }).from(t).where(sql.join(conds, sql` and `))).map((r) => r.record as ArticleRecord);
+    return sql.join(conds, sql` and `);
+  }
+  /** Mesmo filtro, em lotes pela chave: só um lote de registros na memória por vez (22/12/2026). */
+  async eachArticlesWhere(q: ArticleQuery, cada: (lote: ArticleRecord[]) => void | Promise<void>) {
+    const t = schema.editorialArticle;
+    if (q.statuses && q.statuses.length === 0) return;
+    let after = '';
+    for (;;) {
+      const rows = await this.db.select({ id: t.articleId, record: t.record }).from(t)
+        .where(sql`${this.filtroDe(q)} and ${t.articleId} > ${after}`).orderBy(asc(t.articleId)).limit(EVIDENCE_KEYS_BATCH);
+      if (rows.length) await cada(rows.map((r) => r.record as ArticleRecord));
+      if (rows.length < EVIDENCE_KEYS_BATCH) return;
+      after = rows[rows.length - 1]!.id;
+    }
   }
   /**
    * URL canônica de cada evidência, lida em lotes pela chave (só um lote de registros na memória por vez). Sem funções JSON no SQL: a
