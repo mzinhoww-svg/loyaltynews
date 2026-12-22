@@ -5,7 +5,7 @@
 //   nenhum: todos com noindex, follow e fora do sitemap.
 import type { ExecutivoPublico } from '@/app/api/_lib/executivos-publicos';
 
-type ParaIndice = Pick<ExecutivoPublico, 'nome' | 'cargo' | 'empresa' | 'perfil'>;
+type ParaIndice = Pick<ExecutivoPublico, 'nome' | 'cargo' | 'empresa' | 'perfil' | 'aConfirmar'>;
 export type ModoExecutivos = 'todos' | 'completos' | 'nenhum';
 
 /** Valor ausente ou desconhecido vale o padrão. */
@@ -14,9 +14,9 @@ export function modoExecutivos(env: Record<string, string | undefined> = process
   return v === 'todos' || v === 'nenhum' ? v : 'completos';
 }
 
-/** Nome, cargo atual, empresa e fonte pública (o endereço do perfil de onde vieram os dados). */
+/** Nome, cargo atual já confirmado, empresa e fonte pública (o endereço do perfil de onde vieram os dados). */
 export const completo = (p: ParaIndice): boolean =>
-  [p.nome, p.cargo, p.empresa].every((v) => Boolean(v?.trim())) && /^https?:\/\/\S+$/i.test(p.perfil?.trim() ?? '');
+  !p.aConfirmar && [p.nome, p.cargo, p.empresa].every((v) => Boolean(v?.trim())) && /^https?:\/\/\S+$/i.test(p.perfil?.trim() ?? '');
 
 export const executivoIndexavel = (p: ParaIndice, modo = modoExecutivos()): boolean => modo === 'todos' || (modo === 'completos' && completo(p));
 
