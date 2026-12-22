@@ -691,7 +691,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "pathPrefix": null,
     "listingUrl": "https://www.ecommercebrasil.com.br/",
     "feedUrl": null,
-    "sitemapUrl": "https://www.ecommercebrasil.com.br/sitemap_news.xml",
+    "sitemapUrl": "https://www.ecommercebrasil.com.br/news-sitemap.xml",
     "sitemapPathPrefix": "/noticias/",
     "termsUrl": null,
     "termsStatus": "pending",
@@ -1041,8 +1041,8 @@ export const SEED_BLOG_SOURCES: Source[] = [
     "pathPrefix": null,
     "listingUrl": "https://canaltech.com.br/",
     "feedUrl": null,
-    "sitemapUrl": "https://canaltech.com.br/smap/sitemap.xml",
-    "sitemapPathPrefix": null,
+    "sitemapUrl": "https://canaltech.com.br/smap/sitemap-news.xml",
+    "sitemapPathPrefix": "/inteligencia-artificial/",
     "termsUrl": null,
     "termsStatus": "pending",
     "urlVerified": false,
@@ -1061,7 +1061,7 @@ export const SEED_BLOG_SOURCES: Source[] = [
       "termsFetchedAt": null,
       "consultedAt": "2026-11-23",
       "imageRightsNote": "Nenhuma base de direito de imagem registrada; a fábrica não usa imagem de blog (regra D08).",
-      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; feed com 50 itens (mais recente 2026-11-23). Checagem de coleta 07/12/2026 (Editorial): o smap/sitemap.xml (6.496 URLs com lastmod) mistura todas as seções do Canaltech; a de negócios é /mercado/ (178 URLs), mas o arquivo tem 2,99 MB sem compressão e passa do teto de 2 MB do fetcher (http_error: corpo excede o limite); o smap/sitemap-news.xml (42 URLs, 48 h) não tinha nenhuma /mercado/. Prefixo não cadastrado: depende de o fetcher aceitar gzip ou de outro sitemap menor."
+      "notes": "classe=D; nenhum link de termos de uso de conteúdo encontrado na home; feed com 50 itens (mais recente 2026-11-23). Checagem de coleta 07/12/2026 (Editorial): o smap/sitemap.xml (6.496 URLs com lastmod) mistura todas as seções do Canaltech; a de negócios é /mercado/ (178 URLs), mas o arquivo tem 2,99 MB sem compressão e passa do teto de 2 MB do fetcher (http_error: corpo excede o limite); o smap/sitemap-news.xml (42 URLs, 48 h) não tinha nenhuma /mercado/. Em 22/12/2026 o sitemap-news.xml (50 URLs, 48 h) tinha 7 na seção /inteligencia-artificial/, que cabe na editoria LoyaltyTech & IA: é a seção cadastrada."
     }
   },
   {

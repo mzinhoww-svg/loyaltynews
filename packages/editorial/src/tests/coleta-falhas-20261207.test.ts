@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
 import { Collector, USER_AGENT, looksLikeXmlListing } from '../collector/collector';
 import type { HttpResponse } from '../collector/collector';
+import { parseSitemap } from '../collector/parse';
 import { detectGate } from '../collector/paywall';
 import { COLLECT_ON, FakeResolver, MOCK_PUBLIC_IP, MOCK_SOURCE, MockFetcher } from '../../fixtures/mock-web.mock';
 import { SEED_SOURCES } from '../sources/seed';
@@ -101,7 +102,7 @@ describe('User-Agent do coletor', () => {
 describe('cadastro: sitemaps corrigidos na checagem de 07/12/2026', () => {
   it('E-commerce Brasil, Mobile Time e RD Station: sitemap que chega às matérias e prefixo da seção, no host da fonte', () => {
     const casos: Array<[string, string, string]> = [
-      ['ecommerce-brasil', 'https://www.ecommercebrasil.com.br/sitemap_news.xml', '/noticias/'],
+      ['ecommerce-brasil', 'https://www.ecommercebrasil.com.br/news-sitemap.xml', '/noticias/'],
       ['mobile-time', 'https://www.mobiletime.com.br/sitemap_index.xml', '/noticias/'],
       ['rd-station-blog', 'https://www.rdstation.com/post-sitemap.xml', '/blog/'],
     ];
@@ -124,10 +125,17 @@ describe('cadastro: sitemaps corrigidos na checagem de 07/12/2026', () => {
     expect(ex.some((r) => r.test('/anac/pt-br/noticias/2026'))).toBe(true);
     expect(ex.some((r) => r.test('/anac/pt-br/noticias/2026/dados-tarifarios-do-mes-de-outubro-estao-disponiveis'))).toBe(false);
   });
-  it('Passagens Promo e Canaltech: sem prefixo (não há seção de notícias / sitemap acima do teto), e o motivo está anotado', () => {
+  it('Passagens Promo sem prefixo (não há seção de notícias) e Canaltech só pela seção de IA do sitemap de notícias; o motivo está anotado', () => {
     expect(get('passagens-promo').sitemapPathPrefix).toBeNull();
     expect(get('passagens-promo').verification?.notes).toMatch(/blog .* parado: o post mais recente é de 05\/2025/);
-    expect(get('tecmundo-negocios').sitemapPathPrefix).toBeNull();
+    expect(get('tecmundo-negocios')).toMatchObject({ sitemapUrl: 'https://canaltech.com.br/smap/sitemap-news.xml', sitemapPathPrefix: '/inteligencia-artificial/' });
     expect(get('tecmundo-negocios').verification?.notes).toMatch(/teto de 2 MB do fetcher/);
+  });
+});
+
+describe('sitemap de notícias (22/12/2026)', () => {
+  it('sem <lastmod>, a data vem do <news:publication_date>', () => {
+    const xml = '<urlset><url><loc>https://a.example/n/1</loc><news:news><news:publication_date>2026-12-21T10:00:00-03:00</news:publication_date></news:news></url></urlset>';
+    expect(parseSitemap(xml).entries).toEqual([{ loc: 'https://a.example/n/1', lastmod: '2026-12-21T13:00:00.000Z' }]);
   });
 });

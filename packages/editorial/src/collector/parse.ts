@@ -120,6 +120,7 @@ export function parseHtml(html: string, base?: string): HtmlMeta {
   return { title: stripHtml(og ?? h1 ?? t ?? ''), canonical, publishedAt: isoOrNull(pub), bodyHtml, links: linksIn(main ?? block, base), image: ogImage(html, base) };
 }
 
+/** `lastmod`: do próprio <lastmod> ou, no sitemap de notícias, do <news:publication_date>. */
 export interface SitemapEntry { loc: string; lastmod: string | null }
 /**
  * Entradas do sitemap que NÃO viraram URL, por motivo (nunca são requisitadas): bloco sem <loc>; <loc> que não começa com http(s);
@@ -146,7 +147,7 @@ export function parseSitemap(xml: string): { kind: 'urlset' | 'index'; entries: 
     }
     // URL absoluta dentro do caminho (antes de ? e #): endereço quebrado, não existe como página; descartar e contar.
     if (/^https?:\/\/[^?#]*https?:\/\//i.test(loc)) { drops.loc_url_embutida++; drops.total++; amostrar(loc); continue; }
-    entries.push({ loc, lastmod: isoOrNull(tag(m[2]!, 'lastmod')) });
+    entries.push({ loc, lastmod: isoOrNull(tag(m[2]!, 'lastmod') ?? tag(m[2]!, 'news:publication_date')) });
   }
   return { kind, entries, blocos, drops };
 }
