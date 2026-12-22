@@ -361,3 +361,7 @@
 .studio :is(.ln-radar__filtros, .st-form) > label > :is(input, select):focus-visible { outline: 2px solid var(--ln-color-focus); outline-offset: 1px; }
 .studio .st-form fieldset { border: 1px solid var(--mg-linha); border-radius: 12px; padding: 10px 14px; min-width: 0; }
 .studio .st-opcao { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; white-space: nowrap; }
+
+/* Cartões empilhados não encostam um no outro; dentro de grade, quem separa é o gap (conferência de 22/12/2026) */
+.studio :is(.st-card, .st-grid) + .st-card { margin-top: 14px; }
+.studio :is(.st-grid, .ln-radar__kpis) > .st-card { margin-top: 0; }

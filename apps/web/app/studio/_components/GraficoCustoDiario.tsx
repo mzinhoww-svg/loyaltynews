@@ -12,7 +12,7 @@ export function GraficoCustoDiario({ dias }: { dias: Array<{ data: string; micro
   const larg = Math.max(2, Math.min(18, passo - 2));
   const y = (m: number) => base - ((base - topo) * m) / max;
   return (
-    <figure className="st-card" aria-label="Gasto por dia no mês" style={{ margin: 0 }}>
+    <figure className="st-card" aria-label="Gasto por dia no mês" style={{ marginInline: 0, marginBottom: 0 }}>
       <figcaption className="st-hint">Gasto por dia (US$, horário de São Paulo). Maior dia: {usd(max)}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Gasto diário de ${dias[0]?.data ?? ''} a ${dias.at(-1)?.data ?? ''}`}>
         <line x1={0} x2={W} y1={base} y2={base} stroke="var(--st-line)" strokeWidth={1} />

@@ -5,6 +5,8 @@ import { checkAccess } from '@/lib/studio/modules';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { CMS_EDIT, CMS_READ, CMS_REVIEW } from '@/lib/studio/cms/roles';
+import { nomeEditoria, rotuloBloqueio, rotuloTipoAfirmacao, rotuloVeredito } from '@/lib/studio/cms/fabrica-rotulos';
+import { STATUS_LABEL } from '@/lib/studio/cms/status';
 import { estadoDaFilaDeChecagem } from '@/lib/studio/cms/checagem-fila';
 import { QUEUE_DECISIONS } from '@ln/workers/queues';
 import { requireStudio } from '../../../../_lib/guard';
@@ -49,7 +51,7 @@ export default async function RevisaoPage({ params, searchParams }: { params: Pr
       </p>
       <h1>{v.rascunho?.titulo ?? v.articleId}</h1>
       <p className="st-hint">
-        {v.status} · {v.editoria} · assinatura {v.rascunho?.assinatura ?? '—'}
+        {STATUS_LABEL[v.status as keyof typeof STATUS_LABEL] ?? v.status} · {nomeEditoria(v.editoria)} · assinatura {v.rascunho?.assinatura ?? '—'}
       </p>
       <Flash tipo={tipo} aviso={aviso} />
       <section className="st-card" aria-labelledby="gate" data-gate={v.gate.passou ? 'passou' : 'nao-passou'}>
@@ -68,10 +70,10 @@ export default async function RevisaoPage({ params, searchParams }: { params: Pr
             ))}
           </ul>
         ) : null}
-        {v.bloqueios.length ? <p>Bloqueios: {v.bloqueios.join('; ')}</p> : null}
+        {v.bloqueios.length ? <p>Bloqueios: {v.bloqueios.map(rotuloBloqueio).join('; ')}</p> : null}
       </section>
 
-      <h2>Afirmações (claims)</h2>
+      <h2>Afirmações</h2>
       {v.rascunho && v.rascunho.claims.length > 0 ? (
         <QuadroRolavel rotulo="Checagem da matéria">
 <table className="st-table">
@@ -86,8 +88,8 @@ export default async function RevisaoPage({ params, searchParams }: { params: Pr
             {v.rascunho.claims.map((c) => (
               <tr key={c.id}>
                 <th scope="row">{c.text}</th>
-                <td>{c.kind}</td>
-                <td>{c.verdict ?? 'sem veredito'}</td>
+                <td>{rotuloTipoAfirmacao(c.kind)}</td>
+                <td>{rotuloVeredito(c.verdict)}</td>
               </tr>
             ))}
           </tbody>

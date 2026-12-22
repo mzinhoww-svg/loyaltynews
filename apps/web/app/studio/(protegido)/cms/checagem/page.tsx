@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { CMS_READ } from '@/lib/studio/cms/roles';
+import { nomeEditoria, rotuloBloqueio } from '@/lib/studio/cms/fabrica-rotulos';
 import { requireStudio } from '../../../_lib/guard';
 import { SemBanco } from '../../../_components/SemBanco';
 import { QuadroRolavel } from '../../../_components/QuadroRolavel';
@@ -43,7 +44,7 @@ export default async function Checagem({ searchParams }: { searchParams: Promise
         <Link href="/studio/cms"><Seta direcao="esquerda" /> CMS editorial</Link>
       </p>
       <h1>Fila de checagem</h1>
-      <p className="st-hint">Duas origens: matérias do CMS aguardando recibo e aprovação, e matérias da Fábrica editorial com o gate de fatos recalculado a cada leitura.</p>
+      <p className="st-hint">Duas origens: matérias do CMS aguardando recibo e aprovação, e matérias da Fábrica editorial, com a checagem de fatos recalculada a cada leitura.</p>
 
       <h2>Matérias do CMS em checagem ({emChecagem.length})</h2>
       {emChecagem.length === 0 ? (
@@ -97,11 +98,11 @@ export default async function Checagem({ searchParams }: { searchParams: Promise
                 <th scope="row" className="st-col-titulo">
                   <Link href={`/studio/cms/checagem/${encodeURIComponent(i.articleId)}`}>{i.titulo ?? i.articleId}</Link>
                 </th>
-                <td>{i.editoria}</td>
+                <td>{nomeEditoria(i.editoria)}</td>
                 <td>
                   <StatusArtigo status={i.status as Parameters<typeof StatusArtigo>[0]['status']} />
                 </td>
-                <td>{i.blockers.length ? i.blockers.join('; ') : '—'}</td>
+                <td>{i.blockers.length ? i.blockers.map(rotuloBloqueio).join('; ') : '—'}</td>
               </tr>
             ))}
           </tbody>

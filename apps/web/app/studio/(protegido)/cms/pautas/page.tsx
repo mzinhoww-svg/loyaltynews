@@ -8,6 +8,7 @@ import { checkAccess } from '@/lib/studio/modules';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { CMS_READ } from '@/lib/studio/cms/roles';
+import { rotuloBloqueio } from '@/lib/studio/cms/fabrica-rotulos';
 import { FORMATOS, MAX_ANCORAS, MIN_ANCORAS, estadoDaPauta, fontesDeAncora, type FonteRegistro, type PautaVista } from '@/lib/studio/cms/pauta';
 import { requireStudio } from '../../../_lib/guard';
 import { Flash } from '../../../_components/Flash';
@@ -129,7 +130,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
                       <ul className="st-issues" aria-label={`Bloqueios de ${p.id}`}>
                         {p.resultado.blockers.map((b) => (
                           <li key={b} className="bloqueio">
-                            {b}
+                            {rotuloBloqueio(b)}
                           </li>
                         ))}
                       </ul>
