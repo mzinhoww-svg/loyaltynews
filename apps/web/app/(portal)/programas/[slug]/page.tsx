@@ -9,6 +9,7 @@ import { breadcrumbLd } from '../../_lib/seo';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
 import { tituloSeo } from '../../_lib/seo-textos';
+import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { lerDetalhePrograma, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
 import { lerCampanhasDoPrograma } from '../../_lib/campanhas-ln';
@@ -26,8 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return { title: 'Página não encontrada' };
   const n = d.programa.nome;
   return {
-    title: tituloSeo(`${n}: regras, clube, parceiros e mudanças`),
-    description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`,
+    title: tituloSeo(primeiroQueCabe([`${n}: regras, clube, parceiros e mudanças`, `${n}: regras, clube e parceiros`, `${n}: regras e parceiros`, n])),
+    description: descricaoSeo(`Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`),
     alternates: { canonical: `/programas/${d.programa.slug}` },
   };
 }

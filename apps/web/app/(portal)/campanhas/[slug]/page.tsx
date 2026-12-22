@@ -8,6 +8,7 @@ import { CriarAlerta } from '../../conta/_components/AcoesConta';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
 import { campanhasNoIndice, nomesDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../../_lib/seo-textos';
+import { descricaoSeo } from '../../_lib/corte-texto';
 import { SITE_URL } from '../../_lib/site';
 import { campanhasDeExemplo, lerDetalheCampanha } from '../../_lib/campanhas-ln';
 import { EventosLn } from '../../programas/_components/EventosLn';
@@ -27,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = d.campanha;
   const bonus = textoBonus(c);
   return {
-    title: tituloSeo(tituloCampanha(c)),
-    description: `${c.titulo}: ${bonus ? `bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta combinação.`,
+    title: tituloSeo(tituloCampanha(c, d.historico)),
+    description: descricaoSeo(`${c.titulo}: ${bonus ? `bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta combinação.`),
     alternates: { canonical: `/campanhas/${c.slug}` },
     // Encerradas continuam indexáveis (o histórico tem valor de busca). Exemplos nunca.
     // LN_SEO_CAMPANHAS_REPETIDAS=noindex deixa só a encerrada mais recente de cada combinação (seo-textos).

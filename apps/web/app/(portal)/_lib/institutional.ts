@@ -16,6 +16,8 @@ export interface InfoDoc {
   slug: string;
   title: string;
   lead: string;
+  /** Meta description, quando o `lead` é curto demais para a busca. Só diz o que as seções trazem. */
+  descricao?: string;
   /** Presente em minutas jurídicas a validar. */
   draftNotice?: string;
   sections: InfoSection[];
@@ -253,6 +255,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
     slug: 'termos',
     title: 'Termos de uso',
     lead: 'Condições para acessar e usar o conteúdo do portal.',
+    descricao: 'Condições para acessar e usar o conteúdo do portal: citação com crédito e link, natureza das informações, publicidade e responsabilidade.',
     draftNotice: DRAFT,
     sections: [
       {
@@ -285,6 +288,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
     slug: 'publicidade',
     title: 'Política de publicidade e independência editorial',
     lead: 'Como a publicidade convive com a independência editorial.',
+    descricao: 'Como a publicidade convive com a independência editorial: decisões separadas, anúncios com rótulo claro e ranking editorial que não se vende.',
     draftNotice: DRAFT,
     sections: [
       {

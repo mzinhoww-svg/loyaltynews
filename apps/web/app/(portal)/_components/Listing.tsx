@@ -3,6 +3,8 @@ import { FiltroGrupo, Filtros } from './Filtros';
 import { EDITORIAS } from '../_lib/editorias';
 import { getSource } from '../_lib/source';
 import type { ContentType } from '../_lib/types';
+import { canonicalPaginado } from '../_lib/seo';
+import { PaginaLd } from './PaginaLd';
 import { WithSidebar } from './Sidebar';
 import { ErrorState } from './states';
 import { AdSlot, ArticleCard, ArticleGrid, EmptyState, PageHead, Pager } from './ui';
@@ -37,10 +39,19 @@ export async function Listing(p: ListingProps) {
     contentType: p.contentType,
   });
   const comManchete = (p.manchete ?? true) && p.page === 1 && data.items.length >= 4;
+  const crumbs = p.crumbs ?? [{ label: p.title }];
   return (
     <>
+      <PaginaLd
+        tipo="CollectionPage"
+        nome={p.title}
+        descricao={p.lead}
+        path={canonicalPaginado(p.basePath, p.page)}
+        trilha={p.editoriaSlug ? undefined : crumbs /* a editoria emite a própria trilha, sem o nível "Editorias" */}
+        itens={data.unavailable ? [] : data.items.map((a) => ({ nome: a.title, path: `/noticia/${a.slug}` }))}
+      />
       <AdSlot slot="topo" />
-      <PageHead title={p.title} lead={p.lead} crumbs={p.crumbs ?? [{ label: p.title }]} />
+      <PageHead title={p.title} lead={p.lead} crumbs={crumbs} />
       {(p.showEditoriaChips || p.editoriaSlug) && (
         <Filtros rotulo="Editorias">
           <FiltroGrupo

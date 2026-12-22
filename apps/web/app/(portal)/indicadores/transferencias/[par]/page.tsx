@@ -9,8 +9,11 @@ import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
 import { propostaDe } from '../../_proposta/ativa';
 import { ParProposta } from '../../_proposta/detalhes';
-import { jsonLdString } from '../../../_lib/jsonld';
-import { breadcrumbLd } from '../../../_lib/seo';
+import { DadosEstruturados } from '../../../_components/PaginaLd';
+import { acessoPremium } from '@/lib/ln/acesso-premium';
+import { diaSP } from '../../../_lib/dia-sp';
+import { breadcrumbLd, datasetLd } from '../../../_lib/seo';
+import { primeiroQueCabe } from '../../../_lib/corte-texto';
 import { nomesDoPar, parIndexavel, textosDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
 import { PerguntasDoPar } from '../_components/PerguntasDoPar';
 
@@ -25,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = textosDoPar(d, nomesDoPar(d));
   const canonical = `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}`;
   return {
-    title: tituloSeo(d.slug ? t.titulo : d.rotulo),
+    title: tituloSeo(primeiroQueCabe(d.slug ? [t.titulo, t.titulo.replace(/ e histórico$/, '')] : [d.rotulo])),
     description: d.slug ? t.descricao : `Histórico de campanhas de ${d.rotulo}, com o link da fonte.`,
     alternates: { canonical },
     // par que só repete o histórico geral do destino fica no ar, fora do índice (seo-textos)
@@ -45,7 +48,17 @@ export default async function ParPage({ params, searchParams }: Props) {
   const proposta = propostaDe((await searchParams)?.proposta);
   const nomes = nomesDoPar(d);
   const textos = d.slug ? textosDoPar(d, nomes) : null; // chave técnica de outro tipo: sem texto de transferência
-  const trilha = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: d.slug ? tituloDoPar(nomes) : d.rotulo }])) }} />;
+  const dias = d.campanhas.map((c) => diaSP(c.vistaEm)).sort();
+  const rota = nomes.origem ? `de ${nomes.origem} para ${nomes.destino}` : `para ${nomes.destino}`;
+  // a tabela de campanhas é a série: sem campanha, ou com a tabela fechada ao leitor, não há Dataset
+  const serie = d.slug && dias.length && (!proposta || acessoPremium('md_historico').liberado)
+    ? [datasetLd({
+        nome: `Campanhas de bônus de transferência ${rota}`,
+        descricao: `Campanhas registradas de transferência bonificada ${rota}: data em que foi vista, bônus, prazo, situação e link da fonte de cada uma.`,
+        path: `/indicadores/transferencias/${d.slug}`, de: dias[0]!, ate: dias.at(-1)!, medidas: ['Bônus de transferência (%)', 'Prazo da campanha'], fontes: d.campanhas.map((c) => c.link),
+      })]
+    : [];
+  const trilha = <DadosEstruturados ld={[breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: d.slug ? tituloDoPar(nomes) : d.rotulo }]), ...serie]} />;
   if (proposta) return <>{trilha}<ParProposta p={proposta} d={d} textos={textos} /></>;
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;

@@ -5,6 +5,7 @@ import { CartaoPrograma, ChipLink, Indicador, LinhaDeIndicadores, Selo, SeloExem
 import { PageHead } from '../_components/ui';
 import { jsonLdString } from '../_lib/jsonld';
 import { breadcrumbLd } from '../_lib/seo';
+import { tituloSeo } from '../_lib/seo-textos';
 import { SITE_URL } from '../_lib/site';
 import { lerListaProgramas, programasDeExemplo, programasLigados } from '../_lib/programas';
 import { EventosLn } from './_components/EventosLn';
@@ -21,7 +22,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const f = lerFiltros(await searchParams);
   const filtrada = Boolean(f.tipo || f.clube || f.q || f.ordem !== 'az');
   return {
-    title: 'Programas de fidelidade no Brasil: compare regras e parceiros',
+    title: tituloSeo('Programas de fidelidade no Brasil: compare regras e parceiros'),
     description: 'Compare os programas de fidelidade brasileiros: clubes, regras de acúmulo e resgate, parceiros e histórico de mudanças.',
     alternates: { canonical: '/programas' },
     ...(filtrada ? { robots: { index: false, follow: true } } : {}),

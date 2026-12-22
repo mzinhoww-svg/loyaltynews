@@ -7,6 +7,7 @@ import { PositionMap } from '../_components/PositionMap';
 import { ScrollRegion } from '../_components/ScrollRegion';
 import { LinkEmail } from '../_components/Email';
 import { MockTag } from '../_components/ui';
+import { PaginaLd } from '../_components/PaginaLd';
 import { formulariosAtivos } from '../../../lib/portal-formularios';
 import { CONTATO_EMAIL } from '../_lib/contato';
 import { PropostaForm } from '../_proposta/PropostaForm';
@@ -18,6 +19,8 @@ import './midia-kit.css';
 
 // Dinâmica: a fonte api lê o mídia kit em runtime (fetch com revalidate de 5 min no cache de dados). Com revalidate na página o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
+const TITULO = 'Quem decide o futuro da fidelidade precisa estar bem informado.';
+const ABERTURA = 'Conecte sua marca ao público que acompanha programas de fidelidade, bancos, varejo, companhias aéreas e tecnologia.';
 export const metadata: Metadata = {
   title: 'Mídia kit — Anuncie',
   description: 'Mídia kit do Loyalty News: cobertura, audiência medida com origem e período, formatos publicitários e como pedir uma proposta.',
@@ -107,10 +110,11 @@ export default async function MidiaKitPage() {
 
   return (
     <>
+      <PaginaLd nome={TITULO} descricao={ABERTURA} path="/midia-kit" />
       <section className="pt-hero-band pt-hero-band--mk" aria-labelledby="mk-h">
         <p className="pt-kicker pt-kicker--signal">Mídia kit · Proposta comercial</p>
-        <h1 id="mk-h">Quem decide o futuro da fidelidade precisa estar bem informado.</h1>
-        <p>Conecte sua marca ao público que acompanha programas de fidelidade, bancos, varejo, companhias aéreas e tecnologia.</p>
+        <h1 id="mk-h">{TITULO}</h1>
+        <p>{ABERTURA}</p>
         <p className="pt-no-print pt-botoes">
           {formulario ? (
             <a href="#proposta" className="ln-btn ln-btn--primary" data-testid="mk-cta-primary">Solicitar proposta</a>

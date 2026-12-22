@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SeloLogo } from '@ln/ui';
 import { ErrorState } from '../_components/states';
 import { EmptyState, PageHead } from '../_components/ui';
+import { PaginaLd } from '../_components/PaginaLd';
 import { lerExecutivos, type ExecutivoPublico } from '../_lib/executivos';
 import { chaveEmpresa, logoEmpresa, senioridade } from '../_lib/executivos-marcas';
 import { robotsDoFiltro } from '../_lib/lista-vazia';
@@ -22,6 +23,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   });
   return { ...base, ...robotsDoFiltro([sp.q, sp.segmento, sp.empresa]) };
 }
+
+const TITULO = 'Executivos do setor de fidelidade';
+const LEAD = 'Quem comanda programas de pontos, companhias aéreas, bancos e varejo: cargo atual, trajetória e as notícias da Loyalty News que citam cada um.';
+const TRILHA = [{ label: 'Executivos' }];
 
 type Props = { searchParams: Promise<{ q?: string; segmento?: string; empresa?: string }> };
 
@@ -113,10 +118,12 @@ export default async function ExecutivosPage({ searchParams }: Props) {
 
   return (
     <div className={s.raiz}>
+      {/* sem itens: a marcação não lista pessoas */}
+      <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/executivos" trilha={TRILHA} />
       <PageHead
-        title="Executivos do setor de fidelidade"
-        lead="Quem comanda programas de pontos, companhias aéreas, bancos e varejo: cargo atual, trajetória e as notícias da Loyalty News que citam cada um."
-        crumbs={[{ label: 'Executivos' }]}
+        title={TITULO}
+        lead={LEAD}
+        crumbs={TRILHA}
       />
       {r === 'erro' ? (
         <ErrorState title="Executivos temporariamente indisponíveis" retryHref={href({ q, seg, empresa: emp })}>

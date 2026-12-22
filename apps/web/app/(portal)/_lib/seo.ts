@@ -117,3 +117,47 @@ export function breadcrumbLd(trilha: { nome: string; path?: string }[]) {
     itemListElement: trilha.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.nome, ...(t.path ? { item: `${SITE_URL}${t.path}` } : {}) })),
   };
 }
+
+export interface Migalha { label: string; href?: string }
+/** BreadcrumbList a partir da mesma trilha que a página mostra (`crumbs` do PageHead, sem o "Início"). */
+export const trilhaLd = (trilha: readonly Migalha[]) => breadcrumbLd([{ nome: 'Início', path: '/' }, ...trilha.map((t) => ({ nome: t.label, path: t.href }))]);
+
+/** Assinatura institucional das matérias; a página "Quem somos" explica quem assina. */
+const ASSINATURA_REDACAO = 'Redação Loyalty News';
+export const autorLd = (nome: string) => ({ '@type': 'Organization', name: nome, ...(nome === ASSINATURA_REDACAO ? { url: `${SITE_URL}/sobre` } : {}) });
+
+export type TipoDePagina = 'WebPage' | 'AboutPage' | 'ContactPage' | 'CollectionPage';
+export interface DadosDaPagina { tipo?: TipoDePagina; nome: string; path: string; descricao?: string }
+
+/** Página (schema.org). `nome` e `descricao` são o h1 e a abertura visíveis, não os textos da busca. */
+export const paginaLd = ({ tipo = 'WebPage', nome, path, descricao }: DadosDaPagina) => ({
+  '@context': 'https://schema.org',
+  '@type': tipo,
+  name: nome,
+  ...(descricao ? { description: descricao } : {}),
+  url: `${SITE_URL}${path}`,
+  inLanguage: 'pt-BR',
+  isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
+});
+
+export interface ItemDeLista { nome: string; path: string }
+/** Lista: `itens` são os que a página mostra, na ordem em que aparecem. */
+export const colecaoLd = ({ itens = [], ...pagina }: Omit<DadosDaPagina, 'tipo'> & { itens?: readonly ItemDeLista[] }) => ({
+  ...paginaLd({ ...pagina, tipo: 'CollectionPage' }),
+  ...(itens.length ? { mainEntity: { '@type': 'ItemList', numberOfItems: itens.length, itemListElement: itens.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}${x.path}`, name: x.nome })) } } : {}),
+});
+
+/** Série pública: só para página que mostra os registros e a fonte de cada um. */
+export const datasetLd = (d: { nome: string; descricao: string; path: string; de: string; ate: string; medidas: readonly string[]; fontes: readonly string[] }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: d.nome,
+  description: d.descricao,
+  url: `${SITE_URL}${d.path}`,
+  inLanguage: 'pt-BR',
+  isAccessibleForFree: true,
+  creator: PUBLISHER_LD,
+  temporalCoverage: `${d.de}/${d.ate}`,
+  variableMeasured: d.medidas,
+  isBasedOn: [...new Set(d.fontes)],
+});
