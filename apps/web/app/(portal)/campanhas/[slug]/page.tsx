@@ -66,7 +66,7 @@ export default async function CampanhaPage({ params }: Props) {
           </div>
           <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
             <StatusCampanha status={statusVisual(c.status)} />
-            <span>{textoPrazo(c)}</span>
+            {textoPrazo(c) === 'encerrada' ? null : <span>{textoPrazo(c)}</span>}
             {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
             {exemplo ? <SeloExemplo /> : null}
           </div>

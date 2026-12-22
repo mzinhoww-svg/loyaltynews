@@ -51,6 +51,21 @@ describe('GET /api/publico/materias com tipo', () => {
     expect(slugs(await list({ tipo: 'opiniao' }))).toEqual([]); // tipo válido sem matéria: lista vazia, total 0
   });
 
+  it('maisLidas: ordena pela contagem de leituras da janela, soma origens e aparelhos, corta visita única e ignora dia fora da janela', async () => {
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(app.deps.now());
+    const antigo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(app.deps.now().getTime() - 5 * 86_400_000));
+    const v = (day: string, slug: string, views: number, device = 'mobile') => ({ day, path: `/noticia/${slug}`, ref: 'direto', device, views });
+    await app.db.insert(schema.analyticsPageViews).values([
+      v(hoje, 'flash-1', 3), v(hoje, 'flash-1', 4, 'desktop'), v(hoje, 'noticia-1', 5), v(hoje, 'flash-2', 1), v(hoje, 'flash-interno', 9), v(antigo, 'flash-3', 20),
+      { ...v(hoje, 'x', 50), path: '/noticia/:id' }, { ...v(hoje, 'x', 50), path: '/agenda/flash-2' },
+    ]);
+    const dia = await list({ maisLidas: '24h' });
+    expect(slugs(dia)).toEqual(['flash-1', 'noticia-1']);
+    expect(JSON.stringify(dia.body)).not.toContain('views');
+    expect(slugs(await list({ maisLidas: '7d' }))).toEqual(['flash-3', 'flash-1', 'noticia-1']);
+    expect((await list({ maisLidas: '1h' })).status).toBe(400);
+  });
+
   it('tipo inválido: erro de validação (400 VALIDATION_ERROR no padrão da API), nunca lista tudo', async () => {
     const r = await list({ tipo: 'inventado' });
     expect([r.status, r.body.error.code]).toEqual([400, 'VALIDATION_ERROR']);
