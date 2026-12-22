@@ -57,6 +57,11 @@ export const CHAVES_POR_MARCA: Record<string, readonly string[]> = {
   'turkish-airlines': ['turkish miles smiles', 'turkish airlines miles smiles', 'turkish airlines'],
   hilton: ['hilton honors', 'hilton'],
   marriott: ['marriott bonvoy', 'marriott'],
+  ihg: ['ihg one rewards', 'ihg'],
+  hyatt: ['world of hyatt', 'hyatt'],
+  wyndham: ['wyndham rewards', 'wyndham'],
+  'petrobras-premmia': ['premmia', 'petrobras premmia', 'petrobras'],
+  elo: ['elo'],
   shell: ['shell box', 'shell box clube', 'shell'],
 };
 

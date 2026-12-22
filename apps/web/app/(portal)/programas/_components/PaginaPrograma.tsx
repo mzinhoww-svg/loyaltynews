@@ -1,6 +1,6 @@
 // Página de um programa (wireframe W3). Usada no portal (/programas/<slug>) e na pré-visualização do Studio: o mesmo componente
 // garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
-import { logoDoCadastro } from '../../indicadores/_proposta/logos';
+import { logoDe, logoDoCadastro } from '../../indicadores/_proposta/logos';
 import type { ReactNode } from 'react';
 import { AvisosFlutuantes, BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
 import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta';
@@ -128,7 +128,11 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
         <Bloco titulo="Transfere pontos para" p={p} bloco="parceiros" id="b-parceiros-lista">
           {p.parceiros.length ? (
             <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
-              {p.parceiros.map((x) => <li key={x.nome}>{x.slug ? <a className="lnk-chip" href={linkPrograma(x.slug)}>{x.nome}</a> : <span className="lnk-chip">{x.nome}</span>}</li>)}
+              {p.parceiros.map((x) => {
+                const logo = logoDe(x.slug) ?? logoDe(x.nome);
+                const conteudo = <>{logo ? <SeloLogo nome={x.nome} src={logo} /> : null}{x.nome}</>;
+                return <li key={x.nome}>{x.slug ? <a className="lnk-chip" href={linkPrograma(x.slug)}>{conteudo}</a> : <span className="lnk-chip">{conteudo}</span>}</li>;
+              })}
             </ul>
           ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>}
         </Bloco>

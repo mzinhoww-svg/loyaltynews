@@ -8,7 +8,7 @@ import { logoEmpresa } from '@/app/(portal)/_lib/executivos-marcas';
 
 /**
  * Logos das marcas no site (pedido do dono, 17/12/2026: "use sempre imagem, nunca texto"). Cada marca mapeada tem o padrao.png
- * versionado (512×512); programas, emissores e empresas da base caem numa imagem, e só as listadas em SEM_IMAGEM ainda mostram monograma.
+ * versionado (512×512); programas, emissores e empresas da base caem numa imagem, e só as listadas em SEM_IMAGEM mostrariam monograma.
  */
 const web = resolve(__dirname, '..');
 const brands = resolve(web, 'public', 'brands');
@@ -28,8 +28,8 @@ const PROGRAMAS_PUBLICADOS: Array<[string, string]> = [
   ['tap-miles-go', 'TAP Miles&Go'], ['british-airways-club', 'The British Airways Club'], ['turkish-miles-smiles', 'Turkish Airlines Miles&Smiles'],
   ['caixa-pontos', 'Uau CAIXA'], ['world-of-hyatt', 'World of Hyatt'], ['wyndham-rewards', 'Wyndham Rewards'],
 ];
-/** Sem imagem ainda: o arquivo não pôde ser baixado nesta sessão (ver registro.csv do módulo Marcas). */
-const SEM_IMAGEM = ['ihg-one-rewards', 'premmia', 'world-of-hyatt', 'wyndham-rewards'];
+/** Programa publicado sem imagem: nenhum desde 22/12/2026. Programa novo entra com o logo junto. */
+const SEM_IMAGEM: string[] = [];
 
 let cwd: ReturnType<typeof vi.spyOn>;
 beforeAll(() => { cwd = vi.spyOn(process, 'cwd').mockReturnValue(web); });
@@ -62,6 +62,14 @@ describe('logos das marcas (public/brands)', () => {
       expect(fonte, tela).toContain('logoDoCadastro(p)');
       expect(fonte, tela).not.toMatch(/marca\?\.logo/);
     }
+  });
+
+  it('listas de programas na conta e nos parceiros levam o logo ao lado do nome (22/12/2026: a conta mostrava só texto)', () => {
+    const portal = resolve(web, 'app', '(portal)');
+    const conta = readFileSync(resolve(portal, 'conta/_components/ContaPainel.tsx'), 'utf8');
+    expect(conta).toContain('<SeloLogo nome={f.nome} src={logos[f.slug]} />');
+    expect(conta).toContain('src={logos[a.programa]}');
+    expect(readFileSync(resolve(portal, 'programas/_components/PaginaPrograma.tsx'), 'utf8')).toContain('<SeloLogo nome={x.nome} src={logo} />');
   });
 
   it('programas publicados: imagem pelo slug e pelo nome; só os de SEM_IMAGEM caem no monograma', () => {

@@ -1,7 +1,7 @@
 // Consolidação: várias leituras (blog às 9h, outro blog às 9h20, página oficial às 10h) do mesmo movimento viram UMA campanha,
 // cujo relógio é a PRIMEIRA publicação. O id é estável entre reconstruções (o rótulo do editor aponta para ele).
 import { createHash } from 'node:crypto';
-import { brtDay, isCampaignSignal } from './extract';
+import { bonusDaLeitura, brtDay, isCampaignSignal } from './extract';
 import { GROUP_LABEL, fold, programById } from './programs';
 import { pairKey } from './score';
 import type { Campaign, CampaignSignal } from './types';
@@ -69,7 +69,9 @@ export function leituraDoBonus(c: Pick<Campaign, 'signals' | 'bonusPct'>): Campa
 }
 
 export function clusterSignals(signals: CampaignSignal[]): Campaign[] {
-  const sorted = signals.filter(isCampaignSignal).sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+  // leituras gravadas antes da regra guardam desconto como bônus: o percentual é revisto pelo título antes de agrupar
+  const revistas = signals.map((s) => { const b = bonusDaLeitura(s.title, s.kind, s.bonusPct); return b === s.bonusPct ? s : { ...s, bonusPct: b }; });
+  const sorted = revistas.filter(isCampaignSignal).sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const open = new Map<string, Campaign>();
   const all: Campaign[] = [];
   for (const s of sorted) {

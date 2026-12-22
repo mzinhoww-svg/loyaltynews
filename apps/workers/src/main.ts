@@ -32,6 +32,7 @@ import { startIntelligenceReread } from './intelligence-reread';
 import { startIntelligenceDiscovery } from './intelligence-discovery';
 import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { bootExecutiveCards, executiveChangesTask } from './executivos';
+import { bootParidades } from './paridades-boot';
 import { bootProgramas } from './programas-boot';
 import { bootHistoricoProgramas } from './programas-historico-boot';
 import { bootReclassificacaoEditorias } from './editorias-reclassificacao';
@@ -216,6 +217,9 @@ async function main() {
     .catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); })
     .then(() => bootHistoricoProgramas({ flags, connect: conectarProgramas }))
     .catch((e) => { console.error(errLine('[workers] carga do histórico dos programas falhou', e)); });
+  // 22/12/2026: paridades com página oficial (carga única; o Studio manda depois). Espera o conjunto do Intelligence, dono da tabela intel_settings
+  void seedBoot.then(() => (!intel ? undefined : bootParidades({ connect: conectarProgramas })))
+    .catch((e) => { console.error(errLine('[workers] carga das paridades falhou', e)); });
   // 17/12/2026: reclassificação de editorias das matérias já publicadas (só articles.editoria; recibo intacto; idempotente)
   void bootReclassificacaoEditorias({ connect: conectarProgramas })
     .catch((e) => { console.error(errLine('[workers] reclassificação de editorias falhou', e)); });

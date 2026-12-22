@@ -85,7 +85,7 @@ describe('radar no worker (motor, M0-2)', () => {
     const t = await createTestDb();
     const db = t.db as unknown as Db;
     const sig = (id: string, at: string, bonus: number, extra: Record<string, unknown> = {}) => ({
-      id, sourceId: 'pontos-pra-voar', official: false, url: `https://pontospravoar.com/${id}`, title: `Livelo e Smiles ${bonus}%`, observedAt: new Date(at), precision: 'day',
+      id, sourceId: 'pontos-pra-voar', official: false, url: `https://pontospravoar.com/${id}`, title: `Livelo e Smiles ${bonus}% de bônus`, observedAt: new Date(at), precision: 'day',
       kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', beneficiary: 'gol', bonusPct: bonus, allPartners: false, flash: false,
       validFrom: null, validTo: null, confidence: 1, extractedAt: new Date(at), ...extra,
     });

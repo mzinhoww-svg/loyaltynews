@@ -53,7 +53,9 @@ export function LogoPar({ p, tamanho = 'padrao' }: { p: Pick<ParPublico, 'origem
   const d = p.destino?.nome ?? '?';
   return (
     <span className={`mkp-logopar${tamanho === 'grande' ? ' is-grande' : ''}`} aria-hidden="true">
-      <SeloLogo nome={o} src={logoDe(p.origem?.id) ?? logoDe(p.origem?.nome)} tamanho={tamanho} className="mkp-logopar__o" />
+      {p.origem && p.origem.nome.toLowerCase() !== 'todos os parceiros'
+        ? <SeloLogo nome={o} src={logoDe(p.origem.id) ?? logoDe(p.origem.nome)} tamanho={tamanho} className="mkp-logopar__o" />
+        : <span className="lnk-logo is-monograma mkp-logopar__o"><Icone nome="handshake" tamanho={tamanho === 'grande' ? 28 : 20} /></span>}
       <SeloLogo nome={d} src={logoDe(p.destino?.id) ?? logoDe(p.destino?.nome)} tamanho={tamanho} className="mkp-logopar__d" />
     </span>
   );
@@ -133,7 +135,7 @@ export function CartaoParLn({ p, href, compacto }: { p: ParPublico; href: string
         <span className="mkp-cartao__para"><Icone nome="arrow-right" tamanho={14} /><span className="lnk-sr"> para </span>{p.destino?.nome ?? '?'}</span>
       </a>
       <div className="mkp-cartao__num">
-        {bonus ? <><strong>{bonus}</strong><small>de bônus{p.vigenteAte ? <><br />até {diaMes(p.vigenteAte)}</> : null}</small></> : p.ultima ? (
+        {bonus ? <>{noAr!.bonus !== null ? <small>até</small> : null}<strong>{bonus}</strong><small>{noAr!.bonus !== null ? 'de bônus' : 'sem percentual lido'}{p.vigenteAte ? <><br />até {diaMes(p.vigenteAte)}</> : null}</small></> : p.ultima ? (
           <span className="mkp-ultimo"><small>Último bônus</small><strong>{pct(p.ultima.bonus)}</strong><small>em {dataCurta(p.ultima.vistaEm)}</small></span>
         ) : <span className="mkp-cartao__sem">Sem registro</span>}
       </div>
