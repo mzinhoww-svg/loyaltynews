@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = textosDoPar(d, nomesDoPar(d));
   const canonical = `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}`;
   return {
-    title: tituloSeo(t.titulo),
-    description: t.descricao,
+    title: tituloSeo(d.slug ? t.titulo : d.rotulo),
+    description: d.slug ? t.descricao : `Histórico de campanhas de ${d.rotulo}, com o link da fonte.`,
     alternates: { canonical },
     // par que só repete o histórico geral do destino fica no ar, fora do índice (seo-textos)
     ...(parIndexavel(d) ? {} : { robots: { index: false, follow: true } }),
@@ -44,8 +44,8 @@ export default async function ParPage({ params, searchParams }: Props) {
   if (d.slug && dado !== d.slug) permanentRedirect(`/indicadores/transferencias/${d.slug}`);
   const proposta = propostaDe((await searchParams)?.proposta);
   const nomes = nomesDoPar(d);
-  const textos = textosDoPar(d, nomes);
-  const trilha = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: tituloDoPar(nomes) }])) }} />;
+  const textos = d.slug ? textosDoPar(d, nomes) : null; // chave técnica de outro tipo: sem texto de transferência
+  const trilha = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: d.slug ? tituloDoPar(nomes) : d.rotulo }])) }} />;
   if (proposta) return <>{trilha}<ParProposta p={proposta} d={d} textos={textos} /></>;
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
@@ -58,7 +58,7 @@ export default async function ParPage({ params, searchParams }: Props) {
       {trilha}
       <PageHead
         title={d.rotulo}
-        lead={textos.abertura}
+        lead={textos?.abertura}
         crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências', href: '/indicadores/transferencias' }, { label: d.rotulo }]}
       />
       {r ? <Veredito v={r.veredito} prazo={prazo} /> : null}
@@ -95,7 +95,7 @@ export default async function ParPage({ params, searchParams }: Props) {
           </tbody>
         </table>
       </section>
-      <PerguntasDoPar perguntas={textos.perguntas} />
+      {textos ? <PerguntasDoPar perguntas={textos.perguntas} /> : null}
       <SeloFonte>Fonte: cada campanha tem o link na tabela. <Link href="/indicadores/metodologia">Como lemos os dados</Link>.</SeloFonte>
       <p><Link href="/indicadores/transferencias">Ver todos os pares</Link></p>
     </>

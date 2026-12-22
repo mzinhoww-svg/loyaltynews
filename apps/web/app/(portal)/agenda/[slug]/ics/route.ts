@@ -37,7 +37,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     'VERSION:2.0',
     'PRODID:-//Loyalty News//Agenda//PT-BR',
     'BEGIN:VEVENT',
-    `UID:${safe(ev.slug)}@loyaltynews`,
+    `UID:${safe(ev.id ?? ev.slug)}@loyaltynews`,
     `DTSTAMP:${utc(new Date().toISOString())}`,
     ...when,
     `SUMMARY:${esc(ev.title)}`,

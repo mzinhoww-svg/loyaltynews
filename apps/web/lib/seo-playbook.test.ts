@@ -40,11 +40,18 @@ describe('textos do par', () => {
     expect(t.perguntas).toHaveLength(1);
     expect(JSON.stringify(t)).not.toMatch(/null|NaN|undefined|—/);
   });
+  it('uma campanha só e começo hoje: frase no singular', () => {
+    const d = par({ resumo: { ...resumo, campanhas12m: 1, diasDesdeUltima: 0 } });
+    const t = JSON.stringify(textosDoPar(d, nomesDoPar(d)));
+    expect(t).toContain('Em 12 meses foi registrada 1 campanha, com bônus de até 100%.');
+    expect(t).toContain('A mais recente começou hoje.');
+  });
   it('índice: 3+ campanhas próprias, "todos os parceiros" ou resposta antiga', () => {
     expect(parIndexavel(par({ proprias: 2 }))).toBe(false);
     expect(parIndexavel(par({ proprias: 3 }))).toBe(true);
     expect(parIndexavel(par({ chave: 'transfer_bonus|*|smiles', proprias: 0 }))).toBe(true);
     expect(parIndexavel(par({ proprias: undefined }))).toBe(true);
+    expect(parIndexavel(par({ slug: null, chave: 'points_purchase|*|smiles' }))).toBe(false);
   });
 });
 
@@ -78,6 +85,9 @@ describe('links internos da matéria', () => {
   it('regra do Studio vence no termo e no destino; há limite de links automáticos', () => {
     expect(regrasDeLink(['Smiles'], progs, [{ term: 'smiles', href: '/x' }])).toEqual([{ term: 'smiles', href: '/x' }]);
     expect(regrasDeLink(['Smiles'], progs, [{ term: 'milhas', href: '/programas/smiles' }])).toHaveLength(1);
+    // termo curto do Studio ganha do automático mais longo
+    const latam = regrasDeLink(['O LATAM Pass mudou.'], [{ slug: 'latam-pass', nome: 'LATAM Pass' }], [{ term: 'LATAM', href: '/x' }]);
+    expect(linkTerms('O LATAM Pass mudou.', latam, new Set())).toContainEqual({ text: 'LATAM', href: '/x' });
     const muitos = Array.from({ length: 9 }, (_, i) => ({ slug: `p${i}`, nome: `Prog${i}` }));
     expect(regrasDeLink([muitos.map((m) => m.nome).join(' ')], muitos, [])).toHaveLength(MAX_LINKS_AUTOMATICOS);
   });

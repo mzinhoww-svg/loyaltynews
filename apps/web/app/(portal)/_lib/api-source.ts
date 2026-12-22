@@ -205,6 +205,7 @@ export function mapEvent(r: RawEvent): EventItem {
     ? r.editorias.filter((e): e is string => typeof e === 'string' && e.trim() !== '').map((e) => e.trim())
     : [];
   return {
+    id: r.id,
     slug: slugEvento({ id: r.id, titulo: r.titulo, inicio: r.inicio }),
     title: r.titulo,
     startsAt: r.inicio,

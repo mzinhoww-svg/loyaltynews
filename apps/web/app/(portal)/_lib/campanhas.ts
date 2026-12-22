@@ -1,5 +1,6 @@
 // Leitura das campanhas públicas pelo portal: chama a rota pública no próprio processo (mesmo contrato de /api/publico/campanhas).
 // Falha ou rota desligada = null; a página decide entre 404 e estado vazio.
+import { cache } from 'react';
 import { diaSP } from './dia-sp';
 import type { CampanhasPublicas, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 import * as lista from '@/app/api/publico/campanhas/route';
@@ -25,14 +26,15 @@ export interface CampanhaDoPar {
   todosOsParceiros: boolean; relampago: boolean; confirmadaPeloPrograma: boolean; link: string;
 }
 
-export async function lerCampanhas(): Promise<CampanhasPublicas | null> {
+/** Uma leitura por requisição (metadados e página compartilham). */
+export const lerCampanhas = cache(async (): Promise<CampanhasPublicas | null> => {
   const r0 = await remoto<CampanhasPublicas>('/api/publico/campanhas');
   if (r0 !== undefined) return r0;
   try {
     const r = await lista.GET(new Request('http://127.0.0.1/api/publico/campanhas'));
     return r.ok ? ((await r.json()) as { data: CampanhasPublicas }).data : null;
   } catch { return null; }
-}
+});
 
 export interface ParDetalhe {
   chave: string; slug: string | null; rotulo: string; campanhas: CampanhaDoPar[];

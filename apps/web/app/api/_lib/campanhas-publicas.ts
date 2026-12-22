@@ -79,6 +79,18 @@ export function contarProprias(cs: ReadonlyArray<{ pairKey: string }>): Map<stri
   return m;
 }
 
+/** Contagem guardada por 10 min ou até a próxima foto do motor: a lista é lida a cada página do Market Data e a base inteira é pesada. */
+const PROPRIAS_TTL_MS = 10 * 60_000;
+const guardadas = new WeakMap<object, { foto: number; ate: number; mapa: Promise<Map<string, number>> }>();
+function propriasPorPar(db: Db, now: Date, foto: Date): Promise<Map<string, number>> {
+  const g = guardadas.get(db);
+  if (g && g.foto === foto.getTime() && Date.now() < g.ate) return g.mapa;
+  const mapa = historicoParaProdutos(now).then((hist) => loadStoredCampaigns(db, now, hist)).then(contarProprias);
+  guardadas.set(db, { foto: foto.getTime(), ate: Date.now() + PROPRIAS_TTL_MS, mapa });
+  mapa.catch(() => guardadas.delete(db)); // falha não fica guardada
+  return mapa;
+}
+
 function indisponivel(): never {
   throw new HttpError(404, 'NOT_FOUND', 'Indisponível.');
 }
@@ -86,7 +98,7 @@ function indisponivel(): never {
 export async function loadCampanhasPublicas(db: Db, now: Date): Promise<CampanhasPublicas | null> {
   const [h, i, m] = await Promise.all([latestSnapshot(db, 'historico_pares'), latestSnapshot(db, 'indice_agressividade'), latestSnapshot(db, 'mapa_parcerias')]);
   if (!h || !m) return null;
-  const proprias = contarProprias(await loadStoredCampaigns(db, now, await historicoParaProdutos(now)));
+  const proprias = await propriasPorPar(db, now, h.computedAt);
   // só transferência com origem e destino conhecidos e campanha em 12 meses (o resto fica no Studio)
   const pares = (h.payload as { pairs: PairSummary[] }).pairs.filter(isPublicPair).map((p) => semVencida(p, now)).map((p): ParPublico => ({
     slug: pairSlug(p.pairKey) ?? p.pairKey, veredito: veredito(p),

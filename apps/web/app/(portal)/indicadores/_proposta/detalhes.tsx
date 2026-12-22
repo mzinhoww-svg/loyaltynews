@@ -22,7 +22,7 @@ export const dataMesAno = (iso: string): string => {
   return `${MESES[d.getUTCMonth()]}/${d.getUTCFullYear()}`;
 };
 
-export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; textos: TextosDoPar }) {
+export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; textos: TextosDoPar | null }) {
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const prazo = vigente ? timeLeft(vigente.ate, new Date().toISOString()) : null;
@@ -40,9 +40,9 @@ export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; text
       </div>
       <header className="mkp-par-cab">
         <LogoPar p={par} tamanho="grande" />
-        <h1>{d.chave.split('|')[1] === '*' ? textos.titulo : <><span className="mkp-par-cab__acao">Transferir pontos </span><NomePar p={par} /></>}</h1>
+        <h1>{!textos ? d.rotulo : d.chave.split('|')[1] === '*' ? textos.titulo : <><span className="mkp-par-cab__acao">Transferir pontos </span><NomePar p={par} /></>}</h1>
       </header>
-      <p className="mkp-par-abertura">{textos.abertura}</p>
+      {textos ? <p className="mkp-par-abertura">{textos.abertura}</p> : null}
 
       {r ? (
         <section className="lnk-painel" aria-label="Veredito">
@@ -125,7 +125,7 @@ export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; text
         </div>
         </BlocoPro>
       </Painel>
-      <PerguntasDoPar perguntas={textos.perguntas} />
+      {textos ? <PerguntasDoPar perguntas={textos.perguntas} /> : null}
     </div>
   );
 }

@@ -208,12 +208,12 @@ export interface RegraLink { term: string; href: string; exato?: boolean }
 
 /**
  * Links internos publicados: transforma a PRIMEIRA ocorrência de cada termo (sem diferenciar maiúsculas, palavra inteira)
- * em link para o destino interno. `used` é compartilhado entre os parágrafos da mesma matéria. Termos mais longos primeiro,
+ * em link para o destino interno. `used` é compartilhado entre os parágrafos da mesma matéria. As do Studio antes das automáticas (`exato`) e, em cada grupo, termos mais longos primeiro,
  * e trechos já transformados em link não são revarridos.
  */
 export function linkTerms(text: string, rules: readonly RegraLink[], used: Set<string>): LinkedPart[] {
   let parts: LinkedPart[] = [text];
-  for (const rule of [...rules].sort((a, b) => b.term.length - a.term.length)) {
+  for (const rule of [...rules].sort((a, b) => Number(Boolean(a.exato)) - Number(Boolean(b.exato)) || b.term.length - a.term.length)) {
     const key = rule.term.toLowerCase();
     if (used.has(key)) continue;
     const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(rule.term)}(?![\\p{L}\\p{N}])`, rule.exato ? 'u' : 'iu');

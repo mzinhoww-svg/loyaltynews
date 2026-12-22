@@ -40,8 +40,9 @@ export const MIN_PROPRIAS = 3;
  * Par que entra no índice: "todos os parceiros" (a página-mãe do destino) ou origem com 3+ campanhas próprias. Os demais só repetem o
  * histórico geral do destino. Resposta antiga (sem `proprias`) não tira ninguém do índice.
  */
-export const parIndexavel = (p: { chave: string; proprias?: number }): boolean =>
-  p.chave.split('|')[1] === '*' || p.proprias === undefined || p.proprias >= MIN_PROPRIAS;
+export const parIndexavel = (p: { chave: string; slug?: string | null; proprias?: number }): boolean =>
+  // sem endereço legível = chave técnica de outro tipo ou de programa não identificado: nunca no índice
+  p.slug !== null && (p.chave.split('|')[1] === '*' || p.proprias === undefined || p.proprias >= MIN_PROPRIAS);
 
 export interface TextosDoPar { titulo: string; descricao: string; abertura: string; perguntas: { p: string; r: string }[] }
 
@@ -56,15 +57,16 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
     : `Não há bônus de transferência ${rota} registrado no ar neste momento.`;
   const anterior = ultima ? `${vigente ? 'A campanha anterior' : 'A última campanha'} foi registrada em ${dia(ultima.vistaEm)}${ultima.bonus !== null ? `, com até ${pct(ultima.bonus)}` : ''}${ultima.todosOsParceiros && n.origem ? ' para todos os parceiros' : ''}.` : null;
   const media = r && r.campanhas12m > 0
-    ? `Em 12 meses foram ${plural(r.campanhas12m, 'campanha', 'campanhas')}${r.media12m !== null ? `, com bônus médio de ${pct(r.media12m)}` : ''}${r.maximo12m !== null ? ` e máximo de ${pct(r.maximo12m)}` : ''}.` : null;
+    ? r.campanhas12m === 1 ? `Em 12 meses foi registrada 1 campanha${r.maximo12m !== null ? `, com bônus de até ${pct(r.maximo12m)}` : ''}.`
+      : `Em 12 meses foram ${plural(r.campanhas12m, 'campanha', 'campanhas')}${r.media12m !== null ? `, com bônus médio de ${pct(r.media12m)}` : ''}${r.maximo12m !== null ? ` e máximo de ${pct(r.maximo12m)}` : ''}.` : null;
   const volta = r?.intervaloDias ? `Uma campanha nova costuma aparecer a cada ${plural(r.intervaloDias, 'dia', 'dias')}.` : null;
   const junta = (...xs: (string | null)[]) => xs.filter(Boolean).join(' ');
   const perguntas = [
     { p: `Tem bônus ${rota} hoje?`, r: junta(agora, anterior) },
     ...(media ? [{ p: `Qual é o bônus médio ${rota}?`, r: junta(media, r?.campanhasTotal && r.desde && r.mediaTotal != null ? `No histórico desde ${mesPorExtenso(r.desde)}, a média é de ${pct(r.mediaTotal)} em ${plural(r.campanhasTotal, 'campanha', 'campanhas')}.` : null) }] : []),
-    ...(volta ? [{ p: 'Quando costuma voltar?', r: junta(volta, r?.diasDesdeUltima != null ? `A mais recente começou há ${plural(r.diasDesdeUltima, 'dia', 'dias')}.` : null, 'É uma média do histórico, não uma promessa do programa.') }] : []),
+    ...(volta ? [{ p: 'Quando costuma voltar?', r: junta(volta, r?.diasDesdeUltima === 0 ? 'A mais recente começou hoje.' : r?.diasDesdeUltima != null ? `A mais recente começou há ${plural(r.diasDesdeUltima, 'dia', 'dias')}.` : null, 'É uma média do histórico, não uma promessa do programa.') }] : []),
   ];
-  return { titulo: tituloDoPar(n), descricao: junta(agora, media), abertura: junta(agora, media, volta), perguntas };
+  return { titulo: tituloDoPar(n), descricao: junta(agora, media), abertura: junta(agora, anterior, media, volta), perguntas };
 }
 
 /** Nomes do par a partir do rótulo e da chave: a chave manda; o rótulo só completa programa fora do cadastro. */
