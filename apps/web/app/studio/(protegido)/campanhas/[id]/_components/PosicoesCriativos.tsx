@@ -68,7 +68,7 @@ export function PosicoesCriativos(props: {
           {declaradas.length === 0 ? <p data-vazio="posicoes-campanha">Nenhuma posição definida: defina ao menos uma para reservar e criar criativos.</p> : null}
         </form>
         {reservas.length === 0 ? (
-          <p data-vazio="posicoes">Nenhuma posição reservada. Para mover a campanha para “reserved”, reserve ao menos uma posição.</p>
+          <p data-vazio="posicoes">Nenhuma posição reservada. Para mover a campanha para “Reservada”, reserve ao menos uma posição.</p>
         ) : (
           <QuadroRolavel rotulo="Reservas da campanha">
 <table className="st-table" aria-label="Reservas da campanha">

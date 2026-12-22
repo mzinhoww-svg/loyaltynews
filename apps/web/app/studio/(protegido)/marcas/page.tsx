@@ -35,7 +35,7 @@ function Detalhe({ m, podeEditar, podeAprovar }: { m: MarcaItem; podeEditar: boo
             <div className="lnk-previa-logo__fundo is-escuro">{m.logoNegativo ? <img src={logoStudio(m, 'negativo')} alt={`Logo ${m.nome} em fundo escuro`} /> : m.logo ? <img src={logoStudio(m)} alt={`Logo ${m.nome} em fundo escuro`} /> : <SeloLogo nome={m.nome} src={null} tamanho="grande" />}</div>
             <div className="lnk-previa-logo__fundo" style={{ width: 64, height: 64 }}><SeloLogo nome={m.nome} src={m.logo ? logoStudio(m) : null} /></div>
           </div>
-          <p className="lnk-ajuda">{m.status === 'aprovado' ? 'O site mostra este logo.' : 'Enquanto não for aprovado, o site mostra o monograma com as iniciais.'}</p>
+          <p className="lnk-ajuda">{m.status === 'aprovado' ? 'O site mostra este logo.' : 'Enquanto não for aprovado, o site mostra o logo que já vem no próprio site ou, sem ele, as iniciais.'}</p>
         </section>
 
         {podeEditar ? (
@@ -117,7 +117,7 @@ export default async function MarcasStudioPage({ searchParams }: { searchParams:
   const { tipo, aviso, aba: abaQ, marca } = await searchParams;
   const aba: Aba = abaQ && abaQ in ABAS ? (abaQ as Aba) : 'todas';
   const r = await apiLn.marcas.listar();
-  const cabeca = <TituloTela titulo="Marcas" subtitulo="Logos oficiais dos programas. Só entra no site o arquivo baixado da fonte oficial e aprovado pela chefia; sem isso, o site mostra o monograma." />;
+  const cabeca = <TituloTela titulo="Marcas" subtitulo="O site já mostra os logos que vêm no próprio site. Aqui você cadastra uma marca nova ou troca um logo: o arquivo só vale depois de aprovado pela chefia." />;
   if (naoConfigurado(r)) return <div data-estilo="ln">{cabeca}<SemBanco modulo="As marcas" /></div>;
   if (ehErro(r)) return <div data-estilo="ln">{cabeca}<EstadoErro href="/studio/marcas">Não foi possível carregar as marcas. {mensagemErro(r)}</EstadoErro></div>;
   const itens = r.body.data;
@@ -133,7 +133,7 @@ export default async function MarcasStudioPage({ searchParams }: { searchParams:
       <LinhaDeIndicadores rotulo="Situação das marcas">
         <Indicador rotulo="Aprovadas" valor={String(itens.filter(filtro.aprovado).length)} href={href('aprovado')} />
         <Indicador rotulo="Pendentes" valor={String(itens.filter(filtro.pendente).length)} href={href('pendente')} />
-        <Indicador rotulo="Sem arquivo" valor={String(itens.filter(filtro.semarquivo).length)} contexto="site mostra o monograma" href={href('semarquivo')} />
+        <Indicador rotulo="Sem arquivo" valor={String(itens.filter(filtro.semarquivo).length)} contexto="valem os do próprio site" href={href('semarquivo')} />
       </LinhaDeIndicadores>
       {atual ? <Detalhe m={atual} podeEditar={podeEditar} podeAprovar={podeAprovar} /> : null}
       <Painel titulo="Marcas cadastradas" acoes={podeEditar ? <BotaoLink href="#nova-marca" variante="acao" icone="plus">Nova marca</BotaoLink> : undefined}>

@@ -21,7 +21,7 @@ const FAIXA = { baixa: 'baixa', media: 'média', alta: 'alta' } as const;
 const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abaixo da média' } as const;
 const TIPO_REG = { projeto_de_lei: 'projeto de lei', decisao: 'decisão', norma: 'norma', noticia: 'notícia' } as const;
 const brl = (v: number | null) => (v === null ? '—' : `R$ ${v.toFixed(2).replace('.', ',')}`);
-const bonus = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
+const bonus = (v: number | null) => (v === null ? 'n/c' : `${String(v).replace('.', ',')}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ par?: string; tipo?: string; aviso?: string }> }) {
@@ -60,7 +60,7 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
       </p>
       <section className="st-card" aria-label="Ofertas fortes">
         <h2>Ofertas fortes (nota 80 ou mais)</h2>
-        <p>Campanha nova, vista nas últimas 48 horas, com nota da oferta 80+. Cada uma alerta uma vez.</p>
+        <p>Campanhas que entraram com nota 80 ou mais. Cada uma avisa uma vez e fica na lista até alguém marcar como vista; a data é a do dia em que ela apareceu.</p>
         {d.alertas.length === 0 ? <p>Nenhum alerta ainda.</p> : (
           <ul>
             {d.alertas.map((a) => (
@@ -69,7 +69,7 @@ function Produtos({ d, podeEditar }: { d: ProdutosDados; podeEditar: boolean }) 
                 {!a.vista && podeEditar ? (
                   <form action={alertaVistoAction} style={{ display: 'inline', marginLeft: 8 }}>
                     <input type="hidden" name="campanha" value={a.campaignId} />
-                    <button type="submit">Marcar como visto</button>
+                    <button type="submit" className="st-btn sec">Marcar como visto</button>
                   </form>
                 ) : a.vista ? ' (visto)' : null}
               </li>
@@ -265,8 +265,8 @@ function FormCartao() {
       <label>Renda mínima (R$) <input type="number" name="renda" min={0} max={1000000} /></label>
       <label>Destaques <input type="text" name="destaques" maxLength={200} /></label>
       <label>Link da fonte (página do emissor) <input type="url" name="fonte" pattern="https://.*" maxLength={500} /></label>
-      <button type="submit" name="acao" value="gravar">Gravar</button>
-      <button type="submit" name="acao" value="remover">Remover cartão</button>
+      <button type="submit" name="acao" value="gravar" className="st-btn">Gravar</button>
+      <button type="submit" name="acao" value="remover" className="st-btn sec">Remover cartão</button>
     </form>
   );
 }
@@ -281,8 +281,8 @@ function FormParidade() {
       <label>Milhas <input type="number" name="milhas" min={1} max={100000} defaultValue={1} /></label>
       <label>Link da fonte (regulamento ou página do programa) <input type="url" name="fonte" pattern="https://.*" maxLength={500} /></label>
       <label>Observação <input type="text" name="nota" maxLength={200} /></label>
-      <button type="submit" name="acao" value="gravar">Gravar</button>
-      <button type="submit" name="acao" value="remover">Remover paridade do par</button>
+      <button type="submit" name="acao" value="gravar" className="st-btn">Gravar</button>
+      <button type="submit" name="acao" value="remover" className="st-btn sec">Remover paridade do par</button>
     </form>
   );
 }

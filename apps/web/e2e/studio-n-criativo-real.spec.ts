@@ -162,21 +162,21 @@ test.describe('Criativo real ponta a ponta', () => {
       await page.goto(urlCampanha);
       await enviar(page, page.getByRole('button', { name: 'Reservar posição' }));
       await sucesso(page, 'Posição reservada.');
-      await enviar(page, page.getByRole('button', { name: 'Mover para reserved' }));
+      await enviar(page, page.getByRole('button', { name: 'Mover para Reservada' }));
       await sucesso(page, 'Estado da campanha atualizado.');
       // o comercial não aprova a campanha (sem o botão); o proprietário aprova
-      await expect(page.getByRole('button', { name: 'Mover para approved' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Mover para Aprovada' })).toHaveCount(0);
       await entrar(context, 'dono', 'admin');
       await page.goto(urlCampanha);
-      await enviar(page, page.getByRole('button', { name: 'Mover para approved' }));
+      await enviar(page, page.getByRole('button', { name: 'Mover para Aprovada' }));
       await sucesso(page, 'Estado da campanha atualizado.');
-      await enviar(page, page.getByRole('button', { name: 'Mover para active' }));
+      await enviar(page, page.getByRole('button', { name: 'Mover para Ativa' }));
       await expect(page.locator('main .st-alert.err').first()).toBeVisible();
 
       // mesmo com a venda ligada (só no backend de e2e), só há pré-reserva: a ativação é recusada e o plano continua vazio
       await definirFlag(context, 'adServerVendas', true);
       await page.goto(urlCampanha);
-      await enviar(page, page.getByRole('button', { name: 'Mover para active' }));
+      await enviar(page, page.getByRole('button', { name: 'Mover para Ativa' }));
       await erro(page, /reserva confirmada/i);
       expect((await plano(page)).slots).toEqual([expect.objectContaining({ positionId: 'SIDEBAR_1', available: false })]);
     } else {
@@ -192,13 +192,13 @@ test.describe('Criativo real ponta a ponta', () => {
       await enviar(page, page.getByRole('button', { name: 'Reservar posição' }));
       await sucesso(page, 'Posição reservada.');
       await expect(page.locator('tr[data-reserva]')).toHaveAttribute('data-status', 'held');
-      await enviar(page, page.getByRole('button', { name: 'Mover para reserved' }));
+      await enviar(page, page.getByRole('button', { name: 'Mover para Reservada' }));
       await sucesso(page, 'Estado da campanha atualizado.');
-      await expect(page.getByRole('button', { name: /^Mover para (approved|active)$/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Mover para (Aprovada|Ativa)$/ })).toHaveCount(0);
       // mesmo com a venda ligada no backend de e2e, produção não oferece venda nem ativação e o plano segue vazio
       await definirFlag(context, 'adServerVendas', true);
       await page.goto(urlCampanha);
-      await expect(page.getByRole('button', { name: /^(Aprovar |Mover para (approved|active)$)/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^(Aprovar |Mover para (Aprovada|Ativa)$)/ })).toHaveCount(0);
       await expect(page.getByLabel('Confirmar venda')).toHaveCount(0);
       expect((await plano(page)).slots).toEqual([expect.objectContaining({ positionId: 'SIDEBAR_1', available: false })]);
       expect((await page.request.get(`/api/commercial/ads/creative-image?id=${encodeURIComponent(a)}`)).status()).toBe(404);

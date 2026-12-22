@@ -9,6 +9,7 @@ import {
   reconcileSocial, triage, verifyCorrectionClaims,
 } from '../corrections/corrections';
 import type { Step } from '../corrections/corrections';
+import { queuePage } from './store';
 import type { ArticleRecord, CorrectionRecord } from './store';
 import { isCorrectable, publicArticleUrl } from './published-lookup';
 
@@ -36,15 +37,13 @@ export async function listQueue(ctx: HandlerCtx, input: unknown): Promise<ApiRes
   const a = authorize(ctx, 'queue.list'); if (isErr(a)) return fail(a);
   const p = parse(ListIn, input); if (bad(p)) return fail(p);
   const f = p.data;
-  const all = (await ctx.store.listArticles())
-    .filter((r) => (!f.status || r.status === f.status) && (!f.editoria || r.editoria === f.editoria))
-    // bloqueadas primeiro (precisam de atenção), depois mais recentes
-    .sort((x, y) => Number(y.status === 'bloqueado') - Number(x.status === 'bloqueado') || y.updatedAt.localeCompare(x.updatedAt));
-  const items = all.slice(f.offset, f.offset + f.limit).map((r) => ({
+  // bloqueadas primeiro (precisam de atenção), depois mais recentes; a página é cortada no banco
+  const page = await queuePage(ctx.store, f);
+  const items = page.items.map((r) => ({
     // item da caixa de pautas ainda não tem rascunho: a fila mostra o título da página coletada
     articleId: r.articleId, titulo: r.draft?.headline ?? (r.evidences[0]?.title || null), editoria: r.editoria, status: r.status, blockers: r.blockers, atualizadoEm: r.updatedAt,
   }));
-  return ok({ items, total: all.length, limit: f.limit, offset: f.offset });
+  return ok({ items, total: page.total, limit: f.limit, offset: f.offset });
 }
 
 // ---------- 2. visão de revisão (rascunho + evidências + gate recalculado) ----------

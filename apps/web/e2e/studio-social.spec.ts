@@ -7,7 +7,7 @@ test.describe('Redes sociais (@ln/growth)', () => {
     await entrar(context, 'ana', 'editor_chefe');
     await page.goto('/studio/social');
     await expect(page.getByRole('heading', { level: 1, name: 'Redes sociais' })).toBeVisible();
-    await expect(page.getByText(/a publicação destes pacotes é simulada/)).toBeVisible();
+    await expect(page.getByText(/A publicação destes pacotes é simulada/)).toBeVisible();
     const resumo = page.getByRole('region', { name: 'Resumo do Social Dashboard' });
     await expect(resumo.getByText('Modo simulado: nada é enviado ao mLabs.')).toBeVisible();
     await expect(resumo.locator('[data-channel="instagram"]')).toContainText('Chave desligada');

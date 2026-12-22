@@ -4,6 +4,7 @@ import { primarySourceFor } from '../factory/anchor';
 import { SourceRegistry } from '../sources/registry';
 import { audit, authorize, bad, fail, isErr, ok, parse } from './common';
 import type { ApiResponse, HandlerCtx } from './common';
+import { auditWhere } from './store';
 
 /**
  * Pauta AUTORAL (DP-29) como fluxo do Studio. A pauta é proposta por pessoa da redação (admin, editor-chefe ou editor) e fica na fila
@@ -24,7 +25,7 @@ export interface PautaView {
 type Submitted = { pauta: PautaAutoral };
 
 export async function readPautas(store: HandlerCtx['store']): Promise<PautaView[]> {
-  const log = await store.listAudit();
+  const log = await auditWhere(store, { actions: [PAUTA_SUBMITTED, PAUTA_PROCESSED] });
   const done = new Map<string, { at: string; detail: string }>();
   for (const a of log) if (a.action === PAUTA_PROCESSED && a.detail) done.set(a.target, { at: a.at, detail: a.detail });
   const out: PautaView[] = [];
@@ -55,7 +56,7 @@ export async function submitPauta(ctx: HandlerCtx, input: unknown): Promise<ApiR
   const cadastro = new SourceRegistry(ctx.sources.all().map((s) => ({ ...s, enabled: true, termsStatus: 'approved' as const, urlVerified: true, paywall: 'none' as const })));
   const reasons = pauta.ancoras.filter((u) => !primarySourceFor(cadastro, u)).map((u) => ({ path: 'ancoras', message: `sem fonte primária no cadastro para ${u}` }));
   if (reasons.length) return fail(apiError('INVALID_INPUT', 'âncora fora das fontes primárias do cadastro', reasons));
-  if ((await ctx.store.listAudit()).some((x) => x.action === PAUTA_SUBMITTED && x.target === pauta.id)) return fail(apiError('CONFLICT', 'já existe pauta com este id'));
+  if ((await auditWhere(ctx.store, { actions: [PAUTA_SUBMITTED], target: pauta.id })).length > 0) return fail(apiError('CONFLICT', 'já existe pauta com este id'));
   await audit(ctx, a.userId, PAUTA_SUBMITTED, pauta.id, JSON.stringify({ pauta } satisfies Submitted));
   return ok({ id: pauta.id, estado: 'pendente' as const }, 201);
 }

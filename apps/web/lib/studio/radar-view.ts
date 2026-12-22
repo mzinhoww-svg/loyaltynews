@@ -7,7 +7,10 @@ export interface MotorTarefa { task: string; everyMin: number; ultimaOk: string 
 
 export type RadarDados = RadarReport & { sync: { novas: number; apagadas: number; peloMotor?: boolean }; motor?: MotorTarefa[] };
 
-const NOME_TAREFA: Record<string, string> = { 'radar.sync': 'Radar', 'motor.saude': 'Saúde do motor', 'campanhas.consolidar': 'Campanhas e nota da oferta', 'radar.quente': 'Feeds dos blogs de milhas', 'produtos.calcular': 'Histórico, índice e mapa', 'radar.retroativa': 'Carga retroativa (24 meses)', 'regras.detectar': 'Mudança de regra (páginas oficiais)', 'clientes.relatorios': 'Briefing e painel por cliente', 'regulatorio.monitorar': 'Monitor regulatório' };
+const NOME_TAREFA: Record<string, string> = { 'radar.sync': 'Radar', 'motor.saude': 'Saúde do motor', 'campanhas.consolidar': 'Campanhas e nota da oferta', 'radar.quente': 'Feeds dos blogs de milhas', 'produtos.calcular': 'Histórico, índice e mapa', 'radar.retroativa': 'Carga retroativa (24 meses)', 'regras.detectar': 'Mudança de regra (páginas oficiais)', 'clientes.relatorios': 'Briefing e painel por cliente', 'regulatorio.monitorar': 'Monitor regulatório', 'executivos.mudancas': 'Mudanças de cargo de executivos', 'ga4.tempo_real': 'Google Analytics em tempo real', 'ga4.relatorio': 'Relatório do Google Analytics' };
+
+/** "15 min", "2 h", "30 dias": o intervalo na maior unidade inteira. */
+export const intervalo = (min: number): string => (min >= 2880 && min % 1440 === 0 ? `${min / 1440} dias` : min >= 60 && min % 60 === 0 ? `${min / 60} h` : `${min} min`);
 
 /** Uma linha por tarefa do motor: "Radar: em dia (última 14:05, a cada 15 min)" ou "Radar: atrasado (...)". */
 export function linhasMotor(motor: MotorTarefa[] | undefined): Array<{ texto: string; ok: boolean }> {
@@ -16,7 +19,7 @@ export function linhasMotor(motor: MotorTarefa[] | undefined): Array<{ texto: st
     const nome = NOME_TAREFA[m.task] ?? m.task;
     const ultima = m.ultimaOk ? `última ${dataHora(m.ultimaOk)}` : 'nunca rodou';
     const falhas = m.falhasSeguidas ? `, ${m.falhasSeguidas} falha(s) seguida(s)` : '';
-    return { texto: `${nome}: ${m.atrasada || m.falhasSeguidas >= 3 ? 'atrasado' : 'em dia'} (${ultima}, a cada ${m.everyMin} min${falhas})`, ok: !m.atrasada && m.falhasSeguidas < 3 };
+    return { texto: `${nome}: ${m.atrasada || m.falhasSeguidas >= 3 ? 'atrasado' : 'em dia'} (${ultima}, a cada ${intervalo(m.everyMin)}${falhas})`, ok: !m.atrasada && m.falhasSeguidas < 3 };
   });
 }
 

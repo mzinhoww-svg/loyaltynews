@@ -52,13 +52,13 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     <>
       <h1>Redes sociais</h1>
       <p>
-        Os posts automáticos no LinkedIn (página Loyalty News) saem pelo mLabs logo depois de cada matéria que a Fábrica publica, até o teto diário. Eles não passam por esta tela: o registro fica no mLabs e no log do worker. Aqui ficam os pacotes sociais montados à mão, com bloqueios e recibos; a publicação destes pacotes é simulada e nada vai ao mLabs.
+        Os posts automáticos no LinkedIn (página Loyalty News) saem sozinhos pelo Postiz, com o mLabs de reserva, e não passam por esta tela. Aqui ficam só os pacotes montados à mão, com bloqueios e recibos. A publicação destes pacotes é simulada: por isso os cartões abaixo dizem “Chave desligada” e “modo simulado”, mesmo com os posts automáticos no ar.
       </p>
       <Flash tipo={q.tipo} aviso={q.aviso} />
       <DashboardSummaryCards summary={resumo.body as DashboardSummary} />
       <MetricasMlabs metricas={(resumo.body as DashboardSummary).metrics} />
       <p className="st-hint">
-        Posts automáticos: LinkedIn {flagAtiva('linkedin') ? 'ligado' : 'desligado'} · Instagram desligado (sem perfil próprio no mLabs) · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado'}.
+        Posts automáticos: LinkedIn {flagAtiva('linkedin') ? 'ligado' : 'desligado'} · Instagram desligado (sem perfil próprio) · The Loyal {flagAtiva('theLoyal') ? 'ligado' : 'desligado'}.
       </p>
 
       <h2>Fila de pacotes</h2>

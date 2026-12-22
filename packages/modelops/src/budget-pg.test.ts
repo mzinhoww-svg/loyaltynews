@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { createTestDb } from '@ln/db/testing';
-import { PostgresLedgerStore, type SqlDatabase } from './budget-pg';
+import { PostgresLedgerStore, readMonthSnapshot, type SqlDatabase } from './budget-pg';
 import { BudgetGate, gateConfigFromPolicy, type ReserveInput } from './budget';
 import { callModel } from './gateway';
 import { SimulatedOpenRouterClient } from './openrouter.mock';
@@ -65,6 +65,7 @@ test('reservas gravadas sobrevivem a restart: outro gate sobre o mesmo banco vê
     const snap = await gate2.snapshot(NOW);
     assert.equal(snap.totalMicro, 42_000_000);
     assert.equal(snap.providerMicro.openai, 20_000_000);
+    assert.deepEqual(await readMonthSnapshot(db as unknown as SqlDatabase, snap.monthKey), snap, 'a leitura das telas dá o mesmo retrato do portão');
     const refused = await gate2.reserve(req({ amountUsd: 0.5 }));
     assert.equal(refused.ok, false, 'verba de anthropic continua esgotada após restart');
     if (!refused.ok) assert.equal(refused.reason, 'provider_allocation_exhausted');

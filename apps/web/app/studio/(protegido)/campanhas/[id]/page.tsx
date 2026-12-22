@@ -13,6 +13,7 @@ import type { CampaignReport } from '@ln/commercial';
 import { Relatorio } from './_components/Relatorio';
 import { MarcaHidratada } from './_components/MarcaHidratada';
 import { PosicoesCriativos, type CriativoLinha, type ReservaLinha } from './_components/PosicoesCriativos';
+import { estadoCampanha } from '@/lib/studio/campanha-estados';
 import { flagAtiva } from '@/lib/studio/flags';
 import { Seta } from '../../../_components/Seta';
 import { dataHoraBrasilia } from '@/lib/studio/datas';
@@ -61,7 +62,7 @@ export default async function CampanhaPage({ params, searchParams }: { params: P
       </p>
       <h1>{c.name}</h1>
       <p>
-        <span className="st-badge">{c.status}</span> · {c.startDate} a {c.endDate}
+        <span className="st-badge">{estadoCampanha(c.status)}</span> · {c.startDate} a {c.endDate}
       </p>
       <MarcaHidratada />
       <div data-erro-codigo={codigoErro}>
@@ -96,8 +97,8 @@ export default async function CampanhaPage({ params, searchParams }: { params: P
                 <form action={transicaoAction} key={para} className="st-actions" style={{ marginBottom: 8 }}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="para" value={para} />
-                  <button className={para === 'cancelled' ? 'st-btn danger' : 'st-btn sec'} type="submit" aria-label={`Mover para ${para}`}>
-                    Mover para {para}
+                  <button className={para === 'cancelled' ? 'st-btn danger' : 'st-btn sec'} type="submit" aria-label={`Mover para ${estadoCampanha(para)}`}>
+                    Mover para {estadoCampanha(para)}
                   </button>
                 </form>
               ))
@@ -121,7 +122,7 @@ export default async function CampanhaPage({ params, searchParams }: { params: P
             <ol className="st-issues">
               {[...c.history].reverse().map((h, i) => (
                 <li key={i}>
-                  {h.from ?? '—'} <Seta /> {h.to} · {dataHoraBrasilia(h.at)}
+                  {h.from ? estadoCampanha(h.from) : '—'} <Seta /> {estadoCampanha(h.to)} · {dataHoraBrasilia(h.at)}
                   {h.note ? ` · ${h.note}` : ''}
                 </li>
               ))}

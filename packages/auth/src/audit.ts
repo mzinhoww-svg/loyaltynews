@@ -41,7 +41,7 @@ export const EMAIL_REMOVIDO = '[e-mail removido]';
 export const CONTATO_REMOVIDO = '[contato removido]';
 export const VALOR_INVALIDO = '[valor inválido]';
 
-const ATORES_DE_SISTEMA: ReadonlySet<string> = new Set(['cli', 'worker', 'sistema']);
+const ATORES_DE_SISTEMA: ReadonlySet<string> = new Set(['cli', 'worker', 'sistema', 'servico_fabrica']);
 const CATEGORICO = /^[A-Za-z0-9_.:-]{1,160}$/;
 const CHAVE_DE_CONTATO = /mail|contato|contact|telefone|phone|celular|whats/;
 const HMAC = /^h1:[0-9a-f]{64}$/;

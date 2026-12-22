@@ -74,7 +74,7 @@ test.describe('Criativo aprovado no plano (staging, DP-43)', () => {
     // reserva pelo comercial; aprovações (imagens e campanha) pelo proprietário (DP-43)
     await enviar(page, page.getByRole('button', { name: 'Reservar posição' }));
     await sucesso(page, 'Posição reservada.');
-    await enviar(page, page.getByRole('button', { name: 'Mover para reserved' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Reservada' }));
     await sucesso(page, 'Estado da campanha atualizado.');
     await entrar(context, 'dono', 'admin');
     await page.goto(url);
@@ -82,7 +82,7 @@ test.describe('Criativo aprovado no plano (staging, DP-43)', () => {
       await enviar(page, page.getByRole('button', { name: `Aprovar ${id}` }));
       await sucesso(page, 'Criativo aprovado.');
     }
-    await enviar(page, page.getByRole('button', { name: 'Mover para approved' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Aprovada' }));
     await sucesso(page, 'Estado da campanha atualizado.');
 
     // com a venda desligada, aprovado ainda não é "no ar": plano vazio
@@ -92,7 +92,7 @@ test.describe('Criativo aprovado no plano (staging, DP-43)', () => {
     await definirFlag(context, 'adServerVendas', true);
     await page.goto(url);
     // a pré-reserva (held) não basta para ativar, mesmo com a venda ligada: o domínio recusa e o plano segue vazio (ressalva do QA 7, 4458710)
-    await enviar(page, page.getByRole('button', { name: 'Mover para active' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Ativa' }));
     await expect(page.locator('[data-erro-codigo="NO_CONFIRMED_RESERVATION"] .st-alert.err')).toBeVisible(); // pelo código do domínio, não pelo texto (P3 do QA 7, f519112)
     await expect(page.locator('main .st-badge').first()).toHaveText('approved');
     expect(await plano(page)).toMatchObject({ positionId: 'SIDEBAR_1', available: false, mobile: [] });
@@ -102,7 +102,7 @@ test.describe('Criativo aprovado no plano (staging, DP-43)', () => {
     await enviar(page, page.getByRole('button', { name: 'Reservar posição' }));
     await sucesso(page, 'Posição reservada.');
     await expect(page.locator('tr[data-reserva][data-status="confirmed"]')).toHaveCount(1);
-    await enviar(page, page.getByRole('button', { name: 'Mover para active' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Ativa' }));
     await sucesso(page, 'Estado da campanha atualizado.');
     await expect(page.locator('main .st-badge').first()).toHaveText('active');
     expect(await plano(page)).toEqual({ positionId: 'SIDEBAR_1', available: true, width: 336, height: 280, mobile: [{ width: 300, height: 250 }] });

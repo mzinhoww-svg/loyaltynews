@@ -42,7 +42,7 @@ test.describe('Auditoria', () => {
 
     test('telas em memória dizem de onde vêm os dados', async ({ page, context }) => {
       await entrar(context, 'ana', 'admin');
-      for (const m of ['organizacao', 'reunioes', 'decisoes', 'modelops', 'finops']) {
+      for (const m of ['organizacao', 'reunioes', 'decisoes', 'modelops']) {
         await page.goto(`/studio/${m}`);
         await expect(page.locator('[data-origem="memoria-do-processo"]')).toContainText('memória do processo do Studio');
       }

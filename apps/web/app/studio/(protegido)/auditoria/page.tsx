@@ -25,6 +25,14 @@ const AREAS: Array<[string, string]> = [
 const quando = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+/** Quem fez, em palavras. Linhas antigas da Fábrica ficaram com papel "[valor inválido]" (a trilha não se edita): o ator basta. */
+const PAPEIS: Record<string, string> = { admin: 'admin', editor_chefe: 'editor-chefe', editor: 'editor', revisor: 'revisor', comercial: 'comercial' };
+function quem(a: AuditoriaLinha): { nome: string; papel: string | null } {
+  if (a.actorId === 'servico:fabrica') return { nome: 'Fábrica (automático)', papel: null };
+  if (!a.actorId) return { nome: 'Sistema', papel: null };
+  return { nome: a.actorNome ?? a.actorId, papel: a.actorRole ? PAPEIS[a.actorRole] ?? a.actorRole : null };
+}
+
 export default async function AuditoriaPage({ searchParams }: { searchParams: Promise<{ limit?: string; area?: string; offset?: string }> }) {
   await requireModule(findModule('auditoria')!);
   const b = await searchParams;
@@ -99,8 +107,8 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
                 <tr key={String(a.id)}>
                   <td>{quando(a.at)}</td>
                   <td>
-                    {a.actorId ?? 'sistema'}
-                    {a.actorRole ? <span className="st-hint"> ({a.actorRole})</span> : null}
+                    {quem(a).nome}
+                    {quem(a).papel ? <span className="st-hint"> ({quem(a).papel})</span> : null}
                   </td>
                   <td>{a.action}</td>
                   <td>

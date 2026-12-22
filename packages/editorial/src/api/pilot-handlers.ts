@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { apiError } from '@ln/contracts';
 import { audit, authorize, bad, fail, isErr, ok, parse } from './common';
+import { auditWhere } from './store';
 import type { Actor, ApiResponse, HandlerCtx } from './common';
 
 /**
@@ -59,7 +60,7 @@ const isOwner = (a: Actor) => a.roles.some((r) => r === 'admin' || r === 'editor
 const isReviewer = (a: Actor) => a.roles.includes('revisor');
 
 async function readState(ctx: HandlerCtx) {
-  const log = await ctx.store.listAudit();
+  const log = await auditWhere(ctx.store, { actions: [MAPPED, LEITURA, FOLHA, FOLHA_REVOGADA] });
   const mapa = new Map<string, string>();
   const leituras: PilotoLeitura[] = [];
   const folhas: FolhaRegistro[] = [];
@@ -223,7 +224,7 @@ export async function importLeitura2(ctx: HandlerCtx, input: unknown): Promise<A
     await audit(ctx, a.userId, FOLHA, d.arquivo.sha256, JSON.stringify({ nome: d.arquivo.nome, linhas: d.arquivo.linhas, leitor2Nome: d.leitor2Nome, materias: d.leituras.map((l) => l.materia), por: a.userId, em: ctx.now().toISOString() }));
   }
   // o mesmo arquivo (hash) não entra duas vezes
-  if ((await ctx.store.listAudit()).some((e) => e.action === IMPORTADO && e.target === d.arquivo.sha256)) return fail(apiError('CONFLICT', 'este arquivo (sha256) já foi importado'));
+  if ((await auditWhere(ctx.store, { actions: [IMPORTADO], target: d.arquivo.sha256 })).length > 0) return fail(apiError('CONFLICT', 'este arquivo (sha256) já foi importado'));
   const prontas: PilotoLeitura[] = [];
   const em = ctx.now().toISOString();
   for (const l of d.leituras) {

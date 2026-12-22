@@ -86,7 +86,7 @@ describe('regra 3: colunas categóricas têm contrato fechado', () => {
   });
 
   it('os papéis do app, os atores de sistema e as ações em uso continuam iguais', async () => {
-    for (const actorRole of ['admin', 'editor_chefe', 'editor', 'revisor', 'comercial', 'leitor', 'cli', 'worker', 'sistema', null]) expect((await gravar({ actorRole })).actorRole).toBe(actorRole);
+    for (const actorRole of ['admin', 'editor_chefe', 'editor', 'revisor', 'comercial', 'leitor', 'cli', 'worker', 'sistema', 'servico_fabrica', null]) expect((await gravar({ actorRole })).actorRole).toBe(actorRole);
     for (const action of ['login.2fa_codigo_recuperacao_falha', 'comercial.campaigns.transition', 'editorial.public.right-of-reply', 'orcamento.kill_switch_acionado']) expect((await gravar({ action })).action).toBe(action);
     const [um] = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, VALOR_INVALIDO)).limit(1);
     expect(um).toBeTruthy();
