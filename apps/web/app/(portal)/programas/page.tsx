@@ -41,7 +41,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
   if (!programasLigados()) notFound();
   const sp = await searchParams;
   const f = lerFiltros(sp);
-  const d = await lerListaProgramas();
+  const [d, campanhas] = await Promise.all([lerListaProgramas(), lerListaCampanhas()]);
   if (!d) {
     // Flag ligada e leitura falhou (banco fora do ar): estado de erro com saída, nunca 404 numa página que existe.
     return (
@@ -52,7 +52,6 @@ export default async function ProgramasPage({ searchParams }: Props) {
     );
   }
   const exemplo = programasDeExemplo();
-  const campanhas = await lerListaCampanhas();
   const lista = filtrarProgramas(d.programas, f);
   const nomes = Object.fromEntries(d.programas.map((p) => [p.slug, p.nome]));
   const ld = [

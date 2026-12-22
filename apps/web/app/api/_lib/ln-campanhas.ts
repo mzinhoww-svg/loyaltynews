@@ -8,6 +8,7 @@ import { can, type Db } from '@ln/auth';
 import { schema } from '@ln/db';
 import { chaveTodosOsParceiros, diaSP, previsao, programById, programName, statusCampanha, type CampanhaParaPrevisao, type StoredCampaign } from '@ln/intelligence';
 import { historicoParaProdutos } from '@/lib/ln/campanhas-pro';
+import { comCache, esquecerCache } from '@/lib/cache-leitura';
 import {
   ABAS_PUBLICAS, ESTADOS_CURADORIA, TIPOS_CAMPANHA, abaDe, contaNoSite, ordenar, paraPublica, previsaoPublica, slugCampanha,
   type AbaPublica, type CampanhaBase, type CampanhaPublica, type EstadoCuradoria, type PrevisaoPublica, type TipoCampanha,
@@ -83,14 +84,57 @@ export interface ListaCampanhas {
   opcoes: { programas: { id: string; nome: string }[]; tipos: TipoCampanha[]; segmentos: string[] };
 }
 
-export async function lerCampanhasPublicas(db: Db, agora: Date): Promise<ListaCampanhas> {
+/**
+ * Base crua lida do banco e o que se calcula dela num dia de São Paulo (status, prazo e previsão só mudam com o dia).
+ * O cache de leitura guarda a base, nunca a página pronta: na virada do dia o cálculo é refeito, mesmo com o banco fora do ar.
+ */
+interface BasePublica {
+  lidaEm: Date; base: CampanhaBase[]; nomes: (id: string) => { nome: string; slug: string | null };
+  calculo?: { dia: string; validas: CampanhaBase[]; publicas: CampanhaPublica[]; previsoes: Map<string, PrevisaoPublica>; lista?: ListaCampanhas };
+}
+
+async function lerBase(db: Db, agora: Date): Promise<BasePublica> {
   const [base, nomes] = await Promise.all([carregarBase(db), nomesDeProgramas(db)]);
-  const campanhas = base.filter(contaNoSite).map((b) => paraPublica(b, agora, nomes));
+  return { lidaEm: agora, base, nomes };
+}
+
+/** Uma chave só para a lista, os detalhes e os blocos de programa: a tabela é lida uma vez para todos. */
+const lerBaseGuardada = async (db: Db, agora: Date): Promise<BasePublica> => (await comCache('campanhas:base', () => lerBase(db, agora)))!;
+
+function calcular(b: BasePublica, agora: Date) {
+  const dia = diaSP(agora);
+  if (b.calculo?.dia !== dia) {
+    const validas = b.base.filter(contaNoSite);
+    b.calculo = { dia, validas, publicas: validas.map((x) => paraPublica(x, agora, b.nomes)), previsoes: new Map() };
+  }
+  return b.calculo;
+}
+
+function previsaoGuardada(b: BasePublica, chave: string, agora: Date, historico: readonly StoredCampaign[]): PrevisaoPublica {
+  const { previsoes } = calcular(b, agora);
+  const pronta = previsoes.get(chave) ?? previsaoPublica(previsaoDaChave(b.base, chave, agora, historico));
+  previsoes.set(chave, pronta);
+  return pronta;
+}
+
+/** Leitura direta, sem cache (newsletter). */
+export async function lerCampanhasPublicas(db: Db, agora: Date): Promise<ListaCampanhas> {
+  return montarLista(await lerBase(db, agora), agora);
+}
+
+/** Lista do site, com cache de leitura. O objeto é compartilhado entre visitantes: não altere. */
+export async function lerCampanhasDoSite(db: Db, agora: Date): Promise<ListaCampanhas> {
+  const b = await lerBaseGuardada(db, agora);
+  return (calcular(b, agora).lista ??= montarLista(b, agora));
+}
+
+function montarLista(b: BasePublica, agora: Date): ListaCampanhas {
+  const campanhas = calcular(b, agora).publicas;
   const contagens = Object.fromEntries(ABAS_PUBLICAS.map((a) => [a, campanhas.filter((c) => abaDe(c.status) === a).length])) as Record<AbaPublica, number>;
   const progs = new Map<string, string>();
   for (const c of campanhas) for (const p of [c.origem, c.destino]) if (p) progs.set(p.id, p.nome);
   return {
-    atualizadoEm: agora.toISOString(),
+    atualizadoEm: b.lidaEm.toISOString(),
     campanhas,
     contagens,
     opcoes: {
@@ -153,16 +197,16 @@ export function contextoDaCombinacao(alvo: Pick<CampanhaBase, 'id' | 'chave' | '
 }
 
 export async function lerCampanhaPublica(db: Db, slug: string, agora: Date): Promise<DetalheCampanha | null> {
-  const [base, nomes] = await Promise.all([carregarBase(db), nomesDeProgramas(db)]);
-  const validas = base.filter(contaNoSite);
-  const alvo = validas.find((b) => (b.curadoria?.slug ?? slugCampanha(b)) === slug);
+  const b = await lerBaseGuardada(db, agora);
+  const { validas, publicas } = calcular(b, agora);
+  const i = publicas.findIndex((c) => c.slug === slug); // `publicas` segue a ordem de `validas`
+  const alvo = validas[i];
   if (!alvo) return null;
   const historico = await historicoParaProdutos(agora);
-  const mesma = validas.filter((b) => b.chave === alvo.chave && b.id !== alvo.id).map((b) => paraPublica(b, agora, nomes));
   return {
-    campanha: paraPublica(alvo, agora, nomes),
-    historico: ordenar('historico', mesma),
-    previsao: previsaoPublica(previsaoDaChave(base, alvo.chave, agora, historico)),
+    campanha: publicas[i]!,
+    historico: ordenar('historico', publicas.filter((c, n) => c.chave === alvo.chave && n !== i)),
+    previsao: previsaoGuardada(b, alvo.chave, agora, historico),
     contexto: contextoDaCombinacao(alvo, validas, historico, agora),
   };
 }
@@ -174,15 +218,13 @@ export interface ResumoDoPrograma {
 
 /** Bloco "Campanhas ativas" e previsões compactas da página de um programa (id do motor). */
 export async function lerCampanhasDoPrograma(db: Db, motorId: string, agora: Date): Promise<ResumoDoPrograma> {
-  const [base, nomes] = await Promise.all([carregarBase(db), nomesDeProgramas(db)]);
-  const doProg = base.filter((b) => contaNoSite(b) && (b.origem === motorId || b.destino === motorId));
-  const pub = doProg.map((b) => paraPublica(b, agora, nomes));
-  const chaves = [...new Set(doProg.map((b) => b.chave))];
+  const b = await lerBaseGuardada(db, agora);
+  const pub = calcular(b, agora).publicas.filter((c) => c.origem?.id === motorId || c.destino?.id === motorId);
+  const chaves = [...new Set(pub.map((c) => c.chave))];
   const historico = await historicoParaProdutos(agora);
   const previsoes = chaves.map((chave) => {
-    const p = previsaoDaChave(base, chave, agora, historico);
     const ult = ordenar('historico', pub.filter((c) => c.chave === chave))[0]!;
-    return { chave, titulo: ult.titulo.replace(/ com até \d+% de bônus$/, ''), previsao: previsaoPublica(p) };
+    return { chave, titulo: ult.titulo.replace(/ com até \d+% de bônus$/, ''), previsao: previsaoGuardada(b, chave, agora, historico) };
   }).filter((x) => x.previsao.existe);
   return { ativas: ordenar('ativas', pub.filter((c) => c.status === 'ativa')), previsoes };
 }
@@ -191,7 +233,7 @@ const cache = { 'cache-control': 'public, max-age=60, stale-while-revalidate=300
 
 export const getCampanhasPublicas: RouteFn = async (_req, c) => {
   if (!campanhasAtivo(c)) throw new HttpError(404, 'NOT_FOUND', 'Não encontrado.');
-  return json({ data: await lerCampanhasPublicas(c.deps.db, c.deps.now()) }, 200, cache);
+  return json({ data: await lerCampanhasDoSite(c.deps.db, c.deps.now()) }, 200, cache);
 };
 
 export const getCampanhaPublica: RouteFn = async (_req, c) => {
@@ -299,6 +341,7 @@ export const editarPromocao: RouteFn = async (req, c) => {
   if (b.segmentos !== undefined) set.segments = [...new Set(b.segmentos)];
   if (b.observacao !== undefined) set.note = b.observacao;
   await c.deps.db.update(CU).set(set).where(eq(CU.campaignId, u.campaignId));
+  esquecerCache('campanhas:');
   return json({ data: { id: u.campaignId, slug: u.slug } });
 };
 
@@ -315,6 +358,7 @@ export const transitarPromocao: RouteFn = async (req, c) => {
     verifiedAt: b.para === 'verificada' ? agora : u.verifiedAt, verifiedBy: b.para === 'verificada' ? c.session!.userId : u.verifiedBy,
     note: b.para === 'descartada' ? b.motivo : u.note,
   }).where(eq(CU.campaignId, u.campaignId));
+  esquecerCache('campanhas:');
   // Fase 3 (flag lnConta): verificar = publicar no site; entra na fila de alertas de quem segue (nada é enviado ainda)
   if (b.para === 'verificada' && c.deps.flags.lnConta === true) await enfileirarAlertasDaCampanha(c.deps.db, u.campaignId, agora);
   return json({ data: { id: u.campaignId, estado: b.para } });
@@ -344,6 +388,7 @@ export const patrocinioPromocao: RouteFn = async (req, c) => {
     if (u.sponsorStatus === 'aprovado' && !can(c.session!.role, 'promocoes', 'publish')) throw new HttpError(403, 'FORBIDDEN', 'Só a chefia retira um patrocínio aprovado.');
     await db.update(CU).set({ ...quem, sponsored: false, sponsorStatus: 'nao', sponsorBrandId: null }).where(eq(CU.campaignId, u.campaignId));
   }
+  esquecerCache('campanhas:');
   return json({ data: { id: u.campaignId } });
 };
 
@@ -395,6 +440,7 @@ export const criarPromocao: RouteFn = async (req, c) => {
     conditions: b.condicoes, howToUrl: b.comoParticipar ?? null, segments: b.segmentos, note: b.bonusMin != null && b.bonusMax != null && b.bonusMin !== b.bonusMax ? `Bônus de ${b.bonusMin}% a ${b.bonusMax}%.` : null,
     updatedAt: agora, updatedBy: c.session!.userId,
   });
+  esquecerCache('campanhas:');
   if (c.deps.flags.lnConta === true) await enfileirarAlertasDaCampanha(db, id, agora); // registrada já verificada: entra na fila de alertas
   return json({ data: { id } }, 201);
 };

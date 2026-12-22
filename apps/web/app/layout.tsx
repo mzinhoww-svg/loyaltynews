@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import './fonts/reserva.css';
 
 /**
  * Inter variável (100–900), subset latin, auto-hospedada: um único woff2 de 48.256 B.
@@ -16,6 +17,7 @@ const inter = localFont({
   display: 'optional',
   variable: '--ln-font-inter',
   preload: false,
+  fallback: ['LN Inter Reserva', 'LN Inter Reserva Android'],
   adjustFontFallback: 'Arial',
 });
 
@@ -30,6 +32,7 @@ const jakarta = localFont({
   display: 'optional',
   variable: '--ln-font-jakarta',
   preload: false,
+  fallback: ['LN Jakarta Reserva', 'LN Jakarta Reserva Android'],
   adjustFontFallback: 'Arial',
 });
 

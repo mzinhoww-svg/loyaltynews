@@ -1,5 +1,8 @@
 // Leitura dos executivos pelo portal: chama a rota pública no próprio processo (mesmo contrato de /api/publico/executivos).
 // Falha ou rota desligada = null; a página decide entre 404 e estado de erro.
+import { cache } from 'react';
+import { comCache, TTL_MS } from '@/lib/cache-leitura';
+import { executivosPublicosAtivos } from '@/lib/intelligence-diretorio';
 import type { ExecutivoDetalhePublico, ExecutivoPublico } from '@/app/api/_lib/executivos-publicos';
 import * as lista from '@/app/api/publico/executivos/route';
 import * as um from '@/app/api/publico/executivos/[id]/route';
@@ -27,15 +30,25 @@ export async function lerExecutivos(q?: string): Promise<{ items: ExecutivoPubli
   const remoto = await remotoExecutivos(q);
   if (remoto !== undefined) return remoto;
   try {
-    const url = new URL('http://127.0.0.1/api/publico/executivos');
-    if (q) url.searchParams.set('q', q);
-    const r = await lista.GET(new Request(url));
-    if (r.status === 404) return null;
-    return r.ok ? ((await r.json()) as { data: { items: ExecutivoPublico[]; total: number } }).data : 'erro';
+    if (q) return await lerRotaExecutivos(q);
+    // Dado de pessoa: a lista é a mesma para todos, mas sem dado velho. Quem pede remoção ou correção some em até 60 s, mesmo se o banco falhar.
+    // Com a flag desligada, quem responde é a rota (404), sem olhar o cache.
+    if (!executivosPublicosAtivos()) return await lerRotaExecutivos();
+    return await comCache('executivos:lista', () => lerRotaExecutivos(), { velhoMs: TTL_MS });
   } catch { return 'erro'; }
 }
 
-export async function lerExecutivo(id: string): Promise<ExecutivoDetalhePublico | null> {
+async function lerRotaExecutivos(q?: string): Promise<{ items: ExecutivoPublico[]; total: number } | null> {
+  const url = new URL('http://127.0.0.1/api/publico/executivos');
+  if (q) url.searchParams.set('q', q);
+  const r = await lista.GET(new Request(url));
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`executivos: status ${r.status}`); // falha não fica guardada
+  return ((await r.json()) as { data: { items: ExecutivoPublico[]; total: number } }).data;
+}
+
+/** Uma leitura por requisição (metadados e página compartilham). Nunca entra em cache entre visitantes. */
+export const lerExecutivo = cache(async (id: string): Promise<ExecutivoDetalhePublico | null> => {
   const base = process.env.LN_DADOS_PUBLICOS_URL?.replace(/\/$/, '');
   if (base && process.env.APP_ENV !== 'production') {
     try {
@@ -49,7 +62,7 @@ export async function lerExecutivo(id: string): Promise<ExecutivoDetalhePublico 
     const r = await um.GET(new Request(`http://127.0.0.1/api/publico/executivos/${encodeURIComponent(id)}`), { params: Promise.resolve({ id }) });
     return r.ok ? ((await r.json()) as { data: ExecutivoDetalhePublico }).data : null;
   } catch { return null; }
-}
+});
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 /** '2024-03' → 'mar/2024'; null → 'atual' (fim) ou '—' (início). */

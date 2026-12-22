@@ -1,7 +1,9 @@
-// LN 2027, Fase 2: leitura de /campanhas pelo portal. Chama a rota pública no próprio processo (sem as descartadas).
+// LN 2027, Fase 2: leitura de /campanhas pelo portal. Detalhe e bloco do programa chamam a rota pública no próprio processo (sem as
+// descartadas); a lista (640 KB) vem direto da função da rota, sem ida e volta por JSON a cada visita.
 // Fonte MOCK (dev, testes e vitrine do staging): campanhas FICTÍCIAS com selo de exemplo. Só carregam com a fonte mock, que a produção recusa.
-import type { DetalheCampanha, ListaCampanhas, ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
-import * as lista from '@/app/api/publico/promocoes/route';
+import { cache } from 'react';
+import { getDeps } from '@/app/api/_lib/deps';
+import { lerCampanhasDoSite, type DetalheCampanha, type ListaCampanhas, type ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
 import * as item from '@/app/api/publico/promocoes/[slug]/route';
 import * as doPrograma from '@/app/api/publico/promocoes/programa/[programa]/route';
 import { runtimeFlags } from '@/lib/runtime-flags';
@@ -41,20 +43,20 @@ export async function lerListaCampanhas(): Promise<ListaCampanhas | null> {
   const remota = await listaRemota();
   if (remota !== undefined) return remota;
   if (campanhasDeExemplo()) return (await exemplos()).listaExemplo();
-  try {
-    const r = await lista.GET(new Request('http://127.0.0.1/api/publico/promocoes'));
-    return r.ok ? ((await r.json()) as { data: ListaCampanhas }).data : null;
-  } catch { return null; }
+  const deps = getDeps();
+  if (!deps) return null;
+  try { return await lerCampanhasDoSite(deps.db, deps.now()); } catch { return null; }
 }
 
-export async function lerDetalheCampanha(slug: string): Promise<DetalheCampanha | null> {
+/** Uma leitura por requisição (metadados e página compartilham). */
+export const lerDetalheCampanha = cache(async (slug: string): Promise<DetalheCampanha | null> => {
   if (!campanhasLigadas() || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return null;
   if (campanhasDeExemplo()) return (await exemplos()).detalheExemplo(slug);
   try {
     const r = await item.GET(new Request(`http://127.0.0.1/api/publico/promocoes/${slug}`), { params: Promise.resolve({ slug }) });
     return r.ok ? ((await r.json()) as { data: DetalheCampanha }).data : null;
   } catch { return null; }
-}
+});
 
 /** Campanhas ativas e previsões de um programa: pelo id do motor (dado real) ou pelo endereço do programa de exemplo. */
 export async function lerCampanhasDoPrograma(p: { slug: string; motorId?: string | null }): Promise<ResumoDoPrograma | null> {

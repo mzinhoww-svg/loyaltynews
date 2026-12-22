@@ -1,5 +1,5 @@
 ---
-status: draft
+status: complete
 ---
 
 # Architecture: SEO completo
@@ -17,7 +17,7 @@ O primeiro byte sai em cerca de 140 ms e o corpo termina entre 1,3 e 2,7 s: o te
 - Mapa em memória do processo, com no máximo 500 chaves (sai a usada há mais tempo).
 - Até `ttlMs` (60 s): devolve o guardado. Até `velhoMs` (10 min): devolve o guardado e atualiza em segundo plano. Depois disso: espera a leitura.
 - Pedidos simultâneos da mesma chave compartilham uma única leitura. `null` e exceção não são guardados.
-- Usado em `lerListaProgramas`, `lerListaCampanhas`, `lerDetalheCampanha`, lista e detalhe de pares. Nunca em função que receba sessão, cookie ou conta.
+- Usado no gerador do `sitemap.xml` (6 s hoje), em `lerListaProgramas`, `lerListaCampanhas`, `lerDetalheCampanha`, lista e detalhe de pares. Nunca em função que receba sessão, cookie ou conta.
 - O web tem 1024 MB e já caiu por memória: medir a memória antes e depois. Desliga por `LN_CACHE_LEITURA=off`.
 - Status de campanha é recalculado pelas datas depois de sair do cache.
 
@@ -47,7 +47,7 @@ Em `P/_lib/seo-textos.ts`: `tituloCurtoMateria(titulo)` corta no último separad
 
 ## 6. Sitemap (R7)
 
-Data de lista é a maior data dos itens dela. Data de evento e de indicador vem do registro de origem. `completo(perfil)` em `lib/executivos-indice.ts` decide robots e sitemap pela mesma função, atrás de `LN_SEO_EXECUTIVOS=todos|completos|nenhum`, padrão `todos`, que é o estado de hoje.
+Data de lista é a maior data dos itens dela. Data de evento e de indicador vem do registro de origem. `completo(perfil)` em `lib/executivos-indice.ts` decide robots e sitemap pela mesma função, atrás de `LN_SEO_EXECUTIVOS=todos|completos|nenhum`, padrão `completos`; `todos` volta ao estado anterior.
 
 ## 7. Vigia (R8)
 

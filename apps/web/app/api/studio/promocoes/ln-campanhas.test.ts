@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- corpos JSON das respostas */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema } from '@ln/db';
+import { esquecerCache } from '@/lib/cache-leitura';
 import { call, makeApp, type Actor } from '../../_lib/testkit';
 import * as lista from './route';
 import * as item from './[id]/route';
@@ -117,5 +118,44 @@ describe('promoções dos programas: Studio', () => {
     app.deps.flags.lnCampanhas = false;
     expect((await call(publicos.GET, 'GET')).status).toBe(404);
     app.deps.flags.lnCampanhas = true;
+  });
+});
+
+describe('cache de leitura (R2)', () => {
+  const antes = new Date('2026-11-25T15:00:00Z');
+  let relogio: Date;
+  beforeAll(() => { relogio = app.clock.now; vi.stubEnv('LN_CACHE_LEITURA', 'on'); esquecerCache(); });
+  afterAll(() => { app.clock.now = relogio; esquecerCache(); vi.unstubAllEnvs(); });
+  const detalhe = async (slug: string) => (await call(publico.GET, 'GET', { params: { slug } })).body.data;
+
+  it('lista e detalhe usam a mesma base guardada, e a campanha deixa de ser ativa na virada do dia sem nova leitura', async () => {
+    app.clock.now = antes;
+    const c = (await pub()).campanhas.find((x: any) => x.chave === 'transfer_bonus|livelo|smiles' && x.status === 'ativa');
+    expect(c).toBeTruthy();
+    // gravada direto no banco, sem passar pelo Studio: só aparece quando a base for relida
+    await (app.db as any).insert(schema.loyaltyCampaigns).values(motor('r2-nova', '2026-11-24T15:00:00Z', '2026-12-20T15:00:00Z', { pairKey: 'transfer_bonus|esfera|smiles', origin: 'esfera' }));
+    const tem = async () => (await pub()).campanhas.some((x: any) => x.chave === 'transfer_bonus|esfera|smiles');
+    expect(await tem()).toBe(false);
+    expect((await detalhe(c.slug)).campanha.status).toBe('ativa');
+
+    app.clock.now = new Date('2026-12-02T15:00:00Z'); // venceu em 30/11
+    expect(await tem()).toBe(false); // continua a base guardada
+    expect((await pub()).campanhas.find((x: any) => x.slug === c.slug).status).toBe('encerrada');
+    expect((await detalhe(c.slug)).campanha.status).toBe('encerrada');
+    app.clock.now = antes;
+  });
+
+  it('descartar no Studio tira do site na hora', async () => {
+    esquecerCache();
+    const chaves = async () => (await pub()).campanhas.map((x: any) => x.chave);
+    expect(await chaves()).toContain('transfer_bonus|esfera|smiles');
+    expect((await call(transicao.POST, 'POST', { body: { para: 'descartada', motivo: 'Leitura errada da fonte' }, as: redator, params: { id: 'r2-nova' } })).status).toBe(200);
+    expect(await chaves()).not.toContain('transfer_bonus|esfera|smiles');
+  });
+
+  it('flag desligada: 404 mesmo com a base guardada', async () => {
+    await pub();
+    app.deps.flags.lnCampanhas = false;
+    try { expect((await call(publicos.GET, 'GET')).status).toBe(404); } finally { app.deps.flags.lnCampanhas = true; }
   });
 });

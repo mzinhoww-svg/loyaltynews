@@ -1,0 +1,26 @@
+/* Fontes reserva do portal e do Studio (R2, CLS até 0,10).
+ * O next/font só gera reserva com as medidas da fonte sobre local(Arial). Android e Linux não têm Arial: ali o texto nascia na fonte do
+ * sistema, mais estreita, e quebrava em mais linhas quando a fonte do site chegava (o autor e a data da manchete passavam de uma para
+ * duas linhas e empurravam a página). Estas ficam depois da reserva do next/font na pilha (`fallback` em app/layout.tsx).
+ * "Reserva": fontes com a largura da Arial, mesmos números do next/font. "Android": os números corrigidos pela largura média da Roboto (911 contra 913).
+ * local() compara o nome completo ou o PostScript, que muda com a versão da Roboto: por isso os três nomes. */
+@font-face {
+  font-family: 'LN Jakarta Reserva';
+  src: local('Liberation Sans'), local('Arimo');
+  size-adjust: 105.75%; ascent-override: 98.16%; descent-override: 20.99%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LN Jakarta Reserva Android';
+  src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+  size-adjust: 105.98%; ascent-override: 97.95%; descent-override: 20.95%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LN Inter Reserva';
+  src: local('Liberation Sans'), local('Arimo');
+  size-adjust: 107.89%; ascent-override: 89.79%; descent-override: 22.36%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LN Inter Reserva Android';
+  src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+  size-adjust: 108.12%; ascent-override: 89.6%; descent-override: 22.31%; line-gap-override: 0%;
+}

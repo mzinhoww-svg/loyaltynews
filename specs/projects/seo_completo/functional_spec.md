@@ -1,5 +1,5 @@
 ---
-status: draft
+status: complete
 ---
 
 # Functional Spec: SEO completo
@@ -16,7 +16,7 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 ## R2. Velocidade
 
 - Tempo total do HTML: mediana até 800 ms e p95 até 1.500 ms em campanhas, pares, programas, home e `/noticias`.
-- Dado compartilhado entre visitantes pode ter até 60 s de atraso. Página com dado de pessoa ou de conta nunca entra em cache compartilhado.
+- Dado compartilhado entre visitantes tem até 60 s de atraso em página visitada. Na primeira visita depois de um período parado, até 10 minutos. Lista com pessoas nunca passa de 60 s. Página com dado de pessoa ou de conta nunca entra em cache compartilhado.
 - Campanha vencida não aparece como ativa por causa do cache: o status é calculado na hora de mostrar.
 - Se a leitura do banco falhar, serve-se o último dado bom por até 10 minutos. Falha não é guardada.
 - CLS até 0,10 e LCP até 2,5 s no celular.
@@ -53,7 +53,7 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 ## R7. Índice e sitemap
 
 - `lastmod` em eventos, indicadores de programa, editorias, home e listas, sempre com a data real da última mudança. Sem data confiável, o campo fica de fora.
-- `/executivos/*` (263 páginas ligadas, indexáveis e fora do sitemap) depende do dono. Recomendação: indexar só perfis completos (nome, cargo atual, empresa e fonte) e tirar os demais. Até a resposta, nada muda.
+- `/executivos/*` (263 páginas ligadas, indexáveis e fora do sitemap): só perfis completos (nome, cargo atual, empresa e fonte) ficam no índice e entram no sitemap. Os demais recebem `noindex, follow` e continuam abertos ao leitor.
 - Os 52 links para pares fora do sitemap continuam, com `noindex, follow`.
 - Prova: nenhuma página do sitemap com noindex, redirecionamento, canônica diferente ou erro.
 
@@ -68,8 +68,10 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 - Depois de 28 dias de Search Console: páginas entre a 5ª e a 20ª posição recebem revisão de título, abertura e links; consultas sem página viram pauta quando há fonte e utilidade para o leitor; páginas sem impressão em 90 dias são melhoradas, unificadas ou retiradas do índice.
 - Risco acompanhado: a política do Google contra conteúdo em escala vale para qualquer método de produção e olha o valor acrescentado. Se menos de 70% das matérias enviadas estiverem indexadas após 60 dias, o caso vai ao dono com dados, antes de qualquer mudança de ritmo.
 
-## Decisões do dono
+## Decisões
 
-1. Perfis de executivos no índice: só os completos (recomendado), todos ou nenhum.
-2. Autorizar a importação no Bing Webmaster.
+Em 22/12/2026 o dono pediu a execução de todas as fases sem novas consultas.
+
+1. Perfis de executivos no índice: só os completos. É reversível por `LN_SEO_EXECUTIVOS`.
+2. Bing Webmaster: exige o dono na tela de autorização da Microsoft. Fica fora da execução automática.
 3. `http://www` na porta 80 não responde. A correção é na hospedagem.
