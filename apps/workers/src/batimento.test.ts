@@ -1,7 +1,7 @@
 // Batimento dos workers (missão 48 h, PM fcaa5c0c): parado e retomado, alerta de falha definitiva e de fila sem worker. Sem rede: o Redis é um
 // armazém em memória e a contagem das filas é injetada. A prova com BullMQ e Redis de verdade está em batimento.redis.test.ts.
 import { afterEach, describe, expect, it } from 'vitest';
-import { CHAVE_DO_BATIMENTO, estadoDosWorkers, JANELA_DO_ALERTA_MS, startBatimento, VALIDADE_MS, type Batimento, type FalhasDaFila } from './batimento';
+import { CHAVE_DO_BATIMENTO, estadoDosWorkers, JANELA_DAS_QUEDAS_MS, JANELA_DO_ALERTA_MS, religadasDoAmbiente, startBatimento, VALIDADE_MS, type Batimento, type FalhasDaFila } from './batimento';
 
 const T0 = new Date('2026-11-29T12:00:00.000Z');
 const abertos: { stop(): void }[] = [];
@@ -27,6 +27,22 @@ function cenario() {
   };
   return c;
 }
+
+describe('batimento: queda em laço', () => {
+  const gravado = (religadas?: number[]) => JSON.stringify({ em: T0.toISOString(), desde: T0.toISOString(), filas: ['entidades'], falhas: { entidades: { total: 0, ultimaEm: null } }, religadas });
+  const ha = (min: number) => T0.getTime() - min * 60_000;
+  it('três religadas recentes = alerta mesmo com batimento novo; duas ou antigas não', () => {
+    expect(estadoDosWorkers(gravado([ha(3), ha(2), ha(1)]), T0, ['entidades'])).toMatchObject({ estado: 'alerta', motivo: 'reinicios_seguidos' });
+    expect(estadoDosWorkers(gravado([ha(2), ha(1)]), T0, ['entidades']).estado).toBe('ok');
+    const velha = T0.getTime() - JANELA_DAS_QUEDAS_MS;
+    expect(estadoDosWorkers(gravado([velha, ha(2), ha(1)]), T0, ['entidades']).estado).toBe('ok');
+    expect(estadoDosWorkers(gravado(undefined), T0, ['entidades']).estado, 'batimento da versão anterior').toBe('ok');
+  });
+  it('lê as horas passadas pelo supervisor e ignora lixo', () => {
+    expect(religadasDoAmbiente('1000,2000')).toEqual([1000, 2000]);
+    expect([religadasDoAmbiente(undefined), religadasDoAmbiente(''), religadasDoAmbiente('x,,-1')]).toEqual([[], [], []]);
+  });
+});
 
 describe('batimento: parado e retomado', () => {
   it('no ar = ok; parou de bater = parado, com a última hora; retomado = ok de novo', async () => {
@@ -121,7 +137,7 @@ describe('batimento: alerta', () => {
     const c = cenario();
     c.ligar();
     await c.assentar();
-    expect(Object.keys(JSON.parse(c.gravado!) as Batimento).sort()).toEqual(['desde', 'em', 'falhas', 'filas']);
+    expect(Object.keys(JSON.parse(c.gravado!) as Batimento).sort()).toEqual(['desde', 'em', 'falhas', 'filas', 'religadas']);
     for (const lixo of ['', 'x', '{}', '{"em":"ontem","filas":[],"falhas":{}}', '{"em":"2026-11-29T12:00:00Z","filas":"entidades","falhas":{}}', '{"em":"2026-11-29T12:00:00Z","filas":[],"falhas":null}']) {
       expect(estadoDosWorkers(lixo, T0, ['entidades']), lixo).toMatchObject({ estado: 'parado', motivo: 'sem_batimento' });
     }

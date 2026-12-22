@@ -112,6 +112,6 @@
 }
 
 /* Logos padronizados (padrao.png) já trazem respiro próprio: sem o recuo do .lnk-logo, a marca fica legível em 40-48px */
-.barra :global(.lnk-logo:not(.is-monograma)), .empresa :global(.lnk-logo:not(.is-monograma)), .perfil :global(.lnk-logo:not(.is-monograma)) { padding: 2px; }
+.barra :global(.lnk-logo:not(.is-monograma)), .empresa :global(.lnk-logo:not(.is-monograma)), .perfil :global(.lnk-logo:not(.is-monograma)) { padding: 2px; width: var(--lnk-logo-tam); }
 .barra :global(.lnk-logo img), .empresa :global(.lnk-logo img), .perfil :global(.lnk-logo img) { transform: scale(1.18); }
 .segmentos, .marcas, .busca { min-width: 0; }

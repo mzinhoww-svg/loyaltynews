@@ -9,7 +9,7 @@ export function iniciais(nome: string): string {
 }
 
 /**
- * Selo de logo: quadrado arredondado neutro, 40 px (card) ou 64 px (página do programa). Só mostra o arquivo oficial aprovado (src);
+ * Selo de logo: neutro, quadrado (ou 1,6:1 quando o arquivo é o padronizado), 40 px de altura (card) ou 64 px (página do programa). Só mostra o arquivo oficial aprovado (src);
  * sem ele, monograma com as iniciais. O nome sempre aparece em texto ao lado (responsabilidade de quem usa); alt = "Logo <nome>".
  */
 export function SeloLogo({ nome, src, tamanho = "padrao", className }: { nome: string; src?: string | null; tamanho?: "padrao" | "grande"; className?: string }) {
@@ -21,8 +21,10 @@ export function SeloLogo({ nome, src, tamanho = "padrao", className }: { nome: s
       </span>
     );
   }
+  // arquivo padronizado: a marca ocupa a faixa central do quadrado, então o selo largo a mostra legível sem distorcer
+  const faixa = src.endsWith("/padrao.png");
   return (
-    <span className={cx("lnk-logo", tamanho === "grande" && "is-grande", className)}>
+    <span className={cx("lnk-logo", faixa && "is-faixa", tamanho === "grande" && "is-grande", className)}>
       <img src={src} alt={`Logo ${nome}`} width={px} height={px} loading="lazy" decoding="async" />
     </span>
   );

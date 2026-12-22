@@ -6,9 +6,9 @@
 |---|---|---|---|
 | Processo web | `GET /api/health` | 200 com `status:"ok"`, `version`/`buildCommit` igual ao commit implantado, `flags` igual a `PRODUCTION_FLAGS_ON` | 503 (`flags_invalidas` ou problema de identidade do build) |
 | Dependências | `GET /api/ready` | 200 com `db:ok`, `redis:ok`, `migracoes:ok` | 503 `indisponivel` (`migracoes_pendentes` ou `divergentes`) |
-| Workers | `GET /api/status/workers` | 200 `ok` | 424 `alerta` (falha definitiva em fila), `parado` ou `indisponivel` |
+| Workers | `GET /api/status/workers` | 200 `ok` | 424 `alerta` (falha definitiva em fila, ou `reinicios_seguidos`: 3 religadas em 20 min), `parado` ou `indisponivel` |
 | **Fábrica autônoma** | `GET /api/status/fabrica` (pública, sem segredo nem texto de matéria; guardada 60 s) | 200 `ok`; 200 `pausada` (pausa do operador, `LN_FACTORY_PAUSED=1`) | 424 `alerta`, `atrasada`, `nunca` ou `indisponivel` (o estado vem no corpo; até 21/12/2026 os três últimos davam 503) (tabela abaixo) |
-| Coleta contínua | `GET /api/status/coleta` | só vale com a Fábrica desligada | com a Fábrica ligada (produção), a coleta é dela e esta rota mostra `nunca` ou `atrasada`: **não alertar por ela**, use `/api/status/fabrica` |
+| Coleta das fontes | `GET /api/status/coleta` | 200 `ok` | 424 `atrasada`, `nunca` ou `indisponivel`; entra em `infra/scripts/verificar-funcoes.mjs` |
 | Sonda contínua | `node infra/scripts/healthcheck.mjs --url <base> --ready [--expect-commit <sha>] [--denied /studio] [--no-mock /]` | sai com 0 | sai com 1 |
 | Smoke de produção (só leitura) | `node infra/scripts/smoke-producao.mjs --url <base> --expect-commit <sha40>` | sai com 0 | 1 = falha, 2 = uso errado |
 | Relatório de implantação | `node infra/scripts/deployment-report.mjs [--url <base>]... [--json]` (padrão: `https://www.loyaltynews.com.br` e `https://loyaltynews-stg.vertraweb.app`; também aceita `DEPLOY_REPORT_URLS`) | tabela de health, ready, `buildCommit` e quantidade de `/noticia/` no sitemap, commits recentes e inventário de módulos e testes | itens "indisponível (motivo)" |
@@ -30,9 +30,9 @@
 | `ok` | 200 | última rodada boa recente e nenhum motivo grave | — |
 | `pausada` | 200 | o registro mais novo é uma pausa (`LN_FACTORY_PAUSED=1`) | — |
 | `alerta` | 424 | `tudo_bloqueado`: rodadas seguidas com matérias e nenhuma aprovada; `orcamento_alerta`: teto único em 80% ou mais; `orcamento_esgotado`: 100%; `rodada_interrompida`, `sem_modelo`, `falha`, `portal_desligado`, `nao_configurada`: a última rodada parou ou não rodou por isso | 3 rodadas seguidas; 80% e 100% do teto de US$ 150 |
-| `atrasada` | 503 | sem rodada boa há mais de 5 h (`FACTORY_STALE_AFTER_MS`; o intervalo normal é 2 h) | 5 h |
-| `nunca` | 503 | não há nenhuma rodada registrada | — |
-| `indisponivel` | 503 | banco fora ou leitura falhou (o corpo não diz por quê) | — |
+| `atrasada` | 424 | sem rodada boa há mais de 5 h (`FACTORY_STALE_AFTER_MS`; o intervalo normal é 2 h) | 5 h |
+| `nunca` | 424 | não há nenhuma rodada registrada | — |
+| `indisponivel` | 424 | banco fora ou leitura falhou (o corpo não diz por quê) | — |
 
 Constantes em `apps/workers/src/factory-health.ts` (`FACTORY_STALE_AFTER_MS`, `BLOCKED_STREAK_ALERT`, `BUDGET_ALERT_FRACTION`); a rota está em `apps/web/app/api/_lib/status-fabrica.ts`. O worker aplica a mesma regra depois de cada rodada e grava `[workers] ALERTA fábrica: estado=… motivos=…` no log.
 

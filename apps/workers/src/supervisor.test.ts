@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACKOFF_MS, heapArgFor, runSupervisor, shouldSupervise, STABLE_AFTER_MS, type ChildLike } from './supervisor';
+import { BACKOFF_MS, heapArgFor, JANELA_DAS_RELIGADAS_MS, runSupervisor, shouldSupervise, STABLE_AFTER_MS, type ChildLike } from './supervisor';
 
 class FakeChild implements ChildLike {
   private cb: ((c: number | null, s: string | null) => void) | null = null;
@@ -14,12 +14,13 @@ function harness() {
   const timers: Array<{ fn: () => void; ms: number }> = [];
   const logs: string[] = [];
   const exits: number[] = [];
+  const recebidas: number[][] = [];
   let t = 0;
   const sup = runSupervisor({
-    spawnChild: () => { const c = new FakeChild(); children.push(c); return c; },
+    spawnChild: (r) => { recebidas.push([...r]); const c = new FakeChild(); children.push(c); return c; },
     log: (l) => logs.push(l), now: () => t, setTimer: (fn, ms) => { timers.push({ fn, ms }); }, exit: (c) => exits.push(c),
   });
-  return { sup, children, timers, logs, exits, advance: (ms: number) => { t += ms; }, fire: () => timers.shift()!.fn() };
+  return { sup, children, timers, logs, exits, recebidas, advance: (ms: number) => { t += ms; }, fire: () => timers.shift()!.fn() };
 }
 
 describe('supervisor do worker (a Vertra não religa o app quando o processo sai)', () => {
@@ -50,6 +51,17 @@ describe('supervisor do worker (a Vertra não religa o app quando o processo sai
     h.children[8]!.die(1);
     expect(h.timers[0]!.ms).toBe(BACKOFF_MS[BACKOFF_MS.length - 1]);
     expect(h.exits).toEqual([]);
+  });
+
+  it('passa ao filho as horas das religadas recentes e esquece as antigas', () => {
+    const h = harness();
+    h.children[0]!.die(1); h.fire();
+    h.advance(60_000);
+    h.children[1]!.die(1); h.fire();
+    expect(h.recebidas).toEqual([[], [0], [0, 60_000]]);
+    h.advance(JANELA_DAS_RELIGADAS_MS);
+    h.children[2]!.die(1); h.fire();
+    expect(h.recebidas[3]).toEqual([60_000 + JANELA_DAS_RELIGADAS_MS]);
   });
 
   it('depois de 10 min no ar a espera volta ao começo', () => {

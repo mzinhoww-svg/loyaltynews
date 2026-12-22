@@ -25,7 +25,7 @@ test('desligado sem chave ou sem id do app; id precisa ser UUID', () => {
   assert.equal(workerWatchdogConfig({ VERTRA_API_KEY: 'k', LN_WORKER_APP_ID: 'x' }).enabled, false);
   assert.equal(workerWatchdogConfig({ VERTRA_API_KEY: 'k', LN_WORKER_APP_ID: APP }).enabled, true);
   assert.equal(workerWatchdogConfig({ VERTRA_API_KEY: 'k', LN_WORKER_APP_ID: APP, LN_WORKER_WATCHDOG: 'off' }).enabled, false);
-  assert.equal(startWorkerWatchdog({ config: workerWatchdogConfig({}), log: () => {}, ...noTimers }), null);
+  assert.equal(startWorkerWatchdog({ config: workerWatchdogConfig({ LN_WORKER_WATCHDOG: 'off' }), log: () => {}, ...noTimers }), null);
 });
 
 test('três consultas seguidas com worker parado pedem UMA reinicialização à Vertra; a chave não vai para o log', async () => {
@@ -72,4 +72,55 @@ test('sonda sem resposta (web ocupado, Redis fora) não conta como worker parado
   const w = startWorkerWatchdog({ config: cfg(), fetchImpl: f, log: () => {}, ...noTimers });
   for (let i = 0; i < 5; i++) await w.tick();
   assert.ok(!chamadas.includes('POST'));
+});
+
+/** Sondas por rota e resposta da Vertra por ação; guarda só os POST. */
+function cenario({ workers = 'ok', fabrica = 'ok', vertra = () => 202 }) {
+  const c = { workers, fabrica, posts: [], logs: [], t: 0 };
+  c.f = async (url, opts = {}) => {
+    if (opts.method === 'POST') { const acao = url.split('/').at(-1); c.posts.push(acao); const s = vertra(acao); if (s instanceof Error) throw s; return { status: s, json: async () => ({}) }; }
+    return { status: 200, json: async () => ({ estado: url.endsWith('/fabrica') ? c.fabrica : c.workers }) };
+  };
+  c.vigia = (config = cfg()) => startWorkerWatchdog({ config, fetchImpl: c.f, log: (l) => c.logs.push(l), now: () => c.t, ...noTimers });
+  c.passar = async (w, min) => { for (let i = 0; i < min; i += 2) { await w.tick(); c.t += 120_000; } };
+  return c;
+}
+
+test('sem chave ou sem id: avisa na subida e quando o worker para, uma vez a cada 30 min, e não chama a Vertra', async () => {
+  const c = cenario({ workers: 'parado' });
+  const w = c.vigia(workerWatchdogConfig({}));
+  assert.match(c.logs[0], /SÓ AVISA.*VERTRA_API_KEY e LN_WORKER_APP_ID/);
+  await c.passar(w, 60);
+  assert.equal(c.logs.filter((l) => l.includes('NÃO religa')).length, 2);
+  assert.deepEqual(c.posts, []);
+});
+
+test('pedido que falha espera o intervalo mas não gasta o limite do dia; quando a API volta, religa', async () => {
+  let fora = true;
+  const c = cenario({ workers: 'parado', vertra: () => (fora ? new Error('rede') : 202) });
+  const w = c.vigia();
+  await c.passar(w, 5 * 60);
+  assert.ok(c.posts.length > 6 && c.posts.length <= 10, String(c.posts.length));
+  fora = false;
+  const antes = c.posts.length;
+  await c.passar(w, 24 * 60 - 30);
+  assert.equal(c.posts.length - antes, 6, 'aceitos: no máximo 6 em 24 h');
+});
+
+test('chave recusada diz que é a chave', async () => {
+  const c = cenario({ workers: 'parado', vertra: () => 401 });
+  await c.passar(c.vigia(), 6);
+  assert.ok(c.logs.some((l) => l.includes('RECUSOU a VERTRA_API_KEY (HTTP 401)')));
+  assert.deepEqual(c.posts, ['restart']);
+});
+
+test('worker no ar com a Fábrica atrasada (travado) também é religado, no máximo a cada 6 h; pausada ou em alerta não', async () => {
+  const c = cenario({ fabrica: 'atrasada' });
+  await c.passar(c.vigia(), 5 * 60);
+  assert.deepEqual(c.posts, ['restart']);
+  for (const fabrica of ['pausada', 'alerta', 'indisponivel', 'nunca']) {
+    const d = cenario({ fabrica });
+    await d.passar(d.vigia(), 60);
+    assert.deepEqual(d.posts, [], fabrica);
+  }
 });

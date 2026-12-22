@@ -56,6 +56,13 @@
 .mkp-tela .mkp-progs .lnk-logo { --lnk-logo-tam: 52px; padding: 2px; }
 .mkp-tela .mkp-mil__topo .lnk-logo,
 .mkp-tela .mkp-rank .lnk-logo { --lnk-logo-tam: 52px; padding: 2px; }
+/* Selo largo do logo padronizado (.is-faixa, 1,6:1): altura menor, largura parecida com a de antes e a marca maior */
+.mkp-tela .mkp-logopar .lnk-logo.is-faixa { --lnk-logo-tam: 38px; padding: 0; }
+.mkp-tela .mkp-logopar.is-grande .lnk-logo.is-faixa { --lnk-logo-tam: 48px; }
+.mkp-tela .mkp-chips .lnk-chip .lnk-logo.is-faixa { --lnk-logo-tam: 26px; padding: 0; }
+.mkp-tela .mkp-progs .lnk-logo.is-faixa,
+.mkp-tela .mkp-mil__topo .lnk-logo.is-faixa,
+.mkp-tela .mkp-rank .lnk-logo.is-faixa { --lnk-logo-tam: 42px; padding: 0; }
 
 /* Destaque: fundo quase preto com borda de acento no escuro, verde-petróleo fundo no claro; tudo em branco cheio */
 .mkp-destaque { background: var(--mkp-dest-fundo); border: 2px solid var(--mkp-dest-borda); color: #ffffff; gap: 22px; }
@@ -64,6 +71,7 @@
 .mkp-destaque__par { font-size: 1.375rem; gap: 16px; }
 .mkp-destaque__par .mkp-linha__nome, .mkp-destaque__par .mkp-linha__nome * { font-size: 1.375rem !important; font-weight: 700; color: #ffffff !important; }
 .mkp-destaque .mkp-logopar .lnk-logo { --lnk-logo-tam: 72px; border-color: transparent; }
+.mkp-tela .mkp-destaque .mkp-logopar .lnk-logo.is-faixa { --lnk-logo-tam: 56px; }
 .mkp-destaque__num { font-size: clamp(3.5rem, 12vw, 6rem); }
 .mkp-destaque__frase { opacity: 1; font-size: 1.125rem; color: var(--mkp-dest-t2) !important; }
 .mkp-destaque .mkp-vered.is-ok { background: #74d39c !important; color: #04210f !important; }
