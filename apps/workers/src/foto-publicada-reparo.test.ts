@@ -62,6 +62,16 @@ describe('reparo das fotos publicadas', () => {
     expect(await rodar(juiz)).toMatchObject({ candidatas: 0, trocadas: 0 });
   });
 
+  it('2ª passada: quem ficou sem foto na 1ª recebe uma já usada em outra matéria, e quem já tinha foto não é revisto', async () => {
+    await t.client.query(`UPDATE articles SET imagem = NULL WHERE id = 'esfera'`);
+    for (const id of ['esfera', 'nubank', 'brasilia']) await t.client.query(`INSERT INTO editorial_audit (at, record) VALUES ($1, $2::json)`, [NOW.toISOString(), JSON.stringify({ at: NOW.toISOString(), userId: null, action: REPARO_ACAO, target: id, detail: 'fotos-1; x -> y' })]);
+    await new PgImageBank(db).add({ id: bankImageId(BOA), url: BOA, credit: 'Reprodução/Fonte', creditLink: 'https://fonte.example/boa', basis: { ...DP126_BASIS }, alt: null, tags: ['marca:esfera', 'editoria:travel'], editoria: 'travel', sourceId: 'panrotas', origin: 'materia', firstArticleId: null });
+    expect(await rodar(async () => null)).toMatchObject({ trocadas: 0, falhas: 0 });
+    const r = await rodar(async (img) => ({ fits: img.url === BOA, kind: img.url === BOA ? 'ok' : 'off_topic', reason: '' }));
+    expect(r).toMatchObject({ candidatas: 1, trocadas: 1, falhas: 0 });
+    expect(await urls()).toMatchObject({ esfera: BOA, nubank: MINI, brasilia: GALEAO });
+  });
+
   it('endereço original da miniatura do WordPress', () => {
     expect(fotoOriginal(MINI)).toBe(GRANDE);
     expect(fotoOriginal(BOA)).toBeNull();
