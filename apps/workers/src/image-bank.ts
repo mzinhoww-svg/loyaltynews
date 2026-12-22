@@ -112,6 +112,12 @@ export const medirFotoCom = (buscar: (url: string) => Promise<Uint8Array>): Medi
   try { const i = rasterInfo(await buscar(url)); return i ? i.width < LARGURA_MINIMA || i.height < ALTURA_MINIMA : null; } catch { return null; }
 };
 
+/** WordPress publica miniaturas como `foto-150x150.jpg`; o endereço sem o tamanho é o arquivo original. Null quando não há o que tirar. */
+export function fotoOriginal(url: string): string | null {
+  const m = /^([^?#]+)-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp))(?:[?#].*)?$/i.exec(url);
+  return m ? `${m[1]}${m[2]}` : null;
+}
+
 /** Fotos do banco que o juiz pode olhar por matéria (cada uma é uma chamada barata ao modelo de triagem). */
 export const BANK_JUDGE_TRIES = 3;
 /** Fotos do banco medidas por matéria (cada uma é um download): teto para a etapa não segurar a rodada. */
@@ -123,11 +129,16 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
   const hosts = o.ownHosts ?? ['loyaltynews.com.br'];
   return {
     async illustrate(rec) {
-      const d = rec.draft;
-      if (!d) return;
+      if (!rec.draft) return;
+      let d = rec.draft;
       const article = { articleId: rec.articleId, headline: d.headline, resumo: d.resumo, editoria: rec.editoria };
       // 1) og:image da fonte: fica se o juiz não recusar (sem juiz ou sem veredito, fica como sempre ficou)
       let rejectedOg: string | null = null;
+      let ampliada = false;
+      if (d.image.mode === 'source_image' && o.pequena && await o.pequena(d.image.url)) {
+        const maior = fotoOriginal(d.image.url);
+        if (maior && await o.pequena(maior) === false) { d = { ...d, image: { ...d.image, url: maior } }; ampliada = true; }
+      }
       if (d.image.mode === 'source_image') {
         const img = d.image;
         if (looksLikeNonPhoto(img.url)) rejectedOg = 'endereço de banner/logotipo';
@@ -136,7 +147,7 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
           const v = await o.judge({ url: img.url, alt: img.alt ?? null, credit: img.credit }, article);
           if (v && !v.fits) rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`;
         }
-        if (!rejectedOg) return;
+        if (!rejectedOg) { if (ampliada) await o.store.putArticle({ ...rec, draft: d }); return; }
         log(`[workers] relevância da imagem: foto da fonte recusada em ${rec.articleId} (${rejectedOg}); tenta o banco`);
       } else if (d.image.mode !== 'none') return;
       // 2) banco próprio por etiquetas, na ordem; o juiz pode recusar (banner/arte sai do banco de vez)

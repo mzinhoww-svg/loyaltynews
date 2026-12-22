@@ -40,6 +40,7 @@ import { BullQueueSink, startReconciler, startWorkers } from './runtime';
 import { socialOnPublishedFromEnv } from './social-autopost';
 import { PgUploadLedger } from './upload-ledger-pg';
 import { PgEditorialStore } from './editorial-store';
+import { repararFotosPublicadas } from './foto-publicada-reparo';
 import { backfillImageBank, createImageBankHooks, medirFotoCom, ownHostsFrom, PgImageBank } from './image-bank';
 import { fetchPhotoBytes, miniaturaJpeg } from '@ln/growth/article-photo';
 import { createImageJudge, imageJudgeEnabled } from './image-judge';
@@ -254,11 +255,15 @@ async function main() {
   let judgeComp: ReturnType<typeof productionComposition>['anthropic'];
   try { judgeComp = fab && imageJudgeEnabled(process.env) ? productionComposition({ db }, process.env).anthropic : undefined; } catch { judgeComp = undefined; }
   const judge = judgeComp ? createImageJudge({ deps: judgeComp.deps, model: judgeComp.triageModel, baixar: async (u) => miniaturaJpeg(await fetchPhotoBytes(u)) }) : undefined;
-  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, pequena: medirFotoCom((u) => fetchPhotoBytes(u)), ...(judge ? { judge } : {}) });
+  const pequena = medirFotoCom((u) => fetchPhotoBytes(u));
+  const bankHooks = createImageBankHooks({ store: imageBankStore, bank: imageBank, ownHosts, pequena, ...(judge ? { judge } : {}) });
   if (fab) console.log(`[workers] relevância da imagem: ${judge ? 'ligada (modelo de triagem)' : 'desligada (sem modelo ou LN_IMAGE_JUDGE=off)'}`);
   if (fab) void backfillImageBank({ db, store: imageBankStore, bank: imageBank, ownHosts })
     .then((r) => console.log(`[workers] banco de imagens: ${r.lidas} foto(s) publicada(s) lida(s), ${r.novas} nova(s) no banco`))
-    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)));
+    .catch((e) => console.error(errLine('[workers] banco de imagens: carga das fotos publicadas falhou', e)))
+    // 22/12/2026: troca as fotos ruins, repetidas ou ausentes das matérias no ar (só articles.imagem; uma vez por matéria)
+    .then(() => repararFotosPublicadas({ connect: conectarProgramas, store: imageBankStore, bank: imageBank, ownHosts, pequena, ...(judge ? { judge } : {}) }))
+    .catch((e) => console.error(errLine('[workers] reparo de fotos falhou', e)));
   let autopilot: ReturnType<typeof startEditorialAutopilot> = null;
   if (fab) try {
     autopilot = startEditorialAutopilot({
