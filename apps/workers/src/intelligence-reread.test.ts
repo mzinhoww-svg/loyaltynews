@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import type { Db } from '@ln/intelligence';
-import { startIntelligenceReread } from './intelligence-reread';
+import { comTextoCurtoPeloServico, startIntelligenceReread } from './intelligence-reread';
 
 const db = { query: async () => ({ rows: [] }) } as unknown as Db;
 const SEED = fileURLToPath(new URL('../../../packages/intelligence/data/seed.public.v5.json', import.meta.url));
@@ -51,5 +51,17 @@ describe('releitura de páginas oficiais (Intelligence) no worker: desligada por
     h!.stop();
     expect(lines[0]).toMatch(/ligado: \d+ páginas, intervalo 168 h/);
     expect(lines.join('\n')).not.toContain(secret);
+  });
+});
+
+describe('página que só monta o texto com JavaScript', () => {
+  const longo = 'Conselho de administração '.repeat(60);
+  it('texto curto na leitura direta: usa o do serviço; texto bom: nem chama o serviço; serviço falhou: fica o que veio', async () => {
+    const servico = vi.fn(async () => ({ ok: true, text: longo, finalUrl: 'https://x.example' }));
+    expect((await comTextoCurtoPeloServico(async () => ({ ok: true, text: 'Governance' }), servico)('https://x.example')).text).toBe(longo);
+    expect(servico).toHaveBeenCalledTimes(1);
+    expect((await comTextoCurtoPeloServico(async () => ({ ok: true, text: longo }), servico)('https://x.example')).text).toBe(longo);
+    expect(servico).toHaveBeenCalledTimes(1);
+    expect((await comTextoCurtoPeloServico(async () => ({ ok: true, text: 'Governance' }), async () => ({ ok: false, failure: 'cota' }))('https://x.example')).text).toBe('Governance');
   });
 });
