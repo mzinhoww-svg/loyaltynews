@@ -42,7 +42,7 @@ function bonusOf(t: string): number | null {
     const v = Number(m[1] ?? m[2]);
     if (v >= 10 && v <= MAX_BONUS && (best === null || v > best)) best = v;
   }
-  if (best === null && /\bbonus\b/.test(t)) {
+  if (best === null && /\bbonus\b|\bbonificad[ao]s?\b/.test(t)) {
     for (const m of t.matchAll(ANY_PCT_RE)) {
       const v = Number(m[1]);
       if (v >= 10 && v <= MAX_BONUS && (best === null || v > best)) best = v;

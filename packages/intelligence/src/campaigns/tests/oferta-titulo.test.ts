@@ -28,6 +28,7 @@ describe('só o título que anuncia a oferta vira campanha', () => {
     ['Até 15h! Livelo oferece 55% de desconto na compra de pontos + 10% de bônus', 'points_purchase', 55, 10],
     ['Esfera oferece descontos de até 50 por cento na compra de pontos', 'points_purchase', 50, null],
     ['Itaú oferece o dobro de pontos em compras internacionais', 'accrual', null, null],
+    ['Duas ofertas de transferência bonificada de até 120% para o Azul Fidelidade acabam hoje', 'transfer_bonus', 120, 120],
     ['Azul Fidelidade oferece até 320% de bônus na compra de pontos', 'points_purchase', 10, 320],
     ['Gere o milheiro Smiles a partir de R$ 16,34 transferindo pontos Livelo', 'transfer_bonus', 80, 80],
     ['Azul Fidelidade oferece até 100% de bônus no envio de pontos UAU Caixa', 'transfer_bonus', 100, 100],
