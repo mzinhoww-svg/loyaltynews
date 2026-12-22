@@ -87,7 +87,7 @@ test.describe('Salvar em PDF', () => {
     await expect(page.getByRole('navigation', { name: 'Seções do mídia kit' })).toBeHidden();
     // o conteúdo do kit continua no papel
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /04 · Formatos e posições/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /03 · Formatos e posições/ })).toBeVisible();
     await page.emulateMedia({ media: 'screen' });
     await expect(page.getByTestId('mk-salvar-pdf')).toBeVisible();
   });

@@ -19,11 +19,15 @@ import './midia-kit.css';
 
 // Dinâmica: a fonte api lê o mídia kit em runtime (fetch com revalidate de 5 min no cache de dados). Com revalidate na página o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
+/** Números de acesso (GA4, assinantes, seguidores) ocultos por decisão do dono em 22/12/2026. A coleta e a API seguem iguais; `true` traz a seção de volta. */
+const MOSTRAR_AUDIENCIA: boolean = false;
+/** Número da seção no título: sem a Audiência (02), as seguintes sobem uma posição. */
+const secao = (n: number) => String(MOSTRAR_AUDIENCIA || n < 2 ? n : n - 1).padStart(2, '0');
 const TITULO = 'Quem decide o futuro da fidelidade precisa estar bem informado.';
 const ABERTURA = 'Conecte sua marca ao público que acompanha programas de fidelidade, bancos, varejo, companhias aéreas e tecnologia.';
 export const metadata: Metadata = {
   title: 'Mídia kit — Anuncie',
-  description: 'Mídia kit do Loyalty News: cobertura, audiência medida com origem e período, formatos publicitários e como pedir uma proposta.',
+  description: 'Mídia kit do Loyalty News: cobertura editorial, formatos publicitários, preços de referência e como pedir uma proposta.',
   alternates: { canonical: '/midia-kit' },
 };
 
@@ -133,14 +137,15 @@ export default async function MidiaKitPage() {
         )}
         <p className="pt-mk-nota">
           {coletaCobertura ? `Números do CMS, coletados em ${formatDateTime(coletaCobertura)}. ` : ''}
-          Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. Sem métricas inventadas.
+          {MOSTRAR_AUDIENCIA ? 'Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. ' : ''}
+          Sem métricas inventadas.
         </p>
       </section>
 
       <nav aria-label="Seções do mídia kit" className="pt-chips pt-no-print pt-mk-nav">
         <a className="pt-chip" href="#cobertura">Sobre</a>
         <a className="pt-chip" href="#por-que">Por que anunciar</a>
-        <a className="pt-chip" href="#audiencia">Audiência</a>
+        {MOSTRAR_AUDIENCIA && <a className="pt-chip" href="#audiencia">Audiência</a>}
         <a className="pt-chip" href="#formatos">Formatos</a>
         <a className="pt-chip" href="#precos">Preços</a>
         <a className="pt-chip" href="#contratar">Como contratar</a>
@@ -179,33 +184,35 @@ export default async function MidiaKitPage() {
         </ScrollRegion>
       </section>
 
-      <section id="audiencia" className="pt-section" aria-labelledby="mk-aud">
-        <h2 id="mk-aud">02 · Audiência</h2>
-        {!last && (
-          <p className="pt-mk-aviso" data-testid="mk-aud-aviso">
-            <strong>Medição em implantação.</strong> Publicamos audiência só depois de medida, com origem e período. Até lá, cada
-            proposta traz o que podemos comprovar na data: publicações, agenda e posições disponíveis.
-          </p>
-        )}
-        <div className="pt-audience" data-testid="audience-groups">
-          {agora.length > 0 && (
-            <div>
-              <h3>Tempo real</h3>
-              <div className="pt-metrics">{agora.map((m) => <Metric key={m.label} m={m} />)}</div>
-            </div>
+      {MOSTRAR_AUDIENCIA && (
+        <section id="audiencia" className="pt-section" aria-labelledby="mk-aud">
+          <h2 id="mk-aud">02 · Audiência</h2>
+          {!last && (
+            <p className="pt-mk-aviso" data-testid="mk-aud-aviso">
+              <strong>Medição em implantação.</strong> Publicamos audiência só depois de medida, com origem e período. Até lá, cada
+              proposta traz o que podemos comprovar na data: publicações, agenda e posições disponíveis.
+            </p>
           )}
-          <div>
-            <h3>Histórico</h3>
-            <div className="pt-metrics">{audience.historical.map((m) => <Metric key={m.label} m={m} />)}</div>
+          <div className="pt-audience" data-testid="audience-groups">
+            {agora.length > 0 && (
+              <div>
+                <h3>Tempo real</h3>
+                <div className="pt-metrics">{agora.map((m) => <Metric key={m.label} m={m} />)}</div>
+              </div>
+            )}
+            <div>
+              <h3>Histórico</h3>
+              <div className="pt-metrics">{audience.historical.map((m) => <Metric key={m.label} m={m} />)}</div>
+            </div>
           </div>
-        </div>
-        <p className="pt-meta" data-testid="audience-stamp">
-          {last ? `Última coleta: ${formatDateTime(last)}.` : 'Atualizado: — · Aguardando integração de medição (GA4). Nenhuma métrica é exibida antes disso.'}
-        </p>
-      </section>
+          <p className="pt-meta" data-testid="audience-stamp">
+            {last ? `Última coleta: ${formatDateTime(last)}.` : 'Atualizado: — · Aguardando integração de medição (GA4). Nenhuma métrica é exibida antes disso.'}
+          </p>
+        </section>
+      )}
 
       <section id="por-que" className="pt-section" aria-labelledby="mk-dec">
-        <h2 id="mk-dec">03 · Por que anunciar</h2>
+        <h2 id="mk-dec">{secao(3)} · Por que anunciar</h2>
         <ul className="pt-mk-motivos" data-testid="mk-motivos">
           {MOTIVOS.map((m) => (
             <li key={m.t} className="pt-mk-cartao"><h3>{m.t}</h3><p>{m.d}</p></li>
@@ -219,7 +226,7 @@ export default async function MidiaKitPage() {
       </section>
 
       <section id="formatos" className="pt-section" aria-labelledby="mk-for">
-        <h2 id="mk-for">04 · Formatos e posições</h2>
+        <h2 id="mk-for">{secao(4)} · Formatos e posições</h2>
         <PositionMap positions={kit?.positions.length ? kit.positions : PUBLIC_POSITIONS} />
         <ScrollRegion label="Formatos e posições: dimensão e onde aparece">
           <table className="pt-table">
@@ -233,7 +240,7 @@ export default async function MidiaKitPage() {
       </section>
 
       <section id="precos" className="pt-section" aria-labelledby="mk-pre">
-        <h2 id="mk-pre">05 · Preços e disponibilidade</h2>
+        <h2 id="mk-pre">{secao(5)} · Preços e disponibilidade</h2>
         <p>
           Preços de referência e disponibilidade de inventário são informados na proposta. Um formato só é vendido quando há capacidade operacional para entregá-lo.{' '}
           <Link href="/contato" style={{ textDecoration: 'underline', fontWeight: 700 }}>Fale com o comercial</Link>: <LinkEmail endereco={CONTATO_EMAIL} sublinhado testId="mk-email" />.
@@ -291,7 +298,7 @@ export default async function MidiaKitPage() {
       </section>
 
       <section id="contratar" className="pt-section" aria-labelledby="mk-con">
-        <h2 id="mk-con">06 · Como contratar</h2>
+        <h2 id="mk-con">{secao(6)} · Como contratar</h2>
         <ol className="pt-mk-passos" data-testid="mk-passos">
           {PASSOS.map((p) => (
             <li key={p.t}><h3>{p.t}</h3><p>{p.d}</p></li>
@@ -314,7 +321,7 @@ export default async function MidiaKitPage() {
 
       {formulario && (
         <section id="proposta" className="pt-section pt-no-print" aria-labelledby="mk-prop" data-testid="mk-proposta">
-          <h2 id="mk-prop">07 · Solicitar proposta</h2>
+          <h2 id="mk-prop">{secao(7)} · Solicitar proposta</h2>
           <p>Conte quem é a empresa e o que você quer divulgar. O comercial responde com a proposta e a disponibilidade confirmada.</p>
           <PropostaForm />
         </section>

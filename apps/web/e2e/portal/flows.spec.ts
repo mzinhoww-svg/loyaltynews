@@ -291,25 +291,6 @@ test.describe('honestidade de dados', () => {
     expect(outro).toBeLessThanOrEqual(36);
   });
 
-  test('P3-d: Audiência em duas colunas no desktop (tempo real ao lado do histórico) e empilhada no celular, sem perder métrica', async ({ page }) => {
-    await page.goto('/midia-kit');
-    const largo = page.viewportSize()!.width >= 768; // as duas colunas começam em 768 px
-    const grupos = page.getByTestId('audience-groups');
-    await expect(grupos).toBeVisible(); // int/016: /midia-kit dinâmico (af5ac6c); boundingBox não espera
-    const [a, b] = await grupos.locator(':scope > div').all();
-    const ba = (await a!.boundingBox())!; const bb = (await b!.boundingBox())!;
-    await expect(a!.locator('h3')).toHaveText('Tempo real');
-    await expect(b!.locator('h3')).toHaveText('Histórico');
-    expect(await grupos.locator('.pt-metric').count()).toBeGreaterThanOrEqual(2);
-    if (largo) {
-      expect(Math.abs(ba.y - bb.y)).toBeLessThan(2); // mesma linha
-      expect(bb.x).toBeGreaterThan(ba.x + ba.width - 1);
-    } else {
-      expect(bb.y).toBeGreaterThanOrEqual(ba.y + ba.height); // empilhado
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  });
-
   test('P2-a: rótulos do mapa com ≥ 11 px reais em 320, 360, 390 e 412 px, dentro das caixas e sem sobrepor nome e dimensão', async ({ page }) => {
     for (const largura of [320, 360, 390, 412]) {
       await page.setViewportSize({ width: largura, height: 800 });
@@ -374,13 +355,12 @@ test.describe('honestidade de dados', () => {
     await expect(page.getByTestId('mk-cta-secondary')).toBeVisible();
   });
 
-  test('mídia kit nunca exibe métrica numérica de audiência sem coleta', async ({ page }) => {
+  test('mídia kit não mostra números de acesso (ocultos em 22/12/2026) e a numeração das seções segue sem buraco', async ({ page }) => {
     await page.goto('/midia-kit');
-    const aud = page.locator('#audiencia');
-    await expect(aud.getByText('Indisponível').first()).toBeVisible();
-    await expect(page.getByTestId('audience-stamp')).toContainText('Aguardando integração');
-    const values = await aud.locator('.pt-metric strong').allTextContents();
-    expect(values.every((v) => v.trim() === '—')).toBe(true);
+    await expect(page.locator('#cobertura')).toBeVisible();
+    await expect(page.locator('#audiencia, a[href="#audiencia"]')).toHaveCount(0);
+    await expect(page.locator('#mk-dec')).toHaveText('02 · Por que anunciar');
+    await expect(page.locator('#mk-con')).toHaveText('05 · Como contratar');
   });
 
   test('textos jurídicos são marcados como minuta', async ({ page }) => {
