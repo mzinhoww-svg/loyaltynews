@@ -5,6 +5,7 @@ import { PageHead } from '../../../_components/ui';
 import { CartaoPar, EstadoEspera, SeloFonte } from '../../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { lerCampanhas } from '../../../_lib/campanhas';
+import { tituloSeo } from '../../../_lib/seo-textos';
 import { propostaDe } from '../../_proposta/ativa';
 import { ProgramaProposta } from '../../_proposta/detalhes';
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = (await params).programa;
   const c = await carregar(id);
   return c
-    ? { title: `${c.nome}: transferências bonificadas`, description: `Campanhas de transferência com bônus de ${c.nome} nos últimos 12 meses, quando costumam voltar e o link da fonte.`, alternates: { canonical: `/indicadores/programas/${id}` } }
+    ? { title: tituloSeo(`Bônus de transferência ${c.nome}: agora e histórico`), description: `Campanhas de transferência com bônus de ${c.nome} nos últimos 12 meses, quando costumam voltar e o link da fonte.`, alternates: { canonical: `/indicadores/programas/${id}` } }
     : { title: 'Página não encontrada' };
 }
 

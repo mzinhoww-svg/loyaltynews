@@ -9,6 +9,10 @@ import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
 import { propostaDe } from '../../_proposta/ativa';
 import { ParProposta } from '../../_proposta/detalhes';
+import { jsonLdString } from '../../../_lib/jsonld';
+import { breadcrumbLd } from '../../../_lib/seo';
+import { nomesDoPar, parIndexavel, textosDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
+import { PerguntasDoPar } from '../_components/PerguntasDoPar';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +22,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const chave = decodeURIComponent((await params).par);
   const d = campanhasPublicasAtivas() ? await lerPar(chave) : null;
   if (!d) return { title: 'Página não encontrada' };
-  const frase = d.resumo?.veredito.frase;
+  const t = textosDoPar(d, nomesDoPar(d));
+  const canonical = `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}`;
   return {
-    title: `${d.rotulo}: vale transferir agora?`,
-    description: frase ?? `Histórico de campanhas de ${d.rotulo} nos últimos 24 meses, com o link da fonte.`,
-    alternates: { canonical: `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}` },
+    title: tituloSeo(t.titulo),
+    description: t.descricao,
+    alternates: { canonical },
+    // par que só repete o histórico geral do destino fica no ar, fora do índice (seo-textos)
+    ...(parIndexavel(d) ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -36,7 +43,10 @@ export default async function ParPage({ params, searchParams }: Props) {
   // endereço legível é o canônico: a chave técnica antiga leva para ele
   if (d.slug && dado !== d.slug) permanentRedirect(`/indicadores/transferencias/${d.slug}`);
   const proposta = propostaDe((await searchParams)?.proposta);
-  if (proposta) return <ParProposta p={proposta} d={d} />;
+  const nomes = nomesDoPar(d);
+  const textos = textosDoPar(d, nomes);
+  const trilha = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: tituloDoPar(nomes) }])) }} />;
+  if (proposta) return <>{trilha}<ParProposta p={proposta} d={d} textos={textos} /></>;
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const agoraIso = new Date().toISOString();
@@ -45,9 +55,10 @@ export default async function ParPage({ params, searchParams }: Props) {
   const [origemNome, destinoNome] = d.rotulo.split(/\s*(?:→|->|para)\s*/);
   return (
     <>
+      {trilha}
       <PageHead
         title={d.rotulo}
-        lead="O bônus de agora contra os últimos 12 meses, quando costuma voltar e todas as campanhas registradas desde 2022, com o link da fonte."
+        lead={textos.abertura}
         crumbs={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Transferências', href: '/indicadores/transferencias' }, { label: d.rotulo }]}
       />
       {r ? <Veredito v={r.veredito} prazo={prazo} /> : null}
@@ -84,6 +95,7 @@ export default async function ParPage({ params, searchParams }: Props) {
           </tbody>
         </table>
       </section>
+      <PerguntasDoPar perguntas={textos.perguntas} />
       <SeloFonte>Fonte: cada campanha tem o link na tabela. <Link href="/indicadores/metodologia">Como lemos os dados</Link>.</SeloFonte>
       <p><Link href="/indicadores/transferencias">Ver todos os pares</Link></p>
     </>

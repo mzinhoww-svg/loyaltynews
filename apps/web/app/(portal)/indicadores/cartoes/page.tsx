@@ -8,7 +8,7 @@ import { CartoesProposta } from '../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 const baseMeta: Metadata = {
-  title: 'Cartões que mais pontuam',
+  title: 'Cartões que mais pontuam por dólar gasto',
   description: 'Cartões de crédito ordenados por pontos por dólar gasto, com anuidade, renda mínima e o link da página do emissor.',
   alternates: { canonical: '/indicadores/cartoes' },
 };

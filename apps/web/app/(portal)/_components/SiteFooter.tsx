@@ -1,6 +1,7 @@
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { Footer } from '@ln/ui';
 import Link from 'next/link';
+import { LINKEDIN_URL } from '../_lib/seo';
 import { EDITORIAS } from '../_lib/editorias';
 import { getSource } from '../_lib/source';
 import { indexingBlocked } from '../_lib/indexing';
@@ -18,7 +19,6 @@ import { runtimeFlags } from '@/lib/runtime-flags';
  * Redes sociais: só o LinkedIn, por enquanto (decisão do proprietário, 27/11). Outra rede só entra com nova decisão e URL oficial
  * confirmada (nada inventado).
  */
-const LINKEDIN_URL = 'https://www.linkedin.com/company/loyalty-news';
 
 /** Grupos do rodapé publicados no Studio: item com `filhos` = grupo (título + links); itens soltos viram o grupo "Links". */
 function publishedGroups(items: readonly SiteMenuItem[], diretorio: boolean) {

@@ -8,10 +8,13 @@ import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
+import { tituloSeo } from '../../_lib/seo-textos';
 import { lerDetalhePrograma, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
 import { lerCampanhasDoPrograma } from '../../_lib/campanhas-ln';
 import { contaLigada } from '../../_lib/conta-ln';
+import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
+import { lerCampanhas } from '../../_lib/campanhas';
 import { hrefCampanhas } from '@/lib/ln/campanhas';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return { title: 'Página não encontrada' };
   const n = d.programa.nome;
   return {
-    title: `${n}: regras, clube, parceiros e mudanças`,
+    title: tituloSeo(`${n}: regras, clube, parceiros e mudanças`),
     description: `Tudo sobre o ${n}: clube, acúmulo, resgate, parceiros de transferência e o histórico de mudanças, com as fontes citadas.`,
     alternates: { canonical: `/programas/${d.programa.slug}` },
   };
@@ -41,7 +44,10 @@ export default async function ProgramaPage({ params }: Props) {
   const exemplo = programasDeExemplo();
   const resumo = await lerCampanhasDoPrograma({ slug: p.slug, motorId: d.motorId ?? null });
   const idMotor = d.motorId ?? resumo?.ativas.flatMap((c) => [c.origem, c.destino]).find((x) => x?.slug === p.slug)?.id ?? null;
-  const campanhas = resumo ? { ...resumo, calendario: hrefCampanhas({ programa: idMotor }) } : null;
+  // atalho para os bônus de transferência do programa, só quando a página existe (programa aparece em algum par público)
+  const pares = !exemplo && idMotor && campanhasPublicasAtivas() ? (await lerCampanhas())?.pares ?? [] : [];
+  const transferencias = pares.some((x) => x.origem?.id === idMotor || x.destino?.id === idMotor) ? `/indicadores/programas/${idMotor}` : null;
+  const campanhas = resumo ? { ...resumo, calendario: hrefCampanhas({ programa: idMotor }), transferencias } : null;
   const ld = [
     breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Programas', path: '/programas' }, { nome: p.nome }]),
     {

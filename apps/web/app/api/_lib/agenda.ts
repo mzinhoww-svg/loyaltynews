@@ -3,9 +3,10 @@
 // (aprovado/rejeitado, com motivo e auditoria). Edição de evento aprovado por quem não modera volta a pendente. Evento patrocinado é
 // sinalizado (`patrocinado`) para o Portal rotular (F-074); sugestão pública nunca é patrocinada.
 import { createHash } from 'node:crypto';
-import { and, asc, count, eq, gte, lte, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, like, lte, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { acquireAttempt, audit, can } from '@ln/auth';
 import { schema } from '@ln/db';
+import { idCurtoDoSlug } from '@/lib/agenda-slug';
 import { hoje } from './midia';
 import { HttpError, json, newId, parse, queryObject, readBody, type RouteCtx, type RouteFn } from './http';
 import { AgendaCreate, AgendaModeracao, AgendaPatch, AgendaQuery, AgendaSugestao } from './schemas';
@@ -96,7 +97,11 @@ export const publicListAgenda: RouteFn = async (_req, c) => {
  */
 export const publicGetAgenda: RouteFn = async (_req, c) => {
   const id = c.params.id ?? '';
-  const [e] = id.length > 0 && id.length <= 200 ? await c.deps.db.select().from(schema.agendaEvents).where(and(eq(schema.agendaEvents.id, id), eq(schema.agendaEvents.moderacao, 'aprovado'))) : [];
+  // aceita o código completo ou o endereço legível (nome-ano-8 do código): no legível, o começo do código tem de bater
+  const curto = idCurtoDoSlug(id);
+  const [e] = id.length > 0 && id.length <= 200
+    ? await c.deps.db.select().from(schema.agendaEvents).where(and(curto ? like(schema.agendaEvents.id, `${curto}-%`) : eq(schema.agendaEvents.id, id), eq(schema.agendaEvents.moderacao, 'aprovado')))
+    : [];
   if (!e) throw new HttpError(404, 'NOT_FOUND', 'Evento não encontrado.');
   const view = publicView(e);
   // Mesmo fail-closed da lista: sem fonte válida o evento não abre.

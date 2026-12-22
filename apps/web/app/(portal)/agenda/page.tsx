@@ -10,6 +10,7 @@ import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
 import { SelectFiltro } from '../_components/SelectFiltro';
 import { casaFiltro, facetas, hrefFiltro, lerFiltro, temFiltro, type FiltroAgenda } from '../_lib/agenda-filtros';
 import { getSource } from '../_lib/source';
+import { robotsDoFiltro } from '../_lib/lista-vazia';
 import { metadadosPagina } from '../_seo/paginas';
 import type { EventItem } from '../_lib/types';
 import { BlocoData, EstadoErro, EstadoVazio, Selo } from '@ln/ui';
@@ -24,12 +25,14 @@ const visualLn = () => runtimeFlags().lnCampanhas === true;
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
-export async function generateMetadata(): Promise<Metadata> {
-  return metadadosPagina({
-    title: 'Agenda',
-    description: 'Eventos do mercado de fidelização: congressos, webinars e fóruns verificados.',
+export async function generateMetadata({ searchParams }: { searchParams: Promise<AgendaBusca> }): Promise<Metadata> {
+  const sp = await searchParams;
+  const base = await metadadosPagina({
+    title: 'Agenda de eventos de fidelidade, viagens e varejo',
+    description: 'Congressos, feiras e fóruns de fidelidade, viagens, varejo e pagamentos no Brasil e no exterior, com data, local e link da fonte.',
     path: '/agenda',
   });
+  return { ...base, ...robotsDoFiltro([sp.filtro, sp.regiao, sp.cidade, sp.mes, sp.segmento]) };
 }
 
 interface AgendaBusca {

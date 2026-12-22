@@ -6,18 +6,21 @@ import { ErrorState } from '../_components/states';
 import { EmptyState, PageHead } from '../_components/ui';
 import { lerExecutivos, type ExecutivoPublico } from '../_lib/executivos';
 import { chaveEmpresa, logoEmpresa, senioridade } from '../_lib/executivos-marcas';
+import { robotsDoFiltro } from '../_lib/lista-vazia';
 import { metadadosPagina } from '../_seo/paginas';
 import { Foto } from './_foto';
 import s from './executivos.module.css';
 
 // Mostra pessoa: sempre dinâmica (DP-38), para uma remoção pedida pelo titular valer na próxima visita.
 export const dynamic = 'force-dynamic';
-export async function generateMetadata(): Promise<Metadata> {
-  return metadadosPagina({
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const sp = await searchParams;
+  const base = await metadadosPagina({
     title: 'Executivos do setor de fidelidade',
     description: 'Quem comanda programas de fidelidade, companhias aéreas, bancos e varejo no Brasil: cargo atual, trajetória e notícias.',
     path: '/executivos',
   });
+  return { ...base, ...robotsDoFiltro([sp.q, sp.segmento, sp.empresa]) };
 }
 
 type Props = { searchParams: Promise<{ q?: string; segmento?: string; empresa?: string }> };

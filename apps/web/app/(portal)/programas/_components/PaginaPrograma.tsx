@@ -33,12 +33,25 @@ function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: Programa
 
 const ou = (v: string | null) => (v && v.trim() ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{v}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>);
 
+/** Linhas da tabela-resumo: só o que a ficha publicada informa. */
+export function resumoDaFicha(p: ProgramaPublico): [string, string][] {
+  const linhas: [string, string | null][] = [
+    ['Tipo', ROTULO_TIPO[p.tipo]],
+    ['Empresa', p.empresa],
+    ['Clube de assinatura', p.temClube === null ? null : p.temClube ? p.nomeClube ?? 'Sim' : 'Não'],
+    ['Níveis', p.niveis.length ? p.niveis.join(', ') : null],
+    ['Transfere pontos para', p.parceiros.length ? p.parceiros.map((x) => x.nome).join(', ') : null],
+    ['Conferido em', dataCurta(p.verificadoEm)],
+  ];
+  return linhas.filter((l): l is [string, string] => Boolean(l[1]));
+}
+
 export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, conta, linkPrograma = (slug) => `/programas/${slug}` }: {
   p: ProgramaPublico;
   /** Conta LN ligada (flag lnConta): mostra "Seguir programa" e "Criar alerta". */
   conta?: boolean;
   /** Campanhas ativas e previsões do programa (só com /campanhas ligado). */
-  campanhas?: (ResumoDoPrograma & { calendario: string }) | null;
+  campanhas?: (ResumoDoPrograma & { calendario: string; transferencias?: string | null }) | null;
   mudancas: MudancaPublica[];
   noticias: { titulo: string; href: string; data?: string }[];
   exemplo?: boolean;
@@ -74,6 +87,14 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
 
       <Painel titulo="Visão geral" id="visao">
         <div className="lnk-pilha">
+          <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label={`Resumo do ${p.nome}`}>
+            <table className="lnk-tabela">
+              <thead><tr><th scope="col">{p.nome}</th><th scope="col">Resumo</th></tr></thead>
+              <tbody>
+                {resumoDaFicha(p).map(([rotulo, valor]) => <tr key={rotulo}><th scope="row">{rotulo}</th><td>{valor}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
           <Bloco titulo="Empresa e site" p={p} bloco="geral">
             <p style={{ margin: 0 }}>{p.empresa ?? 'Empresa não informada'}{p.site ? <> · <a href={p.site} rel="noopener noreferrer nofollow" target="_blank">{p.site.replace(/^https:\/\//, '')}</a></> : null}</p>
           </Bloco>
@@ -88,6 +109,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, cont
         <Painel titulo="Campanhas ativas" id="campanhas" icone="calendar-days" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
           <div className="lnk-pilha" style={{ gap: 12 }}>
             {campanhas.ativas.length ? <ListaCampanhas campanhas={campanhas.ativas.slice(0, 4)} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma campanha ativa deste programa agora.</p>}
+            {campanhas.transferencias ? <p style={{ margin: 0 }}><a href={campanhas.transferencias}>Bônus de transferência do {p.nome}: agora e histórico</a></p> : null}
             {campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} chave={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}
           </div>
         </Painel>

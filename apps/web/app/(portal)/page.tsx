@@ -11,10 +11,11 @@ import { eventWhere, isUpcoming, noon } from './_lib/events';
 import { dayOf, formatDate, monthAbbrev } from './_lib/format';
 import { prepareHome } from './_lib/home';
 import { jsonLdString } from './_lib/jsonld';
-import { PUBLISHER_LD } from './_lib/seo';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from './_lib/site';
+import { LINKEDIN_URL, PUBLISHER_LD } from './_lib/seo';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITULO, SITE_URL } from './_lib/site';
 import { imagemDoCard } from './_lib/ilustracao';
 import { getSource } from './_lib/source';
+import { slugEvento } from '@/lib/agenda-slug';
 import type { Article, SiteConfig, SiteEvent } from './_lib/types';
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
@@ -24,7 +25,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const seo = (await getSource().getSiteConfig())?.seo ?? null;
   return {
-    title: { absolute: seo?.title ?? `${SITE_NAME} — ${SITE_TAGLINE}` },
+    title: { absolute: seo?.title ?? SITE_TITULO },
     description: seo?.description ?? SITE_DESCRIPTION,
     alternates: { canonical: '/' },
   };
@@ -53,7 +54,7 @@ function PublishedAgenda({ title, events }: { title?: string; events: SiteEvent[
               <span>{monthAbbrev(noon(ev.startsAt))}</span>
             </div>
             <div>
-              <Link href={`/agenda/${encodeURIComponent(ev.id)}`} className="pt-event-title">{ev.title}</Link>
+              <Link href={`/agenda/${encodeURIComponent(slugEvento({ id: ev.id, titulo: ev.title, inicio: ev.startsAt }))}`} className="pt-event-title">{ev.title}</Link>
               <div className="pt-meta">
                 {ev.place ?? 'Local a confirmar'} · {formatDate(noon(ev.startsAt), { day: '2-digit', month: 'short' })}
                 {ev.sponsored && <> · <span className="pt-sponsored">Patrocinado</span></>}
@@ -134,7 +135,7 @@ async function HomeContent() {
   // Organization sempre na home: a publicada no Studio quando existe; senão a padrão do portal (nome, domínio do release e logo padrão).
   const orgLd = org
     ? { '@context': 'https://schema.org', '@type': 'Organization', name: org.name, url: org.url, ...(org.logo ? { logo: org.logo } : {}), ...(org.sameAs.length ? { sameAs: org.sameAs } : {}) }
-    : { '@context': 'https://schema.org', ...PUBLISHER_LD };
+    : { '@context': 'https://schema.org', ...PUBLISHER_LD, sameAs: [LINKEDIN_URL] };
 
   // Home publicada no Studio (fonte api): renderiza os blocos do editor.
   if (site?.home) {
@@ -142,7 +143,7 @@ async function HomeContent() {
       <>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
         {orgLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(orgLd) }} />}
-        <h1 className="pt-sr">{SITE_NAME} — {SITE_TAGLINE}</h1>
+        <h1 className="pt-sr">{SITE_TITULO}</h1>
         <AdSlot slot="topo" />
         <PublishedHome site={site} />
         <AdSlot slot="rodape" />
@@ -184,7 +185,7 @@ async function HomeContent() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       {orgLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(orgLd) }} />}
-      <h1 className="pt-sr">{SITE_NAME} — {SITE_TAGLINE}</h1>
+      <h1 className="pt-sr">{SITE_TITULO}</h1>
       <AdSlot slot="topo" />
 
       {!hasContent && (

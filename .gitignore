@@ -19,3 +19,7 @@ test-results/
 !.env.example
 apps/web/AGENTS.md
 apps/workers/dist/
+
+# /spec (estado local e revisões)
+.specs_skill_state/
+reviews/

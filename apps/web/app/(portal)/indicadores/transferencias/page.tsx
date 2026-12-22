@@ -5,17 +5,23 @@ import { PageHead } from '../../_components/ui';
 import { CartaoPar, EstadoEspera, SeloFonte, diaMes } from '../../_components/market';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { bonusTxt, diaTxt, lerCampanhas } from '../../_lib/campanhas';
+import { robotsDoFiltro } from '../../_lib/lista-vazia';
+import { tituloSeo } from '../../_lib/seo-textos';
 import { propostaDe } from '../_proposta/ativa';
 import { TransferenciasProposta, lerFiltrosTransf } from '../_proposta/transferencias';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: 'Transferências bonificadas: vale transferir agora?',
-  description: 'Para cada par de programas, o bônus de agora comparado com os últimos 12 meses, quando costuma voltar e o link da fonte.',
-  alternates: { canonical: '/indicadores/transferencias' },
-};
-
 type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const sp = (await searchParams) ?? {};
+  return {
+    title: tituloSeo('Bônus de transferência de pontos hoje, por programa'),
+    description: 'Transferências bonificadas entre bancos e programas de milhas: o bônus de agora comparado com os últimos 12 meses, quando costuma voltar e a fonte.',
+    alternates: { canonical: '/indicadores/transferencias' },
+    ...robotsDoFiltro([sp.origem, sp.destino, sp.situacao, sp.ordem]),
+  };
+}
 
 export default async function TransferenciasPage({ searchParams }: Props) {
   if (!campanhasPublicasAtivas()) notFound();

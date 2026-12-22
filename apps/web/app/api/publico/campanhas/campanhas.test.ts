@@ -1,5 +1,6 @@
 // Campanhas públicas (Fase 2): desligadas = 404; ligadas, leem as fotos do motor; índice só com portão de qualidade e 28 dias de motor.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import { intelProductsTask } from '@ln/workers/intel-products';
 import { __forcarCampanhasPublicas } from '@/lib/campanhas-publicas';
@@ -61,5 +62,16 @@ describe('GET /api/publico/campanhas', () => {
     expect(JSON.stringify(r.body)).not.toContain('retro:blog');
     expect((await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'x; drop' }, as: null })).status).toBe(404);
     expect((await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'transfer_bonus|esfera|smiles' }, as: null })).status).toBe(404);
+  });
+
+  it('rótulo errado gravado na foto não chega ao público: origem e rótulo vêm da chave', async () => {
+    __forcarCampanhasPublicas(true);
+    const [f] = await app.db.select().from(schema.intelSnapshots).where(eq(schema.intelSnapshots.product, 'historico_pares'));
+    const payload = f!.payload as { pairs: Array<Record<string, unknown>> };
+    await app.db.update(schema.intelSnapshots).set({ payload: { pairs: payload.pairs.map((p) => ({ ...p, origin: null, label: 'Transferência: todos os parceiros → Smiles' })) } }).where(eq(schema.intelSnapshots.product, 'historico_pares'));
+    const l = await call(lista.GET, 'GET', { path: P, as: null });
+    expect(l.body.data.pares[0]).toMatchObject({ slug: 'livelo-smiles', rotulo: 'Transferência: Livelo → Smiles', origem: { id: 'livelo', nome: 'Livelo' }, proprias: 5 });
+    const d = await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'livelo-smiles' }, as: null });
+    expect(d.body.data).toMatchObject({ rotulo: 'Transferência: Livelo → Smiles', proprias: 5 });
   });
 });

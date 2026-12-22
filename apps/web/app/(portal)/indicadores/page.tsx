@@ -4,6 +4,7 @@ import { EmptyState, PageHead } from '../_components/ui';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerCampanhas, lerCartoes, lerMilheiro } from '../_lib/campanhas';
 import { CartaoPar, SeloFonte } from '../_components/market';
+import { tituloSeo } from '../_lib/seo-textos';
 import { propostaDe } from './_proposta/ativa';
 import { HubA, HubB, HubC } from './_proposta/hub';
 
@@ -11,8 +12,8 @@ export const dynamic = 'force-dynamic';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Loyalty Market Data',
-    description: 'Indicadores do mercado de fidelização com metodologia, fonte e carimbo de atualização.',
+    title: tituloSeo('Market Data: bônus de pontos, milheiro e cartões'),
+    description: 'Bônus de transferência por programa, valor do milheiro e cartões que mais pontuam, com metodologia, fonte e data de atualização.',
     alternates: { canonical: '/indicadores' },
     robots: marketDataAtivo() ? undefined : { index: false, follow: true },
   };

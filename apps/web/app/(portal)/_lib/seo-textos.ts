@@ -1,0 +1,97 @@
+// Textos e regras de busca do portal (spec seo_playbook): títulos, textos das páginas de transferência e o que entra no índice.
+// Tudo puro e tirado só dos dados da página: valor ausente some da frase, nunca vira palpite.
+import type { Metadata } from 'next';
+import type { ParDetalhe } from './campanhas';
+import type { ParPublico } from '@/app/api/_lib/campanhas-publicas';
+import type { CampanhaPublica } from '@/lib/ln/campanhas';
+import { diaSP } from './dia-sp';
+import { SITE_NAME } from './site';
+
+/** O Google corta o título por volta de 60 a 65 caracteres. */
+export const TITULO_MAX = 65;
+
+/** `<title>` com o nome do site só quando cabe; título longo vai sozinho (o nome do site já aparece no resultado). */
+export function tituloSeo(titulo: string): NonNullable<Metadata['title']> {
+  const comMarca = `${titulo} | ${SITE_NAME}`;
+  return { absolute: comMarca.length <= TITULO_MAX ? comMarca : titulo };
+}
+
+/** Nome do programa como se busca (o nome completo da base traz parênteses e barras). */
+const NOME_CURTO: Readonly<Record<string, string>> = { itau: 'Itaú', caixa: 'Caixa', nubank: 'Nubank', azul: 'Azul', inter: 'Inter', c6: 'C6 Bank', btg: 'BTG' };
+export const nomeCurto = (p: { id: string; nome: string } | null): string | null => (p ? NOME_CURTO[p.id] ?? p.nome : null);
+
+const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+const dia = (iso: string) => diaSP(iso).split('-').reverse().join('/');
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const mesPorExtenso = (iso: string) => { const [a, m] = diaSP(iso).split('-'); return `${MESES[Number(m) - 1]} de ${a}`; };
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+// ---------------------------------------------------------------- páginas de transferência (par)
+
+/** Origem e destino pelo par (`livelo|smiles` da chave); origem `null` = todos os parceiros. */
+export interface NomesDoPar { origem: string | null; destino: string }
+
+export const tituloDoPar = ({ origem, destino }: NomesDoPar): string =>
+  origem ? `Transferir pontos ${origem} para ${destino}: bônus e histórico` : `Bônus de transferência para ${destino}: todos os parceiros`;
+
+/** Mínimo de campanhas da própria origem para a página ter dado que as outras do mesmo destino não têm. */
+export const MIN_PROPRIAS = 3;
+/**
+ * Par que entra no índice: "todos os parceiros" (a página-mãe do destino) ou origem com 3+ campanhas próprias. Os demais só repetem o
+ * histórico geral do destino. Resposta antiga (sem `proprias`) não tira ninguém do índice.
+ */
+export const parIndexavel = (p: { chave: string; proprias?: number }): boolean =>
+  p.chave.split('|')[1] === '*' || p.proprias === undefined || p.proprias >= MIN_PROPRIAS;
+
+export interface TextosDoPar { titulo: string; descricao: string; abertura: string; perguntas: { p: string; r: string }[] }
+
+/** Abertura e perguntas da página do par, só com os números que a própria página mostra. */
+export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
+  const r = d.resumo;
+  const rota = n.origem ? `de ${n.origem} para ${n.destino}` : `para ${n.destino}`;
+  const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
+  const ultima = d.campanhas.find((c) => c.situacao === 'encerrada') ?? null;
+  const agora = vigente
+    ? `Há bônus de transferência ${rota} no ar${vigente.bonus !== null ? `: até ${pct(vigente.bonus)}` : ''}${vigente.ate ? `, válido até ${dia(vigente.ate)}` : ''}.`
+    : `Não há bônus de transferência ${rota} registrado no ar neste momento.`;
+  const anterior = ultima ? `${vigente ? 'A campanha anterior' : 'A última campanha'} foi registrada em ${dia(ultima.vistaEm)}${ultima.bonus !== null ? `, com até ${pct(ultima.bonus)}` : ''}${ultima.todosOsParceiros && n.origem ? ' para todos os parceiros' : ''}.` : null;
+  const media = r && r.campanhas12m > 0
+    ? `Em 12 meses foram ${plural(r.campanhas12m, 'campanha', 'campanhas')}${r.media12m !== null ? `, com bônus médio de ${pct(r.media12m)}` : ''}${r.maximo12m !== null ? ` e máximo de ${pct(r.maximo12m)}` : ''}.` : null;
+  const volta = r?.intervaloDias ? `Uma campanha nova costuma aparecer a cada ${plural(r.intervaloDias, 'dia', 'dias')}.` : null;
+  const junta = (...xs: (string | null)[]) => xs.filter(Boolean).join(' ');
+  const perguntas = [
+    { p: `Tem bônus ${rota} hoje?`, r: junta(agora, anterior) },
+    ...(media ? [{ p: `Qual é o bônus médio ${rota}?`, r: junta(media, r?.campanhasTotal && r.desde && r.mediaTotal != null ? `No histórico desde ${mesPorExtenso(r.desde)}, a média é de ${pct(r.mediaTotal)} em ${plural(r.campanhasTotal, 'campanha', 'campanhas')}.` : null) }] : []),
+    ...(volta ? [{ p: 'Quando costuma voltar?', r: junta(volta, r?.diasDesdeUltima != null ? `A mais recente começou há ${plural(r.diasDesdeUltima, 'dia', 'dias')}.` : null, 'É uma média do histórico, não uma promessa do programa.') }] : []),
+  ];
+  return { titulo: tituloDoPar(n), descricao: junta(agora, media), abertura: junta(agora, media, volta), perguntas };
+}
+
+/** Nomes do par a partir do rótulo e da chave: a chave manda; o rótulo só completa programa fora do cadastro. */
+export function nomesDoPar(d: Pick<ParDetalhe, 'chave' | 'rotulo'>): NomesDoPar {
+  const [, o = '', t = ''] = d.chave.split('|');
+  const [ro = '', rd = ''] = d.rotulo.replace(/^Transferência:\s*/, '').split(/\s*(?:→|->)\s*/);
+  return { origem: o === '*' ? null : nomeCurto({ id: o, nome: ro || o }), destino: nomeCurto({ id: t, nome: rd || t })! };
+}
+
+// ---------------------------------------------------------------- campanhas
+
+/** Título da campanha com mês e ano do início: a mesma combinação volta várias vezes por ano com o mesmo nome. */
+export const tituloCampanha = (c: Pick<CampanhaPublica, 'titulo' | 'inicio'>): string => `${c.titulo} (${mesPorExtenso(c.inicio)})`;
+
+/**
+ * Campanhas no índice. Padrão: todas (LN 2027, Fase 2: o histórico tem valor de busca). Com LN_SEO_CAMPANHAS_REPETIDAS=noindex, das
+ * encerradas só a mais recente de cada combinação fica; ativas e próximas sempre ficam.
+ */
+export const agruparRepetidas = (env: Record<string, string | undefined> = process.env): boolean => env.LN_SEO_CAMPANHAS_REPETIDAS === 'noindex';
+type ParaIndice = Pick<CampanhaPublica, 'slug' | 'chave' | 'inicio' | 'status'>;
+const maisNova = (a: ParaIndice, b: ParaIndice) => b.inicio.localeCompare(a.inicio) || b.slug.localeCompare(a.slug);
+export function campanhasNoIndice<T extends ParaIndice>(lista: readonly T[], agrupar = agruparRepetidas()): T[] {
+  if (!agrupar) return [...lista];
+  const topo = new Map<string, T>();
+  for (const c of lista) { const t = topo.get(c.chave); if (!t || maisNova(c, t) < 0) topo.set(c.chave, c); }
+  return lista.filter((c) => c.status !== 'encerrada' || topo.get(c.chave)?.slug === c.slug);
+}
+
+/** Pares do sitemap. */
+export const paresNoIndice = (pares: readonly ParPublico[]): ParPublico[] => pares.filter(parIndexavel);

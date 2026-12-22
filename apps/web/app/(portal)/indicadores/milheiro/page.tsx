@@ -8,7 +8,7 @@ import { MilheiroProposta } from '../_proposta/detalhes';
 
 export const dynamic = 'force-dynamic';
 const baseMeta: Metadata = {
-  title: 'Termômetro do milheiro',
+  title: 'Valor do milheiro por programa de milhas',
   description: 'Preço do milheiro citado em campanhas e publicações do mercado, por programa: mediana, faixa e tendência das últimas semanas.',
   alternates: { canonical: '/indicadores/milheiro' },
 };

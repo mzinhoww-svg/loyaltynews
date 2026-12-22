@@ -36,6 +36,8 @@ export async function lerCampanhas(): Promise<CampanhasPublicas | null> {
 
 export interface ParDetalhe {
   chave: string; slug: string | null; rotulo: string; campanhas: CampanhaDoPar[];
+  /** Campanhas da própria origem. Ausente em resposta antiga. */
+  proprias?: number;
   resumo: { campanhas12m: number; media12m: number | null; maximo12m: number | null; minimo12m: number | null; intervaloDias: number | null; diasDesdeUltima: number | null; proximoBonus30d: 'baixa' | 'media' | 'alta' | null; veredito: VereditoPublico; vigenteAte: string | null;
     /** Todo o histórico do par (desde jan/2022). Ausente em resposta antiga. */
     campanhasTotal?: number; mediaTotal?: number | null; maximoTotal?: number | null; desde?: string | null } | null;

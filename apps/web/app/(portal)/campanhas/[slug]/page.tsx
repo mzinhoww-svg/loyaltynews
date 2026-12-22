@@ -7,11 +7,14 @@ import { contaLigada } from '../../_lib/conta-ln';
 import { CriarAlerta } from '../../conta/_components/AcoesConta';
 import { jsonLdString } from '../../_lib/jsonld';
 import { breadcrumbLd } from '../../_lib/seo';
+import { campanhasNoIndice, nomesDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../../_lib/seo-textos';
 import { SITE_URL } from '../../_lib/site';
 import { campanhasDeExemplo, lerDetalheCampanha } from '../../_lib/campanhas-ln';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import { dataCurta } from '@/lib/ln/programas';
 import { ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
+import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
+import { pairSlug } from '@ln/intelligence';
 import type { ContextoCampanha } from '@/app/api/_lib/ln-campanhas';
 
 export const dynamic = 'force-dynamic';
@@ -24,11 +27,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = d.campanha;
   const bonus = textoBonus(c);
   return {
-    title: c.titulo,
-    description: `${bonus ? `Bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta campanha.`,
+    title: tituloSeo(tituloCampanha(c)),
+    description: `${c.titulo}: ${bonus ? `bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta combinação.`,
     alternates: { canonical: `/campanhas/${c.slug}` },
     // Encerradas continuam indexáveis (o histórico tem valor de busca). Exemplos nunca.
-    ...(campanhasDeExemplo() ? { robots: { index: false, follow: false } } : {}),
+    // LN_SEO_CAMPANHAS_REPETIDAS=noindex deixa só a encerrada mais recente de cada combinação (seo-textos).
+    ...(campanhasDeExemplo() ? { robots: { index: false, follow: false } } : campanhasNoIndice([c, ...d.historico]).some((x) => x.slug === c.slug) ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -37,6 +41,8 @@ export default async function CampanhaPage({ params }: Props) {
   if (!d) notFound();
   const c = d.campanha;
   const exemplo = campanhasDeExemplo();
+  // página do par (todas as campanhas da mesma transferência), quando o Market Data está no ar
+  const par = !exemplo && c.tipo === 'transfer_bonus' && c.destino && campanhasPublicasAtivas() ? pairSlug(c.chave) : null;
   const bonus = textoBonus(c);
   const programa = (p: CampanhaProg) => (p ? <span className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'nowrap' }}><SeloLogo nome={p.nome} src={logoDoPrograma(p)} />{p.slug ? <Link href={`/programas/${p.slug}`}>{p.nome}</Link> : p.nome}</span> : null);
   const ld = [
@@ -123,6 +129,7 @@ export default async function CampanhaPage({ params }: Props) {
         <Painel titulo="Histórico desta combinação" id="historico">
           {d.historico.length ? <ListaCampanhas campanhas={d.historico} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
         </Painel>
+        {par ? <p><Link href={`/indicadores/transferencias/${par}`}>{tituloDoPar(nomesDoPar({ chave: c.chave, rotulo: `${c.origem?.nome ?? ''} → ${c.destino?.nome ?? ''}` }))}</Link></p> : null}
         <p><Link href="/campanhas">Ver todas as campanhas</Link></p>
       </div>
     </div>

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Listing, parsePage } from '../_components/Listing';
 import { ogImagensDaPagina } from '../_lib/seo-source';
+import { tituloSeo } from '../_lib/seo-textos';
 import { canonicalPaginado, descricaoPaginada, paginaDe, tituloPaginado } from '../_lib/seo';
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
-const TITULO = 'Últimas notícias';
+const TITULO = 'Notícias de programas de fidelidade, pontos e milhas';
 const DESCRICAO = 'Todas as notícias do Loyalty News, da mais recente para a mais antiga.';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ page?: string }> }): Promise<Metadata> {
@@ -15,7 +16,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const descricao = descricaoPaginada(DESCRICAO, page);
   const images = await ogImagensDaPagina();
   return {
-    title: titulo,
+    title: tituloSeo(titulo),
     description: descricao,
     alternates: { canonical },
     openGraph: { title: `${titulo} | Loyalty News`, description: descricao, url: canonical, images },

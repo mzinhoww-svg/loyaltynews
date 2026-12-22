@@ -2,16 +2,22 @@ import type { Metadata } from 'next';
 import { FiltroGrupo, Filtros } from '../_components/Filtros';
 import { WithSidebar } from '../_components/Sidebar';
 import { EmptyState, PageHead, RankedList } from '../_components/ui';
+import { robotsDaLista } from '../_lib/lista-vazia';
 import { getSource } from '../_lib/source';
 import type { TrendingWindow } from '../_lib/types';
 
 // Dinâmica: a fonte api lê com cache 'no-store'; com revalidate o Next congelaria no build a cópia sem API ("Page changed from static to dynamic at runtime").
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: 'Em alta',
-  description: 'As matérias mais lidas do Loyalty News nas últimas 24 horas, 7 e 30 dias.',
-  alternates: { canonical: '/em-alta' },
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ janela?: string }> }): Promise<Metadata> {
+  const total = (await searchParams).janela ? 0 : (await getSource().getTrending('24h')).length;
+  return {
+    title: 'Notícias de fidelidade mais lidas',
+    description: 'As matérias mais lidas do Loyalty News nas últimas 24 horas, 7 e 30 dias.',
+    alternates: { canonical: '/em-alta' },
+    // ranking vazio ou recorte de período: fora do índice
+    ...robotsDaLista(total),
+  };
+}
 
 const WINDOWS: { id: TrendingWindow; label: string }[] = [
   { id: '24h', label: '24h' },
