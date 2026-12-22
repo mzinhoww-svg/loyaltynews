@@ -7,4 +7,4 @@ status: complete
 - [x] Fase 2: títulos (matérias, campanhas, páginas-mãe), listas vazias e filtros
 - [x] Fase 3: links internos nas matérias, campanha → par, tabela do programa, Organização
 - [x] Fase 4: endereço legível da agenda e /llms.txt
-- [ ] Fase 5: testes, revisão independente, publicação e conferência no ar
+- [x] Fase 5: testes, revisão independente, publicação e conferência no ar
