@@ -14,6 +14,7 @@ import {
 } from '@ln/editorial';
 import { ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
+import { fetchLongo } from './fetch-longo';
 
 // ------------------------------------------------------------------------------------------------------------------
 // Flags: o dono liga/desliga; aqui só se LÊ uma lista explícita e restrita (nunca ligar por padrão).
@@ -118,7 +119,8 @@ export interface OpenCodeOptions { apiKey: string; baseUrl?: string; fetchImpl?:
 export const ehModeloOpenCode = (model: string): boolean => !normalizeModelId(model).startsWith('claude-');
 
 async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest, maxTokens: number): Promise<ChatResult> {
-  const f = o.fetchImpl ?? fetch;
+  // sem fetchImpl: fetchLongo (o fetch nativo cai em 300 s sem cabeçalhos, antes do prazo de 10 min)
+  const f = o.fetchImpl ?? (fetchLongo as unknown as typeof fetch);
   const vazio: ChatResult = { ok: true, provider: OPENCODE_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: 0 } };
   const avisa = (motivo: string) => o.log?.(`[workers] OpenCode Go: ${model} ${req.taskClass} sem saída útil (${motivo})`);
   // DeepSeek Pro leva minutos em checagem longa: 10 min por tentativa e uma nova tentativa em queda de rede, tempo esgotado ou 5xx
@@ -137,7 +139,8 @@ async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest,
         signal: AbortSignal.timeout(o.timeoutMs ?? 600_000),
       });
     } catch (e) {
-      avisa(`tentativa ${tentativa}: ${e instanceof Error ? e.name : 'erro de rede'}`);
+      const causa = e instanceof Error ? ((e as { cause?: { code?: string } }).cause?.code ?? (e as { code?: string }).code) : undefined;
+      avisa(`tentativa ${tentativa}: ${e instanceof Error ? e.name : 'erro de rede'}${causa ? ` ${causa}` : ''}`);
       continue;
     }
     if (res.status === 429 || res.status === 402) return { ok: false, refusal: 'budget_exhausted', detail: `OpenCode Go: franquia ou limite atingido (HTTP ${res.status})` };
