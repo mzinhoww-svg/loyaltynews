@@ -111,7 +111,7 @@ export default async function MidiaKitPage() {
         <p className="pt-kicker pt-kicker--signal">Mídia kit · Proposta comercial</p>
         <h1 id="mk-h">Quem decide o futuro da fidelidade precisa estar bem informado.</h1>
         <p>Conecte sua marca ao público que acompanha programas de fidelidade, bancos, varejo, companhias aéreas e tecnologia.</p>
-        <p className="pt-no-print">
+        <p className="pt-no-print pt-botoes">
           {formulario ? (
             <a href="#proposta" className="ln-btn ln-btn--primary" data-testid="mk-cta-primary">Solicitar proposta</a>
           ) : (

@@ -33,7 +33,7 @@ export default async function EmAltaPage({ searchParams }: { searchParams: Promi
     <>
       <PageHead
         title="Em alta"
-        lead="Mais lidas, por leituras qualificadas e deduplicadas. Quando o histórico é insuficiente, não simulamos popularidade."
+        lead="As matérias mais abertas no portal em cada período, pela nossa contagem de visitas."
         crumbs={[{ label: 'Em alta' }]}
       />
       <Filtros rotulo="Período do ranking">
@@ -50,7 +50,7 @@ export default async function EmAltaPage({ searchParams }: { searchParams: Promi
             <RankedList items={items} headingLevel={2} />
           ) : (
             <EmptyState title="Ranking em formação">
-              O ranking de mais lidas depende de matérias publicadas e de histórico de leitura suficiente. Nada é simulado.
+              Ainda não há visitas suficientes neste período para montar o ranking.
             </EmptyState>
           )}
         </div>

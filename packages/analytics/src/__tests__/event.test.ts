@@ -30,6 +30,16 @@ describe('normalizePath', () => {
     assert.equal(normalizePath('/materia/a-b?utm_source=linkedin'), '/materia/a-b');
   });
 
+  test('slug longo de matéria não vira :id (é o endereço público da matéria)', () => {
+    const slug = '/noticia/cade-lanca-em-portugues-estudo-sobre-dados-e-concorrencia-digital';
+    assert.equal(normalizePath(slug), slug);
+    assert.equal(normalizePath('/noticia/vendas-do-turismo-sobem-22-54-em-novembro-mas-acumulado-de-2026-cai'), '/noticia/vendas-do-turismo-sobem-22-54-em-novembro-mas-acumulado-de-2026-cai');
+    assert.equal(normalizePath('/k/a8f3k2l9x-q7w2e5r8t-z1x4c6v9b-m2n5b8v1c-p3o6i9u2y-l5k8'), '/k/:id', 'chave com hífens continua :id');
+    const t0 = Date.now();
+    assert.equal(normalizePath('/' + 'aa'.repeat(500) + '!'), '/:id');
+    assert.equal(normalizePath('/' + 'aa-'.repeat(300) + '!'), '/:id');
+    assert.ok(Date.now() - t0 < 100, 'endereço longo e malicioso não trava o servidor');
+  });
   test('troca por :id o que parece identificador: e-mail, CPF/telefone, UUID, hexadecimal, token longo', () => {
     assert.equal(normalizePath('/usuario/joao@exemplo.com'), '/usuario/:id');
     assert.equal(normalizePath('/usuario/joao%40exemplo.com'), '/usuario/:id');

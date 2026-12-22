@@ -564,7 +564,7 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 /* ---------------------------------------------------------------------------------------------------------------------------
    Parte 6. Telas novas (LN 2027): pilha da tela, linha de campos, ajuda curta, formulário por seções e barra de ações fixa.
    --------------------------------------------------------------------------------------------------------------------------- */
-.lnk-tela { display: grid; gap: 20px; font-family: var(--fonte-ln); color: var(--tinta-1); }
+.lnk-tela { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; font-family: var(--fonte-ln); color: var(--tinta-1); }
 .lnk-form { display: grid; gap: 16px; }
 .lnk-campos-linha { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
 .lnk-ajuda { display: block; margin: 2px 0 0; font-size: 0.8125rem; color: var(--tinta-3); }

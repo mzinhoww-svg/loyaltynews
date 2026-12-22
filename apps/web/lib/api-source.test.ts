@@ -135,10 +135,15 @@ describe('cliente da API pública', () => {
     expect(flash.total).toBe(2);
   });
 
-  it('em alta é vazio (sem ranking real) e busca vazia não chama a API', async () => {
+  it('em alta pede o ranking da janela à API e, com menos de 3 matérias, fica vazio', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ data: [], total: 0 }), { status: 200 }));
+    const api = createApiSlice('http://api.test', f as unknown as typeof fetch);
+    expect(await api.getTrending('7d')).toEqual([]);
+    expect(String((f.mock.calls as unknown[][])[0]![0])).toContain('maisLidas=7d');
+  });
+  it('busca vazia não chama a API', async () => {
     const f = vi.fn();
     const api = createApiSlice('http://api.test', f as unknown as typeof fetch);
-    expect(await api.getTrending('24h')).toEqual([]);
     expect((await api.search('   ')).total).toBe(0);
     expect(f).not.toHaveBeenCalled();
   });

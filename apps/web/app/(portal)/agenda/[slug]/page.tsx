@@ -96,7 +96,7 @@ export default async function EventPage({ params }: Props) {
               </>
             )}
           </dl>
-          <p style={{ marginTop: 16 }}>
+          <p className="pt-botoes" style={{ marginTop: 16 }}>
             {ev.officialUrl && (
               <>
                 <a className="ln-btn ln-btn--primary" href={ev.officialUrl} rel="noopener noreferrer" target="_blank">Página oficial do evento</a>{' '}

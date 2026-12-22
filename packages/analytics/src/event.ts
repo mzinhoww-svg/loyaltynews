@@ -30,6 +30,13 @@ export const MAX_NORMALIZED_PATH = 120;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX_TOKEN_RE = /^[0-9a-f]{16,}$/i;
+/** Trecho de slug: palavra, número de até 5 dígitos ou misto curto ("g20", "b2b"). Chave ou sessão tem trechos mistos longos. */
+const TRECHO_DE_SLUG_RE = /^(?:[a-z]{1,24}|\d{1,5}|[a-z0-9]{1,4})$/;
+/** Slug de matéria (4 trechos ou mais separados por hífen): endereço público do próprio portal, não identificador. */
+const ehSlug = (s: string): boolean => {
+  const trechos = s.split('-'); // trecho a trecho: uma expressão só, com repetição aninhada, travaria em segmento longo
+  return trechos.length >= 4 && trechos.every((t) => TRECHO_DE_SLUG_RE.test(t));
+};
 const SAFE_SEGMENT_RE = /^[a-z0-9][a-z0-9._~-]*$/;
 
 /**
@@ -53,7 +60,7 @@ export function normalizePath(raw: string): string | null {
     if (s.includes('@')) return ':id';
     if (/\d{6,}/.test(s)) return ':id';
     if (UUID_RE.test(s) || HEX_TOKEN_RE.test(s)) return ':id';
-    if (s.length > 48) return ':id';
+    if (s.length > 48 && !ehSlug(s)) return ':id';
     // token longo misto (letras e dígitos sem hífen), típico de chave/sessão
     if (s.length >= 24 && /[a-z]/.test(s) && /\d/.test(s) && !s.includes('-')) return ':id';
     if (!SAFE_SEGMENT_RE.test(s)) return ':id';

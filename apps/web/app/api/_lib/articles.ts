@@ -2,7 +2,7 @@
 // Regras: publicar só a partir de `aprovado`, com recibo da versão atual (hash do conteúdo igual), pela
 // papel com permissão `publish` (a identidade de publicação do recibo é o canal `portal`, ADR-017 §5). Conteúdo publicado é imutável;
 // `corrigido` registra errata (nota) sobre a versão publicada; corrigir o texto exige despublicar → rascunho.
-import { and, asc, count, desc, eq, ilike, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, like, ne, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { schema } from '@ln/db';
 import { canTransition, imageLabel, isImagePublishable, readingTimeMinutes, ContentType, ImageRights, type ArticleStatus } from '@ln/contracts';
@@ -490,12 +490,34 @@ const HAS_SOURCE = sql`EXISTS (
 export const publicArticlesWhere = (...extra: Array<ReturnType<typeof eq> | undefined>) =>
   and(inArray(schema.articles.status, [...PUBLIC_STATUS]), sql`${schema.articles.classeDeDado} = 'public'`, HAS_SOURCE, notInArray(schema.articles.slug, [...SLUGS_REPETIDOS]), ...extra);
 
+/** Janelas de "Em alta", em dias de calendário (Brasília) contando hoje: a contagem é por dia, então 24h = hoje e ontem. */
+const DIAS_DA_JANELA = { '24h': 2, '7d': 7, '30d': 30 } as const;
+/** Mínimo de leituras para entrar no ranking: uma visita só não é "em alta". */
+const LEITURAS_MINIMAS = 2;
+
+/** Slugs mais lidos na janela, do maior para o menor (contagem própria, agregada e sem dado pessoal). Os números não saem na API. */
+async function maisLidas(db: Db, janela: keyof typeof DIAS_DA_JANELA, now: Date): Promise<string[]> {
+  const t = schema.analyticsPageViews;
+  const desde = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(now.getTime() - (DIAS_DA_JANELA[janela] - 1) * 86_400_000));
+  const total = sql<number>`sum(${t.views})::int`;
+  const linhas = await db
+    .select({ path: t.path })
+    .from(t)
+    .where(and(gte(t.day, desde), like(t.path, '/noticia/%'), ne(t.path, '/noticia/:id')))
+    .groupBy(t.path)
+    .having(gte(total, LEITURAS_MINIMAS))
+    .orderBy(desc(total), asc(t.path))
+    .limit(100);
+  return linhas.map((l) => l.path.slice('/noticia/'.length));
+}
+
 export const publicListArticles: RouteFn = async (_req, c) => {
   // `tipo` (tipo de conteúdo: noticia, flash, analise…) combina com editoria, q, limit e offset; o `total` já reflete todos os filtros
   // `q` aparado antes do teto de 100: só espaços vira vazio (400, nunca "lista tudo que tem espaço"); " milhas " busca "milhas"
   const PublicQ = z.string().trim().min(1).max(100).optional();
-  const q = parse(ArticleQuery.pick({ editoria: true }).extend({ q: PublicQ, tipo: ContentType.optional() }).extend(Paging.shape), queryObject(c.url));
-  const like = q.q ? `%${q.q.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const q = parse(ArticleQuery.pick({ editoria: true }).extend({ q: PublicQ, tipo: ContentType.optional(), maisLidas: z.enum(['24h', '7d', '30d']).optional() }).extend(Paging.shape), queryObject(c.url));
+  const ranking = q.maisLidas ? await maisLidas(c.deps.db, q.maisLidas, c.deps.now()) : null;
+  const termo = q.q ? `%${q.q.replace(/[%_\\]/g, '\\$&')}%` : null;
   const where = and(
     inArray(schema.articles.status, [...PUBLIC_STATUS]),
     sql`${schema.articles.classeDeDado} = 'public'`,
@@ -504,13 +526,18 @@ export const publicListArticles: RouteFn = async (_req, c) => {
     notInArray(schema.articles.slug, [...SLUGS_REPETIDOS]), // a repetida leva para a que ficou
     q.editoria ? eq(schema.articles.editoria, q.editoria) : undefined,
     q.tipo ? eq(schema.articles.tipoConteudo, q.tipo) : undefined,
-    like ? or(ilike(schema.articles.titulo, like), ilike(schema.articles.resumo, like)) : undefined, // a busca casa título OU resumo
+    ranking ? inArray(schema.articles.slug, ranking) : undefined,
+    termo ? or(ilike(schema.articles.titulo, termo), ilike(schema.articles.resumo, termo)) : undefined, // a busca casa título OU resumo
   );
   const rows = await c.deps.db
     .select()
     .from(schema.articles)
     .where(where)
-    .orderBy(desc(schema.articles.publicadoEm), asc(schema.articles.id))
+    .orderBy(
+      ...(ranking?.length ? [sql`array_position(ARRAY[${sql.join(ranking.map((s) => sql`${s}`), sql`, `)}]::text[], ${schema.articles.slug})`] : []),
+      desc(schema.articles.publicadoEm),
+      asc(schema.articles.id),
+    )
     .limit(q.limit)
     .offset(q.offset);
   const [total] = await c.deps.db.select({ n: count() }).from(schema.articles).where(where);

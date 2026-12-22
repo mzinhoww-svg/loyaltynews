@@ -228,6 +228,8 @@ export type ApiSlice = Pick<PortalSource, 'getHighlights' | 'getTrending' | 'get
 
 const emptyPage = (page: number, pageSize: number, unavailable = false): Page<Article> => ({ items: [], page, pageSize, total: 0, ...(unavailable ? { unavailable: true } : {}) });
 
+/** Menos matérias que isto não formam um ranking. */
+const MINIMO_EM_ALTA = 3;
 /** Tempo máximo de espera pela API pública: página lenta não pode travar o portal. */
 const API_TIMEOUT_MS = 5000;
 /** Intervalo mínimo entre logs do mesmo tipo (a API fora do ar não pode inundar o log a cada requisição). */
@@ -332,9 +334,10 @@ export function createApiSlice(baseUrl: string, fetchImpl: typeof fetch = fetch)
     async getHighlights() {
       return (await page({ pageSize: 6 })).items;
     },
-    // Sem ranking de leitura real não há "em alta": estado vazio honesto (nada é simulado).
-    async getTrending() {
-      return [];
+    // Ranking pela contagem de leituras do próprio portal. Com menos de 3 matérias não há ranking: estado vazio honesto, nada é simulado.
+    async getTrending(janela) {
+      const r = await list({ limit: 10, offset: 0, maisLidas: janela });
+      return r.items.length >= MINIMO_EM_ALTA ? r.items.map(mapListItem) : [];
     },
     getLatest: (q) => page(q ?? {}),
     async getArticle(slug) {
