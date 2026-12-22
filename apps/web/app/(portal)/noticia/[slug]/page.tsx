@@ -2,7 +2,8 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { BlocoNewsletter, Breadcrumb } from '@ln/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { materiaQueFicou } from '@/lib/materias-unificadas';
 import { Fragment, cache } from 'react';
 import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
@@ -62,6 +63,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
+  const ficou = materiaQueFicou(slug);
+  if (ficou) permanentRedirect(`/noticia/${ficou}`);
   const src = getSource();
   const { article: a, unavailable } = await loadArticle(slug);
   if (!a && unavailable) {
