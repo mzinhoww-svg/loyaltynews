@@ -8,9 +8,10 @@ import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { Arrow, MockTag, PageHead, Section } from '../../_components/ui';
 import { materiasDoEvento } from '../../_lib/acervo';
-import { eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
+import { descricaoEvento, eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
 import { jsonLdString } from '../../_lib/jsonld';
 import { lerOutrosEventos } from '../../_lib/outros-eventos';
+import { trilhaLd } from '../../_lib/seo';
 import { metadadosPagina } from '../../_seo/paginas';
 import { getSource } from '../../_lib/source';
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!ev) return { title: unavailable ? 'Agenda' : 'Evento não encontrado', robots: { index: false } };
   return metadadosPagina({
     title: tituloEvento(ev),
-    description: resumoEvento(ev),
+    description: descricaoEvento(ev),
     path: `/agenda/${encodeURIComponent(ev.slug)}`,
     noindex: ev.mock,
   });
@@ -71,6 +72,7 @@ export default async function EventPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(trilhaLd([{ label: 'Agenda', href: '/agenda' }, { label: ev.title }])) }} />
       <PageHead title={ev.title} crumbs={[{ label: 'Agenda', href: '/agenda' }, { label: ev.title }]} />
       <WithSidebar>
         <div>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { EmptyState, PageHead } from '../../_components/ui';
+import { PaginaLd } from '../../_components/PaginaLd';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { diaTxt, lerCartoes, reaisTxt } from '../../_lib/campanhas';
 import { propostaDe } from '../_proposta/ativa';
@@ -24,9 +25,11 @@ export default async function CartoesPage({ searchParams }: { searchParams?: Pro
   const d = await lerCartoes();
   const sp = (await searchParams) ?? {};
   const proposta = propostaDe(sp.proposta);
-  if (proposta) return <CartoesProposta p={proposta} d={d} programa={String(sp.programa ?? '').slice(0, 60)} />;
+  const ld = <PaginaLd nome="Cartões que mais pontuam" path="/indicadores/cartoes" trilha={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Cartões' }]} />;
+  if (proposta) return <>{ld}<CartoesProposta p={proposta} d={d} programa={String(sp.programa ?? '').slice(0, 60)} /></>;
   return (
     <>
+      {ld}
       <PageHead
         title="Cartões que mais pontuam"
         lead="Pontos por dólar gasto, conferidos na página de cada emissor. Desempate pela anuidade menor. Confira sempre as condições no site do banco antes de pedir o cartão."

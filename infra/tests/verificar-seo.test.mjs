@@ -16,7 +16,7 @@ const STREAMING = readFileSync(new URL('../scripts/fixtures/seo-streaming.html',
 const boa = (caminho, troca = {}) => ({
   caminho, url: SITE + caminho, tipo: tipoDaPagina(caminho), lastmod: '2026-12-01', status: 200, tempos: [100],
   titulo: `Título de ${caminho}`, descricao: `Descrição de ${caminho} `.padEnd(100, 'x'), robots: 'index, follow', xRobots: null, canonica: SITE + caminho,
-  ogImagem: `${SITE}/og/propria.png`, h1: 1, jsonLd: [null], imagens: [], links: [], ...troca,
+  ogImagem: `${SITE}/og/propria.png`, h1: 1, jsonLd: [null], tiposLd: [], imagens: [], links: [], ...troca,
 });
 const achadosDe = (regra, paginas, completo = true) => aplicarRegras({ paginas: [paginas].flat(), completo, soRegras: [regra] }).achados;
 const acusa = (regra, troca, caminho = '/x') => achadosDe(regra, boa(caminho, troca)).length === 1;
@@ -97,6 +97,16 @@ test('JSON-LD inválido reprova; válido passa', () => {
   const ler = (bloco) => extrairPagina(`<script type="application/ld+json">${bloco}</script>`, { url: SITE }).jsonLd;
   assert.deepEqual(ler('{"nome":"a \\u003c b"}'), [null]);
   assert.ok(acusa('json-ld', { jsonLd: ler('{"nome":}') }));
+});
+
+test('JSON-LD por tipo de página: acusa o que falta, aceita o que sobra e não cobra tipo sem expectativa', () => {
+  const tiposDe = (...blocos) => extrairPagina(blocos.map((b) => `<script type="application/ld+json">${JSON.stringify(b)}</script>`).join(''), { url: SITE }).tiposLd;
+  assert.deepEqual(tiposDe({ '@graph': [{ '@type': 'Event' }, { '@type': ['WebPage', 'FAQPage'] }] }, [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem' }] }]), ['Event', 'WebPage', 'FAQPage', 'BreadcrumbList']);
+  assert.deepEqual(extrairPagina('<script type="application/ld+json">{torto</script><script type="application/ld+json">null</script>', { url: SITE }).tiposLd, []);
+  assert.equal(achadosDe('json-ld-tipos', boa('/agenda/a', { tiposLd: ['Event'] }))[0].valor, 'falta BreadcrumbList');
+  assert.ok(!acusa('json-ld-tipos', { tiposLd: ['BreadcrumbList', 'Dataset'] }, '/indicadores/transferencias/a'));
+  assert.ok(acusa('json-ld-tipos', { tiposLd: ['WebPage', 'BreadcrumbList'] }, '/sobre'));
+  assert.ok(!acusa('json-ld-tipos', { tiposLd: [] }, '/pagina-nova'));
 });
 
 test('imagem de compartilhamento: só os tipos de item com imagem própria', () => {

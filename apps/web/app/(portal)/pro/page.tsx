@@ -7,6 +7,7 @@ import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { ROTULO_ESTADO, SEMPRE_ABERTO, SO_NO_PRO, produtosDaVitrine, type ProdutoVitrine } from '@/lib/ln/pro-vitrine';
 import { PageHead } from '../_components/ui';
+import { PaginaLd } from '../_components/PaginaLd';
 import { metadadosPagina } from '../_seo/paginas';
 import { campanhasLigadas } from '../_lib/campanhas-ln';
 import { EventosLn } from '../programas/_components/EventosLn';
@@ -21,6 +22,8 @@ export const dynamic = 'force-dynamic';
 
 const TITULO = 'LoyaltyNews Pro';
 const LEAD = 'A inteligência de fidelidade do Brasil, com fonte e data em cada número.';
+
+const TRILHA = [{ label: 'Pro' }];
 
 const proLigado = () => runtimeFlags().lnPro === true;
 
@@ -94,7 +97,8 @@ export default async function ProPage() {
   return (
     <div data-estilo="ln" className="lnk-tela lnpro-vitrine">
       <EventosLn evento="pro_vitrine_vista" />
-      <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Pro' }]} />
+      <PaginaLd nome={TITULO} descricao={LEAD} path="/pro" trilha={TRILHA} />
+      <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
 
       <p className="lnpro-faixa" role="note">
         <Icone nome="star" tamanho={18} />

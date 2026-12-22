@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
 import { formatDate } from '../../_lib/format';
 import { SeloLogo } from '@ln/ui';
+import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
+import { tituloSeo } from '../../_lib/seo-textos';
 import { lerExecutivo, mesTxt } from '../../_lib/executivos';
 import { logoEmpresa } from '../../_lib/executivos-marcas';
 import { Foto } from '../_foto';
@@ -19,8 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!x) return { title: 'Página não encontrada' };
   const quem = [x.cargo, x.empresa].filter(Boolean).join(' · ');
   return {
-    title: `${x.nome}${quem ? ` — ${quem}` : ''}`,
-    description: x.resumo ?? `Trajetória profissional de ${x.nome} e notícias da Loyalty News que o citam.`,
+    title: tituloSeo(primeiroQueCabe([quem, x.empresa, x.cargo].filter(Boolean).map((q) => `${x.nome} — ${q}`).concat(x.nome))),
+    description: descricaoSeo(x.resumo ?? '', `Trajetória profissional de ${x.nome} e notícias da Loyalty News que o citam.`),
     alternates: { canonical: `/executivos/${x.id}` },
   };
 }

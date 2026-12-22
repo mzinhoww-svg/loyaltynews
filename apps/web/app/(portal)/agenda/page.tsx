@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { WithSidebar } from '../_components/Sidebar';
 import { ErrorState } from '../_components/states';
 import { EventRow } from '../_components/EventRow';
+import { PaginaLd } from '../_components/PaginaLd';
 import { AdSlot, EmptyState, PageHead } from '../_components/ui';
 import { isUpcoming, noon } from '../_lib/events';
 import { formatDate } from '../_lib/format';
@@ -34,6 +35,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   });
   return { ...base, ...robotsDoFiltro([sp.filtro, sp.regiao, sp.cidade, sp.mes, sp.segmento]) };
 }
+
+const TITULO = 'Agenda';
+const LEAD = 'Eventos do mercado de fidelidade, viagens, varejo e pagamentos, com data, local e link da fonte.';
+const TRILHA = [{ label: TITULO }];
 
 interface AgendaBusca {
   filtro?: string;
@@ -120,6 +125,7 @@ async function AgendaList({ atual, ln }: { atual: AgendaBusca; ln?: boolean }) {
 
   return (
     <div>
+      <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/agenda" trilha={TRILHA} itens={list.unavailable ? [] : [...upcoming, ...past].map((e) => ({ nome: e.title, path: `/agenda/${encodeURIComponent(e.slug)}` }))} />
       {list.unavailable && ln ? (
         <EstadoErro href={hrefFiltro(filtro, {})}>
           <strong>Não conseguimos carregar a agenda agora.</strong> A agenda não respondeu. Isso não significa que não haja eventos: tente novamente em instantes.
@@ -176,9 +182,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
     <div data-estilo={ln ? 'ln' : undefined} style={{ display: 'contents' }}>
       <AdSlot slot="topo" />
       <PageHead
-        title="Agenda"
-        lead="Eventos do mercado de fidelidade, viagens, varejo e pagamentos, com data, local e link da fonte."
-        crumbs={[{ label: 'Agenda' }]}
+        title={TITULO}
+        lead={LEAD}
+        crumbs={TRILHA}
       />
       <WithSidebar>
         {/* Sem Suspense/esqueleto: sem JavaScript o esqueleto ficava no lugar da lista (decisão do PM sobre a recomendação da UI/UX). */}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { EmptyState, PageHead } from '../../_components/ui';
+import { PaginaLd } from '../../_components/PaginaLd';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { brlTxt, diaTxt, lerMilheiro } from '../../_lib/campanhas';
 import { propostaDe } from '../_proposta/ativa';
@@ -23,9 +24,11 @@ export default async function MilheiroPage({ searchParams }: { searchParams?: Pr
   if (!campanhasPublicasAtivas()) notFound();
   const d = await lerMilheiro();
   const proposta = propostaDe((await searchParams)?.proposta);
-  if (proposta) return <MilheiroProposta p={proposta} d={d} />;
+  const ld = <PaginaLd nome="Termômetro do milheiro" path="/indicadores/milheiro" trilha={[{ label: 'Market Data', href: '/indicadores' }, { label: 'Milheiro' }]} />;
+  if (proposta) return <>{ld}<MilheiroProposta p={proposta} d={d} /></>;
   return (
     <>
+      {ld}
       <PageHead
         title="Termômetro do milheiro"
         lead="Preço do milheiro citado em campanhas e publicações do mercado. Não é cotação nem preço de venda: é o valor por mil milhas que aparece nas ofertas, por programa."

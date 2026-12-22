@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from './format';
 import type { EventItem } from './types';
+import { descricaoSeo, primeiroQueCabe } from './corte-texto';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,12 +34,13 @@ export function eventWhere(ev: EventItem): string {
   return ev.place ?? ev.city ?? 'Local a confirmar';
 }
 
-/** Título de busca do evento: nome, ano (se o nome ainda não traz) e onde. */
+/** Título de busca do evento: nome, ano (se o nome ainda não traz) e onde. Nome longo dispensa o final e, depois, os parênteses. */
 export function tituloEvento(ev: EventItem): string {
   const ano = ev.startsAt.slice(0, 4);
   const nome = ev.title.includes(ano) ? ev.title : `${ev.title} ${ano}`;
-  if (ev.onlineDeclared === true) return `${nome}: data e como participar`;
-  return ev.city && !nome.toLowerCase().includes(ev.city.toLowerCase()) ? `${nome} em ${ev.city}: data e local` : `${nome}: data e local`;
+  const comOnde = !ev.onlineDeclared && ev.city && !nome.toLowerCase().includes(ev.city.toLowerCase()) ? `${nome} em ${ev.city}` : nome;
+  const final = ev.onlineDeclared === true ? ': data e como participar' : ': data e local';
+  return primeiroQueCabe([comOnde + final, comOnde, comOnde.replace(/ \([^)]+\)/g, ''), nome]);
 }
 
 /** Uma frase com o que a fonte publicou: quando, onde e quem organiza. */
@@ -47,3 +49,6 @@ export function resumoEvento(ev: EventItem): string {
   const onde = ev.onlineDeclared === true ? ', online' : ev.place ?? ev.city ? `, em ${ev.place ?? ev.city}` : '';
   return `${ev.title} ${verbo} ${eventWhen(ev)}${onde}${ev.organizer ? `. Organização: ${ev.organizer}` : ''}.`;
 }
+
+/** Meta description do evento: a frase da página; se ela for curta, diz o que mais a página traz. */
+export const descricaoEvento = (ev: EventItem): string => descricaoSeo(resumoEvento(ev), ev.onlineDeclared === true ? 'Veja data e como participar.' : 'Veja data, local e como adicionar ao calendário.');

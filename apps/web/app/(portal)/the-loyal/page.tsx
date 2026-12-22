@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { EmptyState, PageHead } from '../_components/ui';
+import { PaginaLd } from '../_components/PaginaLd';
 import { formulariosAtivos } from '@/lib/portal-formularios';
 import Link from 'next/link';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
@@ -7,10 +8,13 @@ import { TheLoyalCancelar, TheLoyalForm } from './TheLoyalForm';
 
 export const dynamic = 'force-dynamic';
 
+const LEAD = 'Inteligência de mercado para começar o dia: curadoria sobre fidelização, pontos, bancos, tecnologia, varejo e viagens.';
+const TRILHA = [{ label: 'The Loyal' }];
+
 export function generateMetadata(): Metadata {
   return {
     title: 'The Loyal — newsletter',
-    description: 'The Loyal: inteligência de mercado para começar o dia.',
+    description: `Newsletter The Loyal. ${LEAD}`,
     alternates: { canonical: '/the-loyal' },
     robots: formulariosAtivos() ? undefined : { index: false, follow: true },
   };
@@ -22,10 +26,11 @@ export default function TheLoyalPage() {
   const aberta = formulariosAtivos();
   return (
     <>
+      <PaginaLd nome="The Loyal" descricao={LEAD} path="/the-loyal" trilha={TRILHA} />
       <PageHead
         title="The Loyal"
-        lead="Inteligência de mercado para começar o dia: curadoria sobre fidelização, pontos, bancos, tecnologia, varejo e viagens."
-        crumbs={[{ label: 'The Loyal' }]}
+        lead={LEAD}
+        crumbs={TRILHA}
       />
       {aberta ? (
         <>

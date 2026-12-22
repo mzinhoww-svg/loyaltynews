@@ -20,10 +20,11 @@ import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
 import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
-import { breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
+import { autorLd, breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
 import { regrasDeLink } from '../../_lib/links-materia';
 import { lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { tituloSeo } from '../../_lib/seo-textos';
+import { descricaoSeo, tituloCurtoMateria } from '../../_lib/corte-texto';
 import { ofertaEncerradaEm } from '../../_lib/oferta-encerrada';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
@@ -45,8 +46,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/noticia/${a.slug}`;
   const imagem = ogImagemDaMateria(a);
   return {
-    title: tituloSeo(a.title),
-    description: a.summary,
+    title: tituloSeo(tituloCurtoMateria(a.title)),
+    description: descricaoSeo(a.summary ?? '', a.subtitle ?? a.body[0]?.text),
     alternates: { canonical: url },
     // Conteúdo MOCK nunca deve ser indexado. Sem `robots` a matéria HERDA o do layout (index,follow + prévia grande em produção indexável; noindex fora):
     // `robots: undefined` sobrescrevia o do layout e a matéria ficava sem a meta.
@@ -105,7 +106,7 @@ export default async function ArticlePage({ params }: Props) {
     datePublished: a.publishedAt,
     dateModified: a.updatedAt ?? a.publishedAt,
     articleSection: editoriaName(a.editoriaSlug),
-    author: { '@type': 'Organization', name: a.authorLabel },
+    author: autorLd(a.authorLabel),
     publisher: PUBLISHER_LD,
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/noticia/${a.slug}` },
     url: `${SITE_URL}/noticia/${a.slug}`,

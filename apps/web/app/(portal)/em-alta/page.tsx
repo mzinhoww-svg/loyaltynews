@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { FiltroGrupo, Filtros } from '../_components/Filtros';
 import { WithSidebar } from '../_components/Sidebar';
+import { PaginaLd } from '../_components/PaginaLd';
 import { EmptyState, PageHead, RankedList } from '../_components/ui';
 import { robotsDaLista } from '../_lib/lista-vazia';
 import { getSource } from '../_lib/source';
@@ -19,6 +20,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   };
 }
 
+const TITULO = 'Em alta';
+const LEAD = 'As matérias mais abertas no portal em cada período, pela nossa contagem de visitas.';
+const TRILHA = [{ label: TITULO }];
+
 const WINDOWS: { id: TrendingWindow; label: string }[] = [
   { id: '24h', label: '24h' },
   { id: '7d', label: '7 dias' },
@@ -31,11 +36,8 @@ export default async function EmAltaPage({ searchParams }: { searchParams: Promi
   const items = await getSource().getTrending(win);
   return (
     <>
-      <PageHead
-        title="Em alta"
-        lead="As matérias mais abertas no portal em cada período, pela nossa contagem de visitas."
-        crumbs={[{ label: 'Em alta' }]}
-      />
+      <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/em-alta" trilha={TRILHA} itens={items.map((a) => ({ nome: a.title, path: `/noticia/${a.slug}` }))} />
+      <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
       <Filtros rotulo="Período do ranking">
         <FiltroGrupo
           rotulo="Período"

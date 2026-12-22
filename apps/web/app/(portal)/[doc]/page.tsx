@@ -4,10 +4,15 @@ import { notFound } from 'next/navigation';
 import { LinkEmail, comEmails } from '../_components/Email';
 import { Arrow, PageHead } from '../_components/ui';
 import { CONTATO_EMAIL } from '../_lib/contato';
+import { PaginaLd } from '../_components/PaginaLd';
+import { descricaoSeo } from '../_lib/corte-texto';
+import type { TipoDePagina } from '../_lib/seo';
 import { INFO_DOCS, INFO_SLUGS } from '../_lib/institutional';
 import { PedidoTitularForm } from '../_titular/PedidoTitularForm';
 
 type Props = { params: Promise<{ doc: string }> };
+
+const TIPO: Readonly<Record<string, TipoDePagina>> = { sobre: 'AboutPage', contato: 'ContactPage' };
 
 
 export function generateStaticParams() {
@@ -18,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { doc } = await params;
   const d = INFO_DOCS[doc];
   if (!d) return {};
-  return { title: d.title, description: d.lead, alternates: { canonical: `/${d.slug}` } };
+  return { title: d.title, description: descricaoSeo(d.descricao ?? d.lead), alternates: { canonical: `/${d.slug}` } };
 }
 
 export default async function InfoPage({ params }: Props) {
@@ -27,6 +32,7 @@ export default async function InfoPage({ params }: Props) {
   if (!d) notFound();
   return (
     <article className="pt-article">
+      <PaginaLd tipo={TIPO[d.slug]} nome={d.title} descricao={d.lead} path={`/${d.slug}`} trilha={[{ label: d.title }]} />
       <PageHead title={d.title} lead={d.lead} crumbs={[{ label: d.title }]} />
       {d.draftNotice && (
         <p className="pt-panel" role="note" data-testid="draft-notice">
