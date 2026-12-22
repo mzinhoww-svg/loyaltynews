@@ -128,6 +128,7 @@ describe('checagem de relevância: leitura do veredito', () => {
     expect(parseImageVerdict('{"veredito":"aceita","motivo":"avião da Latam"}')).toEqual({ fits: true, kind: 'ok', reason: 'avião da Latam' });
     expect(parseImageVerdict('ok ```json\n{"veredito":"não_é_foto","motivo":"banner de evento"}\n```')).toMatchObject({ fits: false, kind: 'not_a_photo' });
     expect(parseImageVerdict('{"veredito":"sem_relacao","motivo":"x"}')).toMatchObject({ fits: false, kind: 'off_topic' });
+    expect(parseImageVerdict('{"veredito":"arte_do_assunto","motivo":"x"}')).toMatchObject({ fits: false, kind: 'source_art' });
     expect(parseImageVerdict('não sei')).toBeNull();
     expect(parseImageVerdict('{"veredito":"talvez"}')).toBeNull();
   });

@@ -139,6 +139,7 @@ describe('banco de imagens: ganchos da Fábrica', () => {
       const bank = new PgImageBank(t.db as unknown as Db);
       const lines: string[] = [];
       const BANNER = 'https://img.fonte.example/forum-arte.jpg';
+      const ARTE = 'https://img.fonte.example/pesquisa.jpg';
       const judged: string[] = [];
       const judge: ImageJudge = async (img) => {
         judged.push(img.url);
@@ -161,6 +162,16 @@ describe('banco de imagens: ganchos da Fábrica', () => {
       await hooks.illustrate(b);
       expect((await store.getArticle('a2'))!.draft!.image).toMatchObject({ mode: 'none' });
       expect(lines.join('\n')).toMatch(/foto da fonte recusada em a1/);
+      // arte da própria fonte sobre o assunto: só fica quando o banco não tem foto que case
+      const arte = createImageBankHooks({ store, bank, log: () => {}, now: () => NOW, judge: async (img) => img.url === ARTE ? { fits: false, kind: 'source_art', reason: 'infográfico' } : { fits: true, kind: 'ok', reason: '' } });
+      for (const [id, manchete, fica] of [['a4', 'Smiles cresce em pesquisa', true], ['a5', 'Livelo cresce em pesquisa', false]] as const) {
+        const m = rec(id, 'aprovado', manchete, fonteImg(ARTE));
+        await store.putArticle(m);
+        await arte.illustrate(m);
+        const img = (await store.getArticle(id))!.draft!.image;
+        expect(img.mode).toBe('source_image');
+        expect(img.mode === 'source_image' && img.url === ARTE).toBe(fica);
+      }
       // sem veredito (null): a foto da fonte fica
       const keep = createImageBankHooks({ store, bank, log: () => {}, now: () => NOW, judge: async () => null });
       const c = rec('a3', 'aprovado', 'Smiles de novo', fonteImg('https://img.fonte.example/og-errada.jpg'));

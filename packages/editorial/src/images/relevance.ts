@@ -9,15 +9,16 @@
  * Sem veredito (modelo fora, orçamento, imagem que o provedor não consegue abrir) a foto é mantida: a checagem nunca trava a publicação.
  */
 
-export const IMAGE_RELEVANCE_PROMPT_VERSION = 'img-relevancia-v2';
+export const IMAGE_RELEVANCE_PROMPT_VERSION = 'img-relevancia-v3';
 
 export interface ImageVerdict {
   fits: boolean;
   /**
    * `not_a_photo`: banner, cartaz, arte com texto, logotipo, print de tela; não serve para NENHUMA matéria (o banco a desativa).
+   * `source_art`: arte ou montagem limpa que a própria fonte fez SOBRE este assunto; só serve de reserva, quando nenhuma foto real casa (22/12/2026).
    * `off_topic`: foto real, mas sem relação com esta matéria (ou de outra marca); pode servir para outra.
    */
-  kind: 'ok' | 'not_a_photo' | 'off_topic';
+  kind: 'ok' | 'not_a_photo' | 'source_art' | 'off_topic';
   reason: string;
 }
 
@@ -32,13 +33,15 @@ export const IMAGE_RELEVANCE_SYSTEM = [
   'Recebe UMA imagem e a manchete e o resumo de uma notícia. Decida se a imagem pode ilustrar a notícia.',
   'RECUSE com "nao_e_foto" se a imagem for: banner ou arte de evento (fórum, congresso, feira, prêmio), cartaz, convite, peça publicitária,',
   'imagem dominada por texto ou números grandes, logotipo isolado, montagem gráfica ou print de tela de site/app.',
+  'Exceção: responda "arte_do_assunto" se for montagem, ilustração ou infográfico limpo que trata do MESMO assunto da notícia, sem ser propaganda,',
+  'sem convite ou marca de evento em destaque, sem logotipo de outra empresa e sem texto grande dominando a imagem.',
   'RECUSE com "sem_relacao" se for foto real mas sem relação com o assunto da notícia, ou se mostrar em destaque marca, empresa, avião ou produto',
   'de OUTRA empresa que não a da notícia.',
   'RECUSE também com "sem_relacao" a foto de um lugar identificado (aeroporto, cidade, estado, hotel, prédio) quando a notícia for sobre OUTRO lugar:',
   'a foto do Galeão não ilustra o aeroporto de Brasília. A legenda e a origem da foto, quando vierem, dizem que lugar ela mostra.',
   'ACEITE foto real que combine com o assunto, mesmo genérica (avião da companhia citada, aeroporto, balcão de check-in, cartão, loja, hotel,',
   'pessoas em atendimento, fachada ou executivo da empresa citada).',
-  'Responda só com JSON, sem texto fora dele: {"veredito":"aceita"|"nao_e_foto"|"sem_relacao","motivo":"até 15 palavras"}.',
+  'Responda só com JSON, sem texto fora dele: {"veredito":"aceita"|"nao_e_foto"|"arte_do_assunto"|"sem_relacao","motivo":"até 15 palavras"}.',
 ].join('\n');
 
 export function imageRelevanceUser(article: { headline: string; resumo?: string | null; editoria?: string | null }, img: { alt?: string | null; origem?: string | null } = {}): string {
@@ -62,6 +65,7 @@ export function parseImageVerdict(text: string): ImageVerdict | null {
   const reason = String((o as Record<string, unknown>)['motivo'] ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
   if (v === 'aceita') return { fits: true, kind: 'ok', reason };
   if (v === 'nao_e_foto') return { fits: false, kind: 'not_a_photo', reason };
+  if (v === 'arte_do_assunto') return { fits: false, kind: 'source_art', reason };
   if (v === 'sem_relacao') return { fits: false, kind: 'off_topic', reason };
   return null;
 }

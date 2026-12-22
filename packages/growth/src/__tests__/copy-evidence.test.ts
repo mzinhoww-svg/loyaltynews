@@ -60,4 +60,9 @@ test('o mesmo número com outra grafia no fato vale como evidência (data, por e
   assert.equal(regras('Clube chega a 382.000 pontos', 'O clube dá até 382 mil pontos.'), 0);
   assert.equal(regras('Anac ouve o setor até 4/3', 'As contribuições seguem até 4 de fevereiro de 2027.'), 1);
   assert.equal(regras('Clube chega a 383.000 pontos', 'O clube dá até 382 mil pontos.'), 1);
+  const anac = 'Foram 94.273.591 passageiros domésticos e 121.903.151 no total.';
+  assert.equal(regras('Aviação registra 94,3 milhões e passa de 121 milhões', anac), 0);
+  assert.equal(regras('Aviação registra 94,4 milhões', anac), 1);
+  assert.equal(regras('Aviação registra 121 bilhões', anac), 1);
+  assert.equal(regras('Aviação cresce 122%', anac), 1);
 });

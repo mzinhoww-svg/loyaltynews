@@ -135,6 +135,7 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
       // 1) og:image da fonte: fica se o juiz não recusar (sem juiz ou sem veredito, fica como sempre ficou)
       let rejectedOg: string | null = null;
       let ampliada = false;
+      let reserva = false;
       if (d.image.mode === 'source_image' && o.pequena && await o.pequena(d.image.url)) {
         const maior = fotoOriginal(d.image.url);
         if (maior && await o.pequena(maior) === false) { d = { ...d, image: { ...d.image, url: maior } }; ampliada = true; }
@@ -145,7 +146,7 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
         else if (await o.pequena?.(img.url)) rejectedOg = `menor que ${LARGURA_MINIMA}×${ALTURA_MINIMA}`;
         else if (o.judge) {
           const v = await o.judge({ url: img.url, alt: img.alt ?? null, credit: img.credit }, article);
-          if (v && !v.fits) rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`;
+          if (v && !v.fits) { rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`; reserva = v.kind === 'source_art'; }
         }
         if (!rejectedOg) { if (ampliada) await o.store.putArticle({ ...rec, draft: d }); return; }
         log(`[workers] relevância da imagem: foto da fonte recusada em ${rec.articleId} (${rejectedOg}); tenta o banco`);
@@ -177,7 +178,13 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
         log(`[workers] banco de imagens: ${rec.articleId} recebeu a foto ${pick.image.id.slice(0, 12)} (${pick.matched.join(',')})`);
         return;
       }
-      // 3) nada serve: sem foto própria, o Portal mostra a imagem padrão da editoria
+      // 3) arte da própria fonte sobre o assunto: melhor que a imagem genérica da editoria
+      if (reserva) {
+        if (ampliada) await o.store.putArticle({ ...rec, draft: d });
+        log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId}; fica a arte da fonte sobre o assunto`);
+        return;
+      }
+      // 4) nada serve: sem foto própria, o Portal mostra a imagem padrão da editoria
       if (rejectedOg) await o.store.putArticle({ ...rec, draft: { ...d, image: { mode: 'none', reason: `foto da fonte recusada na checagem de relevância (${rejectedOg})`.slice(0, 300) } } });
       log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId} (${tags.filter((t) => !t.startsWith('fonte:')).join(',') || 'sem etiquetas'}); segue com a imagem da editoria`);
     },
