@@ -511,6 +511,6 @@ export interface CardSocial {
 export interface ContatoConta { id: string; accountId: string; name: string; email: string; whatsapp: string | null; role: string | null; basis: string; consentAt: string; registeredBy: string | null; createdAt: string }
 
 export interface AuditoriaLinha {
-  id: number | string; at: string; actorId: string | null; actorRole: string | null; action: string; resource: string;
+  id: number | string; at: string; actorId: string | null; actorNome?: string | null; actorRole: string | null; action: string; resource: string;
   resourceId: string | null; detalhe: unknown; ip: string | null;
 }

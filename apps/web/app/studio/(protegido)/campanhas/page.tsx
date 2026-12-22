@@ -8,6 +8,7 @@ import { AVISO_VENDA_DESLIGADA_TELA, periodo30, vendaLiberadaNoAmbiente } from '
 import { hojeSP } from '@/lib/studio/datas';
 import { api } from '@/lib/studio/rotas-api';
 import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
+import { atencaoCampanha, estadoCampanha } from '@/lib/studio/campanha-estados';
 import { requireModule } from '../../_lib/guard';
 import { Flash } from '../../_components/Flash';
 import { SemBanco } from '../../_components/SemBanco';
@@ -66,9 +67,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1>Campanhas</h1>
-      <p>Flights, criativos e entrega. Os 7 estados do blueprint: {ESTADOS.map((e, i) => (<span key={e}>{i > 0 && <Seta />}{e}</span>))}. Ativar exige reserva confirmada e criativo aprovado; sem venda habilitada a campanha não ativa.</p>
+      <p>Períodos, criativos e entrega dos anúncios. Uma campanha passa por: {ESTADOS.map((e, i) => (<span key={e}>{i > 0 && <Seta />}{estadoCampanha(e)}</span>))}. Ativar exige reserva confirmada e criativo aprovado; sem venda habilitada a campanha não ativa.</p>
       <div className="st-alert" role="status">
-        Venda no ad server: <strong>{vendas && vendaLiberadaNoAmbiente() ? 'ligada' : 'desligada nesta fase'}</strong>.{vendaLiberadaNoAmbiente() ? null : <span data-testid="venda-desligada-ambiente"> {AVISO_VENDA_DESLIGADA_TELA}</span>}
+        Venda de anúncios: <strong>{vendas && vendaLiberadaNoAmbiente() ? 'ligada' : 'desligada nesta fase'}</strong>.{vendaLiberadaNoAmbiente() ? null : <span data-testid="venda-desligada-ambiente"> {AVISO_VENDA_DESLIGADA_TELA}</span>}
       </div>
       <Flash tipo={tipo} aviso={aviso} />
 
@@ -76,7 +77,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       <ul aria-label="Campanhas por estado">
         {ESTADOS.map((e) => (
           <li key={e} data-estado={e}>
-            {e}: {painel.campaignsByStatus[e] ?? 0}
+            {estadoCampanha(e)}: {painel.campaignsByStatus[e] ?? 0}
           </li>
         ))}
       </ul>
@@ -95,7 +96,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
                 <option value="">Todos</option>
                 {ESTADOS.map((e) => (
                   <option key={e} value={e}>
-                    {e}
+                    {estadoCampanha(e)}
                   </option>
                 ))}
               </select>
@@ -149,7 +150,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
                     <th scope="row">
                       <Link href={`/studio/campanhas/${encodeURIComponent(c.id)}`}>{c.name}</Link>
                     </th>
-                    <td>{c.status}</td>
+                    <td>{estadoCampanha(c.status)}</td>
                     <td>{c.formatName ?? c.formatId}</td>
                     <td>
                       {c.startDate} <Seta /> {c.endDate}
@@ -172,7 +173,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       {painel.attention.length > 0 ? (
         <ul aria-label="Pontos de atenção">
           {painel.attention.map((a) => (
-            <li key={a.kind + a.ref}>{a.message}</li>
+            <li key={a.kind + a.ref}>{atencaoCampanha(a.message)}</li>
           ))}
         </ul>
       ) : null}

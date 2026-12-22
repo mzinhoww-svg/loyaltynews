@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarBar } from '@ln/intelligence';
-import { dataHora, diaDaSemana, leituraBrier, linhasDaFaixa, mesVizinho, nomeDoMes } from './radar-view';
+import { dataHora, diaDaSemana, intervalo, leituraBrier, linhasDaFaixa, mesVizinho, nomeDoMes } from './radar-view';
 
 const days = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 const bar = (id: string, s: number, e: number): CalendarBar => ({
@@ -39,6 +39,7 @@ describe('linhasMotor', () => {
       { task: 'motor.saude', everyMin: 5, ultimaOk: null, ultimoStatus: 'erro', falhasSeguidas: 3, atrasada: true },
     ]);
     expect(l[0]).toEqual({ texto: 'Radar: em dia (última 08/12 12:05, a cada 15 min)', ok: true });
+    expect([intervalo(15), intervalo(120), intervalo(1440), intervalo(43200)]).toEqual(['15 min', '2 h', '24 h', '30 dias']);
     expect(l[1]).toEqual({ texto: 'Saúde do motor: atrasado (nunca rodou, a cada 5 min, 3 falha(s) seguida(s))', ok: false });
   });
 });

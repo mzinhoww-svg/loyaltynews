@@ -73,7 +73,7 @@ export default async function RetiradaPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="st-field">
             <label htmlFor="valor-retirada">Fonte ou endereço</label>
-            <input id="valor-retirada" name="valor" defaultValue={valor} maxLength={2048} aria-describedby="dica-valor-retirada" />
+            <input id="valor-retirada" name="valor" type="text" defaultValue={valor} maxLength={2048} aria-describedby="dica-valor-retirada" />
             <span id="dica-valor-retirada" className="st-hint">
               Fonte: o id do Banco de fontes (por exemplo, mestre-das-milhas). Endereço: a página completa, começando por https://.
             </span>

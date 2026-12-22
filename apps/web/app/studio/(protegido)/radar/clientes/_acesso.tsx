@@ -35,7 +35,7 @@ export function AcessoCliente({ id, nome, inicial, ligado, ativo }: { id: string
           {recente.link ? (
             <div className="st-field">
               <label htmlFor={`link-${id}`}>Endereço para enviar ao cliente</label>
-              <input id={`link-${id}`} readOnly value={recente.link} onFocus={(e) => e.currentTarget.select()} style={{ width: '100%' }} />
+              <input id={`link-${id}`} type="text" readOnly value={recente.link} onFocus={(e) => e.currentTarget.select()} style={{ width: '100%' }} />
             </div>
           ) : null}
         </div>

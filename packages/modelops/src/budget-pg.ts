@@ -4,6 +4,7 @@
 // leitura, na ordem real da coluna seq; sobrevive a restart. Gatilhos do banco recusam transições ilegais.
 // Só SQL direto: funciona com PGlite (testes) e com node-postgres (produção), sem depender do cliente.
 import { sql, type SQL } from 'drizzle-orm';
+import type { Snapshot } from './budget';
 import type { KillState, LedgerEvent, LedgerIO, LedgerStore } from './ledger';
 
 export interface SqlRunner {
@@ -215,6 +216,38 @@ export async function readMonthSpend(runner: SqlRunner, month: string, opts: Pos
   const ownMicro = Number(r[0]?.s ?? 0);
   const externalMicro = (opts.includeOpenbot ?? true) ? await openbotSpend(runner, month) : {};
   return { ownMicro, externalMicro, totalMicro: ownMicro + Object.values(externalMicro).reduce((a, v) => a + v, 0) };
+}
+
+/**
+ * O MESMO retrato do `BudgetGate.snapshot`, somado no banco e SEM a trava: para telas. O do portão relê todas as reservas já feitas e espera a
+ * trava de quem reserva; com a Fábrica rodando, a tela do FinOps levava 13 s (22/12/2026). Pode atrasar uma reserva em curso.
+ */
+export async function readMonthSnapshot(runner: SqlRunner, month: string, opts: PostgresLedgerOptions = {}): Promise<Snapshot> {
+  const rows = await rowsOf(runner, sql`
+    SELECT pool, provider, escalation, state, count(*)::int AS n,
+           COALESCE(SUM(CASE WHEN state = 'conciliada' THEN actual_microusd WHEN state IN ('reservada', 'pendente') THEN max_estimated_microusd ELSE 0 END), 0)::bigint AS s
+    FROM budget_reservations WHERE month_key = ${month} GROUP BY pool, provider, escalation, state`);
+  const externalMicro = (opts.includeOpenbot ?? true) ? await openbotSpend(runner, month) : {};
+  const snap: Snapshot = {
+    monthKey: month, totalMicro: Object.values(externalMicro).reduce((a, v) => a + v, 0), ownMicro: 0, externalMicro, allocationMicro: 0,
+    reserveMicro: 0, providerMicro: {}, escalationMicro: 0, qualificationMicro: 0, openReservations: 0, pendingReservations: 0,
+  };
+  for (const r of rows) {
+    const spent = Number(r.s);
+    const provider = String(r.provider);
+    if (r.state === 'reservada') snap.openReservations += Number(r.n);
+    if (r.state === 'pendente') snap.pendingReservations += Number(r.n);
+    if (r.pool === 'reserve') snap.reserveMicro += spent;
+    else {
+      snap.allocationMicro += spent;
+      snap.providerMicro[provider] = (snap.providerMicro[provider] ?? 0) + spent;
+      if (r.pool === 'qualification') snap.qualificationMicro += spent;
+      else if (r.escalation) snap.escalationMicro += spent;
+    }
+    snap.totalMicro += spent;
+    snap.ownMicro += spent;
+  }
+  return snap;
 }
 
 function ioFor(tx: SqlRunner, includeOpenbot: boolean): LedgerIO {

@@ -349,3 +349,15 @@
 @media (prefers-reduced-motion: reduce) {
   .studio *, .studio *::before, .studio *::after { transition: none !important; animation: none !important; }
 }
+
+/* Formulários com o rótulo em volta do campo (radar, clientes do piloto): mesmo desenho dos campos .st-field (conferência de 22/12/2026) */
+.studio :is(.ln-radar__filtros, .st-form) > label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 14px; min-width: 0; }
+.studio .st-form > label { max-width: 420px; }
+.studio .st-form { display: grid; gap: 14px; justify-items: start; }
+.studio .ln-radar__filtros h3 { flex-basis: 100%; margin: 0; }
+.studio :is(.ln-radar__filtros, .st-form) > label > :is(input, select) {
+  font: inherit; font-weight: 400; border: 1px solid var(--mg-linha-forte); border-radius: 12px; padding: 9px 12px; background: var(--mg-painel); color: var(--mg-tinta); max-width: 100%;
+}
+.studio :is(.ln-radar__filtros, .st-form) > label > :is(input, select):focus-visible { outline: 2px solid var(--ln-color-focus); outline-offset: 1px; }
+.studio .st-form fieldset { border: 1px solid var(--mg-linha); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.studio .st-opcao { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; white-space: nowrap; }

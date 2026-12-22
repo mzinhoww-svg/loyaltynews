@@ -47,6 +47,13 @@ describe('GET /api/studio/auditoria', () => {
     expect(p1.body).toMatchObject({ total: 2, limit: 1, offset: 0 });
   });
 
+  it('mostra o nome de quem tem conta e nulo para quem não tem (a trilha guarda só o id)', async () => {
+    const r = await get({ action: 'auditoria.consultada', actorId: admin.id });
+    expect(r.body.data.length).toBeGreaterThan(0);
+    expect(r.body.data[0].actorNome).toEqual(expect.any(String));
+    expect((await get({ actorId: 'u-1' })).body.data[0].actorNome).toBeNull();
+  });
+
   it('filtros: ação exata, prefixo (sem curinga), autor, recurso+id e período', async () => {
     expect((await get({ action: 'materia.criada' })).body.data.map((x: any) => x.resourceId)).toEqual(['m1']);
     expect((await get({ actionPrefix: 'orcamento.' })).body.total).toBe(2);

@@ -141,6 +141,11 @@ export interface EditorialStore {
   slugTaken?(slug: string): Promise<boolean>;
   /** Matérias cujo rascunho usa este slug (filtradas no banco). Opcional: `articlesWithSlug` cai em `listArticles`. */
   listArticlesWithSlug?(slug: string): Promise<ArticleRecord[]>;
+  /**
+   * Uma página da fila editorial (bloqueadas primeiro, depois as mais recentes), ordenada e cortada no banco, com o total do filtro.
+   * Opcional: `queuePage` cai em `listArticles`.
+   */
+  listQueuePage?(q: QueueQuery): Promise<{ items: ArticleRecord[]; total: number }>;
   getCorrection(id: string): Promise<CorrectionRecord | undefined>;
   putCorrection(r: CorrectionRecord): Promise<void>;
   listCorrections(): Promise<CorrectionRecord[]>;
@@ -195,6 +200,20 @@ export async function slugTaken(store: EditorialStore, slug: string): Promise<bo
 export async function articlesWithSlug(store: EditorialStore, slug: string): Promise<ArticleRecord[]> {
   if (store.listArticlesWithSlug) return store.listArticlesWithSlug(slug);
   return (await store.listArticles()).filter((a) => a.draft?.slug === slug);
+}
+
+export interface QueueQuery { status?: ArticleRecord['status']; editoria?: string; limit: number; offset: number }
+
+const queueInMemory = (all: ArticleRecord[], q: QueueQuery): { items: ArticleRecord[]; total: number } => {
+  const f = all
+    .filter((r) => (!q.status || r.status === q.status) && (!q.editoria || r.editoria === q.editoria))
+    .sort((x, y) => Number(y.status === 'bloqueado') - Number(x.status === 'bloqueado') || y.updatedAt.localeCompare(x.updatedAt) || x.articleId.localeCompare(y.articleId));
+  return { items: f.slice(q.offset, q.offset + q.limit), total: f.length };
+};
+
+/** Página da fila do Studio. A tabela inteira (8,5 mil registros com texto) levava mais de 30 s para abrir a tela (22/12/2026). */
+export async function queuePage(store: EditorialStore, q: QueueQuery): Promise<{ items: ArticleRecord[]; total: number }> {
+  return store.listQueuePage ? store.listQueuePage(q) : queueInMemory(await store.listArticles(), q);
 }
 
 export interface AuditQuery { actions: readonly string[]; target?: string; /** ISO 8601 UTC; inclui linhas com `at` >= isto. */ sinceIso?: string }
@@ -257,6 +276,7 @@ export class InMemoryEditorialStore implements EditorialStore {
   async listEvidenceKeys() { return [...this.articles.values()].flatMap((a) => (Array.isArray(a.evidences) ? a.evidences : []).map((e) => ({ articleId: a.articleId, canonicalUrl: e.canonicalUrl }))); }
   async slugTaken(slug: string) { return [...this.articles.values()].some((a) => a.draft?.slug === slug); }
   async listArticlesWithSlug(slug: string) { return [...this.articles.values()].filter((a) => a.draft?.slug === slug).map(copy); }
+  async listQueuePage(q: QueueQuery) { const p = queueInMemory([...this.articles.values()], q); return { items: p.items.map(copy), total: p.total }; }
   async getCorrection(id: string) { const r = this.corrections.get(id); return r ? copy(r) : undefined; }
   async putCorrection(r: CorrectionRecord) { this.corrections.set(r.case.id, copy(r)); }
   async listCorrections() { return [...this.corrections.values()].map(copy); }

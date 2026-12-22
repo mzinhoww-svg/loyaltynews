@@ -21,7 +21,7 @@ test.describe('Comercial (@ln/commercial)', () => {
     await entrar(context, 'caio', 'comercial');
     await page.goto('/studio/inventario');
     await expect(page.getByRole('heading', { level: 1, name: 'Inventário' })).toBeVisible();
-    await expect(page.getByText('Venda no ad server:')).toContainText('desligada');
+    await expect(page.getByText('Venda de anúncios:')).toContainText('desligada');
     await expect(page.locator('tr[data-posicao]')).toHaveCount(9);
     await expect(page.locator('tr[data-posicao="TOP"]')).toContainText('1280x150');
     await expect(page.getByText(/Capacidades: venda desligada.*Instagram desligado/)).toBeVisible();
@@ -78,9 +78,9 @@ test.describe('Comercial (@ln/commercial)', () => {
   test('campanhas: criar a partir da conta, estados do blueprint e recusas do domínio', async ({ page, context }) => {
     await entrar(context, 'caio', 'comercial');
     await page.goto('/studio/campanhas');
-    await expect(page.getByText('Venda no ad server:')).toContainText('desligada');
+    await expect(page.getByText('Venda de anúncios:')).toContainText('desligada');
     await expect(page.getByRole('heading', { name: 'Nenhuma campanha' })).toBeVisible();
-    await expect(page.locator('[data-estado="draft"]')).toContainText('draft: 0');
+    await expect(page.locator('[data-estado="draft"]')).toContainText('Rascunho: 0');
     await page.getByLabel('Nome', { exact: true }).fill('Cartão Verão');
     await page.getByLabel('Início (obrigatório)').fill('2099-01-10');
     await page.getByLabel('Fim (obrigatório)').fill('2099-01-09');
@@ -96,16 +96,16 @@ test.describe('Comercial (@ln/commercial)', () => {
     await expect(page.getByTestId('rel-servidas')).toHaveText('—'); // sem entrega registrada: traço, nunca 0
     await expect(page.getByText('não disponível (sem analytics)')).toBeVisible();
 
-    await enviar(page, page.getByRole('button', { name: 'Mover para reserved' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Reservada' }));
     await erro(page, /reserva/i);
-    await expect(page.getByRole('button', { name: 'Mover para active' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Mover para Ativa' })).toHaveCount(0);
 
-    await enviar(page, page.getByRole('button', { name: 'Mover para cancelled' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Cancelada' }));
     await sucesso(page, 'Estado da campanha atualizado.');
     await expect(page.getByText('Estado final.')).toBeVisible();
     await page.goto('/studio/campanhas');
-    await expect(page.locator('[data-estado="cancelled"]')).toContainText('cancelled: 1');
-    await expect(page.locator('[data-estado="draft"]')).toContainText('draft: 0');
+    await expect(page.locator('[data-estado="cancelled"]')).toContainText('Cancelada: 1');
+    await expect(page.locator('[data-estado="draft"]')).toContainText('Rascunho: 0');
     // lista do Backend (GET /api/commercial/studio/campaigns): linha com estado, formato, período e anunciante; filtros e recusa de filtro
     const linha = page.locator('tr[data-campanha]').filter({ hasText: 'Cartão Verão' });
     await expect(linha).toHaveAttribute('data-status', 'cancelled');

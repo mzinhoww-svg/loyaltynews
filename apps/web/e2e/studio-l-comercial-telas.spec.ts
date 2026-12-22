@@ -96,9 +96,9 @@ test.describe('Studio comercial: anunciantes, posições e criativos', () => {
     await expect(reserva).toContainText(/2099-03-01\s+2099-05-31/); // a seta agora é SVG decorativo
 
     // com a reserva, 'reserved' passa (antes recusava por falta de reserva)
-    await enviar(page, page.getByRole('button', { name: 'Mover para reserved' }));
+    await enviar(page, page.getByRole('button', { name: 'Mover para Reservada' }));
     await sucesso(page, 'Estado da campanha atualizado.');
-    await expect(page.locator('main .st-badge').first()).toHaveText('reserved');
+    await expect(page.locator('main .st-badge').first()).toHaveText('Reservada');
     await expect(page.getByTestId('posicoes-campanha').getByRole('button', { name: 'Salvar posições' })).toHaveCount(0); // fora de rascunho não muda
 
     // criativo: nasce não aprovado; aprovar sem arquivo é recusado com o que falta

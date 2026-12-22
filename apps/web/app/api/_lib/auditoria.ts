@@ -4,7 +4,7 @@
 //  - Linhas antigas guardam o e-mail digitado no login e outros contatos (a tabela é append-only): a leitura passa pela MESMA barreira da escrita
 //    (`sanitizeAuditRow` de @ln/auth). O banco não é alterado.
 //  - A própria consulta é auditada (`auditoria.consultada`) com os filtros, sem o resultado.
-import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm';
 import { audit, sanitizeAuditRow } from '@ln/auth';
 import { schema } from '@ln/db';
 import { z } from 'zod';
@@ -42,6 +42,9 @@ export const listAuditoria: RouteFn = async (_req, c) => {
     c.deps.db.select().from(t).where(where).orderBy(desc(t.at), desc(t.id)).limit(q.limit).offset(q.offset),
     c.deps.db.select({ n: count() }).from(t).where(where),
   ]);
+  // nome de quem tem conta no Studio (a trilha guarda só o id); serviço e sistema não têm
+  const ids = [...new Set(rows.map((r) => r.actorId).filter((x): x is string => !!x))];
+  const nomes = new Map(ids.length ? (await c.deps.db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))).map((u) => [u.id, u.name]) : []);
   const session = c.session!;
   const verIp = session.role === 'admin';
   // auditar a leitura da trilha (quem olhou, com que filtros); falha de auditoria não esconde a resposta mas fica visível no log do servidor
@@ -56,7 +59,7 @@ export const listAuditoria: RouteFn = async (_req, c) => {
   });
   return json({
     data: rows.map((r) => ({
-      id: r.id, at: r.at, ...sanitizeAuditRow(r), ip: verIp ? r.ip : null,
+      id: r.id, at: r.at, ...sanitizeAuditRow(r), actorNome: (r.actorId && nomes.get(r.actorId)) || null, ip: verIp ? r.ip : null,
     })),
     total: total?.n ?? 0,
     limit: q.limit,

@@ -17,7 +17,7 @@ import { AcessoCliente } from '../_acesso';
 export const metadata: Metadata = { title: 'Briefing do cliente' };
 export const dynamic = 'force-dynamic';
 
-const b = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
+const b = (v: number | null) => (v === null ? 'n/c' : `${String(v).replace('.', ',')}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 export default async function ClientePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tipo?: string; aviso?: string }> }) {

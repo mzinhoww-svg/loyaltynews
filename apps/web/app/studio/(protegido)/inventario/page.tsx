@@ -48,7 +48,7 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
       <h1>Inventário</h1>
       <p>Posições, capacidade e catálogo de formatos. Nenhum formato sem capacidade operacional fica à venda. Preço é referência comercial; disponibilidade é real.</p>
       <div className="st-alert" role="status">
-        Venda no ad server: <strong>{vendas && vendaLiberadaNoAmbiente() ? 'ligada' : 'desligada nesta fase'}</strong>.{vendaLiberadaNoAmbiente() ? null : <span data-testid="venda-desligada-ambiente"> {AVISO_VENDA_DESLIGADA_TELA}</span>} Período da ocupação: {from} a {to}.
+        Venda de anúncios: <strong>{vendas && vendaLiberadaNoAmbiente() ? 'ligada' : 'desligada nesta fase'}</strong>.{vendaLiberadaNoAmbiente() ? null : <span data-testid="venda-desligada-ambiente"> {AVISO_VENDA_DESLIGADA_TELA}</span>} Período da ocupação: {from} a {to}.
       </div>
 
       <h2>Posições</h2>

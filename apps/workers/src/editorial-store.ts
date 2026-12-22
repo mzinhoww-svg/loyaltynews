@@ -3,12 +3,12 @@
 // UPSERT atômico por chave (last-writer-wins); auditoria em tabela somente-acréscimo lida por ORDER BY id.
 // Limite conhecido: o PostgreSQL não guarda em json/jsonb o caractere NUL (U+0000); texto com NUL é recusado (a promessa rejeita).
 import { randomUUID } from 'node:crypto';
-import { asc, desc, sql } from 'drizzle-orm';
+import { asc, count, desc, sql } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
   COLLECTOR_ROUND_ACTION, GOOD_ROUND_PREFIX,
-  type ArticleQuery, type ArticleRecord, type AuditItem, type AuditQuery, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type ReadReservation, type SourceState,
+  type ArticleQuery, type ArticleRecord, type AuditItem, type AuditQuery, type CorrectionRecord, type EditorialStore, type OutboxItem, type PublicationCommit, type PublicationCommitStep, type QueueQuery, type ReadReservation, type SourceState,
 } from '@ln/editorial';
 
 /** JSON puro: descarta undefined e garante que nada compartilhe referência com o chamador. */
@@ -181,6 +181,20 @@ export class PgEditorialStore implements EditorialStore {
     // mesmo filtro de texto cru do slugTaken (sem `->` no json: \u0000 em qualquer linha derrubaria a consulta); confirma em JS
     const rows = await this.db.select({ record: t.record }).from(t).where(sql`strpos(${t.record}::text, ${JSON.stringify(slug)}) > 0`);
     return rows.map((r) => r.record as ArticleRecord).filter((a) => a?.draft?.slug === slug);
+  }
+  /** Página da fila: filtro, ordem e corte pelas colunas; só os registros da página saem do banco. */
+  async listQueuePage(q: QueueQuery) {
+    const t = schema.editorialArticle;
+    const conds = [sql`true`];
+    if (q.status) conds.push(sql`${t.status} = ${q.status}`);
+    if (q.editoria) conds.push(sql`${t.editoria} = ${q.editoria}`);
+    const where = sql.join(conds, sql` and `);
+    const [rows, [n]] = await Promise.all([
+      this.db.select({ record: t.record }).from(t).where(where)
+        .orderBy(sql`(${t.status} = 'bloqueado') desc`, desc(t.updatedAt), asc(t.articleId)).limit(q.limit).offset(q.offset),
+      this.db.select({ n: count() }).from(t).where(where),
+    ]);
+    return { items: rows.map((r) => r.record as ArticleRecord), total: Number(n?.n ?? 0) };
   }
   async listArticles() {
     return (await this.db.select({ record: schema.editorialArticle.record }).from(schema.editorialArticle)).map((r) => r.record as ArticleRecord);

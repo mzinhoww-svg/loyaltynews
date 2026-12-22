@@ -5,6 +5,7 @@ import { openCase } from '../corrections/corrections';
 import { SourceRegistry } from '../sources/registry';
 import { SEED_SOURCES } from '../sources/seed';
 import { listQueue, getArticleReview } from './handlers';
+import { queuePage } from './store';
 import { reviewSource, setSourceEnabled } from './source-handlers';
 import type { HandlerCtx } from './common';
 
@@ -290,6 +291,17 @@ export const EDITORIAL_STORE_CONTRACT: ContractCase[] = [
     assert.equal((q.body as { total: number }).total, 1);
     assert.equal((await getArticleReview(ctx, { articleId: 'h1' })).status, 200);
     assert.equal((await getArticleReview(ctx, { articleId: 'nao-existe' })).status, 404);
+  }) },
+  { name: 'página da fila: bloqueadas primeiro, depois as mais recentes; filtro, corte e total', run: (f) => withStore(f, async (s) => {
+    await s.putArticle(sampleArticle('q1', { status: 'aprovado', updatedAt: '2026-11-24T10:00:00.000Z' }));
+    await s.putArticle(sampleArticle('q2', { status: 'bloqueado', updatedAt: '2026-11-20T10:00:00.000Z' }));
+    await s.putArticle(sampleArticle('q3', { status: 'bloqueado', updatedAt: '2026-11-22T10:00:00.000Z' }));
+    await s.putArticle(sampleArticle('q4', { status: 'aprovado', updatedAt: '2026-11-25T10:00:00.000Z' }));
+    const ids = async (q: Parameters<typeof queuePage>[1]) => { const p = await queuePage(s, q); return [p.items.map((a) => a.articleId).join(), p.total]; };
+    assert.deepEqual(await ids({ limit: 10, offset: 0 }), ['q3,q2,q4,q1', 4]);
+    assert.deepEqual(await ids({ limit: 2, offset: 1 }), ['q2,q4', 4]);
+    assert.deepEqual(await ids({ status: 'aprovado', limit: 1, offset: 0 }), ['q4', 2]);
+    assert.deepEqual(await ids({ editoria: 'nao-existe', limit: 10, offset: 0 }), ['', 0]);
   }) },
   { name: 'handlers sobre a loja: revisão e habilitação de fonte persistem e a auditoria fica gravada', run: (f) => withStore(f, async (s) => {
     const mk = (userId: string, role: string): HandlerCtx => ({ actor: { userId, roles: [role], mfa: true }, store: s, sources: new SourceRegistry(SEED_SOURCES), now: () => new Date('2026-11-24T10:00:00Z'), newId: () => 'id' });

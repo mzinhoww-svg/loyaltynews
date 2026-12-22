@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const ETAPA = { parcial: 'parcial (ano em curso)', rascunho: 'rascunho (fecha em 15/01)', final: 'pronto para a redação' } as const;
-const b = (v: number | null) => (v === null ? 'n/c' : `${v}%`);
+const b = (v: number | null) => (v === null ? 'n/c' : `${String(v).replace('.', ',')}%`);
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 export default async function AnuarioPage({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
@@ -68,7 +68,7 @@ function Anuario({ a, em }: { a: Yearbook; em: string }) {
       <section className="st-card" aria-label="Melhores ofertas">
         <h2>Melhores ofertas do ano (pela nota)</h2>
         <ol>{a.top.map((x) => <li key={`${x.url}${x.firstSeenAt}`}>{x.label}: {b(x.bonusPct)}, nota {x.score}, {dia(x.firstSeenAt)} (<a href={x.url} target="_blank" rel="noopener noreferrer">fonte</a>)</li>)}</ol>
-        {a.records.length ? (<><h3>Recordes de 12 meses</h3><ul>{a.records.map((x) => <li key={`${x.label}${x.firstSeenAt}`}>{x.label}: {x.bonusPct}% em {dia(x.firstSeenAt)}</li>)}</ul></>) : null}
+        {a.records.length ? (<><h3>Recordes de 12 meses</h3><ul>{a.records.map((x) => <li key={`${x.label}${x.firstSeenAt}`}>{x.label}: {b(x.bonusPct)} em {dia(x.firstSeenAt)}</li>)}</ul></>) : null}
       </section>
       <section className="st-card" aria-label="Parcerias">
         <h2>Parcerias de transferência mais ativas</h2>
