@@ -7,12 +7,15 @@ import { materiaQueFicou } from '@/lib/materias-unificadas';
 import { Fragment, cache } from 'react';
 import { Compartilhar } from '../../_components/Compartilhar';
 import { ListaFontes } from '../../_components/ListaFontes';
+import { ListaMaterias } from '../../_components/ListaMaterias';
+import { MateriasVizinhas } from '../../_components/MateriasVizinhas';
 import { NestaMateria, programasCitados } from '../../_components/NestaMateria';
 import { TheLoyalForm } from '../../the-loyal/TheLoyalForm';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
 import { comEmails } from '../../_components/Email';
 import { AdSlot, ArticleGrid, MockTag, Section } from '../../_components/ui';
+import { lerLinksDaMateria } from '../../_lib/acervo';
 import { CONTENT_TYPE_LABEL, editoriaName } from '../../_lib/editorias';
 import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
@@ -80,8 +83,8 @@ export default async function ArticlePage({ params }: Props) {
   }
   if (!a) notFound();
   const textoCompleto = [a.title, a.subtitle ?? '', a.summary ?? '', ...a.body.map((b) => b.text)].join('\n');
-  const [related, programas, site, citados] = await Promise.all([
-    src.getRelated(a, 3),
+  const [links, programas, site, citados] = await Promise.all([
+    lerLinksDaMateria(a),
     programasDeExemplo() ? null : lerListaProgramas(),
     src.getSiteConfig(),
     programasCitados(textoCompleto),
@@ -242,13 +245,21 @@ export default async function ArticlePage({ params }: Props) {
               />
             </div>
           )}
-          {related.length > 0 && (
-            <Section title="Continue lendo">
-              <ArticleGrid items={related} cols={3} />
-              <p>
-                <Link className="pt-more" href={`/editoria/${a.editoriaSlug}`}>Mais de {editoriaName(a.editoriaSlug)} →</Link>
-              </p>
+          {links.relacionadas.length > 0 && (
+            <Section title="Continue lendo" id="continue-lendo">
+              <ArticleGrid items={links.relacionadas} cols={3} />
             </Section>
+          )}
+          {links.mais.length > 0 && (
+            <Section title={links.mais.every((m) => m.editoriaSlug === a.editoriaSlug) ? 'Mais desta editoria' : 'Leia também'} id="mais-materias">
+              <ListaMaterias itens={links.mais} />
+            </Section>
+          )}
+          <MateriasVizinhas anterior={links.anterior} proxima={links.proxima} />
+          {links.relacionadas.length + links.mais.length > 0 && (
+            <p>
+              <Link className="pt-more" href={`/editoria/${a.editoriaSlug}`}>Mais de {editoriaName(a.editoriaSlug)} →</Link>
+            </p>
           )}
         </article>
         </WithSidebar>

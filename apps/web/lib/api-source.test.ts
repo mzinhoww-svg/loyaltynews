@@ -282,3 +282,26 @@ describe('envelope e itens malformados nunca derrubam a página (QA 1: A6.1)', (
     expect(art?.sources).toEqual([{ label: 'f.example', url: 'https://f.example/a', author: undefined, accessedAt: undefined }]);
   });
 });
+
+describe('acervo leve e cartões escolhidos (links internos)', () => {
+  const ok = (o: Record<string, unknown> = {}) => ({ slug: 'a', titulo: 'T', resumo: 'R', editoria: 'bancos', assinatura: 'x', publicadoEm: '2026-11-20T10:00:00-03:00', ...o });
+  const api = (body: unknown, code = 200) => { const f = vi.fn(async (_u: string) => new Response(JSON.stringify(body), { status: code })); return { f, src: createApiSlice('http://api.test', f as unknown as typeof fetch) }; };
+
+  it('lê os campos de link e descarta item sem data', async () => {
+    const { src } = api({ data: [{ ...ok({ resumo: null, patrocinado: true }) }, ok({ publicadoEm: 'x' })], total: 2 });
+    expect(await src.listAcervo()).toEqual([{ slug: 'a', title: 'T', summary: '', editoriaSlug: 'bancos', publishedAt: '2026-11-20T10:00:00-03:00', sponsored: true }]);
+  });
+  it('falha ou lista incompleta = null, nunca acervo vazio', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await api({ data: [ok()], total: 257 }).src.listAcervo()).toBeNull();
+    expect(await api({}, 503).src.listAcervo()).toBeNull();
+    expect(await api({}, 503).src.getCards(['a'])).toBeNull();
+  });
+  it('cartões na ordem pedida, sem os que saíram do ar; nada pedido = nenhuma leitura', async () => {
+    const { f, src } = api({ data: [ok({ slug: 'a' }), ok({ slug: 'b' }), ok({ slug: 'z' })], total: 3 });
+    expect((await src.getCards(['b', 'fora', 'a']))?.map((x) => x.slug)).toEqual(['b', 'a']);
+    expect(f.mock.calls[0]![0]).toContain('slugs=b%2Cfora%2Ca');
+    expect(await src.getCards([])).toEqual([]);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+});
