@@ -87,6 +87,11 @@ test('h1, título e descrição: limites exatos', () => {
   assert.ok(acusa('descricao', { descricao: 'a'.repeat(69) }) && acusa('descricao', { descricao: 'a'.repeat(161) }) && acusa('descricao', { descricao: null }));
 });
 
+test('título longo: aviso em manchete e evento, erro nas demais', () => {
+  const paginas = ['/noticia/a', '/agenda/b', '/campanhas/c'].map((c) => boa(c, { titulo: 'a'.repeat(80) }));
+  assert.deepEqual(achadosDe('titulo', [...paginas, boa('/noticia/d', { titulo: null })]).map((a) => a.severidade), ['aviso', 'aviso', 'erro', 'erro']);
+});
+
 test('título e descrição repetidos: acusa todas as páginas do grupo, sem contar as ausentes', () => {
   const paginas = [boa('/a', { titulo: 'Igual', descricao: null }), boa('/b', { titulo: 'igual', descricao: null }), boa('/c')];
   assert.deepEqual(achadosDe('titulo-repetido', paginas).map((a) => a.pagina), ['/a', '/b']);

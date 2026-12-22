@@ -2,7 +2,9 @@
 // segue com a regra anterior.
 import { comCache, TTL_MS } from '@/lib/cache-leitura';
 import { expressaoDe } from './links-materia';
-import { lerListaProgramas } from './programas';
+import { lerListaProgramas, programasLigados } from './programas';
+import { regraPara } from './redirects';
+import { lerRedirecionamentos } from './redirects-lidos';
 import { distribuir, linksDaMateria, prepararAcervo, type Distribuicao, type ItemAcervo, type LinksDaMateria } from './relacionadas';
 import { getSource } from './source';
 import type { Article, ArticleRef, EventItem } from './types';
@@ -11,9 +13,11 @@ import type { Article, ArticleRef, EventItem } from './types';
 async function lerAcervo(): Promise<ItemAcervo[] | null> {
   try {
     return await comCache('materias:acervo', async () => {
-      const [refs, programas] = await Promise.all([getSource().listAcervo(), lerListaProgramas()]);
+      const [refs, programas, regras] = await Promise.all([getSource().listAcervo(), lerListaProgramas(), getSource().kind === 'api' ? lerRedirecionamentos() : []]);
       if (!refs) throw new Error('acervo indisponível'); // exceção não é guardada
-      return prepararAcervo(refs, programas?.programas ?? []);
+      if (!programas && programasLigados()) throw new Error('programas indisponíveis');
+      // endereço que o Studio redireciona não recebe link, como no sitemap
+      return prepararAcervo(refs.filter((r) => !regraPara({ pathname: `/noticia/${r.slug}`, search: '' }, regras)), programas?.programas ?? []);
     }, { velhoMs: TTL_MS });
   } catch {
     return null;
@@ -41,9 +45,15 @@ export async function lerLinksDaMateria(a: Article): Promise<LeituraDaMateria> {
 
 const maisRecentes = (itens: ItemAcervo[], limite: number): ItemAcervo[] => itens.sort((a, b) => b.em - a.em).slice(0, limite);
 
-/** Matérias que citam o programa no título ou no resumo, da mais recente. */
+/** Matérias que citam o programa no título ou no resumo, da mais recente. Patrocinada não entra: a lista da página não tem rótulo. */
 export async function materiasDoPrograma(slug: string, limite = 6): Promise<ItemAcervo[]> {
-  return maisRecentes(((await lerAcervo()) ?? []).filter((x) => x.programas.includes(slug)), limite);
+  return maisRecentes(((await lerAcervo()) ?? []).filter((x) => !x.sponsored && x.programas.includes(slug)), limite);
+}
+
+/** Matérias por endereço, sem ler uma a uma no banco. `null` = acervo indisponível. */
+export async function materiasPorSlug(slugs: readonly string[]): Promise<ItemAcervo[] | null> {
+  const quais = new Set(slugs);
+  return (await lerAcervo())?.filter((x) => quais.has(x.slug)) ?? null;
 }
 
 /**

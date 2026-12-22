@@ -18,14 +18,14 @@ import { runtimeFlags } from '@/lib/runtime-flags';
 import { lerFormato } from './_lib/lista-vazia-fonte';
 import { maisRecente } from './_lib/data-lista';
 import { diaSP } from './_lib/dia-sp';
-import { regraPara, regrasDoEnvelope, type RegraRedirect } from './_lib/redirects';
+import { regraPara } from './_lib/redirects';
+import { lerRedirecionamentos } from './_lib/redirects-lidos';
 import { campanhasNoIndice, paresNoIndice } from './_lib/seo-textos';
 import { lerCampanhas, lerCartoes, lerMilheiro } from './_lib/campanhas';
 import { temPublicado } from './_lib/lista-vazia';
 import { totalWebinarsPublicos, webinarsLigados } from './webinars/_components/dados';
 import { estudosLigados, lerEstudos } from './pro/estudos/_lib/dados';
 import { fornecedoresLigados, lerFornecedores } from './pro/fornecedores/_dados';
-import * as redirecionamentos from '@/app/api/publico/site/redirects/route';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
 export const dynamic = 'force-dynamic';
@@ -46,12 +46,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 }
 
 async function lerParteGuardada(): Promise<MetadataRoute.Sitemap> {
+  // mapa parcial de menos de 60 s: uma fonte fora do ar não faz cada pedido montar tudo de novo
+  const parcial = await comCache<MetadataRoute.Sitemap>('sitemap-parcial', async () => null, { velhoMs: TTL_MS });
+  if (parcial) return parcial;
   try {
     // Com o diretório de pessoas ligado não há dado velho: perfil removido sai em até 60 s.
     const velhoMs = diretorioIntelligenceAtivo() ? TTL_MS : VELHO_MS;
     return (await comCache('sitemap', montar, { velhoMs })) ?? [];
   } catch (e) {
-    if (e instanceof SitemapIncompleto) return e.entradas;
+    if (e instanceof SitemapIncompleto) return (await comCache('sitemap-parcial', async () => e.entradas, { velhoMs: TTL_MS })) ?? [];
     throw e;
   }
 }
@@ -70,18 +73,7 @@ async function entradasDeExecutivos(): Promise<MetadataRoute.Sitemap> {
   ];
 }
 
-/** Regras que o proxy aplica (proxy.ts). Falha na leitura: vale a última lista boa; sem ela, nenhuma. */
-async function lerRedirecionamentos(): Promise<RegraRedirect[]> {
-  try {
-    return (await comCache('sitemap-redirecionamentos', async () => {
-      const r = await redirecionamentos.GET(new Request('http://127.0.0.1/api/publico/site/redirects'));
-      if (!r.ok) throw new Error(`redirecionamentos: status ${r.status}`);
-      return regrasDoEnvelope(await r.json());
-    })) ?? [];
-  } catch { return []; }
-}
-
-/** Alguma leitura falhou: o mapa parcial atende este pedido, mas não fica guardado nem substitui o último completo. */
+/** Alguma leitura falhou: o mapa parcial atende este pedido, fica guardado por 60 s e não substitui o último completo. */
 class SitemapIncompleto extends Error {
   constructor(readonly entradas: MetadataRoute.Sitemap) {
     super('sitemap incompleto');
@@ -135,13 +127,13 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
     estudosLigados() ? lerEstudos() : undefined,
     fornecedoresLigados() ? lerFornecedores(null) : undefined,
   ]);
-  // undefined = desligado; null = leitura falhou
+  // undefined = desligado; null = leitura falhou. O milheiro fica fora da conta: sem a primeira foto do motor ele também responde null.
   const completo = materias.completa && !eventos.unavailable && !formatos.some((f) => f.falhou)
-    && [emAlta, mercado, milheiro, cartoes, listaProgramas, campanhas, webinars, estudos, fornecedores].every((x) => x !== null)
+    && [emAlta, mercado, cartoes, listaProgramas, campanhas, webinars, estudos, fornecedores].every((x) => x !== null)
     && (!diretorio || [diretorio.empresas, diretorio.pessoas, diretorio.moves].every((x) => x.status === 'ok'));
 
   // `lastmod` só com data vinda do dado (data-lista). Página sem data própria (institucionais, metodologia, mídia kit, Pro) fica sem o campo.
-  const dataDaMateria = (a: Article) => a.updatedAt ?? a.publishedAt;
+  const dataDaMateria = (a: Article) => maisRecente([a.updatedAt]) ?? maisRecente([a.publishedAt]);
   const daMateriaMaisNova = (vale: (a: Article) => boolean = () => true) => maisRecente(materias.itens.filter(vale).map(dataDaMateria));
   const doTipo = (t: ContentType) => daMateriaMaisNova((a) => a.contentType === t);
   const dosPares = maisRecente((mercado?.pares ?? []).map((p) => p.ultima?.vistaEm));
@@ -209,7 +201,7 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
   // LN 2027 (flag lnProgramas): lista e cada programa publicado, lido da base a cada geração (atualiza ao publicar). Comparação fica fora (noindex).
   if (listaProgramas) {
     entries.push({ url: abs('/programas'), lastModified: maisRecente(listaProgramas.programas.map((p) => p.verificadoEm)), changeFrequency: 'daily', priority: 0.8 });
-    for (const p of listaProgramas.programas) entries.push({ url: abs(`/programas/${p.slug}`), lastModified: p.verificadoEm, changeFrequency: 'weekly', priority: 0.7 });
+    for (const p of listaProgramas.programas) entries.push({ url: abs(`/programas/${p.slug}`), lastModified: maisRecente([p.verificadoEm]), changeFrequency: 'weekly', priority: 0.7 });
   }
   // LN 2027 (flag lnCampanhas): calendário e cada campanha; encerradas continuam (o histórico tem valor de busca).
   if (campanhas) {

@@ -157,12 +157,13 @@ describe('executivos', () => {
   });
 });
 
-describe('leitura que falhou não fica guardada', () => {
+describe('leitura que falhou só vale por 60 s', () => {
   it.each(['rankingFora', 'formatosFora', 'empresasFora'] as const)('%s', async (falha) => {
     diretorio.ligado = true;
     estado[falha] = true;
     await mapa();
     estado[falha] = false;
+    vi.setSystemTime(Date.now() + 60_000);
     const m = await mapa();
     expect(estado.leituras).toBe(2);
     for (const c of ['/em-alta', '/analises', '/intelligence/empresas/e1']) expect(m.has(c), c).toBe(true);

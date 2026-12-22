@@ -36,6 +36,8 @@ export interface RawListItem {
   patrocinado?: boolean;
   publicadoEm: string;
   corrigida?: boolean;
+  /** Data da última correção. Ausente em resposta antiga. */
+  corrigidaEm?: string | null;
   /** Imagem do card (url pública, alt, crédito, rótulo) ou null. */
   imagem?: RawImage | null;
 }
@@ -139,6 +141,7 @@ export function mapListItem(r: RawListItem): Article {
     contentType: asContentType(r.tipoConteudo),
     authorLabel: r.assinatura,
     publishedAt: r.publicadoEm,
+    ...(isDate(r.corrigidaEm) ? { updatedAt: r.corrigidaEm } : {}),
     readingMinutes: r.tempoLeituraMin ?? 1,
     image: mapImage(r.imagem),
     body: [],

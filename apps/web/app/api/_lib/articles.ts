@@ -443,11 +443,20 @@ export function provenienciaDoArtigo(row: { publicadoEm: Date | null }, fontes: 
   return { fonte, dataPublicacao: row.publicadoEm, dataValidacao };
 }
 
+/** Data da última correção de cada matéria corrigida (a mesma da errata). */
+async function ultimasCorrecoes(db: Db, ids: string[]): Promise<Map<string, Date>> {
+  if (!ids.length) return new Map();
+  const t = schema.articleTransitions;
+  const linhas = await db.select({ id: t.articleId, em: t.at }).from(t).where(and(inArray(t.articleId, ids), eq(t.para, 'corrigido'))).orderBy(asc(t.at));
+  return new Map(linhas.map((l) => [l.id, l.em]));
+}
+
 /** Cartão público da matéria (o MESMO formato da listagem `/api/publico/materias`): serve a listagem e a home resolvida em `/api/publico/site`. */
 export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
-  const [imagens, fontes] = await Promise.all([
+  const [imagens, fontes, correcoes] = await Promise.all([
     publicImagesOf(db, rows.map((r) => publishableImage(r.imagem)), now),
     fontesOfMany(db, rows.map((r) => r.id)),
+    ultimasCorrecoes(db, rows.filter((r) => r.status === 'corrigido').map((r) => r.id)),
   ]);
   return rows.map((r, i) => {
     const fontesDaMateria = fontes.get(r.id) ?? [];
@@ -466,6 +475,7 @@ export async function publicCards(db: Db, rows: ArticleRow2[], now: Date) {
       dataPublicacao: r.publicadoEm,
       dataValidacao: dataDeValidacao(fontesDaMateria),
       corrigida: r.status === 'corrigido',
+      corrigidaEm: correcoes.get(r.id) ?? null,
       imagem: imageCard(imagens[i]),
       fontes: fontesDaMateria,
     };

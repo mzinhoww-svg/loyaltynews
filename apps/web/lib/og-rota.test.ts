@@ -8,9 +8,10 @@ const getArticle = vi.fn();
 const getEvent = vi.fn();
 vi.mock('../app/(portal)/_lib/source', async (o) => ({ ...(await o<object>()), getSource: () => ({ getArticle, getEvent, getRelated: async () => [], getSiteConfig: async () => ({ seo: { ogImage: 'https://cdn.example/geral.png' } }) }) }));
 const ler = vi.hoisted(() => vi.fn());
-vi.mock('../app/(portal)/_lib/campanhas-ln', async (o) => ({ ...(await o<object>()), lerDetalheCampanha: ler }));
+const lista = vi.hoisted(() => vi.fn());
+vi.mock('../app/(portal)/_lib/campanhas-ln', async (o) => ({ ...(await o<object>()), campanhasLigadas: () => true, lerDetalheCampanha: ler, lerListaCampanhas: lista }));
 vi.mock('../app/(portal)/_lib/programas', async (o) => ({ ...(await o<object>()), lerDetalhePrograma: ler }));
-vi.mock('../app/(portal)/_lib/campanhas', async (o) => ({ ...(await o<object>()), lerPar: ler }));
+vi.mock('../app/(portal)/_lib/campanhas', async (o) => ({ ...(await o<object>()), lerPar: ler, lerCampanhas: async () => ({ pares: [] }) }));
 vi.mock('../app/(portal)/_lib/programa-indicador', () => ({ lerProgramaIndicador: ler }));
 vi.mock('@/lib/campanhas-publicas', async (o) => ({ ...(await o<object>()), campanhasPublicasAtivas: () => true }));
 
@@ -27,7 +28,7 @@ import Materia from '../app/(portal)/noticia/[slug]/page';
 const pedir = (tipo: string, slug = 'a', v = '') => GET(new Request(`https://x.test/og/${tipo}/${slug}${v}`), { params: Promise.resolve({ tipo, slug }) });
 const EVENTO = { slug: 'feira', title: 'Feira de Fidelização', startsAt: '2099-03-12', dateOnly: true, city: 'São Paulo', status: 'validado' as const };
 
-beforeEach(() => { ler.mockReset(); getArticle.mockReset(); getEvent.mockReset(); vi.spyOn(console, 'error').mockImplementation(() => undefined); });
+beforeEach(() => { ler.mockReset(); lista.mockReset().mockResolvedValue({ campanhas: [] }); getArticle.mockReset(); getEvent.mockReset(); vi.spyOn(console, 'error').mockImplementation(() => undefined); });
 
 describe('/og/[tipo]/[slug]', () => {
   const prog = { id: 'smiles', nome: 'Smiles', slug: 'smiles' };
@@ -91,6 +92,13 @@ describe('/og/[tipo]/[slug]', () => {
     for (const r of falhas) expect([r.status, r.headers.get('location'), r.headers.get('cache-control')]).toEqual([302, '/og/padrao.png', 'public, max-age=60']);
   });
 
+  it('banco fora do ar não vira 404: a lista falhou ou ainda traz a campanha', async () => {
+    ler.mockResolvedValue(null);
+    lista.mockResolvedValueOnce(null).mockResolvedValueOnce({ campanhas: [{ slug: 'a' }] });
+    for (let i = 0; i < 2; i++) expect((await pedir('campanha')).headers.get('location')).toBe('/og/padrao.png');
+    expect((await pedir('campanha')).status).toBe(404);
+  });
+
   it('fila cheia: imagem padrão, sem guardar', async () => {
     const soltar: (() => void)[] = [];
     const presos = Array.from({ length: MAX_SIMULTANEAS + MAX_FILA }, () => comVaga(() => new Promise<void>((r) => { soltar.push(r); })));
@@ -108,6 +116,14 @@ it('/og/noticia segue com o próprio card', async () => {
   const r = await daNoticia(new Request('https://x.test'), { params: Promise.resolve({ slug: 'm' }) });
   expect([r.status, r.headers.get('content-type'), r.headers.get('cache-control')]).toEqual([200, 'image/png', 'public, s-maxage=300, stale-while-revalidate=60']);
   expect((await sharp(Buffer.from(await r.arrayBuffer())).metadata()).width).toBe(1200);
+});
+
+it('/og/noticia: letra fora da fonte não vai buscar outra na rede', async () => {
+  const rede = vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => undefined));
+  getArticle.mockResolvedValue({ article: { slug: 'm', title: 'Rota GRU → LIS com CO₂ 🎉', editoriaSlug: 'mercado', authorLabel: 'Redação', publishedAt: '2026-12-01T12:00:00Z' } });
+  expect((await daNoticia(new Request('https://x.test'), { params: Promise.resolve({ slug: 'm' }) })).status).toBe(200);
+  expect(rede).not.toHaveBeenCalled();
+  rede.mockRestore();
 });
 
 describe('limite de desenhos', () => {

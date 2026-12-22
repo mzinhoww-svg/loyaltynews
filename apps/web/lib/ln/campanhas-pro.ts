@@ -291,9 +291,16 @@ export function comAoVivo(base: { arq: ArquivoPro; lista: CampanhaPro[]; porId: 
   return r;
 }
 
-/** Histórico curado no formato dos produtos do Intelligence (pares, médias), para somar ao motor nas rotas do portal. */
+let historicoCache: { minuto: number; lista: StoredCampaign[] } | null = null;
+
+/** Histórico curado no formato dos produtos do Intelligence (pares, médias), para somar ao motor nas rotas do portal. Lista compartilhada: não altere. */
 export async function historicoParaProdutos(agora: Date): Promise<StoredCampaign[]> {
   if (process.env.LN_HISTORICO_CURADO === 'off') return []; // desliga sem deploy de código (e isola testes de dados fixos)
+  // a conversão das 8 mil campanhas é a mesma para todos os pares; a situação de cada uma muda no máximo a cada minuto
+  const minuto = Math.floor(agora.getTime() / 60_000);
+  if (historicoCache?.minuto === minuto) return historicoCache.lista;
   const { arq } = await carregarPro();
-  return historicoParaStored(arq as unknown as ArquivoHistorico, agora.toISOString());
+  const lista = historicoParaStored(arq as unknown as ArquivoHistorico, agora.toISOString());
+  historicoCache = { minuto, lista };
+  return lista;
 }

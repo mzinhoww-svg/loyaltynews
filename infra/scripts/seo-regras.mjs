@@ -28,6 +28,8 @@ const TIPOS_COM_META_DE_TEMPO = new Set(['home', 'noticias', 'noticia/*', 'campa
 /** Com menos leituras que isto, o p95 é só a leitura mais lenta: vale a mediana. */
 const LEITURAS_PARA_P95 = 20;
 const MINIMO_DE_LINKS = { 'noticia/*': 3, 'campanhas/*': 3, 'programas/*': 3, 'agenda/*': 2 };
+/** Manchete e nome de evento não são cortados para caber (o corte já trocou o sentido): o buscador encurta, e o excesso é só aviso. */
+const TITULO_LIVRE = new Set(['noticia/*', 'agenda/*']);
 const LISTA = ['CollectionPage', 'BreadcrumbList'];
 const PAGINA = ['WebPage', 'BreadcrumbList'];
 /** `@type` que cada tipo de página precisa declarar. Tipo fora do mapa não é cobrado. */
@@ -377,6 +379,9 @@ export function aplicarRegras({ paginas, completo, soRegras = Object.keys(REGRAS
   for (const [regra, problemaDe] of Object.entries(POR_PAGINA)) {
     executar[regra] = () => boas.flatMap((p) => { const valor = problemaDe(p); return valor ? [{ pagina: p.caminho, valor }] : []; });
   }
+  const titulos = executar.titulo;
+  const livres = new Set(boas.filter((p) => p.titulo && TITULO_LIVRE.has(p.tipo)).map((p) => p.caminho));
+  executar.titulo = () => titulos().map((a) => (livres.has(a.pagina) ? { ...a, severidade: 'aviso' } : a));
   const achados = Object.keys(REGRAS).filter((r) => soRegras.includes(r))
     .flatMap((regra) => executar[regra]().map((a) => ({ regra, severidade: REGRAS[regra].severidade, ...a })));
   return { achados, naoAplicadas };

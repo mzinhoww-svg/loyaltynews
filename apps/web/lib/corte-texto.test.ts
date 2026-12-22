@@ -11,36 +11,28 @@ const FIM_PENDURADO = /(?:[,;:–-]| (?:a|à|ao|aos|às|as|o|os|e|ou|de|do|da|do
 describe('título curto da matéria', () => {
   it('título que cabe não muda', () => expect(tituloCurtoMateria('Livelo dá até 12 pontos por real')).toBe('Livelo dá até 12 pontos por real'));
 
-  // títulos publicados; o corte simples na última palavra mudaria o sentido ou perderia o número
+  // títulos publicados: abreviam sem perder dado
   it.each([
-    ['Expiração de pontos cai a 10,3% no 2T26, menor taxa da série, aponta ABEMF', 'Expiração de pontos cai a 10,3% no 2T26, aponta ABEMF'],
-    ['Club TAP Miles&Go libera até 170 mil milhas em planos anuais, diz blog', 'Club TAP Miles&Go libera até 170 mil milhas, diz blog'],
     ['Pesquisa da Livelo aponta que 87% dos usuários veem pontos como economia', 'Pesquisa da Livelo: 87% dos usuários veem pontos como economia'],
-    ['Gol nomeia Diogo Elias, ex-Avianca Cargo, como vice-presidente comercial', 'Gol nomeia Diogo Elias como vice-presidente comercial'],
-    ['Revive Brasil: prazo para visitas a imóveis históricos termina em 18/12', 'Prazo para visitas a imóveis históricos termina em 18/12'],
     ['Anac estende até 26 de fevereiro de 2027 consulta sobre slots em Congonhas', 'Anac estende até 26/2/2027 consulta sobre slots em Congonhas'],
-    ['Amazon vende ventilador de coluna Hepta World a R$ 67,82 com cupom', 'Amazon vende ventilador de coluna Hepta World'],
-    ['BTG condiciona salas VIP grátis do Ultrablue a R$ 10 mil em compras', 'BTG condiciona salas VIP grátis do Ultrablue a R$ 10 mil'],
     ['Em recuperação judicial, Casas Bahia perde R$ 4,477 bilhões no 3T26', 'Em recuperação judicial, Casas Bahia perde R$ 4,477 bi no 3T26'],
-    ['Aravel Group fica no plano institucional; Air France e KLM mantêm nomes no Brasil', 'Aravel Group fica no plano institucional'],
-    ['Livelo reduz em até 20% resgate para Madri e Londres e devolve pontos via CVC', 'Livelo reduz em até 20% resgate para Madri e Londres'],
-    ['Reunião de ouvidoria no Bradesco Seguros discute escuta do cliente', 'Reunião de ouvidoria discute escuta do cliente'],
+    ['Smiles lista resgates aos Estados Unidos a partir de 43.800 milhas', 'Smiles lista resgates aos EUA a partir de 43.800 milhas'],
   ])('%s', (longo, curto) => expect(tituloCurtoMateria(longo)).toBe(curto));
 
-  it('sem separador nenhum: última palavra inteira, sem ponta solta e sem reticências', () => {
-    for (let n = 1; n <= 12; n++) {
-      const t = tituloCurtoMateria(`${'x'.repeat(n)} programa anuncia parceria inédita entre companhias aéreas brasileiras de baixo custo operacional`);
-      expect(t.length).toBeLessThanOrEqual(TITULO_MAX);
-      expect(t).not.toMatch(FIM_PENDURADO);
-      expect(t).not.toContain('…');
-    }
-  });
+  // cortar qualquer um destes muda o que a manchete afirma
+  it.each([
+    'Amazon vende ventilador de coluna Hepta World a R$ 67,82 com cupom de desconto',
+    'Comissão da Câmara aprova projeto contra promoção ‘nacional’ que exclui regiões',
+    'Cade libera entrada da American Airlines na Azul com acordo de salvaguardas',
+    'Club TAP Miles&Go libera até 170 mil milhas em planos anuais, diz blog',
+    'Latam Pass e Shopee dão três milhas por real em compras nesta quarta-feira (11)',
+  ])('não cabe nem abreviado, sai inteiro: %s', (t) => expect(tituloCurtoMateria(t)).toBe(t));
 });
 
 describe('versões do mais completo ao mais curto', () => {
-  it('fica a primeira que cabe; se nenhuma couber, corta a última', () => {
+  it('fica a primeira que cabe; se nenhuma couber, a última sai inteira', () => {
     expect(primeiroQueCabe(['a'.repeat(70), 'curto', 'x'])).toBe('curto');
-    expect(primeiroQueCabe(['uma frase longa demais', 'frase longa de verdade'], 12).length).toBeLessThanOrEqual(12);
+    expect(primeiroQueCabe(['uma frase longa demais', 'frase longa de verdade'], 12)).toBe('frase longa de verdade');
   });
 });
 
@@ -50,11 +42,10 @@ describe('descrição', () => {
     const uma = 'O programa cobra 43.800 milhas por trecho na rota para os Estados Unidos, com taxa à parte.';
     expect(descricaoSeo(`${uma} ${'Outra frase bem longa que passa do limite '.repeat(4)}`)).toBe(uma);
   });
-  it('frase única e longa: não termina em preposição nem no meio de uma data', () => {
+  it('frase única e longa: começo com reticências, em palavra inteira', () => {
     const t = descricaoSeo('A GOL voltou a ligar Belo Horizonte a Maceió sem escalas em operação que começou no fim do ano e segue com voos regulares nos dias de maior procura até 28 de fevereiro de 2027, com horários variáveis.');
     dentro(t);
-    expect(t).not.toMatch(FIM_PENDURADO);
-    expect(t).not.toMatch(/(?:\d| de \p{L}+)$/u);
+    expect(t).toMatch(/[\p{L}\d]…$/u);
   });
   it('curta demais recebe outro fato da página', () => {
     const t = descricaoSeo('Bancos e cartões.', 'Matérias da mais recente para a mais antiga, com data e fonte de cada uma.');
@@ -69,6 +60,10 @@ describe('descrição', () => {
 
 describe('título da campanha', () => {
   const c = (titulo: string, inicio: string) => ({ titulo, inicio });
+  it('nome comprido encurta a frase, nunca o bônus nem a data', () => {
+    const t = tituloCampanha(c('Transferência bonificada ALL Accor com até 22% de bônus', '2026-10-05'));
+    expect(t).toBe('Transferência bonificada ALL Accor, até 22% (outubro de 2026)');
+  });
   it('mês abreviado e, por fim, sem os parênteses do nome', () => {
     expect(tituloCampanha(c('Pontos Livelo para LATAM Pass com até 30% de bônus', '2026-12-10'))).toBe('Pontos Livelo para LATAM Pass com até 30% de bônus (dez/2026)');
     expect(tituloCampanha(c('Itaú (Pontos Itaú / Iupp) para Azul Fidelidade com até 100% de bônus', '2026-12-10'))).toBe('Itaú para Azul Fidelidade com até 100% de bônus (dez/2026)');

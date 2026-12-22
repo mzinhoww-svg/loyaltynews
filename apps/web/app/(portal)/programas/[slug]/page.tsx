@@ -10,7 +10,7 @@ import { compartilhar, ogDoPrograma } from '../../_lib/og-dados';
 import { SITE_URL } from '../../_lib/site';
 import { getSource } from '../../_lib/source';
 import { tituloSeo } from '../../_lib/seo-textos';
-import { materiasDoPrograma } from '../../_lib/acervo';
+import { materiasDoPrograma, materiasPorSlug } from '../../_lib/acervo';
 import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { outrosProgramas } from '../../_lib/outros-programas';
 import { lerDetalhePrograma, lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
@@ -43,10 +43,11 @@ export default async function ProgramaPage({ params }: Props) {
   const p = d.programa;
   const src = getSource();
   const exemplo = programasDeExemplo();
-  const lerNoticias = async () => (await Promise.all(d.noticias.slice(0, 12).map(async (slug) => {
-    const r = await src.getArticle(slug).catch(() => null);
-    return r && 'article' in r && r.article ? { titulo: r.article.title, href: `/noticia/${r.article.slug}`, data: r.article.publishedAt } : null;
-  }))).filter((x): x is { titulo: string; href: string; data: string } => x !== null).sort((a, b) => b.data.localeCompare(a.data));
+  const lerNoticias = async () => {
+    const slugs = d.noticias.slice(0, 12);
+    const itens = (await materiasPorSlug(slugs)) ?? (await src.getCards(slugs)) ?? [];
+    return itens.map((m) => ({ titulo: m.title, href: `/noticia/${m.slug}`, data: m.publishedAt })).sort((x, y) => y.data.localeCompare(x.data));
+  };
   const [confirmadas, citam, lista, resumo, mercado] = await Promise.all([
     lerNoticias(),
     materiasDoPrograma(p.slug),

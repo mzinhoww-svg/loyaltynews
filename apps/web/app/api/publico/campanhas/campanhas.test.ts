@@ -65,6 +65,14 @@ describe('GET /api/publico/campanhas', () => {
     expect((await call(par.GET, 'GET', { path: `${P}/x`, params: { par: 'transfer_bonus|esfera|smiles' }, as: null })).status).toBe(404);
   });
 
+  it('origem inventada não herda as campanhas de todos os parceiros do destino', async () => {
+    await app.db.insert(schema.loyaltyCampaigns).values(row('2026-12-08T12:00:00Z', 60, { pairKey: 'transfer_bonus|*|smiles', origin: null, allPartners: true }));
+    const status = async (slug: string) => (await call(par.GET, 'GET', { path: `${P}/x`, params: { par: slug }, as: null })).status;
+    expect(await status('golpepix-smiles')).toBe(404);
+    expect(await status('esfera-smiles')).toBe(200);
+    await app.db.delete(schema.loyaltyCampaigns).where(eq(schema.loyaltyCampaigns.pairKey, 'transfer_bonus|*|smiles'));
+  });
+
   it('rótulo errado gravado na foto não chega ao público: origem e rótulo vêm da chave', async () => {
     __forcarCampanhasPublicas(true);
     const [f] = await app.db.select().from(schema.intelSnapshots).where(eq(schema.intelSnapshots.product, 'historico_pares'));

@@ -24,7 +24,7 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 ## R3. Links internos
 
 - Toda matéria, campanha e programa do sitemap recebe ao menos 3 links vindos do conteúdo de outras páginas. Evento recebe ao menos 2.
-- Matéria mostra até 6 relacionadas: primeiro as que citam o mesmo programa, depois as de mesma tag, depois as da editoria. Dentro de cada grupo, as com menos links recebidos têm preferência.
+- Matéria mostra até 6 relacionadas: 3 por relevância e 3 pela posição no acervo, que garantem o mínimo para todas. Por relevância, primeiro as que citam o mesmo programa, depois as de mesma tag, depois as da editoria. Dentro de cada grupo, as com menos links recebidos têm preferência.
 - Matéria mostra a anterior e a próxima da mesma editoria. Isso garante caminho para o acervo antigo.
 - Campanha mostra as irmãs da mesma combinação e as vigentes do mesmo programa. Programa mostra matérias, campanhas e pares dele. Evento mostra os próximos eventos e as matérias relacionadas.
 - Nunca se mostra bloco vazio, link repetido, link para a própria página ou para página fora do índice.
@@ -32,9 +32,9 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 ## R4. Títulos e descrições
 
 - `<title>` até 65 letras e único no site. O `h1` publicado não muda.
-- Matéria com título longo usa uma versão curta cortada em limite de palavra, sem reticências e sem perder número ou nome de programa. Se a regra não conseguir, mantém o título original.
-- Descrição entre 70 e 160 letras, terminando em frase ou palavra completa.
-- Os 2 títulos repetidos de pares (Esfera e Azul, dez/2026) passam a incluir o que os distingue.
+- Título longo de matéria ou evento só é abreviado quando nenhum dado se perde ("até 24 de dezembro" vira "até 24/12"). Se nem assim couber, sai inteiro, e o verificador registra aviso, não erro. Cortar a manchete foi testado em 257 títulos reais e tirou condição, prazo ou número de mais de 30.
+- Descrição entre 70 e 160 letras: as frases inteiras que cabem; se nem a primeira couber, o começo dela com reticências.
+- Os 2 títulos repetidos de campanhas (Esfera e Azul, dez/2026) passam a incluir o que os distingue.
 
 ## R5. Dados estruturados
 
@@ -53,13 +53,14 @@ Cada requisito traz o comportamento e a prova. "Conteúdo" quer dizer `<main>`, 
 ## R7. Índice e sitemap
 
 - `lastmod` em eventos, indicadores de programa, editorias, home e listas, sempre com a data real da última mudança. Sem data confiável, o campo fica de fora.
-- `/executivos/*` (263 páginas ligadas, indexáveis e fora do sitemap): só perfis completos (nome, cargo atual, empresa e fonte) ficam no índice e entram no sitemap. Os demais recebem `noindex, follow` e continuam abertos ao leitor.
+- `/executivos/*` (263 páginas ligadas, indexáveis e fora do sitemap): só perfis completos (nome, cargo atual já confirmado, empresa e fonte; em 22/12 eram 20 de 1.233) ficam no índice e entram no sitemap. Os demais recebem `noindex, follow` e continuam abertos ao leitor.
 - Os 52 links para pares fora do sitemap continuam, com `noindex, follow`.
 - Prova: nenhuma página do sitemap com noindex, redirecionamento, canônica diferente ou erro.
 
 ## R8. Vigia
 
-- Um verificador roda no CI sobre o portal de teste e uma vez por dia sobre produção.
+- O verificador roda uma vez por dia sobre produção (`.github/workflows/vigia-seo.yml`) e abre a issue "Alerta de SEO". No CI rodam os testes das regras e o teste do sitemap contra as páginas: o portal de teste tem sitemap vazio.
+- O tempo de resposta fica fora da vigia diária, porque é lido de outro país; é medido depois de cada publicação.
 - Falha com código de saída diferente de zero quando R2 a R7 são violados. Lista a página, a regra e o valor.
 - Tolera falha isolada de rede: só acusa após 3 tentativas. Limite de 4 pedidos por vez, para não pesar no site.
 

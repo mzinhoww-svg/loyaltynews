@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = d.campanha;
   const bonus = textoBonus(c);
   return {
-    title: tituloSeo(tituloCampanha(c, d.historico)),
+    title: tituloSeo(tituloCampanha(c, (await lerListaCampanhas())?.campanhas ?? d.historico)),
     description: descricaoSeo(`${c.titulo}: ${bonus ? `bônus ${bonus}, ` : ''}${textoPeriodo(c)}. Condições, fonte e histórico desta combinação.`),
     alternates: { canonical: `/campanhas/${c.slug}` },
     ...compartilhar('campanha', c.slug, `/campanhas/${c.slug}`, ogDaCampanha(c, campanhasDeExemplo())),

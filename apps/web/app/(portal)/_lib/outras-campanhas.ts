@@ -15,7 +15,8 @@ const ordemDasCampanhas: Ordem<CampanhaPublica> = (a, b) => comparar(programa(a)
  * `jaNaPagina`: as do histórico da combinação, que a página já mostra com link.
  */
 export function outrasCampanhas(atual: CampanhaPublica, todas: readonly CampanhaPublica[], jaNaPagina: ReadonlySet<string> = new Set(), agrupar = agruparRepetidas()): CampanhaPublica[] {
-  const indice = campanhasNoIndice(todas, agrupar);
+  // a mesma campanha pode vir de duas fontes com o mesmo endereço
+  const indice = [...new Map(campanhasNoIndice(todas, agrupar).map((c) => [c.slug, c])).values()];
   const anel = seguintesNoAnel([...indice].sort(ordemDasCampanhas), atual, ordemDasCampanhas, LINKS_DO_ANEL);
   const fora = new Set([atual.slug, ...jaNaPagina, ...anel.map((c) => c.slug)]);
   const ids = new Set([atual.origem?.id, atual.destino?.id].filter(Boolean));

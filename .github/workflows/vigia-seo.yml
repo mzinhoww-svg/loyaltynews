@@ -1,0 +1,66 @@
+# Vigia de SEO (spec seo_completo, R8): uma vez por dia lê todas as páginas do sitemap de produção com infra/scripts/verificar-seo.mjs e,
+# se houver erro, abre (ou atualiza) UMA issue "Alerta de SEO", no molde de monitor-producao.yml. Volta ao normal: comenta e fecha.
+# Só leitura, 4 pedidos por vez, sem segredo. O tempo de resposta fica fora: medido daqui ele inclui a viagem até o Brasil e daria alarme
+# falso; ele é medido à mão depois de cada publicação.
+name: vigia-seo
+on:
+  schedule:
+    - cron: "20 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: vigia-seo
+  cancel-in-progress: false
+
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://www.loyaltynews.com.br
+      TITLE: "Alerta de SEO"
+      REGRAS: status,noindex,canonica,h1,titulo,titulo-repetido,descricao,descricao-repetida,json-ld,json-ld-tipos,imagem-espaco,og-imagem,links-recebidos
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: infra/scripts
+          persist-credentials: false
+      - name: Ler o site e abrir ou fechar o alerta
+        shell: bash
+        run: |
+          set -uo pipefail
+          for tentativa in 1 2; do
+            node infra/scripts/verificar-seo.mjs --base "$SITE" --so-regras "$REGRAS" --json r.json; code=$?
+            [ "$code" -eq 0 ] && break
+            # uma publicação no meio da leitura mistura duas versões do site: só vale o que continua errado depois
+            [ "$tentativa" -eq 1 ] && sleep 300
+          done
+          problemas=""; estado=""
+          if [ "$code" -ne 0 ]; then
+            problemas=$(jq -r '[.achados[] | select(.severidade == "erro")] | group_by(.regra)[] | "- **\(.[0].regra)**: \(length) página(s)", (.[0:5][] | "  - `\(.pagina)`: \(.valor | tostring | .[0:160] | gsub("[`@<>]"; ""))")' r.json 2>/dev/null)
+            estado=$(jq -r '[.achados[] | select(.severidade == "erro") | .regra] | unique | join(",")' r.json 2>/dev/null)
+            # código de erro sem achado = o próprio verificador quebrou: também é alerta, nunca silêncio
+            [ -z "$estado" ] && { estado="verificador"; problemas="- o verificador terminou com código $code, sem resultado"; }
+          fi
+          num=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
+          if [ -z "$estado" ]; then
+            if [ -n "$num" ]; then
+              gh api "repos/$REPO/issues/$num/comments" -f body="Normalizado em $(date -u +%FT%TZ): nenhuma regra com erro." >/dev/null
+              gh api -X PATCH "repos/$REPO/issues/$num" -f state=closed >/dev/null
+            fi
+            exit 0
+          fi
+          marca="<!-- estado: $estado -->"
+          msg="Verificação de $(date -u +%FT%TZ):"$'\n\n'"$problemas"$'\n\n'"Para repetir: \`node infra/scripts/verificar-seo.mjs --base $SITE\`."$'\n\n'"$marca"
+          if [ -z "$num" ]; then
+            gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$msg" >/dev/null
+          else
+            # comenta só quando muda o conjunto de regras com erro
+            ultimo=$(gh api "repos/$REPO/issues/$num/comments?per_page=100" --jq '[.[] | .body | select(contains("<!-- estado:"))] | last // ""')
+            [ -z "$ultimo" ] && ultimo=$(gh api "repos/$REPO/issues/$num" --jq .body)
+            printf '%s' "$ultimo" | grep -qF "$marca" || gh api "repos/$REPO/issues/$num/comments" -f body="$msg" >/dev/null
+          fi

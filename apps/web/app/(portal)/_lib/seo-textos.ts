@@ -80,15 +80,16 @@ export function nomesDoPar(d: Pick<ParDetalhe, 'chave' | 'rotulo'>): NomesDoPar 
 
 /**
  * Título da campanha com mês e ano do início: a mesma combinação volta várias vezes por ano com o mesmo nome. Se outra do mesmo mês
- * (`irmas`, o histórico da combinação) ficaria com o título igual, entra o dia de início.
+ * (`irmas`, a lista de campanhas) ficaria com o título igual, entra o dia de início.
  * Desvio da arquitetura: ela previa o tipo da oferta em `tituloDoPar`, mas os títulos repetidos eram destas campanhas, do mesmo tipo.
  */
 export function tituloCampanha(c: Pick<CampanhaPublica, 'titulo' | 'inicio'>, irmas: readonly Pick<CampanhaPublica, 'titulo' | 'inicio'>[] = []): string {
   const mes = mesPorExtenso(c.inicio);
   const repetiria = irmas.some((x) => x.titulo === c.titulo && x.inicio !== c.inicio && mesPorExtenso(x.inicio) === mes);
   const quando = repetiria ? [`início em ${dia(c.inicio)}`, dia(c.inicio)] : [mes, `${mes.slice(0, 3)}/${mes.slice(-4)}`];
-  // "Itaú (Pontos Itaú / Iupp)" vira "Itaú" só quando o nome inteiro não cabe
-  return primeiroQueCabe([c.titulo, c.titulo.replace(/ \([^)]+\)/g, '')].flatMap((t) => quando.map((q) => `${t} (${q})`)));
+  // "Itaú (Pontos Itaú / Iupp)" vira "Itaú" só quando o nome inteiro não cabe; o bônus e a data nunca saem
+  const semParenteses = c.titulo.replace(/ \([^)]+\)/g, '');
+  return primeiroQueCabe([c.titulo, semParenteses, semParenteses.replace(/ com até ([\d.,]+%) de bônus$/, ', até $1')].flatMap((t) => quando.map((q) => `${t} (${q})`)));
 }
 
 /**

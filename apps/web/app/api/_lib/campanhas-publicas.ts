@@ -9,7 +9,7 @@
 import type { Db } from '@ln/auth';
 import { INDEX_PUBLIC_MOTOR_DAYS, latestSnapshot, motorDays, loadStoredCampaigns, pairCampaigns } from '@ln/workers/intel-products';
 import { schema } from '@ln/db';
-import { cardBenchmark, diaSP, isPublicPair, pairLabel, pairSummaries, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
+import { cardBenchmark, diaSP, isPublicPair, pairLabel, pairSummaries, programById, programName, pairKeyFromSlug, pairSlug, pairVerdict, type AggressivenessIndex, type PairSummary, type PartnershipEdge, type Thermometer } from '@ln/intelligence';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { runtimeFlags } from '@/lib/runtime-flags';
 import { comCache } from '@/lib/cache-leitura';
@@ -165,6 +165,9 @@ export const publicCampanhaPar: RouteFn = async (_req, c) => {
 async function lerParPublico(db: Db, chave: string, now: Date) {
   const [cs, h] = await Promise.all([historicoParaProdutos(now).then((hist) => pairCampaigns(db, chave, now, hist)), latestSnapshot(db, 'historico_pares')]);
   if (!cs.length) return null;
+  // "qualquercoisa-smiles" herdaria as campanhas de todos os parceiros: origem fora do cadastro só vale com campanha própria
+  const [tipo, origem = ''] = chave.split('|');
+  if (tipo === 'transfer_bonus' && !/^[*?]$/.test(origem) && !programById(origem) && !cs.some((x) => x.pairKey === chave)) return null;
   const foto = h ? (h.payload as { pairs: PairSummary[] }).pairs.find((p) => p.pairKey === chave) : undefined;
   // resumo calculado na hora sobre as campanhas da tabela (motor + histórico desde 2022): não depende de o worker ter rodado
   const resumo = pairSummaries(cs, now.toISOString()).find((p) => p.pairKey === chave) ?? foto;
