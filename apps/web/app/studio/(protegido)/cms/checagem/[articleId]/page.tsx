@@ -49,7 +49,7 @@ export default async function RevisaoPage({ params, searchParams }: { params: Pr
       <p>
         <Link href="/studio/cms/checagem"><Seta direcao="esquerda" /> Fila de checagem</Link>
       </p>
-      <h1>{v.rascunho?.titulo ?? v.articleId}</h1>
+      <h1>{v.rascunho?.titulo || v.evidencias[0]?.titulo || v.articleId}</h1>
       <p className="st-hint">
         {STATUS_LABEL[v.status as keyof typeof STATUS_LABEL] ?? v.status} · {nomeEditoria(v.editoria)} · assinatura {v.rascunho?.assinatura ?? '—'}
       </p>

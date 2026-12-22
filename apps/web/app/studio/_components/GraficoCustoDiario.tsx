@@ -3,7 +3,7 @@
 import { microToUsd } from '@ln/modelops';
 import { QuadroRolavel } from './QuadroRolavel';
 
-const usd = (micro: number) => `US$ ${microToUsd(micro).toFixed(2)}`;
+const usd = (micro: number) => `US$ ${microToUsd(micro).toFixed(2).replace(".", ",")}`;
 
 export function GraficoCustoDiario({ dias }: { dias: Array<{ data: string; micro: number }> }) {
   const W = 640; const H = 180; const base = H - 24; const topo = 12;

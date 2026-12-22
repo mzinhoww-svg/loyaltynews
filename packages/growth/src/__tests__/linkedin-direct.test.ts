@@ -76,12 +76,22 @@ describe('mapa de empresas (empresas.ts)', () => {
       assert.ok(LINKEDIN_COMPANY_PAGES.some((p) => !p.manterTexto && p.orgId === e.orgId && p.name === e.name), e.aliases.join(', '));
     }
   });
+  test('homônimas conferidas na página (22/12/2026): a certa entra, a errada nunca volta', () => {
+    const id = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.orgId);
+    assert.deepEqual(id('A Anac e a IATA avisam.'), ['35689706', '164256']);
+    assert.deepEqual(id('Vibra, Raízen e GPA.'), ['79871120', '2163762', '164068']);
+    assert.deepEqual(id('Sicoob, Alelo e Ame Digital.'), ['1211321', '2401233', '16161956']);
+    assert.deepEqual(id('O Premmia muda.'), ['79871120']);
+    assert.deepEqual(id('A Getnet avisa.'), []);
+    const homonimas = ['2866917', '25037907', '2910013', '10488689', '38991', '1906261', '1123771', '82882884', '1834746'];
+    assert.deepEqual(LINKEDIN_COMPANY_PAGES.filter((p) => homonimas.includes(p.orgId)).map((p) => p.name), []);
+  });
   test('palavras comuns e produtos não viram marcação', () => {
     const t = (body: string) => findCompanies(`Manchete\n${body}`).map((p) => p.name);
     assert.deepEqual(t('O céu azul e a esfera do gol.'), []);
-    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), ['Azul Linhas Aéreas Brasileiras', 'TudoAzul']);
+    assert.deepEqual(t('O Azul Fidelidade e o TudoAzul mudam.'), ['Azul Linhas Aéreas Brasileiras']);
     assert.deepEqual(t('Ele visa a caixa, o elo, a pedra (stone), a rede, o delta e a natura do tim.'), []);
-    assert.deepEqual(t('O Shell Box e a United States Navy.'), ['Raizen']);
+    assert.deepEqual(t('O Shell Box e a United States Navy.'), ['Raízen']);
     assert.deepEqual(t('A Gol e a Azul anunciam; Livelo e Esfera também.'), ['GOL Linhas Aéreas', 'Azul Linhas Aéreas Brasileiras', 'Livelo Brasil', 'Esfera']);
     assert.deepEqual(t('Clientes do Km de Vantagens, da Ipiranga.'), ['Km de Vantagens', 'Ipiranga']);
   });

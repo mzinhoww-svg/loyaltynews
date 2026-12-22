@@ -4,7 +4,8 @@ import type { CompanyPage } from './mentions';
 // (`organizations?q=vanityName`, pela ferramenta de menção do Postiz) a partir do endereço oficial da página
 // (linkedin.com/company/<endereço>), que foi conferido na busca (nome, descrição, seguidores). O `name` é o nome EXATO da página:
 // o LinkedIn só liga a menção quando bate. Nunca chutar um id: id errado marca outra empresa. Veículos de imprensa NUNCA entram
-// (DP-128: o post não cita o veículo-fonte). `exato` = diferencia maiúsculas (nome que também é palavra comum).
+// (DP-128: o post não cita o veículo-fonte). Nome igual NÃO prova que é a empresa: em 22/12/2026 nove páginas homônimas estavam aqui
+// (a ANAC era uma associação espanhola; a GPA, uma empresa de Roma). Antes de incluir, abrir a página e olhar setor, cidade e seguidores. `exato` = diferencia maiúsculas (nome que também é palavra comum).
 
 export const EMPRESAS: CompanyPage[] = [
   // linkedin.com/company/latam_airlines (≈3,5 mi seguidores), conferido 16/12/2026
@@ -66,7 +67,6 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'JetBlue', orgId: '164535', aliases: ['JetBlue'] },
   { name: 'Abra Group', orgId: '92893769', aliases: ['Abra Group', 'Grupo Abra'] },
   { name: 'Lifemiles', orgId: '24992210', aliases: ['LifeMiles', 'Lifemiles'] },
-  { name: 'TudoAzul', orgId: '88600053', aliases: ['TudoAzul'] },
   // Bancos, cartões e pagamentos
   { name: 'Itaú Unibanco', orgId: '333329', aliases: ['Itaú Unibanco', 'Itaú', 'Itau'], exato: true },
   { name: 'Bradesco', orgId: '162778', aliases: ['Bradesco'] },
@@ -77,7 +77,7 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'BTG Pactual', orgId: '654090', aliases: ['BTG Pactual', 'BTG'], exato: true },
   { name: 'XP Inc.', orgId: '11794476', aliases: ['XP Inc', 'XP Investimentos', 'XP'], exato: true },
   { name: 'Sicredi', orgId: '57048', aliases: ['Sicredi'] },
-  { name: 'SICOOB', orgId: '1906261', aliases: ['Sicoob'] },
+  { name: 'Sicoob', orgId: '1211321', aliases: ['Sicoob'] },
   { name: 'banco BV', orgId: '13758', aliases: ['Banco BV'] },
   { name: 'Banco PAN', orgId: '32318', aliases: ['Banco Pan'] },
   { name: 'Banco Daycoval', orgId: '6780800', aliases: ['Daycoval'] },
@@ -85,16 +85,16 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'PagBank', orgId: '1425692', aliases: ['PagBank', 'PagSeguro'] },
   { name: 'Stone', orgId: '5231945', aliases: ['Stone'], exato: true },
   { name: 'Cielo', orgId: '692697', aliases: ['Cielo'], exato: true },
-  { name: 'GETNET', orgId: '1834746', aliases: ['Getnet'] },
+  // Getnet fica de fora: no LinkedIn só há páginas sem dono (22/12/2026), nenhuma oficial.
   { name: 'Visa', orgId: '2190', aliases: ['Visa'], exato: true },
   { name: 'Mastercard', orgId: '3015', aliases: ['Mastercard', 'MasterCard'] },
   { name: 'American Express', orgId: '1277', aliases: ['American Express', 'Amex'] },
   { name: 'Diners Club International', orgId: '343311', aliases: ['Diners Club', 'Diners'] },
   { name: 'Elo', orgId: '10299641', aliases: ['Elo'], exato: true },
-  { name: 'Alelo', orgId: '1123771', aliases: ['Alelo'] },
+  { name: 'Alelo Brasil', orgId: '2401233', aliases: ['Alelo'] },
   { name: 'Pluxee', orgId: '86862175', aliases: ['Pluxee'] },
   { name: 'Edenred', orgId: '3057', aliases: ['Edenred'] },
-  { name: 'AME Digital', orgId: '82882884', aliases: ['Ame Digital'] },
+  { name: 'Ame Digital', orgId: '16161956', aliases: ['Ame Digital'] },
   // Varejo, consumo, viagens e fidelidade
   { name: 'Mercado Libre', orgId: '14226', aliases: ['Mercado Livre', 'Mercado Libre'] },
   { name: 'Amazon', orgId: '1586', aliases: ['Amazon'], exato: true },
@@ -102,7 +102,7 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'americanas s.a.', orgId: '2553734', aliases: ['Americanas'], exato: true },
   { name: 'iFood', orgId: '247645', aliases: ['iFood', 'Ifood'] },
   { name: 'Grupo Carrefour Brasil', orgId: '9318886', aliases: ['Carrefour'] },
-  { name: 'GPA', orgId: '38991', aliases: ['GPA', 'Grupo Pão de Açúcar'], exato: true },
+  { name: 'GPA', orgId: '164068', aliases: ['GPA', 'Grupo Pão de Açúcar'], exato: true },
   { name: 'Casas Bahia', orgId: '67525', aliases: ['Casas Bahia'] },
   { name: 'Natura', orgId: '6309', aliases: ['Natura'], exato: true },
   { name: 'Grupo Boticário', orgId: '1035270', aliases: ['Grupo Boticário', 'O Boticário', 'Boticário'] },
@@ -129,14 +129,14 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'Capillary Technologies', orgId: '478140', aliases: ['Capillary Technologies', 'Capillary'] },
   // Energia, telecom e entidades do setor
   { name: 'Petrobras', orgId: '4120', aliases: ['Petrobras'] },
-  { name: 'Vibra', orgId: '2910013', aliases: ['Vibra Energia', 'Vibra'], exato: true },
-  { name: 'Raizen', orgId: '10488689', aliases: ['Raízen', 'Raizen'] },
+  { name: 'Vibra', orgId: '79871120', aliases: ['Vibra Energia', 'Vibra'], exato: true },
+  { name: 'Raízen', orgId: '2163762', aliases: ['Raízen', 'Raizen'] },
   { name: 'Shell', orgId: '1271', aliases: ['Shell'], naoAntesDe: ['Box'], exato: true },
   { name: 'TIM Brasil', orgId: '372589', aliases: ['TIM'], exato: true },
   { name: 'ABEMF – Associação Brasileira das Empresas do Mercado de Fidelização', orgId: '10823708', aliases: ['ABEMF', 'Abemf'], exato: true },
-  { name: 'IATA', orgId: '25037907', aliases: ['IATA', 'Iata'], exato: true },
+  { name: 'International Air Transport Association (IATA)', orgId: '164256', aliases: ['IATA', 'Iata'], exato: true },
   { name: 'ABEAR Associação Brasileira das Empresas Aéreas', orgId: '10112180', aliases: ['ABEAR', 'Abear'], exato: true },
-  { name: 'ANAC', orgId: '2866917', aliases: ['ANAC', 'Anac'], exato: true },
+  { name: 'ANAC - Agência Nacional de Aviação Civil', orgId: '35689706', aliases: ['ANAC', 'Anac'], exato: true },
   { name: 'Embratur', orgId: '101210', aliases: ['Embratur'] },
   // 17/12/2026 (dono: "crie a base de todas as empresas do setor e de setores constantemente mencionados ... e marque SEMPRE"):
   // empresas mais citadas nas matérias e campanhas publicadas (ranking das páginas do portal), conferidas como acima.
@@ -160,15 +160,15 @@ export const EMPRESAS: CompanyPage[] = [
   { name: 'Airbus Aircraft', orgId: '3211', aliases: ['Airbus'], exato: true },
   { name: 'Grupo Luck Receptivo', orgId: '28270223', aliases: ['Luck Receptivo', 'Grupo Luck'] },
   // Programas e produtos sem página própria: a citação fica e a empresa dona entra entre parênteses (`manterTexto`).
-  { name: 'Azul Linhas Aéreas Brasileiras', orgId: '391974', aliases: ['Azul Fidelidade', 'Clube Azul', 'Azul Viagens'], exato: true, manterTexto: true },
+  { name: 'Azul Linhas Aéreas Brasileiras', orgId: '391974', aliases: ['Azul Fidelidade', 'TudoAzul', 'Clube Azul', 'Azul Viagens'], exato: true, manterTexto: true },
   { name: 'LATAM Airlines', orgId: '10116844', aliases: ['LATAM Pass', 'Latam Pass', 'Clube Latam Pass', 'Clube LATAM Pass'], manterTexto: true },
   { name: 'Accor', orgId: '3055', aliases: ['ALL Accor', 'ALL - Accor Live Limitless', 'Accor Live Limitless'], manterTexto: true },
   { name: 'Itaú Unibanco', orgId: '333329', aliases: ['Iupp', 'iupp', 'Pontos Itaú'], exato: true, manterTexto: true },
   { name: 'C6 Bank', orgId: '10185987', aliases: ['C6 Átomos'], exato: true, manterTexto: true },
   { name: 'Inter', orgId: '2331841', aliases: ['Inter Loop'], exato: true, manterTexto: true },
   { name: 'American Airlines', orgId: '2640', aliases: ['AAdvantage'], manterTexto: true },
-  { name: 'Raizen', orgId: '10488689', aliases: ['Shell Box'], manterTexto: true },
-  { name: 'Vibra', orgId: '2910013', aliases: ['Premmia'], manterTexto: true },
+  { name: 'Raízen', orgId: '2163762', aliases: ['Shell Box'], manterTexto: true },
+  { name: 'Vibra', orgId: '79871120', aliases: ['Premmia'], manterTexto: true },
   { name: 'Marriott International', orgId: '2311', aliases: ['Marriott Bonvoy', 'Bonvoy'], manterTexto: true },
   { name: 'Hilton', orgId: '2449', aliases: ['Hilton Honors'], manterTexto: true },
   { name: 'Mercado Libre', orgId: '14226', aliases: ['Meli+', 'Meli Dólar', 'Mercado Pontos'], manterTexto: true },
