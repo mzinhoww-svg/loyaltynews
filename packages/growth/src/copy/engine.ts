@@ -104,6 +104,23 @@ function equivalentes(fatos: string): string[] {
   return out;
 }
 
+/**
+ * "94,3 milhões" sustentado por "94.273.591" no fato, e "mais de 121 milhões" por "121.903.151" (22/12/2026). Só vale com a unidade
+ * escrita, e o valor tem de ser o arredondamento ou o corte do número da fonte na mesma casa decimal. Devolve o texto sem esses valores.
+ */
+function semArredondados(texto: string, fatos: string): string {
+  const grandes = numbersIn(fatos).map(Number).filter((n) => n >= 1_000_000);
+  if (!grandes.length) return texto;
+  return texto.replace(/(?<![\d.,])(\d+(?:[.,]\d+)*)\s+(milh(?:ão|ões)|bilh(?:ão|ões))(?!\p{L})/giu, (tudo, num: string, unidade: string) => {
+    const dito = normNumber(num);
+    const casas = dito.split('.')[1]?.length ?? 0;
+    const escala = 10 ** casas;
+    const alvo = Math.round(Number(dito) * escala);
+    const base = unidade.toLowerCase().startsWith('b') ? 1e9 : 1e6;
+    return grandes.some((n) => { const x = (n / base) * escala; return Math.round(x) === alvo || Math.floor(x) === alvo; }) ? ' ' : tudo;
+  });
+}
+
 /** Texto autoral do post sem URL, hashtags nem assinatura/crédito, para checar números. */
 function stripNonClaims(text: string, ...metadata: (string | undefined)[]): string {
   let out = text
@@ -146,7 +163,7 @@ export function validateCopy(
   // Título e deck não são evidência: só valem números que constem em algum fato com `source` não vazia.
   const fatos = article.facts.filter((f) => f.source.trim()).map((f) => f.text).join(' . ');
   const evidenced = new Set<string>([...numbersIn(fatos), ...equivalentes(fatos)]);
-  for (const n of numbersIn(stripNonClaims(text, article.approvedImage?.credit, article.sponsored?.label))) {
+  for (const n of numbersIn(semArredondados(stripNonClaims(text, article.approvedImage?.credit, article.sponsored?.label), fatos))) {
     if (!evidenced.has(n)) {
       v.push({ rule: 'numero_sem_evidencia', detail: `número "${n}" não está vinculado a nenhum fato com fonte` });
     }

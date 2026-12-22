@@ -34,7 +34,7 @@ describe('redes sociais depois da publicação', () => {
     const s = socialOnPublishedFromEnv({ APP_ENV: 'production' }, { ledger: new InMemoryUploadLedger(), log: (l) => lines.push(l), fetchImpl });
     await expect(s.onPublished(article)).resolves.toBeUndefined();
     expect(fetches).toBe(0);
-    expect(lines).toEqual(['[workers] social linkedin: ART-1 skipped motivo=materia_nao_publicada']);
+    expect(lines).toEqual(['[workers] social linkedin: ART-1 skipped motivo=materia_nao_publicada (status publicado)']);
   });
 
   it('DP-126: LinkedIn só com as principais do dia (mais replicadas entre portais, fonte oficial ou editorial próprio); o resto fica só no site', async () => {
