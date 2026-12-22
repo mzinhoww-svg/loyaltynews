@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Metadata } from 'next';
 import { podeGerarOgCard } from '../../../lib/og-card';
 import { getEditoria } from './editorias';
@@ -8,8 +9,8 @@ import { SITE_NAME, SITE_URL } from './site';
  * paginadas e dados estruturados reutilizáveis. Tudo relativo ao domínio do release (`SITE_URL` = NEXT_PUBLIC_SITE_URL do build).
  */
 
-const OG_LARGURA = 1200;
-const OG_ALTURA = 630;
+export const OG_LARGURA = 1200;
+export const OG_ALTURA = 630;
 /** Imagem de compartilhamento padrão (pacote de marca do lançamento, public/og/padrao.png, 1200×630). */
 export const OG_PADRAO_URL = '/og/padrao.png';
 /** Logo QUADRADO da marca (512×512) para o Organization: o Google exige logo quadrado, não o banner de compartilhamento. */
@@ -39,6 +40,8 @@ export function ogImagemDaEditoria(slug: string): OgImagem {
 
 /** Rota do card de OG por matéria (PNG gerado em app/og/noticia/[slug]/route.tsx). */
 export const OG_MATERIA_PREFIXO = '/og/noticia/';
+/** Foto da matéria servida pelo próprio site (app/og/foto/[slug]). */
+export const OG_FOTO_PREFIXO = '/og/foto/';
 
 /** Tipo mínimo da matéria para escolher a imagem: o publicado vence, o card gerado é o fallback. */
 export interface MateriaParaOg {
@@ -55,11 +58,17 @@ export interface MateriaParaOg {
  *  1. imagem publicada (Studio/API) — nunca é substituída por um card gerado;
  *  2. card de OG por matéria, quando a manchete cabe em 4 linhas;
  *  3. imagem da editoria — quando a manchete não cabe, para nunca publicar texto cortado.
- * A imagem publicada não declara 1200×630: as dimensões reais são do arquivo do Studio, não do card.
+ * A foto de outro site sai pela rota /og/foto, do próprio domínio, já em 1200×630: há portal que recusa o robô do LinkedIn.
+ * Imagem do próprio site (caminho relativo) segue direta, sem declarar dimensões que não conhecemos.
  */
 export type OgImagemMateria = { url: string; alt: string; width?: number; height?: number };
 
 export function ogImagemDaMateria(a: MateriaParaOg): OgImagemMateria {
+  if (a.image?.src && /^https:\/\//i.test(a.image.src)) {
+    // `v` muda quando a foto muda, para a rede social não guardar a antiga
+    const v = createHash('sha256').update(a.image.src).digest('hex').slice(0, 8);
+    return { url: `${OG_FOTO_PREFIXO}${encodeURIComponent(a.slug)}?v=${v}`, width: OG_LARGURA, height: OG_ALTURA, alt: a.image.alt || a.title };
+  }
   if (a.image?.src) return { url: a.image.src, alt: a.image.alt || a.title };
   const editoria = getEditoria(a.editoriaSlug)?.name ?? a.editoriaSlug;
   const cabe = podeGerarOgCard({ title: a.title, editoria, credit: a.authorLabel, publishedAt: a.publishedAt });

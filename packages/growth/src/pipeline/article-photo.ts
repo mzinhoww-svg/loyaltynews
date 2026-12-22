@@ -217,6 +217,16 @@ export async function miniaturaJpeg(bytes: Uint8Array, lado = 1024): Promise<Uin
   }
 }
 
+/** Foto da prévia de compartilhamento: recorte para caber em `largura`×`altura`, JPEG. Lança `PhotoRefusal` se os bytes não forem uma imagem legível. */
+export async function fotoDeCompartilhamento(bytes: Uint8Array, largura: number, altura: number): Promise<Uint8Array> {
+  try {
+    return await sharp(Buffer.from(bytes), { limitInputPixels: 50_000_000 })
+      .rotate().resize(largura, altura, { fit: 'cover', position: sharp.strategy.attention }).flatten({ background: '#ffffff' }).jpeg({ quality: 82 }).toBuffer();
+  } catch {
+    throw new PhotoRefusal('formato_invalido');
+  }
+}
+
 /** Busca + recorte. Lança `PhotoRefusal` em qualquer problema (quem chama cai na ilustração da marca). */
 export async function loadArticlePhoto(url: string, credit: string, o: ArticlePhotoOptions = {}): Promise<T01Photo> {
   if (!credit.trim()) throw new PhotoRefusal('sem_credito');
