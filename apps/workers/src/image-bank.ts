@@ -128,6 +128,12 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
   const log = o.log ?? ((l: string) => console.log(l));
   const now = o.now ?? (() => new Date());
   const hosts = o.ownHosts ?? ['loyaltynews.com.br'];
+  /** A escolha da foto leva minutos: se a matéria mudou de estado nesse meio-tempo (foi publicada), a cópia antiga não volta por cima. */
+  const gravar = async (rec: ArticleRecord, nova: ArticleRecord): Promise<void> => {
+    const atual = await o.store.getArticle(rec.articleId);
+    if (atual && atual.status !== rec.status) { log(`[workers] banco de imagens: foto não gravada em ${rec.articleId} (registro já em ${atual.status})`); return; }
+    await o.store.putArticle(nova);
+  };
   return {
     async illustrate(rec) {
       if (!rec.draft) return;
@@ -149,7 +155,7 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
           const v = await o.judge({ url: img.url, alt: img.alt ?? null, credit: img.credit }, article);
           if (v && !v.fits) { rejectedOg = `${v.kind}: ${v.reason || 'sem motivo'}`; reserva = v.kind === 'source_art'; }
         }
-        if (!rejectedOg) { if (ampliada) await o.store.putArticle({ ...rec, draft: d }); return; }
+        if (!rejectedOg) { if (ampliada) await gravar(rec, { ...rec, draft: d }); return; }
         log(`[workers] relevância da imagem: foto da fonte recusada em ${rec.articleId} (${rejectedOg}); tenta o banco`);
       } else if (d.image.mode !== 'none') return;
       // 2) banco próprio por etiquetas, na ordem; o juiz pode recusar (banner/arte sai do banco de vez)
@@ -174,19 +180,19 @@ export function createImageBankHooks(o: { store: EditorialStore; bank: ImageBank
             continue;
           }
         }
-        await o.store.putArticle({ ...rec, draft: { ...d, image: bankImageDecision(pick.image) } });
+        await gravar(rec, { ...rec, draft: { ...d, image: bankImageDecision(pick.image) } });
         await o.bank.markUsed(pick.image.id, now());
         log(`[workers] banco de imagens: ${rec.articleId} recebeu a foto ${pick.image.id.slice(0, 12)} (${pick.matched.join(',')})`);
         return;
       }
       // 3) arte da própria fonte sobre o assunto: melhor que a imagem genérica da editoria
       if (reserva) {
-        if (ampliada) await o.store.putArticle({ ...rec, draft: d });
+        if (ampliada) await gravar(rec, { ...rec, draft: d });
         log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId}; fica a arte da fonte sobre o assunto`);
         return;
       }
       // 4) nada serve: sem foto própria, o Portal mostra a imagem padrão da editoria
-      if (rejectedOg) await o.store.putArticle({ ...rec, draft: { ...d, image: { mode: 'none', reason: `foto da fonte recusada na checagem de relevância (${rejectedOg})`.slice(0, 300) } } });
+      if (rejectedOg) await gravar(rec, { ...rec, draft: { ...d, image: { mode: 'none', reason: `foto da fonte recusada na checagem de relevância (${rejectedOg})`.slice(0, 300) } } });
       log(`[workers] banco de imagens: nenhuma foto casa com ${rec.articleId} (${tags.filter((t) => !t.startsWith('fonte:')).join(',') || 'sem etiquetas'}); segue com a imagem da editoria`);
     },
     async collect(rec) {

@@ -42,6 +42,7 @@ import { APPROVED_ACTION, PUBLISHED_ACTION, factoryHealth, RUN_ACTION, runDetail
 import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
 import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
+import { restaurarPublicadas } from './publicada-regredida';
 import { acervoConfig, contarElegiveisAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
 
 const EDITORIA_SLUGS: ReadonlySet<string> = new Set(EDITORIAS.map((e) => e.slug));
@@ -353,6 +354,12 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
   let running = false;
   /** Lote do acervo em curso (21/12/2026: separado de `running` para não esperar a rodada da Fábrica, que leva mais de 1 h). */
   let acervoRodando = false;
+  /**
+   * Matérias em tratamento agora pelo lote do acervo ou pela rodada da Fábrica (22/12/2026). Os dois andam juntos: sem isto, um publicava a
+   * mesma aprovada enquanto o outro escolhia a foto, e a gravação atrasada devolvia a publicada a 'aprovado'.
+   */
+  const comAcervo = new Set<string>();
+  const comFabrica = new Set<string>();
   let stopped = false;
   let first: ReturnType<typeof setTimeout> | null = null;
   let interval: ReturnType<typeof setInterval> | null = null;
@@ -391,9 +398,11 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     });
     // aprovadas do acervo que não chegaram ao ar numa rodada anterior (web fora do ar, p. ex.): publicar não gasta modelo
     const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
-    for (const a of (await articlesWhere(store, { statuses: ['aprovado'] })).filter((x) => x.retroativa)) {
+    for (const a of (await articlesWhere(store, { statuses: ['aprovado'] })).filter((x) => x.retroativa && !comFabrica.has(x.articleId))) {
+      comAcervo.add(a.articleId);
       try { await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [a.articleId] }); }
       catch (e) { log(`[workers] acervo retroativo: nova tentativa de publicação falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+      finally { comAcervo.delete(a.articleId); }
     }
     // OpenCode Go (assinatura): sem custo marginal, o limite é a franquia do plano (429 para o lote como budget_exhausted)
     const verba = ac.gratis ? { ok: true, usoPct: null as number | null } : await podeGastar(ac, uso);
@@ -417,11 +426,12 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     }
     const lote = await montarLoteAcervo({
       db: o.db as never, cfg: ac,
-      getEvidences: async (id) => { const r = await store.getArticle(id); return r?.status === 'bloqueado' && r.evidences.length ? r.evidences : null; },
+      getEvidences: async (id) => { const r = comFabrica.has(id) ? undefined : await store.getArticle(id); return r?.status === 'bloqueado' && r.evidences.length ? r.evidences : null; },
     });
     for (const r of lote.repetidas) await decidirAcervo(o.db as never, r.articleId, 'recusar', r.motivo, now());
     for (const r of lote.semAncora) await decidirAcervo(o.db as never, r.articleId, 'recusar', 'acervo: fonte secundária sem âncora autorizada', now());
     if (!lote.retomar.length) { if (lote.repetidas.length || lote.semAncora.length) log(`[workers] acervo retroativo: 0 no lote (${lote.repetidas.length} repetida(s), ${lote.semAncora.length} sem âncora)`); return; }
+    for (const r of lote.retomar) comAcervo.add(r.articleId);
     for (const r of lote.retomar) {
       const rec = await store.getArticle(r.articleId);
       if (rec) await store.putArticle({ ...rec, retroativa: { dataOriginal: r.dataOriginal, origem: 'acervo' } });
@@ -481,6 +491,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       return { ran: false, detail: e instanceof Error ? e.message : String(e), articles: [] };
     } finally {
       await purgeRawText(store, now()).catch(() => undefined); // prazo do texto bruto (a coleta contínua não roda junto com esta)
+      comFabrica.clear();
       running = false;
     }
   };
@@ -494,6 +505,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     const report: AutopilotTickReport = { ran: true, articles: [] };
     // a tentativa só é registrada no FIM do pipeline; a aprovação, na hora: sem ela, uma queda no meio da rodada deixava a aprovada esquecida
     const approvedByFactory = await countSince(store, APPROVED_ACTION, dayStart);
+    try { await restaurarPublicadas({ db: o.db, store, siteBaseUrl: cfg.siteBaseUrl!, now, log }); }
+    catch (e) { log(`[workers] fábrica autônoma: conferência das publicadas falhou: ${e instanceof Error ? e.message : String(e)}`); }
     // 1) aprovadas de rodadas anteriores que não chegaram a publicar (web fora do ar, p. ex.): tenta antes de redigir novas
     const pending = (await articlesWhere(store, { statuses: ['aprovado'] })).filter((a) => attempts.targets.has(a.articleId) || approvedByFactory.targets.has(a.articleId)).map((a) => a.articleId);
     const port = o.port ?? createServicePublishingPort(serviceHttpTransport(cfg.apiUrl!, cfg.serviceToken!, o.fetchImpl));
@@ -502,6 +515,11 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     let publishHalted = false;
     const handle = async (c: { articleId: string; sourceId: string; status: string }): Promise<void> => {
       handled.add(c.articleId);
+      if (comAcervo.has(c.articleId)) return; // o lote do acervo está com ela e publica
+      comFabrica.add(c.articleId);
+      try { await tratar(c); } finally { comFabrica.delete(c.articleId); }
+    };
+    const tratar = async (c: { articleId: string; sourceId: string; status: string }): Promise<void> => {
       const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
@@ -566,6 +584,8 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         const retomar: Array<{ articleId: string; editoria: Editoria; evidences: Evidence[] }> = [];
         try {
           for (const p of await aprovadasParaReentrada(o.db as never, Math.min(limiteReentrada(env), remaining))) {
+            if (comAcervo.has(p.articleId)) continue;
+            comFabrica.add(p.articleId);
             const rec = await store.getArticle(p.articleId);
             if (rec?.status === 'bloqueado' && rec.evidences.length) {
               // fato antigo aprovado por pessoa: vai ao ar com a data original, sem LinkedIn (acervo retroativo, 17/12/2026)
@@ -602,6 +622,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           ...providerReading(env, o.reader),
         });
         report.haltedBy = fr.haltedBy;
+        for (const r of retomar) comFabrica.delete(r.articleId);
         for (const a of fr.articles.filter((x) => x.retomada)) {
           try { await marcarReentrada(o.db as never, a.articleId, 'reentrou', `${a.status}; estágios ${a.stages.join('>') || '-'}`, now()); } catch { /* fica aprovada e volta na próxima */ }
         }
@@ -640,6 +661,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     // 3) acervo retroativo (17/12/2026): barradas antigas de nota alta, com Haiku na redação, data original e sem LinkedIn
     if (!publishHalted && !report.haltedBy && !acervoRodando && !o.acervoLock) {
       try { await acervo(cfg); } catch (e) { log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`); }
+      finally { comAcervo.clear(); }
     }
     // contagens em formato fixo (lidas pela sonda /api/status/fabrica e pelo vigia): só números e códigos, nunca texto de matéria
     const counts = {
@@ -675,7 +697,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       const trava = o.acervoLock ?? o.lock;
       const release = trava ? await trava.tryAcquire() : async () => {};
       if (!release) { log('[workers] acervo retroativo: lote pulado (outra instância com a trava)'); return false; }
-      try { await acervo(cfg); return true; } finally { await release(); }
+      try { await acervo(cfg); return true; } finally { comAcervo.clear(); await release(); }
     } catch (e) {
       log(`[workers] acervo retroativo: falhou: ${e instanceof Error ? e.message : String(e)}${causeDetail(e)}`);
       return false;
@@ -728,6 +750,9 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
  */
 export async function illustrateSafely(store: EditorialStore, before: ArticleRecord, illustrate: (a: ArticleRecord) => Promise<void>, log: (l: string) => void): Promise<'illustrated' | 'reverted' | 'unchanged'> {
   const restore = async (why: string) => {
+    // publicada enquanto a foto era escolhida: a cópia antiga não volta por cima (22/12/2026)
+    const atual = await store.getArticle(before.articleId);
+    if (before.status === 'aprovado' && (atual?.status === 'publicado' || atual?.status === 'corrigido')) { log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (registro já em ${atual.status})`); return 'unchanged' as const; }
     await store.putArticle(before);
     log(`[workers] fábrica autônoma: ilustração descartada para ${before.articleId} (${why}); segue com a imagem padrão da editoria`);
     return 'reverted' as const;
