@@ -11,7 +11,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { schema } from '@ln/db';
 import type { Db } from '@ln/auth';
 import {
-  bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, imageTagsFor, looksLikeNonPhoto, rankBankImages,
+  bankEntryFromDecision, bankEntryFromPortal, bankImageDecision, eachArticlesWhere, imageTagsFor, looksLikeNonPhoto, rankBankImages,
   rasterInfo, type ArticleRecord, type BankImage, type EditorialStore, type ImageJudge, type ImageRightsBasis, type NewBankImage,
 } from '@ln/editorial';
 
@@ -69,7 +69,6 @@ export function ownHostsFrom(env: Record<string, string | undefined>): string[] 
   return [...new Set(hosts)];
 }
 
-const isPublished = (s: string) => s === 'publicado' || s === 'corrigido';
 
 export interface BackfillReport { lidas: number; novas: number }
 
@@ -78,11 +77,13 @@ export async function backfillImageBank(o: { db: Db; store: EditorialStore; bank
   const bank = o.bank ?? new PgImageBank(o.db);
   const hosts = o.ownHosts ?? ['loyaltynews.com.br'];
   const entries: NewBankImage[] = [];
-  for (const rec of await o.store.listArticles()) {
-    if (!isPublished(rec.status) || !rec.draft) continue;
-    const e = bankEntryFromDecision({ articleId: rec.articleId, editoria: rec.editoria, headline: rec.draft.headline, subtitulo: rec.draft.subtitulo ?? null, resumo: rec.draft.resumo, image: rec.draft.image }, bankImageId, hosts);
-    if (e) entries.push(e);
-  }
+  await eachArticlesWhere(o.store, { statuses: ['publicado', 'corrigido'] }, (lote) => {
+    for (const rec of lote) {
+      if (!rec.draft) continue;
+      const e = bankEntryFromDecision({ articleId: rec.articleId, editoria: rec.editoria, headline: rec.draft.headline, subtitulo: rec.draft.subtitulo ?? null, resumo: rec.draft.resumo, image: rec.draft.image }, bankImageId, hosts);
+      if (e) entries.push(e);
+    }
+  });
   const portal = await o.db.select({
     id: schema.articles.id, slug: schema.articles.slug, editoria: schema.articles.editoria, titulo: schema.articles.titulo,
     subtitulo: schema.articles.subtitulo, resumo: schema.articles.resumo, imagem: schema.articles.imagem,

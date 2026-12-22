@@ -113,6 +113,17 @@ const BLOQUEIOS_SUPERAVEIS = new Set(['unsupported_claim', 'copy_literal', 'tone
 
 export interface RegistroAnterior { articleId: string; status: string; blockers?: readonly string[]; updatedAt: string; evidences: readonly Evidence[] }
 
+/** Pode entrar como evidência de um líder novo? Só barrada na redação ou na checagem e com fonte que se agrupa. */
+export const registroSuperavel = (r: RegistroAnterior): boolean => {
+  const b = r.blockers ?? [];
+  const e = r.evidences[0];
+  return r.status === 'bloqueado' && b.length > 0 && b.every((x) => BLOQUEIOS_SUPERAVEIS.has(x)) && !!e && agrupavel(e);
+};
+
+/** Só o que `anterioresDoMesmoAssunto` lê: a lista fica na memória a rodada inteira, então vai sem rascunho nem as demais evidências. */
+export const resumoDoAnterior = (r: RegistroAnterior): RegistroAnterior =>
+  ({ articleId: r.articleId, status: r.status, blockers: r.blockers ?? [], updatedAt: r.updatedAt, evidences: r.evidences.slice(0, 1) });
+
 /**
  * Entre rodadas: a mesma pauta costuma chegar por outra fonte uma ou duas rodadas depois. Matérias BARRADAS na redação ou na checagem
  * nas últimas 72 h, sobre o mesmo assunto e de outra fonte, entram como evidência do novo líder (a antiga continua barrada; nunca se
@@ -127,11 +138,11 @@ export function anterioresDoMesmoAssunto(
   const out: Array<{ articleId: string; sourceId: string; evidence: Evidence }> = [];
   for (const r of registros) {
     if (out.length >= max) break;
-    if (r.status !== 'bloqueado' || !(r.blockers ?? []).length || !(r.blockers ?? []).every((b) => BLOQUEIOS_SUPERAVEIS.has(b))) continue;
+    if (!registroSuperavel(r)) continue;
     const t = Date.parse(r.updatedAt);
     if (!Number.isFinite(t) || agoraMs - t > JANELA_MS) continue;
     const e = r.evidences[0];
-    if (!e || fontes.has(e.sourceId) || urls.has(e.canonicalUrl) || !agrupavel(e) || !mesmoAssunto(lider.evidence, e)) continue;
+    if (!e || fontes.has(e.sourceId) || urls.has(e.canonicalUrl) || !mesmoAssunto(lider.evidence, e)) continue;
     out.push({ articleId: r.articleId, sourceId: e.sourceId, evidence: e });
     fontes.add(e.sourceId); urls.add(e.canonicalUrl);
   }

@@ -15,6 +15,8 @@ type Ev = { id: string; sourceId: string; url: string; fetchedAt: string; publis
 type Audit = { at: string; userId: null; action: string; target: string; detail: string };
 export interface DiscoveryStore {
   listArticles(): Promise<Array<{ evidences: Ev[] }>>;
+  /** Em lotes (EditorialStore): a leitura na subida trazia a tabela inteira para a memória. */
+  eachArticlesWhere?(q: { updatedSinceIso?: string }, cada: (lote: Array<{ evidences: Ev[] }>) => void | Promise<void>): Promise<void>;
   listAudit?(): Promise<Array<{ action: string; target: string }>>;
   appendAudit?(a: Audit): Promise<unknown>;
 }
@@ -36,14 +38,19 @@ export async function runDiscoverySweep(o: { db: IntelDb; store: DiscoveryStore;
   const lidas = new Set((await o.store.listAudit?.() ?? []).filter((a) => a.action === DISCOVERY_READ_ACTION).map((a) => a.target));
   let lidasAntes = 0;
   const evs: Ev[] = [];
-  for (const a of await o.store.listArticles()) for (const e of a.evidences ?? []) {
-    if (e.sourceTier === 'secondary') continue;
-    const t = Date.parse(e.fetchedAt);
-    if (!Number.isFinite(t) || t < desde || vistas.has(e.contentSha256)) continue;
-    vistas.add(e.contentSha256);
-    if (lidas.has(e.contentSha256)) { lidasAntes++; continue; }
-    evs.push(e);
-  }
+  const separar = (lote: Array<{ evidences: Ev[] }>): void => {
+    for (const a of lote) for (const e of a.evidences ?? []) {
+      if (e.sourceTier === 'secondary') continue;
+      const t = Date.parse(e.fetchedAt);
+      if (!Number.isFinite(t) || t < desde || vistas.has(e.contentSha256)) continue;
+      vistas.add(e.contentSha256);
+      if (lidas.has(e.contentSha256)) { lidasAntes++; continue; }
+      evs.push(e);
+    }
+  };
+  // a matéria é gravada depois de a evidência ser lida: updatedAt >= fetchedAt, o corte por data não perde evidência
+  if (o.store.eachArticlesWhere) await o.store.eachArticlesWhere({ updatedSinceIso: new Date(desde).toISOString() }, separar);
+  else separar(await o.store.listArticles());
   const r: DiscoveryReport = { evidencias: evs.length, ingeridas: 0, semMencao: 0, jaIngeridas: 0, pessoas: 0, recusadas: 0, moves: 0, falhas: 0, lidasAntes, porModelo: 0 };
   for (const e of evs) {
     const sourceName = nome(e.sourceId);
