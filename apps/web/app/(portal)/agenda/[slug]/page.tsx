@@ -10,6 +10,7 @@ import { Arrow, MockTag, PageHead, Section } from '../../_components/ui';
 import { materiasDoEvento } from '../../_lib/acervo';
 import { descricaoEvento, eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
 import { jsonLdString } from '../../_lib/jsonld';
+import { ogDoEvento, ogImagemDaPagina } from '../../_lib/og-dados';
 import { lerOutrosEventos } from '../../_lib/outros-eventos';
 import { trilhaLd } from '../../_lib/seo';
 import { metadadosPagina } from '../../_seo/paginas';
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: descricaoEvento(ev),
     path: `/agenda/${encodeURIComponent(ev.slug)}`,
     noindex: ev.mock,
+    imagem: ogImagemDaPagina('evento', ev.slug, ogDoEvento(ev)),
   });
 }
 

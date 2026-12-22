@@ -14,6 +14,7 @@ import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { diaSP } from '../../../_lib/dia-sp';
 import { breadcrumbLd, datasetLd } from '../../../_lib/seo';
 import { primeiroQueCabe } from '../../../_lib/corte-texto';
+import { compartilhar, ogDoPar } from '../../../_lib/og-dados';
 import { nomesDoPar, parIndexavel, textosDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
 import { PerguntasDoPar } from '../_components/PerguntasDoPar';
 
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: tituloSeo(primeiroQueCabe(d.slug ? [t.titulo, t.titulo.replace(/ e histórico$/, '')] : [d.rotulo])),
     description: d.slug ? t.descricao : `Histórico de campanhas de ${d.rotulo}, com o link da fonte.`,
     alternates: { canonical },
+    ...compartilhar('par', d.slug ?? d.chave, canonical, ogDoPar(d)),
     // par que só repete o histórico geral do destino fica no ar, fora do índice (seo-textos)
     ...(parIndexavel(d) ? {} : { robots: { index: false, follow: true } }),
   };

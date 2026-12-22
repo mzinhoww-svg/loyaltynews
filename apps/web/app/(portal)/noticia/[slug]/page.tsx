@@ -181,7 +181,7 @@ export default async function ArticlePage({ params }: Props) {
           )}
           {a.image && (
             <figure className="pt-figure" data-testid="article-image">
-              <img src={a.image.src} alt={a.image.alt} />
+              <img src={a.image.src} alt={a.image.alt} width={1200} height={675} fetchPriority="high" />
               <figcaption>
                 {a.image.label && (
                   <strong className="pt-img-label" data-testid="image-label">
