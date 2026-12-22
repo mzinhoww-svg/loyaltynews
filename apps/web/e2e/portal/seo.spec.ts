@@ -100,7 +100,7 @@ test.describe(`SEO técnico (${mode}, APP_ENV=${appEnv}${semInterruptor ? ', sem
 
   test('listagens paginadas: canonical próprio e título e descrição únicos nas páginas 2+ (nunca canonical da 1ª página)', async ({ page }) => {
     test.slow(); // 12 páginas em sequência
-    for (const [rota, titulo] of [['/noticias', 'Últimas notícias'], ['/flash', 'Loyalty Flash'], ['/analises', 'Análises'], ['/entrevistas', 'Entrevistas'], ['/opiniao', 'Opinião'], ['/editoria/bancos', 'Bancos & Cartões']] as const) {
+    for (const [rota, titulo] of [['/noticias', 'Notícias de programas de fidelidade, pontos e milhas'], ['/flash', 'Loyalty Flash: notas rápidas sobre pontos e milhas'], ['/analises', 'Análises do mercado de fidelidade, pontos e milhas'], ['/entrevistas', 'Entrevistas com executivos do mercado de fidelidade'], ['/opiniao', 'Opinião sobre o mercado de fidelidade, pontos e milhas'], ['/editoria/bancos', 'Cartões e bancos: notícias de pontos e benefícios']] as const) {
       await page.goto(rota);
       const t1 = await page.title();
       const d1 = await meta(page, 'meta[name="description"]');
