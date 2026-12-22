@@ -12,7 +12,7 @@ const prev = (x: Partial<PrevisaoPublica> = {}): PrevisaoPublica => ({
 
 const camp = (x: Partial<CampanhaPublica> = {}): CampanhaPublica => ({
   slug: 'livelo-smiles-transferencia-2026-12-16', chave: 'transfer_bonus|livelo|smiles', tipo: 'transfer_bonus', tipoRotulo: 'Bônus de transferência',
-  titulo: 'Livelo para Smiles com 80% de bônus', origem: { id: 'livelo', nome: 'Livelo', slug: null }, destino: { id: 'smiles', nome: 'Smiles', slug: null },
+  titulo: 'Livelo para Smiles com até 80% de bônus', origem: { id: 'livelo', nome: 'Livelo', slug: null }, destino: { id: 'smiles', nome: 'Smiles', slug: null },
   bonus: 80, todosOsParceiros: false, relampago: false, inicio: '2026-12-16T03:00:00.000Z', fim: '2026-12-18T02:59:00.000Z', status: 'ativa', prazoDias: 2,
   fonte: { url: 'https://exemplo.invalid/fonte', confirmadaPeloPrograma: true }, verificadaEm: null, vistaEm: '2026-12-16T10:00:00.000Z',
   condicoes: null, comoParticipar: null, segmentos: [], patrocinador: null, ...x,

@@ -89,7 +89,8 @@ export function paraPublica(
   const prog = (id: string | null) => (id && id !== '?' && id !== '*' ? { id, ...nomes(id) } : null);
   const origem = prog(c.origem); const destino = prog(c.destino);
   const tipo = c.tipo as TipoCampanha;
-  const bonus = c.bonus !== null ? ` com ${c.bonus}% de bônus` : '';
+  // o número lido é sempre o máximo da campanha (varia por clube e cartão): "até", como na fonte
+  const bonus = c.bonus !== null ? ` com até ${c.bonus}% de bônus` : '';
   const titulo = tipo === 'transfer_bonus' && destino
     ? `${origem?.nome ?? (c.origem === '*' ? 'Parceiros' : 'Pontos')} para ${destino.nome}${bonus}`
     : `${ROTULO_TIPO[tipo]}${destino ? ` ${destino.nome}` : origem ? ` ${origem.nome}` : ''}${bonus}`;
