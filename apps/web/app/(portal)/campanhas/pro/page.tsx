@@ -54,7 +54,7 @@ function Fontes({ arq, c }: { arq: ArquivoPro; c: CampanhaPro }) {
   return (
     <span className="lnp-fontes">
       {c.s.filter(([b]) => (vistos.has(b) ? false : (vistos.add(b), true))).map(([b, url, pub]) => (
-        <a key={url} href={url} rel="noopener nofollow" target="_blank" title={`${arq.fontes[b].nome}, publicado em ${dma(pub)} às ${hora(pub)}`}>{arq.fontes[b].nome}</a>
+        <a key={url} href={url} rel="noopener nofollow" target="_blank" title={`${arq.fontes[b]?.nome ?? b}, publicado em ${dma(pub)} às ${hora(pub)}`}>{arq.fontes[b]?.nome ?? b}</a>
       ))}
       {c.s.length > vistos.size ? <span className="lnp-sutil">+{c.s.length - vistos.size} {c.s.length - vistos.size === 1 ? 'post' : 'posts'}</span> : null}
     </span>
@@ -255,7 +255,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
       <section aria-labelledby="metodo-titulo" className="lnp-metodo">
         <h2 id="metodo-titulo">Como montamos</h2>
         <p>
-          A redação leu o arquivo completo de {Object.values(arq.fontes).map((x, i, a) => <span key={x.url}><a href={x.url} rel="noopener">{x.nome}</a>{i < a.length - 2 ? ', ' : i === a.length - 2 ? ' e ' : ''}</span>)} desde janeiro de 2022
+          A redação leu o arquivo completo de {Object.values(base.arq.fontes).map((x, i, a) => <span key={x.url}><a href={x.url} rel="noopener">{x.nome}</a>{i < a.length - 2 ? ', ' : i === a.length - 2 ? ' e ' : ''}</span>)} desde janeiro de 2022
           e registrou cada campanha uma única vez, mesmo quando mais de um blog a publicou. O início vem do texto da fonte; quando ela não diz,
           vale a primeira publicação. O fim só aparece quando a fonte declara; sem isso, marcamos n/c. O contra-ataque é a leitura do radar LN
           pelo horário de publicação: uma campanha de um grupo aéreo que sai até 36 horas depois de outra de um grupo rival, com a chance de

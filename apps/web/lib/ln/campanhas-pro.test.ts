@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type ArquivoPro, type RegistroPro, carregarPro, cobertura, doMes, faixasDoMes, filtrarPro, hrefPro, lerFiltrosPro,
+  type AoVivo, type ArquivoPro, type RegistroPro, carregarPro, cobertura, doMes, faixasDoMes, filtrarPro, comAoVivo, hrefPro, lerFiltrosPro,
   mesesDisponiveis, montar, tituloPro,
 } from './campanhas-pro';
 
@@ -73,5 +73,36 @@ describe('Campanhas Pro: dados', () => {
       expect(c.i >= '2022-01-01', c.id).toBe(true);
       if (c.f) expect(c.f >= c.i, c.id).toBe(true);
     }
+  });
+});
+
+describe('campanhas ao vivo somadas ao arquivo', () => {
+  const P = { livelo: { nome: 'Livelo', papel: 'hub', grupo: null }, smiles: { nome: 'Smiles', papel: 'airline', grupo: 'gol' }, azul: { nome: 'Azul Fidelidade', papel: 'airline', grupo: 'azul' } } as const;
+  const base = () => montar({
+    versao: 'x', geradoEm: '2026-12-17T04:00:00Z', metodo: '', fontes: { pp: { nome: 'Passageiro de Primeira', url: 'https://passageirodeprimeira.com' } }, programas: { ...P },
+    campanhas: [
+      { id: 'a1', t: 'transfer_bonus', o: null, d: 'azul', p: 100, pk: 'bonus', i: '2026-12-16', if: 'pub', f: '2026-12-18', tod: true, s: [['pp', 'https://passageirodeprimeira.com/azul-100', '2026-12-16T09:02']] },
+      { id: 'a2', t: 'club', o: null, d: 'smiles', p: null, pk: null, i: '2026-12-01', if: 'pub', f: '2026-12-31', s: [['pp', 'https://passageirodeprimeira.com/clube', '2026-12-01T09:00']] },
+    ],
+  });
+  const viva = (slug: string, x: Partial<AoVivo>): AoVivo => ({ slug, tipo: 'transfer_bonus', origem: null, destino: { id: 'smiles', nome: 'Smiles' }, bonus: 90, todosOsParceiros: true, relampago: false, inicio: '2026-12-17T13:36:00Z', fim: '2026-12-21T02:59:00Z', fonte: { url: 'https://www.melhorescartoes.com.br/smiles-80' }, vistaEm: '2026-12-17T13:36:00Z', ...x });
+
+  it('entra de qualquer fonte, com dia de Brasília e contra-ataque pelo mesmo motor', () => {
+    const r = comAoVivo(base(), { campanhas: [viva('smiles-17', {})] });
+    const c = r.porId.get('v-smiles-17')!;
+    expect(c).toMatchObject({ i: '2026-12-17', f: '2026-12-20', s: [['melhorescartoes', 'https://www.melhorescartoes.com.br/smiles-80', '2026-12-17T10:36']] });
+    expect(r.arq.fontes.melhorescartoes!.nome).toBe('Melhores Cartões');
+    expect(c.gatilho?.id).toBe('a1');
+    expect(c.ca!.pr).toBeGreaterThanOrEqual(60);
+  });
+
+  it('não repete a que já está no arquivo; clube novo depois da carga entra mesmo com o antigo aberto', () => {
+    const r = comAoVivo(base(), { campanhas: [
+      viva('azul-16', { destino: { id: 'azul', nome: 'Azul' }, bonus: 100, inicio: '2026-12-16T12:10:00Z', vistaEm: '2026-12-16T12:10:00Z' }),
+      viva('mesmo-link', { fonte: { url: 'https://www.passageirodeprimeira.com/azul-100/' } }),
+      viva('clube-19', { tipo: 'club', bonus: null, todosOsParceiros: false, inicio: '2026-12-19T12:50:00Z', vistaEm: '2026-12-19T12:50:00Z' }),
+      viva('antiga', { inicio: '2026-07-01T12:00:00Z' }),
+    ] });
+    expect(r.lista.filter((c) => c.id.startsWith('v-')).map((c) => c.id)).toEqual(['v-clube-19']);
   });
 });
