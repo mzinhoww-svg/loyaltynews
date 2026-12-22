@@ -11,6 +11,8 @@ import * as publico from '../../publico/promocoes/[slug]/route';
 import * as doPrograma from '../../publico/promocoes/programa/[programa]/route';
 
 // LN 2027, Fase 2: campanhas do motor + curadoria da redação, papéis, patrocínio, descarte e previsão pelo cálculo único.
+// Só os dados fixos deste teste: sem o histórico curado, que a previsão pública também soma (coberto em contexto-campanha.test.ts).
+process.env.LN_HISTORICO_CURADO = 'off';
 let app: Awaited<ReturnType<typeof makeApp>>;
 let redator: Actor, chefe: Actor, comercial: Actor, leitor: Actor;
 
