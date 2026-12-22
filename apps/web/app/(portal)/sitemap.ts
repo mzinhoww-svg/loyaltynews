@@ -8,19 +8,24 @@ import { isProductionEnv } from './_lib/indexing';
 import { INFO_SLUGS } from './_lib/institutional';
 import { SITE_URL } from './_lib/site';
 import { getSource } from './_lib/source';
-import type { Article } from './_lib/types';
+import type { Article, ContentType } from './_lib/types';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerListaProgramas, programasLigados } from './_lib/programas';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from './_lib/campanhas-ln';
+import { executivoNoSitemap } from '@/lib/executivos-indice';
 import { diretorioIntelligenceAtivo } from '@/lib/intelligence-diretorio';
 import { runtimeFlags } from '@/lib/runtime-flags';
-import { formatoTemMateria } from './_lib/lista-vazia-fonte';
+import { lerFormato } from './_lib/lista-vazia-fonte';
+import { maisRecente } from './_lib/data-lista';
+import { diaSP } from './_lib/dia-sp';
+import { regraPara, regrasDoEnvelope, type RegraRedirect } from './_lib/redirects';
 import { campanhasNoIndice, paresNoIndice } from './_lib/seo-textos';
-import { lerCampanhas } from './_lib/campanhas';
+import { lerCampanhas, lerCartoes, lerMilheiro } from './_lib/campanhas';
 import { temPublicado } from './_lib/lista-vazia';
 import { totalWebinarsPublicos, webinarsLigados } from './webinars/_components/dados';
 import { estudosLigados, lerEstudos } from './pro/estudos/_lib/dados';
 import { fornecedoresLigados, lerFornecedores } from './pro/fornecedores/_dados';
+import * as redirecionamentos from '@/app/api/publico/site/redirects/route';
 
 // Decidido em tempo de execução (APP_ENV): fora de produção o sitemap é vazio.
 export const dynamic = 'force-dynamic';
@@ -35,6 +40,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    */
   if (!isProductionEnv() || src.kind === 'mock' || (await src.getSiteConfig())?.seo?.noindex) return [];
 
+  const [fixas, pessoas, regras] = await Promise.all([lerParteGuardada(), entradasDeExecutivos(), src.kind === 'api' ? lerRedirecionamentos() : []]);
+  // endereço que o Studio redireciona não é página: o proxy responde 301/302
+  return [...fixas, ...pessoas].filter((e) => !regraPara({ pathname: new URL(e.url).pathname, search: '' }, regras));
+}
+
+async function lerParteGuardada(): Promise<MetadataRoute.Sitemap> {
   try {
     // Com o diretório de pessoas ligado não há dado velho: perfil removido sai em até 60 s.
     const velhoMs = diretorioIntelligenceAtivo() ? TTL_MS : VELHO_MS;
@@ -43,6 +54,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (e instanceof SitemapIncompleto) return e.entradas;
     throw e;
   }
+}
+
+/**
+ * Executivos do setor, fora da parte guardada: a lista pública vale no máximo 60 s e não tem dado velho, então quem pede remoção sai do
+ * mapa nesse prazo sem encurtar a validade do resto. A lista só entra quando a página existe (null = desligada). Sem data: a base só
+ * guarda o mês da coleta.
+ */
+async function entradasDeExecutivos(): Promise<MetadataRoute.Sitemap> {
+  const lista = await lerExecutivos();
+  if (lista === null || lista === 'erro') return [];
+  return [
+    { url: `${SITE_URL}/executivos`, changeFrequency: 'weekly', priority: 0.6 },
+    ...lista.items.filter((x) => executivoNoSitemap(x)).map((x) => ({ url: `${SITE_URL}/executivos/${x.id}`, changeFrequency: 'monthly' as const, priority: 0.4 })),
+  ];
+}
+
+/** Regras que o proxy aplica (proxy.ts). Falha na leitura: vale a última lista boa; sem ela, nenhuma. */
+async function lerRedirecionamentos(): Promise<RegraRedirect[]> {
+  try {
+    return (await comCache('sitemap-redirecionamentos', async () => {
+      const r = await redirecionamentos.GET(new Request('http://127.0.0.1/api/publico/site/redirects'));
+      if (!r.ok) throw new Error(`redirecionamentos: status ${r.status}`);
+      return regrasDoEnvelope(await r.json());
+    })) ?? [];
+  } catch { return []; }
 }
 
 /** Alguma leitura falhou: o mapa parcial atende este pedido, mas não fica guardado nem substitui o último completo. */
@@ -73,7 +109,7 @@ async function lerMaterias(): Promise<{ itens: Article[]; completa: boolean }> {
 async function lerDiretorio() {
   if (!diretorioIntelligenceAtivo()) return null;
   const src = getSource();
-  const [empresas, pessoas, moves] = await Promise.all([src.listCompanies(), src.getPeopleDirectory(), src.getMovesFeed()]);
+  const [empresas, pessoas, moves] = await Promise.all([src.getCompanyDirectory(), src.getPeopleDirectory(), src.getMovesFeed()]);
   return { empresas, pessoas, moves };
 }
 
@@ -82,89 +118,111 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
 
   // A home sai sem barra final, igual ao canonical do layout (`SITE_URL`); barra a mais criaria duas URLs para a mesma página.
   const abs = (p: string) => (p === '/' ? SITE_URL : `${SITE_URL}${p}`);
-  // formatos e ranking só entram com matéria (mesma regra do noindex de cada página)
-  const [formatos, emAlta, materias, eventos, mercado, diretorio, listaProgramas, campanhas, executivos, webinars, estudos, fornecedores] = await Promise.all([
-    Promise.all(([['/flash', 'flash'], ['/analises', 'analise'], ['/entrevistas', 'entrevista'], ['/opiniao', 'opiniao']] as const).map(async ([path, tipo]) => ({ path, tem: await formatoTemMateria(tipo) }))),
-    src.getTrending('24h'),
+  // formatos, ranking, milheiro e cartões só entram com item (mesma regra do noindex de cada página)
+  const [formatos, emAlta, materias, eventos, mercado, milheiro, cartoes, diretorio, listaProgramas, campanhas, webinars, estudos, fornecedores] = await Promise.all([
+    Promise.all(([['/flash', 'flash'], ['/analises', 'analise'], ['/entrevistas', 'entrevista'], ['/opiniao', 'opiniao']] as const).map(async ([path, tipo]) => ({ path, tipo, ...(await lerFormato(tipo)) }))),
+    src.getTrending('24h', { exigir: true }).catch(() => null),
     lerMaterias(),
     src.listEvents(),
     marketDataAtivo() ? lerCampanhas() : undefined,
+    marketDataAtivo() ? lerMilheiro() : undefined,
+    marketDataAtivo() ? lerCartoes() : undefined,
     lerDiretorio(),
     programasLigados() ? lerListaProgramas() : undefined,
     // exemplos nunca entram
     campanhasLigadas() && !campanhasDeExemplo() ? lerListaCampanhas() : undefined,
-    lerExecutivos(),
     webinarsLigados() ? totalWebinarsPublicos() : undefined,
     estudosLigados() ? lerEstudos() : undefined,
     fornecedoresLigados() ? lerFornecedores(null) : undefined,
   ]);
   // undefined = desligado; null = leitura falhou
-  const completo = materias.completa && !eventos.unavailable && executivos !== 'erro'
-    && [mercado, listaProgramas, campanhas, webinars, estudos, fornecedores].every((x) => x !== null)
-    && (!diretorio || (diretorio.pessoas.status === 'ok' && diretorio.moves.status === 'ok'));
+  const completo = materias.completa && !eventos.unavailable && !formatos.some((f) => f.falhou)
+    && [emAlta, mercado, milheiro, cartoes, listaProgramas, campanhas, webinars, estudos, fornecedores].every((x) => x !== null)
+    && (!diretorio || [diretorio.empresas, diretorio.pessoas, diretorio.moves].every((x) => x.status === 'ok'));
+
+  // `lastmod` só com data vinda do dado (data-lista). Página sem data própria (institucionais, metodologia, mídia kit, Pro) fica sem o campo.
+  const dataDaMateria = (a: Article) => a.updatedAt ?? a.publishedAt;
+  const daMateriaMaisNova = (vale: (a: Article) => boolean = () => true) => maisRecente(materias.itens.filter(vale).map(dataDaMateria));
+  const doTipo = (t: ContentType) => daMateriaMaisNova((a) => a.contentType === t);
+  const dosPares = maisRecente((mercado?.pares ?? []).map((p) => p.ultima?.vistaEm));
+  const datas: Record<string, string | undefined> = {
+    '/': daMateriaMaisNova(),
+    '/noticias': daMateriaMaisNova(),
+    ...Object.fromEntries(formatos.map((f) => [f.path, doTipo(f.tipo)])),
+    '/em-alta': maisRecente((emAlta ?? []).map(dataDaMateria)),
+    '/agenda': maisRecente(eventos.items.map((ev) => ev.updatedAt)),
+    '/indicadores': dosPares,
+    '/indicadores/transferencias': dosPares,
+    // a mediana corre com o tempo e não tem data de item: vale o dia da foto, porque o motor refaz a foto de hora em hora
+    '/indicadores/milheiro': milheiro ? diaSP(milheiro.atualizadoEm) : undefined,
+    '/indicadores/cartoes': maisRecente((cartoes?.cartoes ?? []).map((c) => c.conferidoEm)),
+  };
+
   const staticPaths = [
-    '/', '/noticias', ...formatos.filter((f) => f.tem).map((f) => f.path), ...(emAlta.length ? ['/em-alta'] : []), '/agenda',
+    '/', '/noticias', ...formatos.filter((f) => f.tem).map((f) => f.path), ...(emAlta?.length ? ['/em-alta'] : []), '/agenda',
     '/midia-kit',
     ...(diretorioIntelligenceAtivo() ? ['/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas'] : []),
     ...(theLoyalInscricaoAberta() ? ['/the-loyal'] : []),
     ...(flags.podcast ? ['/podcast'] : []),
-    ...(marketDataAtivo() ? ['/indicadores', '/indicadores/transferencias', '/indicadores/milheiro', '/indicadores/cartoes', '/indicadores/metodologia'] : []),
+    ...(marketDataAtivo() ? ['/indicadores', '/indicadores/transferencias', ...(temPublicado(milheiro?.programas.length) ? ['/indicadores/milheiro'] : []), ...(temPublicado(cartoes?.cartoes.length) ? ['/indicadores/cartoes'] : []), '/indicadores/metodologia'] : []),
   ];
   const entries: MetadataRoute.Sitemap = [
-    ...staticPaths.map((p) => ({ url: abs(p), changeFrequency: 'daily' as const, priority: p === '/' ? 1 : 0.7 })),
-    ...EDITORIAS.map((e) => ({ url: abs(`/editoria/${e.slug}`), changeFrequency: 'daily' as const, priority: 0.8 })),
+    ...staticPaths.map((p) => ({ url: abs(p), lastModified: datas[p], changeFrequency: 'daily' as const, priority: p === '/' ? 1 : 0.7 })),
+    ...EDITORIAS.map((e) => ({ url: abs(`/editoria/${e.slug}`), lastModified: daMateriaMaisNova((a) => a.editoriaSlug === e.slug), changeFrequency: 'daily' as const, priority: 0.8 })),
     ...INFO_SLUGS.map((s) => ({ url: abs(`/${s}`), changeFrequency: 'yearly' as const, priority: 0.3 })),
   ];
 
   for (const a of materias.itens) {
-    entries.push({ url: abs(`/noticia/${a.slug}`), lastModified: a.updatedAt ?? a.publishedAt, changeFrequency: 'weekly', priority: 0.6 });
+    entries.push({ url: abs(`/noticia/${a.slug}`), lastModified: dataDaMateria(a), changeFrequency: 'weekly', priority: 0.6 });
   }
   for (const ev of eventos.items) {
-    if (ev.status === 'validado') entries.push({ url: abs(`/agenda/${encodeURIComponent(ev.slug)}`), changeFrequency: 'weekly', priority: 0.5 });
+    if (ev.status === 'validado') entries.push({ url: abs(`/agenda/${encodeURIComponent(ev.slug)}`), lastModified: maisRecente([ev.updatedAt]), changeFrequency: 'weekly', priority: 0.5 });
   }
   // Market Data: um endereço por par de transferência com histórico próprio e por programa que aparece nos pares.
   if (mercado) {
-    for (const p of paresNoIndice(mercado.pares)) entries.push({ url: abs(`/indicadores/transferencias/${encodeURIComponent(p.slug)}`), lastModified: p.ultima?.vistaEm, changeFrequency: 'daily', priority: 0.7 });
+    for (const p of paresNoIndice(mercado.pares)) entries.push({ url: abs(`/indicadores/transferencias/${encodeURIComponent(p.slug)}`), lastModified: maisRecente([p.ultima?.vistaEm]), changeFrequency: 'daily', priority: 0.7 });
     const programas = new Set(mercado.pares.flatMap((p) => [p.origem?.id, p.destino?.id]).filter((x): x is string => Boolean(x)));
-    for (const id of programas) entries.push({ url: abs(`/indicadores/programas/${id}`), changeFrequency: 'daily', priority: 0.6 });
+    for (const id of programas) entries.push({ url: abs(`/indicadores/programas/${id}`), lastModified: maisRecente(mercado.pares.filter((p) => p.origem?.id === id || p.destino?.id === id).map((p) => p.ultima?.vistaEm)), changeFrequency: 'daily', priority: 0.6 });
   }
   // Diretório do Intelligence (empresas, pessoas, moves) só entra com a flag intelligenceDiretorio ligada.
   if (diretorio) {
     const { empresas, pessoas, moves } = diretorio;
     // Perfis do Intelligence: empresas e pessoas verificadas. Vêm do DADO, não de lista escrita à mão; só entram os que a
     // fonte entrega como publicáveis (a pessoa sem diretório disponível não entra).
-    for (const c of empresas) {
-      entries.push({ url: abs(`/intelligence/empresas/${c.slug}`), changeFrequency: 'weekly', priority: 0.6 });
+    if (empresas.status === 'ok') {
+      for (const c of empresas.items) {
+        entries.push({ url: abs(`/intelligence/empresas/${c.id}`), lastModified: maisRecente([c.validatedAt]), changeFrequency: 'weekly', priority: 0.6 });
+      }
     }
     if (pessoas.status === 'ok' && pessoas.available) {
       for (const p of pessoas.items) {
-        entries.push({ url: abs(`/intelligence/pessoas/${p.id}`), changeFrequency: 'weekly', priority: 0.5 });
+        entries.push({ url: abs(`/intelligence/pessoas/${p.id}`), lastModified: maisRecente(p.roles.map((x) => x.validatedAt)), changeFrequency: 'weekly', priority: 0.5 });
       }
     }
     // Moves confirmados (cada um tem página própria, com a fonte do antes e do depois).
     if (moves.status === 'ok' && moves.available) {
       for (const m of moves.items) {
-        entries.push({ url: abs(`/moves/${m.id}`), changeFrequency: 'monthly', priority: 0.4 });
+        entries.push({ url: abs(`/moves/${m.id}`), lastModified: maisRecente([m.observedOn]), changeFrequency: 'monthly', priority: 0.4 });
       }
     }
   }
   // LN 2027 (flag lnProgramas): lista e cada programa publicado, lido da base a cada geração (atualiza ao publicar). Comparação fica fora (noindex).
   if (listaProgramas) {
-    entries.push({ url: abs('/programas'), changeFrequency: 'daily', priority: 0.8 });
+    entries.push({ url: abs('/programas'), lastModified: maisRecente(listaProgramas.programas.map((p) => p.verificadoEm)), changeFrequency: 'daily', priority: 0.8 });
     for (const p of listaProgramas.programas) entries.push({ url: abs(`/programas/${p.slug}`), lastModified: p.verificadoEm, changeFrequency: 'weekly', priority: 0.7 });
   }
   // LN 2027 (flag lnCampanhas): calendário e cada campanha; encerradas continuam (o histórico tem valor de busca).
   if (campanhas) {
-    entries.push({ url: abs('/campanhas'), changeFrequency: 'daily', priority: 0.8 }, { url: abs('/campanhas/pro'), changeFrequency: 'weekly', priority: 0.6 });
-    for (const c of campanhasNoIndice(campanhas.campanhas)) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: c.verificadaEm ?? c.vistaEm, changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
+    const daCampanha = (c: { verificadaEm: string | null; vistaEm: string }) => maisRecente([c.verificadaEm]) ?? maisRecente([c.vistaEm]);
+    const maisNova = maisRecente(campanhas.campanhas.map(daCampanha));
+    entries.push({ url: abs('/campanhas'), lastModified: maisNova, changeFrequency: 'daily', priority: 0.8 }, { url: abs('/campanhas/pro'), lastModified: maisNova, changeFrequency: 'weekly', priority: 0.6 });
+    for (const c of campanhasNoIndice(campanhas.campanhas)) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: daCampanha(c), changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
   }
-  // Executivos do setor: só entra quando a página existe (mesma leitura dela; null = desligada).
-  if (executivos !== null && executivos !== 'erro') entries.push({ url: abs('/executivos'), changeFrequency: 'weekly', priority: 0.6 });
   // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro.
   if (runtimeFlags().lnPro === true) entries.push({ url: abs('/pro'), changeFrequency: 'weekly', priority: 0.6 });
   // Listas que nascem vazias (webinars, estudos, fornecedores): só entram com 1 item publicado; vazias são noindex (_lib/lista-vazia).
   if (temPublicado(webinars)) entries.push({ url: abs('/webinars'), changeFrequency: 'weekly', priority: 0.6 });
-  if (temPublicado(estudos?.length)) entries.push({ url: abs('/pro/estudos'), changeFrequency: 'weekly', priority: 0.6 });
+  if (temPublicado(estudos?.length)) entries.push({ url: abs('/pro/estudos'), lastModified: maisRecente(estudos!.map((e) => e.publicadoEm)), changeFrequency: 'weekly', priority: 0.6 });
   if (temPublicado(fornecedores?.length)) entries.push({ url: abs('/pro/fornecedores'), changeFrequency: 'weekly', priority: 0.6 });
   // o mesmo endereço pode vir de duas listas (campanha lida por duas fontes): uma vez só
   const vistos = new Set<string>();

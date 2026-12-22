@@ -174,6 +174,7 @@ export interface RawEvent {
   editorias?: unknown;
   patrocinado?: boolean;
   fonteUrl?: string | null;
+  dataValidacao?: unknown;
 }
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 /** URL http(s) normalizada pelo parser (nunca o texto cru: < e > viram %3C e %3E); outra coisa = undefined. */
@@ -221,6 +222,7 @@ export function mapEvent(r: RawEvent): EventItem {
     status: 'validado',
     sponsored: r.patrocinado === true,
     dateOnly: DATE_ONLY.test(r.inicio),
+    updatedAt: isDate(r.dataValidacao) ? r.dataValidacao : undefined,
   };
 }
 
@@ -335,8 +337,9 @@ export function createApiSlice(baseUrl: string, fetchImpl: typeof fetch = fetch)
       return (await page({ pageSize: 6 })).items;
     },
     // Ranking pela contagem de leituras do próprio portal. Com menos de 3 matérias não há ranking: estado vazio honesto, nada é simulado.
-    async getTrending(janela) {
+    async getTrending(janela, o) {
       const r = await list({ limit: 10, offset: 0, maisLidas: janela });
+      if (r.unavailable && o?.exigir) throw new Error('ranking indisponível');
       return r.items.length >= MINIMO_EM_ALTA ? r.items.map(mapListItem) : [];
     },
     getLatest: (q) => page(q ?? {}),

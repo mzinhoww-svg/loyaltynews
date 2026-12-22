@@ -156,3 +156,9 @@ describe('matéria: links e imagem só http(s) ou caminho do portal', () => {
     expect(mapImage({ url: '/api/publico/midia/1', credito: 'c', textoAlternativo: 'a', link: 'javascript:1' } as never)).toMatchObject({ src: '/api/publico/midia/1', link: undefined });
   });
 });
+
+it('a data da aprovação vira a data do evento; ausente ou inválida fica de fora', () => {
+  expect(mapEvent(raw({ dataValidacao: '2026-12-07T19:24:20.285Z' }) as never).updatedAt).toBe('2026-12-07T19:24:20.285Z');
+  expect(mapEvent(raw() as never).updatedAt).toBeUndefined();
+  expect(mapEvent(raw({ dataValidacao: 'ontem' }) as never).updatedAt).toBeUndefined();
+});
