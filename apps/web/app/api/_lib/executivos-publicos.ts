@@ -6,6 +6,7 @@
 import { careerSummary, getExecutiveCard, listExecutiveCards, relatedArticles, type CareerItem, type ExecutiveCard } from '@ln/intelligence';
 import { intelDb } from './intelligence';
 import { carregarEfeitos } from './intelligence/titular-publico';
+import { cargoForaDoSetor } from './executivos-setor';
 import { HttpError, json, type RouteFn } from './http';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,7 +43,7 @@ export const listarExecutivosPublicos: RouteFn = async (_req, c) => {
   const segment = (c.url.searchParams.get('segmento') ?? '').trim().slice(0, 80) || undefined;
   const ef = await carregarEfeitos(c.deps.db);
   const items = (await listExecutiveCards(intelDb(c.deps.db), { q, segment }))
-    .filter((x) => !ef.pessoaOculta(x.id))
+    .filter((x) => !ef.pessoaOculta(x.id) && !cargoForaDoSetor(x.title, x.organization))
     .map((x) => publico(x, ef.campo('pessoa', x.id, 'nome') ?? x.name));
   return json({ data: { items, total: items.length } });
 };
