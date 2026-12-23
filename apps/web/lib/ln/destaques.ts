@@ -30,3 +30,12 @@ export function emDestaque<C extends Pick<CampanhaPublica, 'status' | 'prazoDias
   }
   return out;
 }
+
+/** "6,7 pontos acima da média" (de 12 meses). Sem média, ou igual a ela ao arredondar, não há o que dizer. */
+export function distanciaDaMedia(bonus: number, media: number | null): string | null {
+  if (media === null) return null;
+  const d = Math.round((bonus - media) * 10) / 10;
+  if (d === 0) return null;
+  const n = Math.abs(d);
+  return `${n.toLocaleString('pt-BR')} ${n < 2 ? 'ponto' : 'pontos'} ${d > 0 ? 'acima' : 'abaixo'} da média`;
+}

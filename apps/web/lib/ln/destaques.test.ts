@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emDestaque, noArPorBonus } from './destaques';
+import { distanciaDaMedia, emDestaque, noArPorBonus } from './destaques';
 
 const c = (slug: string, x: Record<string, unknown> = {}) => ({ slug, status: 'ativa', prazoDias: null, inicio: '2026-12-20T12:00:00Z', tipo: 'club', origem: null, destino: { id: slug, nome: slug }, ...x }) as never as Parameters<typeof emDestaque>[0][number];
 const p = (chave: string, bonus: number | null | undefined, media: number | null = null) => ({ chave, mediaBonus12m: media, vigente: bonus === undefined ? null : { bonus } }) as never as Parameters<typeof noArPorBonus>[0][number];
@@ -16,5 +16,14 @@ describe('destaques', () => {
   });
   it('pares: do maior bônus para o menor, empate pela folga sobre a média, sem percentual fica fora', () => {
     expect(noArPorBonus([p('x', 30, 30), p('y', 30, 20), p('z', 80), p('sem', null), p('parado', undefined)]).map((x) => x.chave)).toEqual(['z', 'y', 'x']);
+  });
+});
+
+describe('distanciaDaMedia', () => {
+  it('diz a distância com sinal em palavras e cala quando não há média ou diferença', () => {
+    expect(distanciaDaMedia(35, 28.3)).toBe('6,7 pontos acima da média');
+    expect(distanciaDaMedia(30, 31.5)).toBe('1,5 ponto abaixo da média');
+    expect(distanciaDaMedia(30, 30.04)).toBeNull();
+    expect(distanciaDaMedia(30, null)).toBeNull();
   });
 });

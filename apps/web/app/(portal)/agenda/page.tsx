@@ -187,7 +187,7 @@ async function AgendaLn({ atual }: { atual: AgendaBusca }) {
           } : null}>
           <LinhaDeIndicadores rotulo="Números da agenda">
             <Indicador rotulo="Próximos eventos" valor={String(futuros.length)} />
-            <Indicador rotulo="Nos próximos 30 dias" valor={String(em30)} />
+            <Indicador rotulo="Em 30 dias" valor={String(em30)} />
             <Indicador rotulo="No Brasil" valor={String(futuros.filter((e) => e.country === 'Brasil').length)} />
             <Indicador rotulo="No exterior" valor={String(futuros.filter((e) => e.country && e.country !== 'Brasil').length)} />
           </LinhaDeIndicadores>

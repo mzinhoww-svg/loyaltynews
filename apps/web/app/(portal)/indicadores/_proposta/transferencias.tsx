@@ -10,7 +10,7 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, Chance, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, dataCurta, pct, programasDosPares } from './pecas';
-import { noArPorBonus } from '@/lib/ln/destaques';
+import { distanciaDaMedia, noArPorBonus } from '@/lib/ln/destaques';
 import { ordemRetorno } from '@/lib/ln/ritmo-par';
 import { LinhaPar, retornoDe } from './hub';
 
@@ -257,13 +257,12 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
         <Abertura resposta={maior ? {
           rotulo: 'Maior bônus no ar', antes: 'até', numero: pct(maior.vigente!.bonus), marca: <LogoPar p={maior} />,
           titulo: <a href={href(maior)}><NomePar p={maior} /></a>,
-          apoio: <>{maior.veredito.selo}{maior.vigenteAte ? `, termina em ${dataCurta(maior.vigenteAte)}` : ', sem data de fim informada'}</>,
-          grafico: <ReguaMini min={maior.minimoBonus12m} media={maior.mediaBonus12m} max={maior.maiorBonus12m} atual={maior.vigente!.bonus} />,
+          apoio: [distanciaDaMedia(maior.vigente!.bonus!, maior.mediaBonus12m) ?? maior.veredito.selo, maior.vigenteAte ? `termina em ${dataCurta(maior.vigenteAte)}` : null].filter(Boolean).join(', '),
         } : null}>
         <LinhaDeIndicadores rotulo="Transferências agora">
           <Indicador rotulo="Pares com bônus no ar" valor={String(todosNoAr.length)} />
           {maior ? null : <Indicador rotulo="Maior bônus no ar" valor="Nenhum" />}
-          <Indicador rotulo="Chance alta em 30 dias" valor={String(d.pares.filter((x) => !x.vigente && x.proximoBonus30d === 'alta').length)} contexto="estimativa pelo ritmo de cada par" />
+          <Indicador rotulo="Chance alta em 30 dias" valor={String(d.pares.filter((x) => !x.vigente && x.proximoBonus30d === 'alta').length)} contexto="estimativa pelo ritmo" />
           <Indicador rotulo="Pares acompanhados" valor={String(d.pares.length)} />
         </LinhaDeIndicadores>
         </Abertura>

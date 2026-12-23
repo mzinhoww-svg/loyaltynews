@@ -1,86 +1,75 @@
-// Painel do mercado: o espaço de destaque da primeira página, logo abaixo da manchete. Reúne as cinco seções de dados numa faixa só:
-// o bônus de transferência que responde "vale agora?", as campanhas que estão acabando e uma porta para Programas, Campanhas Pro e Agenda.
-// Só lê o que as próprias seções já mostram. Cada parte sem dado some; sem nenhuma das duas principais, a faixa inteira some.
-import { diaSP } from '@ln/intelligence';
-import { Icone } from '@ln/ui';
+// Painel do mercado: a faixa de abertura da primeira página, colada ao menu. Uma linha, cinco colunas, uma por seção de dados
+// (Transferências, Campanhas, Programas, Agenda e Campanhas Pro). Cada coluna é um link com um número e uma linha de apoio.
+// Só lê o que as próprias seções já mostram. Coluna sem dado some; sem bônus e sem campanha no ar, a faixa inteira some.
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
-import { emDestaque, noArPorBonus } from '@/lib/ln/destaques';
+import { carregarPro, comAoVivo } from '@/lib/ln/campanhas-pro';
+import { distanciaDaMedia, emDestaque, noArPorBonus } from '@/lib/ln/destaques';
 import { lerCampanhas } from '../_lib/campanhas';
 import { campanhasLigadas, lerListaCampanhas } from '../_lib/campanhas-ln';
-import { lerListaProgramas } from '../_lib/programas';
 import { isUpcoming } from '../_lib/events';
+import { lerListaProgramas } from '../_lib/programas';
 import { getSource } from '../_lib/source';
-import { Logos, textoPrazo } from '../campanhas/_components/Campanhas';
-import { LogoPar, NomePar, ReguaMini, dataCurta, pct } from '../indicadores/_proposta/pecas';
+import { textoPrazo } from '../campanhas/_components/Campanhas';
+import { NomePar, dataCurta, pct } from '../indicadores/_proposta/pecas';
 
-/** Ligado junto com /campanhas (a mesma flag das seções que ele mostra). */
-export const painelLigado = () => campanhasLigadas();
+function Coluna({ secao, href, antes, numero, depois, tom, children }: {
+  secao: string; href: string; antes?: string; numero: string; depois?: string; tom?: 'ouro'; children: ReactNode;
+}) {
+  return (
+    <li>
+      <Link href={href} className="pm__col">
+        <span className="pm__secao">{secao}</span>
+        <span className="pm__valor">
+          {antes ? <small>{antes}</small> : null}<b>{numero}</b>{depois ? <small className={tom ? 'is-ouro' : undefined}>{depois}</small> : null}
+        </span>
+        <span className="pm__apoio">{children}</span>
+      </Link>
+    </li>
+  );
+}
 
 export async function PainelMercado() {
-  if (!painelLigado()) return null;
+  if (!campanhasLigadas()) return null; // a mesma flag das seções que ele mostra
   const agora = new Date();
-  const [lista, pares, programas, eventos] = await Promise.all([
+  const [lista, pares, programas, eventos, pro] = await Promise.all([
     lerListaCampanhas(),
     campanhasPublicasAtivas() ? lerCampanhas() : null,
     lerListaProgramas().catch(() => null),
     getSource().listEvents().catch(() => null),
+    carregarPro().catch(() => null),
   ]);
   const par = pares ? noArPorBonus(pares.pares)[0] : undefined;
-  const campanhas = emDestaque(lista?.campanhas ?? [], par ? 3 : 4);
-  if (!par && !campanhas.length) return null;
-  const evento = eventos?.items.filter((e) => e.status === 'validado' && isUpcoming(e, agora)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const ativas = lista?.contagens.ativas ?? 0;
+  if (!par && !ativas) return null;
+  const proxima = emDestaque(lista?.campanhas ?? [], 1)[0];
+  const evento = eventos?.items.filter((e) => e.status === 'validado' && isUpcoming(e, agora)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const [dia, mes] = evento ? dataCurta(`${evento.startsAt.slice(0, 10)}T12:00:00-03:00`).split(' ') : [];
+  const historico = pro ? comAoVivo(pro, lista).lista.length : 0;
 
   return (
     <section className="pm" aria-labelledby="painel-mercado" data-testid="painel-mercado">
-      <div className="pm__topo">
-        <h2 id="painel-mercado">Painel do mercado</h2>
-        <p>{dataCurta(agora.toISOString())}, bônus e campanhas no ar</p>
-      </div>
-      <div className={`pm__corpo${par && campanhas.length ? '' : ' is-uma'}`}>
+      <h2 id="painel-mercado" className="lnk-sr">Painel do mercado</h2>
+      <ul>
         {par ? (
-          <div className="pm__resposta">
-            <h3>Maior bônus de transferência agora</h3>
-            <div className="pm__par">
-              <p className="pm__numero"><small>até</small>{pct(par.vigente!.bonus)}</p>
-              <div>
-                <LogoPar p={par} />
-                <p className="pm__nome"><Link href={`/indicadores/transferencias/${par.slug}`}><NomePar p={par} /></Link></p>
-                <p className="pm__apoio">{par.veredito.selo}{par.vigenteAte ? `, termina em ${dataCurta(par.vigenteAte)}` : ', sem data de fim informada'}</p>
-              </div>
-            </div>
-            <ReguaMini min={par.minimoBonus12m} media={par.mediaBonus12m} max={par.maiorBonus12m} atual={par.vigente!.bonus} />
-            <Link href="/indicadores/transferencias" className="pm__mais">Comparar {pares!.pares.length} transferências<Icone nome="arrow-right" tamanho={16} /></Link>
-          </div>
+          <Coluna secao="Maior bônus de transferência" href={`/indicadores/transferencias/${par.slug}`} antes="até" numero={pct(par.vigente!.bonus)}
+            depois={distanciaDaMedia(par.vigente!.bonus!, par.mediaBonus12m) ?? undefined} tom="ouro">
+            <NomePar p={par} />
+          </Coluna>
         ) : null}
-        {campanhas.length ? (
-          <div className="pm__camp">
-            <h3>Campanhas no ar</h3>
-            <ul>
-              {campanhas.map((c) => (
-                <li key={c.slug}>
-                  <Logos c={c} />
-                  <div>
-                    <p className="pm__nome"><Link href={`/campanhas/${c.slug}`}>{c.titulo}</Link></p>
-                    <p className={`pm__apoio${c.prazoDias !== null && c.prazoDias <= 3 ? ' is-perto' : ''}`}>{textoPrazo(c)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <Link href="/campanhas" className="pm__mais">{ativas > campanhas.length ? `Ver as ${ativas} campanhas ativas` : 'Ver o calendário de campanhas'}<Icone nome="arrow-right" tamanho={16} /></Link>
-          </div>
+        {ativas ? (
+          <Coluna secao="Campanhas" href="/campanhas" numero={String(ativas)} depois="no ar">
+            {proxima && proxima.prazoDias !== null ? `${proxima.destino?.nome ?? proxima.titulo} ${textoPrazo(proxima)}` : 'Ver o calendário'}
+          </Coluna>
         ) : null}
-      </div>
-      <ul className="pm__portas">
         {programas?.programas.length ? (
-          <li>
-            <Link href="/programas">Programas</Link>
-            <p>{programas.mudaram30d ? `${programas.mudaram30d} ${programas.mudaram30d === 1 ? 'mudou' : 'mudaram'} em 30 dias` : `${programas.programas.length} para comparar`}</p>
-          </li>
+          <Coluna secao="Programas" href="/programas" numero={String(programas.programas.length)} depois="comparados">
+            {programas.mudaram30d ? `${programas.mudaram30d} ${programas.mudaram30d === 1 ? 'mudou' : 'mudaram'} em 30 dias` : 'Clube, parceiros e validade'}
+          </Coluna>
         ) : null}
-        <li><Link href="/campanhas/pro">Campanhas Pro</Link><p>Histórico desde 2022</p></li>
-        {evento ? <li><Link href="/agenda">Agenda</Link><p>{evento.title}, {diaSP(agora) === evento.startsAt.slice(0, 10) ? 'hoje' : dataCurta(`${evento.startsAt.slice(0, 10)}T12:00:00-03:00`)}</p></li> : null}
+        {evento ? <Coluna secao="Agenda" href="/agenda" numero={dia!} depois={mes}>{evento.title}</Coluna> : null}
+        {historico ? <Coluna secao="Campanhas Pro" href="/campanhas/pro" numero={historico.toLocaleString('pt-BR')} depois="campanhas">Histórico desde 2022</Coluna> : null}
       </ul>
     </section>
   );

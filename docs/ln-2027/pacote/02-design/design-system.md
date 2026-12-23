@@ -155,13 +155,13 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 - **Controles:** a escolha principal em abas (cada aba é um link, com a contagem) e os campos num formulário GET com um só botão "Aplicar". No celular os campos ficam em "Filtros (n)". Funciona sem JavaScript.
 - **Linha:** logos (128 px), texto, gráfico (280 px) e número (104 px), nas mesmas colunas em Campanhas e Transferências. Sem cartão por item.
 - **Gráficos em CSS, sem biblioteca:** colunas por mês (cada coluna abre o mês), linha do tempo da campanha (janela de 30 dias, com hoje marcado; sem fim informado a barra se apaga) e ritmo do par (o traço é o intervalo típico; a parte hachurada passou dele). O número está sempre escrito.
-- **Abertura:** uma faixa verde-escura com a resposta da página (o maior bônus no ar, o próximo evento, quantos programas) em número grande com serifa, e ao lado os números de apoio em lista. O mesmo dado não se repete logo abaixo. Peça `Abertura` em `Secao.tsx`, estilo em `destaque-ln.css`.
+- **Abertura:** uma linha escura e baixa (cerca de 100 px no computador): à esquerda a resposta da página (o maior bônus no ar, o próximo evento, quantos programas), ao lado os números de apoio em colunas com fio entre elas. Números em serifa, rótulos em 13 px. Peça `Abertura` em `Secao.tsx`, estilo em `destaque-ln.css`.
 - **Movimento:** até 360 ms, só `transform` e `opacity`, entrada das barras e passagem da aba ativa entre páginas (`@view-transition`). Nada com `prefers-reduced-motion`.
 
 ### 3.17 Painel do mercado (capa)
-- **Lugar:** logo abaixo da manchete, antes das quatro seguintes. Sem manchete, sobe para o topo.
-- **Conteúdo:** maior bônus de transferência com a régua dos últimos 12 meses, campanhas no ar (as que terminam antes primeiro; duas no celular) e uma linha com Programas, Campanhas Pro e Agenda. Só dado publicado; sem dado, a parte some.
-- **Cor:** a única faixa verde-escura da capa. Dourado só no ponto de hoje na régua e no prazo que vence.
+- **Lugar:** colado ao menu, antes da manchete, com a cor até as bordas da janela. Cerca de 105 px de altura no computador e 95 px no celular.
+- **Conteúdo:** uma linha com cinco colunas, uma por seção (Transferências, Campanhas, Programas, Agenda, Campanhas Pro). Cada coluna é um link com rótulo, um número em serifa e uma linha de apoio. No celular a linha rola de lado. Só dado publicado; sem dado, a coluna some.
+- **Cor:** a única faixa escura da capa. Dourado só na distância do bônus para a média.
 - **Manchete:** com foto, texto e foto na mesma altura; sem foto, só o texto em largura cheia, sem placa no lugar.
 - **Últimas:** três com foto e as outras em lista de títulos.
 

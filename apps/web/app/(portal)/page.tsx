@@ -2,7 +2,7 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroSide } from './_components/HeroSide';
-import { PainelMercado, painelLigado } from './_components/PainelMercado';
+import { PainelMercado } from './_components/PainelMercado';
 import { UltimasNoticias } from './_components/UltimasNoticias';
 import { Sidebar } from './_components/Sidebar';
 import { ErrorState } from './_components/states';
@@ -40,7 +40,6 @@ function heroClass(main: Article | undefined, sideCount: number): string {
   const cls = ['pt-hero'];
   if (!(main && imagemDoCard(main)?.src)) cls.push('pt-hero--text');
   if (sideCount <= 0) cls.push('pt-hero--solo');
-  if (painelLigado()) cls.push('tem-painel');
   return cls.join(' ');
 }
 
@@ -75,6 +74,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
   const home = prepareHome(site.home?.blocks ?? []);
   return (
     <>
+      <PainelMercado />
       {!home.hasContent && (
         <div className="pt-section">
           <EmptyState title="Em breve: primeiras matérias">
@@ -86,12 +86,10 @@ function PublishedHome({ site }: { site: SiteConfig }) {
         <Section title={home.hero.title?.trim() || TITULO_DESTAQUES} id="destaques" tituloProprio={tituloProprio(home.hero.title)}>
           <div className={heroClass(home.hero.articles[0], home.hero.articles.length - 1)}>
             <div className="pt-hero-main">{home.hero.articles[0] && <ArticleCard article={home.hero.articles[0]} size="lg" headingLevel={3} />}</div>
-            <PainelMercado />
             <HeroSide articles={home.hero.articles.slice(1)} />
           </div>
         </Section>
       )}
-      {!home.hero && <PainelMercado />}
       {(home.sections.length > 0 || home.agenda) && (
         <div className="pt-layout">
           <div className="pt-col">
@@ -190,6 +188,7 @@ async function HomeContent() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       {orgLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(orgLd) }} />}
       <h1 className="pt-sr">{SITE_TITULO}</h1>
+      <PainelMercado />
       <AdSlot slot="topo" />
 
       {!hasContent && (
@@ -212,12 +211,10 @@ async function HomeContent() {
             <div className="pt-hero-main">
               <ArticleCard article={main} size="lg" headingLevel={3} />
             </div>
-            <PainelMercado />
             <HeroSide articles={secondary} />
           </div>
         </Section>
       )}
-      {!main && <PainelMercado />}
 
       <div className={hasContent ? 'pt-layout' : 'pt-layout pt-layout--solo'}>
         {hasContent && (
