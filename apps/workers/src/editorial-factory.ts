@@ -10,7 +10,7 @@ import { FLAG_DEFAULTS, type FlagState } from '@ln/contracts';
 import {
   type ModelGateway, type PilotRowSink, normalizeModelId, Collector, type CollectorOptions, type Fetcher, type Resolver, type ReaderPort, type ShadowPort, StoreReadBudget, registeredCollectorGuards, shadowReader, shadowObserver, drainShadow, InMemoryAuditLog, runAutoralQueue, type AutoralQueueReport, SEED_SOURCES, SourceRegistry, createLlmGateway, createNodeFetcher, runFactory, runStage, applyOutcome, systemResolver,
   type ChatRequest, type ChatResult, type ChatTransport, type FactoryOptions, type FactoryReport, type RefusalCode, type TaskClass, type IndependenceMode, type StageDeps, type ArticleJob, type Stage,
-  auditWhere, slugTaken,
+  auditWhere, slugTaken, parseModelJson,
 } from '@ln/editorial';
 import { ANTHROPIC_PROVIDER, DEFAULT_CHECK_MODEL, DEFAULT_DRAFT_MODEL, DEFAULT_TRIAGE_MODEL, callAnthropic, callModel, type AnthropicDeps, type GatewayCall, type GatewayDeps } from '@ln/modelops';
 import { PgEditorialStore } from './editorial-store';
@@ -161,6 +161,37 @@ async function callOpenCode(o: OpenCodeOptions, model: string, req: ChatRequest,
   return vazio;
 }
 
+const KINDS_DE_CLAIM = new Set(['fact', 'number', 'quote', 'date']);
+/**
+ * Diagnóstico (23/12/2026): o acervo com Haiku teve rascunhos recusados como invalid_model_output sem dizer o porquê. Quando a saída
+ * da redação não passa no formato esperado, o log diz se o JSON não abriu (e onde o texto termina) ou qual campo falhou. Só lê; não muda nada.
+ */
+export function diagnosticarSaida(task: TaskClass, model: string, text: string, outputTokens: number, log: (m: string) => void = console.warn): void {
+  if (task !== 'draft') return;
+  const o = parseModelJson(text);
+  const base = `[workers] redação fora do formato: modelo=${model} tokens_saida=${outputTokens} chars=${text.length}`;
+  if (!o) {
+    const fim = text.slice(-80).replace(/\s+/g, ' ');
+    log(`${base} motivo=json_invalido fim="${fim}"`);
+    return;
+  }
+  const faltam = ['headline', 'body'].filter((k) => typeof o[k] !== 'string');
+  const claims = o['claims'];
+  if (!Array.isArray(claims)) faltam.push('claims');
+  if (faltam.length) { log(`${base} motivo=campos_ausentes campos=${faltam.join(',')} chaves=${Object.keys(o).join(',')}`); return; }
+  const ruins = (claims as unknown[]).flatMap((c, i) => {
+    if (typeof c !== 'object' || c === null) return [`#${i}:nao_objeto`];
+    const r = c as Record<string, unknown>;
+    const p: string[] = [];
+    if (typeof r['id'] !== 'string') p.push('id');
+    if (typeof r['text'] !== 'string') p.push('text');
+    if (!Array.isArray(r['evidenceIds'])) p.push('evidenceIds');
+    if (!KINDS_DE_CLAIM.has(String(r['kind']))) p.push(`kind=${String(r['kind'])}`);
+    return p.length ? [`#${i}:${p.join('|')}`] : [];
+  });
+  if (ruins.length) log(`${base} motivo=claim_invalido ${ruins.slice(0, 5).join(' ')}`);
+}
+
 /** Quantas vezes uma etapa pode ser refeita com chave nova quando a resposta anterior, já paga, se perdeu num reinício. */
 export const REFAZER_EXECUCAO = 3;
 const TRIAGE_TASKS: ReadonlySet<TaskClass> = new Set(['triage', 'context', 'roles']);
@@ -201,6 +232,7 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
       let out = await chamar(req.idempotencyKey);
       for (let n = 1; n <= REFAZER_EXECUCAO && out.status === 'blocked' && out.reason === 'budget_duplicate_execution'; n++) out = await chamar(`${req.idempotencyKey}:r${n}`);
       if (out.status === 'ok') {
+        diagnosticarSaida(req.taskClass, out.model, out.text, out.usage.output_tokens);
         return {
           ok: true, provider: ANTHROPIC_PROVIDER, model: out.model, text: out.text,
           usage: { inputTokens: out.usage.input_tokens, outputTokens: out.usage.output_tokens, costMicrosUsd: Math.round(out.costUsd * 1_000_000) },
@@ -208,6 +240,7 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
       }
       // recusa do modelo ou saída cortada: a matéria é bloqueada pelo estágio (saída inválida), sem parar a rodada inteira
       if (out.reason === 'model_refusal' || out.reason === 'max_tokens' || out.reason === 'budget_duplicate_execution') {
+        console.warn(`[workers] saída do modelo descartada: tarefa=${req.taskClass} modelo=${model} motivo=${out.reason} (${out.detail ?? ''})`);
         return { ok: true, provider: ANTHROPIC_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: Math.round((out.costUsd ?? 0) * 1_000_000) } };
       }
       return { ok: false, ...refusalOf(out.reason, out.detail) };
