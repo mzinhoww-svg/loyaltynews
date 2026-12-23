@@ -34,7 +34,7 @@ export async function SiteDocPainel({ tipo, estado, podePublicar, retorno }: { t
   const versoes = (ehErro(lista) ? [] : (lista.body as { data: MetaDoc[] }).data).filter((d) => d.tipo === tipo && d.versao !== null);
   return (
     <section className="st-card" aria-label={`Publicação de ${ROTULO_TIPO[tipo]}`} data-doc={tipo}>
-      <h2 style={{ marginTop: 0 }}>Publicação — {ROTULO_TIPO[tipo]}</h2>
+      <h2>Publicação: {ROTULO_TIPO[tipo]}</h2>
       <ul className="st-issues" aria-label="Situação do documento">
         <li data-situacao="vigente">
           Em vigor: {estado.vigente ? `v${estado.vigente.versao} (publicada em ${quando(estado.vigente.publicadoEm ?? estado.vigente.publicarEm)})` : 'nenhuma versão publicada: o portal usa o padrão dele'}

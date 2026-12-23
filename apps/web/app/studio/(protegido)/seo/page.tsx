@@ -63,7 +63,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
     <>
       <h1>SEO</h1>
       <p>
-        SEO global e links internos são documentos versionados: a redação grava o <strong>rascunho</strong>; só editor-chefe e admin publicam. Redirecionamentos não podem formar laço nem cadeia longa. Rascunho de matéria nunca entra em sitemap.
+        A redação grava o <strong>rascunho</strong> do SEO e dos links internos; só editor-chefe e admin publicam. Rascunho de matéria nunca entra no sitemap.
       </p>
       <Flash tipo={q.tipoMsg} aviso={q.aviso} />
 
@@ -123,14 +123,12 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
       ) : (
         <p className="st-hint">Seu papel só lê as configurações de SEO.</p>
       )}
-      <div style={{ marginTop: 14 }}>
+      <div className="st-duas">
         <SiteDocPainel tipo="seo_global" estado={seoEstado} podePublicar={chefia} retorno="/studio/seo" />
-      </div>
-      <div style={{ marginTop: 14 }}>
         <PortalAgora parte="seo" />
       </div>
 
-      <h2 style={{ marginTop: 24 }}>Links internos</h2>
+      <h2>Links internos</h2>
       <p className="st-hint">Termo que vira link para um caminho do portal (um termo por regra, sem repetir).</p>
       {links.regras.length === 0 ? (
         <p className="st-hint" data-vazio="links">
@@ -170,7 +168,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
 </QuadroRolavel>
       )}
       {podeEscrever ? (
-        <form action={adicionarLinkAction} aria-label="Nova regra de link interno" className="st-card" style={{ marginTop: 10 }}>
+        <form action={adicionarLinkAction} aria-label="Nova regra de link interno" className="st-card">
           <div className="st-row">
             <div className="st-field">
               <label htmlFor="termo">Termo</label>
@@ -186,14 +184,12 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           </button>
         </form>
       ) : null}
-      <div style={{ marginTop: 14 }}>
+      <div className="st-duas">
         <SiteDocPainel tipo="links_internos" estado={linksEstado} podePublicar={chefia} retorno="/studio/seo" />
-      </div>
-      <div style={{ marginTop: 14 }}>
         <PortalAgora parte="links" />
       </div>
 
-      <h2 style={{ marginTop: 24 }}>Redirecionamentos</h2>
+      <h2>Redirecionamentos</h2>
       {redirects.length === 0 ? (
         <EmptyState headingLevel={3} title="Nenhum redirecionamento" description="Nenhum redirecionamento cadastrado." />
       ) : (

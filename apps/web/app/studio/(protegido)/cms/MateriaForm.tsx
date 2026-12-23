@@ -156,7 +156,7 @@ export function MateriaForm({ id, valor, evidencias, somenteLeitura }: { id?: st
         </p>
       )}
       {/* minWidth 0: um fieldset não encolhe abaixo do conteúdo por padrão, e um texto comprido estourava a tela no celular */}
-      <fieldset disabled={somenteLeitura} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <fieldset disabled={somenteLeitura} className="st-campos st-campos--duas">
         <div className="st-field">
           <Rotulo para="titulo" obrigatorio>
             Título

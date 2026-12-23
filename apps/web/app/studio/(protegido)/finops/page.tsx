@@ -8,7 +8,7 @@ import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
 import { GraficoCustoDiario } from '../../_components/GraficoCustoDiario';
 import { getDeps } from '@/app/api/_lib/deps';
-import { custoPorDia, diaSP, projetar, publicadasNoMes, type DiaDeCusto } from '@/lib/studio/custo';
+import { custoPorDia, diaSP, marcaDoMes, projetar, publicadasNoMes, type DiaDeCusto } from '@/lib/studio/custo';
 
 export const metadata: Metadata = { title: 'FinOps' };
 export const dynamic = 'force-dynamic';
@@ -51,74 +51,81 @@ export default async function FinOpsPage() {
   }
   const proj = snap ? projetar(snap.totalMicro, cfg.capMicro, agora) : null;
   const pct = snap ? Math.min(100, (snap.totalMicro / cfg.capMicro) * 100) : 0;
+  const marca = marcaDoMes(agora);
   const { diasNoMes } = diaSP(agora);
   const gasto = (v: number | undefined) => (snap ? usd(v ?? 0) : 'indisponível');
   const provedores = Object.entries(cfg.providerAllocationMicro);
   return (
     <>
       <h1>FinOps</h1>
-      <p>Orçamento e consumo do mês (horário de Brasília). O teto vem da configuração e o consumo é o registro de cada chamada de modelo, guardado no banco.</p>
-      <div className="st-alert" role="status">
-        {POLITICA_ROTULO}. Chamadas de modelo: <strong>{flagAtiva('modelosHabilitados') ? 'habilitadas' : 'desabilitadas'}</strong>.
-      </div>
+      <p>
+        Orçamento e consumo do mês, no horário de Brasília. {POLITICA_ROTULO}. Chamadas de modelo: <strong>{flagAtiva('modelosHabilitados') ? 'habilitadas' : 'desabilitadas'}</strong>.
+      </p>
       {falha && (
         <div className="st-alert err" role="alert">
           Consumo indisponível. {falha}
           <Recarregar />
         </div>
       )}
-      <div className="st-grid" aria-label="Resumo do mês">
-        <section className="st-card" aria-label="Teto mensal">
-          <p className="st-hint">Teto mensal agregado</p>
-          <p className="st-stat" data-teto>
-            {semTeto ? 'Sem teto neste mês' : usd(cfg.capMicro)}
-          </p>
-        </section>
-        <section className="st-card" aria-label="Consumo registrado">
-          <p className="st-hint">Consumo registrado{snap ? ` (${snap.monthKey})` : ''}</p>
-          <p className="st-stat" data-consumo>
-            {gasto(snap?.totalMicro)}
-          </p>
-          <p className="st-hint">{snap && snap.totalMicro === 0 ? 'Sem consumo: nenhuma chamada foi feita.' : ''}</p>
-        </section>
-        <section className="st-card" aria-label="Reservas">
-          <p className="st-hint">Reservas abertas / pendentes</p>
-          <p className="st-stat">
-            {snap ? `${snap.openReservations} / ${snap.pendingReservations}` : 'indisponível'}
-          </p>
-        </section>
-      </div>
+      <dl className="st-faixa" aria-label="Resumo do mês">
+        <div>
+          <dt className="st-faixa__r">Teto do mês</dt>
+          <dd className="st-faixa__n" data-teto>{semTeto ? 'Sem teto neste mês' : usd(cfg.capMicro)}</dd>
+          <dd className="st-faixa__r">Soma de todos os provedores</dd>
+        </div>
+        <div>
+          <dt className="st-faixa__r">Consumo{snap ? ` em ${snap.monthKey.slice(5)}/${snap.monthKey.slice(0, 4)}` : ''}</dt>
+          <dd className="st-faixa__n" data-consumo>{gasto(snap?.totalMicro)}</dd>
+          {snap ? <dd className="st-faixa__r">{snap.totalMicro === 0 ? 'Sem consumo: nenhuma chamada foi feita.' : `Reservas: ${snap.openReservations} abertas, ${snap.pendingReservations} pendentes`}</dd> : null}
+        </div>
+        {snap && proj ? (
+          <>
+            <div>
+              <dt className="st-faixa__r">Projeção do mês</dt>
+              <dd className="st-faixa__n" data-projecao>{usd(proj.projetadoMicro)}</dd>
+              <dd className="st-faixa__r">{semTeto ? 'No ritmo atual de gasto' : proj.diaEstouro ? `Teto atingido por volta do dia ${proj.diaEstouro}/${diasNoMes}` : 'Dentro do teto no ritmo atual'}</dd>
+            </div>
+            <div>
+              <dt className="st-faixa__r">Matérias publicadas</dt>
+              <dd className="st-faixa__n" data-publicadas>{publicadas ?? 'indisponível'}</dd>
+              <dd className="st-faixa__r">Neste mês</dd>
+            </div>
+            <div>
+              <dt className="st-faixa__r">Custo por matéria</dt>
+              <dd className="st-faixa__n" data-custo-materia>{publicadas ? usd(Math.round(snap.totalMicro / publicadas)) : '—'}</dd>
+              <dd className="st-faixa__r">Inclui pautas barradas e a varredura do Intelligence</dd>
+            </div>
+          </>
+        ) : null}
+      </dl>
 
       {snap && proj && (
-        <section aria-label="Ritmo do mês" style={{ marginTop: 16 }}>
-          <h2>Ritmo do mês</h2>
-          {semTeto ? <p className="st-hint" data-sem-teto>{Math.round(proj.fracaoDecorrida * 100)}% do mês decorrido. Sem teto neste mês: a Fábrica não para por gasto.</p> : <div className="st-card">
-            <p className="st-hint">Uso do teto: <strong>{pct.toFixed(1).replace('.', ',')}%</strong> ({usd(snap.totalMicro)} de {usd(cfg.capMicro)}); {Math.round(proj.fracaoDecorrida * 100)}% do mês decorrido</p>
-            <div role="meter" aria-label="Uso do teto mensal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}
-              style={{ height: 10, borderRadius: 5, background: 'var(--st-line)', overflow: 'hidden' }}>
-              <div style={{ width: `${pct}%`, height: '100%', borderRadius: 5, background: pct >= 90 ? 'var(--st-danger)' : 'var(--st-accent)' }} />
+        <section aria-label="Ritmo do mês">
+          {semTeto ? (
+            <p className="st-hint" data-sem-teto>{marca}% do mês decorrido. Sem teto neste mês: a Fábrica não para por gasto.</p>
+          ) : (
+            <div className="st-teto">
+              <div className="st-teto__trilho">
+                <div role="meter" aria-label="Uso do teto mensal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+                  <div className={pct >= 90 ? 'st-teto__uso is-alto' : 'st-teto__uso'} style={{ width: `${pct}%` }} />
+                </div>
+                <span className="st-teto__mes" style={{ left: `${marca}%` }} aria-hidden="true" />
+              </div>
+              <p className="st-teto__legenda">
+                <span>
+                  Uso do teto: <strong>{pct.toFixed(1).replace('.', ',')}%</strong> ({usd(snap.totalMicro)} de {usd(cfg.capMicro)})
+                </span>
+                <span>O traço marca o ponto do mês: {marca}% decorrido</span>
+              </p>
+              {proj.diaEstouro ? <p className="st-teto__legenda">Nesse ritmo, a Fábrica para de redigir ao chegar no teto, por volta do dia {proj.diaEstouro}.</p> : null}
             </div>
-          </div>}
-          <div className="st-grid" aria-label="Projeção e custo por matéria">
-            <section className="st-card" aria-label="Projeção do mês">
-              <p className="st-hint">Projeção até o fim do mês (ritmo atual)</p>
-              <p className="st-stat" data-projecao>{usd(proj.projetadoMicro)}</p>
-              <p className="st-hint">{semTeto ? 'Gasto do mês dividido pelo tempo decorrido.' : proj.diaEstouro ? `⚠ Nesse ritmo, o teto é atingido por volta do dia ${proj.diaEstouro}/${diasNoMes}; a fábrica para de redigir ao chegar nele.` : 'Dentro do teto no ritmo atual.'}</p>
-            </section>
-            <section className="st-card" aria-label="Matérias publicadas no mês">
-              <p className="st-hint">Matérias publicadas no mês</p>
-              <p className="st-stat" data-publicadas>{publicadas ?? 'indisponível'}</p>
-            </section>
-            <section className="st-card" aria-label="Custo por matéria publicada">
-              <p className="st-hint">Custo por matéria publicada</p>
-              <p className="st-stat" data-custo-materia>{publicadas ? usd(Math.round(snap.totalMicro / publicadas)) : '—'}</p>
-              <p className="st-hint">Inclui o gasto com pautas barradas e a varredura do Intelligence.</p>
-            </section>
-          </div>
+          )}
           {dias ? <GraficoCustoDiario dias={dias} /> : <p className="st-hint">Gasto por dia indisponível agora.</p>}
         </section>
       )}
 
+      <div className={semTeto ? undefined : 'st-duas st-duas--larga'}>
+      <section>
       <h2>Verbas por provedor</h2>
       <QuadroRolavel rotulo="Verbas por provedor">
       <table className="st-table">
@@ -156,13 +163,19 @@ export default async function FinOpsPage() {
       </table>
       </QuadroRolavel>
 
-      {semTeto ? null : <><h2 style={{ marginTop: 24 }}>Degraus</h2>
-      <ul aria-label="Degraus de gasto">
-        <li>Premium e experimentos até {usd(cfg.ceilingMicro.premium)}</li>
-        <li>Não essencial até {usd(cfg.ceilingMicro.non_essential)}</li>
-        <li>Essencial até {usd(cfg.ceilingMicro.essential)}</li>
-        <li>Reserva de auditoria até {usd(cfg.ceilingMicro.reserve)}</li>
-      </ul></>}
+      </section>
+      {semTeto ? null : (
+        <section>
+          <h2>Degraus de gasto</h2>
+          <ul className="st-linhas st-degraus" aria-label="Degraus de gasto">
+            <li>Premium e experimentos até <strong>{usd(cfg.ceilingMicro.premium)}</strong></li>
+            <li>Não essencial até <strong>{usd(cfg.ceilingMicro.non_essential)}</strong></li>
+            <li>Essencial até <strong>{usd(cfg.ceilingMicro.essential)}</strong></li>
+            <li>Reserva de auditoria até <strong>{usd(cfg.ceilingMicro.reserve)}</strong></li>
+          </ul>
+        </section>
+      )}
+      </div>
       <p className="st-hint">A projeção é linear pelo gasto do mês até agora.</p>
     </>
   );

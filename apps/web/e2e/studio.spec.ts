@@ -56,7 +56,7 @@ const OCULTOS_SEM_FLAG: Array<[string, string, string]> = [
 ];
 
 test.describe('proteção de rota (negar por padrão)', () => {
-  for (const rota of ['/studio', '/studio/cms', '/studio/cms/nova', '/studio/cms/checagem', '/studio/fontes', '/studio/finops', '/studio/nao-existe']) {
+  for (const rota of ['/studio', '/studio/cms', '/studio/cms/nova', '/studio/cms/checagem', '/studio/fontes', '/studio/finops', '/studio/nao-existe', '/studio/nao-existe/de/varios-niveis']) {
     test(`sem sessão ${rota} vai para acesso restrito`, async ({ page }) => {
       await page.goto(rota);
       await expect(page).toHaveURL(/\/studio\/entrar\?motivo=NO_SESSION/);
@@ -187,4 +187,14 @@ test.describe('shell e navegação', () => {
     await page.getByRole('button', { name: 'Navegação' }).click();
     await expect(nav).toBeVisible();
   });
+});
+
+test('endereço inexistente: 404 dentro da moldura do Studio, com o menu e sem o cabeçalho do portal', async ({ page, context }) => {
+  await entrar(context, 'ana', 'admin');
+  for (const rota of ['/studio/nao-existe', '/studio/nao-existe/de/varios-niveis', '/studio/correcoes-titular/nao-existe-123']) {
+    expect((await page.goto(rota))?.status(), rota).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Página não encontrada' }), rota).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Módulos do Studio' }), rota).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Voltar ao início do Studio' }), rota).toHaveAttribute('href', '/studio');
+  }
 });

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { definirFlag, entrar, enviar } from './helpers';
+import { abrirCadastro, definirFlag, entrar, enviar } from './helpers';
 import { anexarEEnviar } from './upload-teste';
 import { png } from './png-teste';
 
@@ -33,6 +33,7 @@ test.describe('Criativo aprovado no plano (staging, DP-43)', () => {
     const fim = somarDias(inicio, 40);
 
     await page.goto('/studio/crm');
+    await abrirCadastro(page, 'Novo anunciante');
     await page.getByLabel('Nome do anunciante').fill('Plano Staging SA');
     await enviar(page, page.getByRole('button', { name: 'Criar anunciante' }));
     await sucesso(page, 'Anunciante criado.');

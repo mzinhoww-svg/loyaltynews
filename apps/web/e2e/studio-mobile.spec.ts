@@ -17,6 +17,8 @@ test.describe('Studio no celular (390 px)', () => {
       await page.goto(`/studio/${slug}`);
       const pequenos = await page.evaluate(() =>
         [...document.querySelectorAll('main .st-btn, main button, main select, main textarea, main input:not([type="hidden"]):not([type="file"]), main a:only-child, main summary')]
+          // caixa de seleção (2.2.0): a caixa tem 24 px e quem mede 44 px é o rótulo que a envolve, o alvo de toque de verdade
+          .map((el) => { const caixa = el.matches('input[type="checkbox"], input[type="radio"]') && el.getBoundingClientRect().height >= 23.5; return (caixa && el.closest('label')) || el; })
           .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && el.closest('details:not([open])') === null && r.height < 43.5; })
           .map((el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}:${Math.round(el.getBoundingClientRect().height)}`),
       );

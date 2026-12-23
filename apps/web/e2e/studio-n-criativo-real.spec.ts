@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { definirFlag, entrar, enviar } from './helpers';
+import { abrirCadastro, definirFlag, entrar, enviar } from './helpers';
 import { anexarEEnviar } from './upload-teste';
 
 // Criativo real ponta a ponta no Studio (Studio 3): arquivo enviado e medido no servidor → aprovação com as regras do domínio → plano público /ads/plan.
@@ -64,6 +64,7 @@ test.describe('Criativo real ponta a ponta', () => {
 
     // anunciante e campanha (posição SIDEBAR_1, 336x280, até 150 KB), período que inclui hoje
     await page.goto('/studio/crm');
+    await abrirCadastro(page, 'Novo anunciante');
     await page.getByLabel('Nome do anunciante').fill('Criativo Real SA');
     await enviar(page, page.getByRole('button', { name: 'Criar anunciante' }));
     await sucesso(page, 'Anunciante criado.');

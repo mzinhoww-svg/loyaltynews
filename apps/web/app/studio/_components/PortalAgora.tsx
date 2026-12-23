@@ -15,7 +15,7 @@ const TITULO: Record<Parte, string> = {
 function Cartao({ parte, children, estado }: { parte: Parte; children: React.ReactNode; estado: 'ok' | 'vazio' | 'erro' | 'sem-banco' }) {
   return (
     <section className="st-card" aria-label={`O que o Portal lê agora: ${TITULO[parte]}`} data-portal={parte} data-estado={estado}>
-      <h3 style={{ marginTop: 0 }}>O que o Portal lê agora — {TITULO[parte]}</h3>
+      <h3>O que o Portal lê agora: {TITULO[parte]}</h3>
       {children}
     </section>
   );

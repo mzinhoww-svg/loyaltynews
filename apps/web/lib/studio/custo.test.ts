@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from '../../app/api/_lib/testkit';
 import { budgetGate } from '../../app/api/_lib/orcamento';
-import { custoPorDia, diaSP, inicioDoMesSP, projetar, publicadasNoMes } from './custo';
+import { custoPorDia, diaSP, inicioDoMesSP, marcaDoMes, projetar, publicadasNoMes } from './custo';
 
 describe('datas e projeção', () => {
   it('dia em São Paulo vira à meia-noite local (03:00 UTC)', () => {
@@ -19,6 +19,12 @@ describe('datas e projeção', () => {
     expect(p.diaEstouro).toBeGreaterThanOrEqual(19);
     expect(p.diaEstouro).toBeLessThanOrEqual(20);
     expect(projetar(0, 50_000_000, meio)).toMatchObject({ projetadoMicro: 0, diaEstouro: null });
+  });
+  it('marca do mês: 0 no começo, metade no meio, 100 no fim, sempre pelo horário de São Paulo', () => {
+    expect(marcaDoMes(new Date('2026-12-01T03:00:00Z'))).toBe(0);
+    expect(marcaDoMes(new Date('2026-12-16T15:00:00Z'))).toBe(50);
+    expect(marcaDoMes(new Date('2027-01-01T02:59:00Z'))).toBe(100); // 31/12, 23h59 em São Paulo
+    expect(marcaDoMes(new Date('2026-02-15T03:00:00Z'))).toBe(50); // fevereiro de 28 dias
   });
 });
 

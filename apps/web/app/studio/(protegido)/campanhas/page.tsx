@@ -67,20 +67,33 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1>Campanhas</h1>
-      <p>Períodos, criativos e entrega dos anúncios. Uma campanha passa por: {ESTADOS.map((e, i) => (<span key={e}>{i > 0 && <Seta />}{estadoCampanha(e)}</span>))}. Ativar exige reserva confirmada e criativo aprovado; sem venda habilitada a campanha não ativa.</p>
-      <div className="st-alert" role="status">
+      <p>
+        Períodos, criativos e entrega dos anúncios. Ativar exige reserva confirmada e criativo aprovado; sem venda habilitada a campanha não ativa.
+      </p>
+      <p className="st-hint" role="status">
         Venda de anúncios: <strong>{vendas && vendaLiberadaNoAmbiente() ? 'ligada' : 'desligada nesta fase'}</strong>.{vendaLiberadaNoAmbiente() ? null : <span data-testid="venda-desligada-ambiente"> {AVISO_VENDA_DESLIGADA_TELA}</span>}
-      </div>
+      </p>
       <Flash tipo={tipo} aviso={aviso} />
 
       <h2>Campanhas por estado ({total})</h2>
-      <ul aria-label="Campanhas por estado">
+      <ul className="st-faixa st-faixa--baixa" aria-label="Campanhas por estado">
         {ESTADOS.map((e) => (
           <li key={e} data-estado={e}>
-            {estadoCampanha(e)}: {painel.campaignsByStatus[e] ?? 0}
+            <span className="st-faixa__r">
+              {estadoCampanha(e)}
+              <span className="st-sr">: </span>
+            </span>
+            <strong className="st-faixa__n">{painel.campaignsByStatus[e] ?? 0}</strong>
           </li>
         ))}
       </ul>
+      {painel.attention.length > 0 ? (
+        <ul className="st-linhas" aria-label="Pontos de atenção">
+          {painel.attention.map((a) => (
+            <li key={a.kind + a.ref}>{atencaoCampanha(a.message)}</li>
+          ))}
+        </ul>
+      ) : null}
       {total === 0 ? (
         <section className="st-empty" aria-labelledby="vazio">
           <h2 id="vazio">Nenhuma campanha</h2>
@@ -170,13 +183,6 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
           ) : null}
         </>
       )}
-      {painel.attention.length > 0 ? (
-        <ul aria-label="Pontos de atenção">
-          {painel.attention.map((a) => (
-            <li key={a.kind + a.ref}>{atencaoCampanha(a.message)}</li>
-          ))}
-        </ul>
-      ) : null}
       <form className="st-filters" method="get" role="search" aria-label="Abrir campanha por ID">
         <div className="st-field">
           <label htmlFor="id">ID da campanha</label>
@@ -187,8 +193,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         </button>
       </form>
 
-      <section className="st-card" style={{ marginTop: 14 }} aria-labelledby="nova">
-        <h2 id="nova" style={{ marginTop: 0 }}>
+      <section className="st-card" aria-labelledby="nova">
+        <h2 id="nova">
           Nova campanha
         </h2>
         {contas.length === 0 ? (

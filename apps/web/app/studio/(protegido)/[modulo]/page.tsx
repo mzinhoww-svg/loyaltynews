@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ modulo: string }> }): Promise<Metadata> {
   const mod = findModule((await params).modulo);
-  return { title: mod?.nome ?? 'Módulo' };
+  return { title: mod?.nome ?? 'Página não encontrada' };
 }
 
 export default async function ModulePage({ params }: { params: Promise<{ modulo: string }> }) {

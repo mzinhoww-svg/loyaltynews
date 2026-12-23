@@ -33,6 +33,9 @@ export function projetar(totalMicro: number, capMicro: number, at: Date): Projec
   return { fracaoDecorrida: fracao, projetadoMicro: projetado, diaEstouro: Math.min(diasNoMes, Math.ceil(capMicro / porDia)) };
 }
 
+/** Ponto do mês em porcentagem inteira (0 a 100), para a marca na barra de uso do teto. */
+export const marcaDoMes = (at: Date): number => Math.round(projetar(0, 0, at).fracaoDecorrida * 100);
+
 export interface DiaDeCusto { data: string; micro: number }
 
 /** Gasto por dia do mês corrente (todos os dias até hoje, zerados quando não houve gasto). */

@@ -369,10 +369,8 @@ export default async function HomeMenusPage({ searchParams }: { searchParams: Pr
         <p className="st-hint">Seu papel só lê a home e os menus.</p>
       )}
 
-      <div style={{ marginTop: 18 }}>
+      <div className="st-duas">
         <SiteDocPainel tipo={tipo} estado={estado} podePublicar={podeEditar} retorno={`/studio/home-menus?tipo=${tipo}`} />
-      </div>
-      <div style={{ marginTop: 14 }}>
         <PortalAgora parte={tipo === 'home' ? 'home' : 'menus'} />
       </div>
     </>
