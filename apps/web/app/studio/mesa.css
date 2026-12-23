@@ -81,12 +81,13 @@
   :root .studio[data-estilo='mongarde'] .st-filters > .st-field :is(input, select) { width: 100%; }
   :root .studio[data-estilo='mongarde'] .st-filters > .st-btn { grid-column: 1 / -1; }
 }
-/* trilha de três níveis no celular: linha própria abaixo do topo; se faltar espaço, só a página atual (repetida no título) é abreviada */
+/* trilha no celular: uma linha só, e a de três níveis fica abaixo do topo; se faltar espaço, só a página atual (repetida no título) é abreviada */
 @media (max-width: 767px) {
   :root .studio[data-estilo='mongarde'] .st-moldura:has(.ln-breadcrumb__item:nth-child(3)) { flex-wrap: wrap; row-gap: 4px; }
   :root .studio[data-estilo='mongarde'] .st-moldura:has(.ln-breadcrumb__item:nth-child(3)) .st-moldura__esq { order: 1; flex: 1 0 100%; }
   :root .studio[data-estilo='mongarde'] .st-migalhas { min-width: 0; }
-  :root .studio[data-estilo='mongarde'] .st-migalhas .ln-breadcrumb__list:has(.ln-breadcrumb__item:nth-child(3)) { flex-wrap: nowrap; }
+  :root .studio[data-estilo='mongarde'] .st-migalhas .ln-breadcrumb__list { flex-wrap: nowrap; }
+  :root .studio[data-estilo='mongarde'] .st-moldura__esq { min-width: 0; }
   :root .studio[data-estilo='mongarde'] .st-migalhas .ln-breadcrumb__item { flex: none; }
   :root .studio[data-estilo='mongarde'] .st-migalhas .ln-breadcrumb__item:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
