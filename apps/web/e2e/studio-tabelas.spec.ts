@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, enviar } from './helpers';
+import { comFlags, entrar, enviar } from './helpers';
 
 // Refino do lançamento, pacote C, item 2 (tabelas): cabeçalho fixo na rolagem, densidade única e tons de status só com tokens.
 // A lista do CMS precisa ter linhas: cria uma matéria e repete a linha no próprio DOM (só para o teste ter altura para rolar).
@@ -52,20 +52,23 @@ test('celular (390 px): a lista de matérias empilha em blocos, sem quadro de ro
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('celular (390 px): na tabela que não empilha, o cabeçalho fixa DENTRO do quadro de rolagem e a página não rola na horizontal', async ({ page, context }) => {
-  await entrar(context, 'tab1', 'admin');
-  await page.setViewportSize({ width: 390, height: 700 });
-  await page.goto('/studio/organizacao'); // a lista de agentes vem da configuração versionada: tem altura para rolar sem preparar dados
-  const quadro = page.getByRole('region', { name: 'Agentes', exact: true });
-  await expect.poll(() => quadro.locator('tbody tr').count()).toBeGreaterThan(20); // a tabela chega depois do esqueleto da página
-  await quadro.scrollIntoViewIfNeeded();
-  expect(await quadro.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
-  const topoDoQuadro = (await quadro.boundingBox())!.y;
-  await quadro.evaluate((el) => (el.scrollTop = 600));
-  const cab = quadro.locator('thead th').first();
-  await expect.poll(async () => Math.abs((await cab.boundingBox())!.y - topoDoQuadro)).toBeLessThanOrEqual(2);
-  expect(await quadro.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+test.describe('tabela longa (módulo Organização, atrás da flag rituais)', () => {
+  comFlags('rituais');
+  test('celular (390 px): na tabela que não empilha, o cabeçalho fixa DENTRO do quadro de rolagem e a página não rola na horizontal', async ({ page, context }) => {
+    await entrar(context, 'tab1', 'admin');
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/studio/organizacao'); // a lista de agentes vem da configuração versionada: tem altura para rolar sem preparar dados
+    const quadro = page.getByRole('region', { name: 'Agentes', exact: true });
+    expect(await quadro.locator('tbody tr').count()).toBeGreaterThan(20);
+    await quadro.scrollIntoViewIfNeeded();
+    expect(await quadro.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+    const topoDoQuadro = (await quadro.boundingBox())!.y;
+    await quadro.evaluate((el) => (el.scrollTop = 600));
+    const cab = quadro.locator('thead th').first();
+    await expect.poll(async () => Math.abs((await cab.boundingBox())!.y - topoDoQuadro)).toBeLessThanOrEqual(2);
+    expect(await quadro.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });
 
 test('fonte com endereço longo: não alarga a página em nenhuma largura e, no celular, cada dado mostra o nome da coluna', async ({ page, context }) => {
