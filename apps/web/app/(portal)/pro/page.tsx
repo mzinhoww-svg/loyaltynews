@@ -6,7 +6,7 @@ import { runtimeFlags } from '@/lib/runtime-flags';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import { ROTULO_ESTADO, SEMPRE_ABERTO, SO_NO_PRO, produtosDaVitrine, type ProdutoVitrine } from '@/lib/ln/pro-vitrine';
-import { PageHead } from '../_components/ui';
+import { TopoSecao } from '../_components/secao/Secao';
 import { PaginaLd } from '../_components/PaginaLd';
 import { metadadosPagina } from '../_seo/paginas';
 import { campanhasLigadas } from '../_lib/campanhas-ln';
@@ -47,37 +47,25 @@ function perguntas(metodologia: boolean): { p: string; r: ReactNode }[] {
   ];
 }
 
-function CartaoProduto({ p }: { p: ProdutoVitrine }) {
-  const tid = `produto-${p.id}`;
+function LinhaProduto({ p }: { p: ProdutoVitrine }) {
+  const link = p.link ?? p.linkSecundario;
   return (
-    <li className="lnpro-cartao">
-      <div className="lnpro-cartao__cab">
-        <span className="lnk-circulo" aria-hidden="true"><Icone nome={p.icone} tamanho={18} /></span>
-        <h3 className="lnpro-cartao__nome" id={tid}>{p.nome}</h3>
+    <li className="lnpro-produto">
+      <div className="lnpro-produto__nome">
+        <h3 id={`produto-${p.id}`}>{p.nome}</h3>
         <span className={`lnpro-estado is-${p.estado}`}>{ROTULO_ESTADO[p.estado]}</span>
       </div>
-      <p className="lnpro-cartao__resolve">{p.resolve}</p>
-      <p className="lnpro-cartao__quem"><strong>Para quem:</strong> {p.paraQuem}</p>
+      <div className="lnpro-produto__texto">
+        <p>{p.resolve}</p>
+        <p className="lnpro-produto__quem"><strong>Para quem:</strong> {p.paraQuem}</p>
+      </div>
       <ul className="lnpro-entrega" aria-label={`O que ${p.nome} entrega`}>
-        {p.entrega.map((e) => (
-          <li key={e.texto}>
-            <Icone nome={e.emBreve ? 'clock' : 'check'} tamanho={16} />
-            <span>{e.texto}{e.emBreve ? <span className="lnpro-breve">em breve</span> : null}</span>
-          </li>
-        ))}
+        {p.entrega.map((e) => <li key={e.texto}>{e.texto}{e.emBreve ? ' (em breve)' : ''}</li>)}
       </ul>
-      <div className="lnpro-cartao__acoes">
-        {p.link ? (
-          <a className="lnk-btn lnk-btn--acao" href={p.link.href} data-ln-evento="pro_produto_clicado" data-ln-props={JSON.stringify({ produto: p.id })}>
-            {p.link.rotulo} <Icone nome="arrow-right" tamanho={16} />
-          </a>
-        ) : null}
-        {p.linkSecundario ? (
-          <a className="lnk-btn lnk-btn--quieto" href={p.linkSecundario.href} data-ln-evento="pro_produto_clicado" data-ln-props={JSON.stringify({ produto: p.id })}>
-            {p.linkSecundario.rotulo}
-          </a>
-        ) : null}
-        {!p.link && !p.linkSecundario ? <p className="lnpro-cartao__nota">Ainda não está no portal. <a href="#interesse">Quero ser avisado</a>.</p> : null}
+      <div className="lnpro-produto__acao">
+        {link ? (
+          <a className="lnk-btn lnk-btn--quieto" href={link.href} data-ln-evento="pro_produto_clicado" data-ln-props={JSON.stringify({ produto: p.id })}>{link.rotulo}</a>
+        ) : <p>Ainda não está no portal. <a href="#interesse">Quero ser avisado</a>.</p>}
       </div>
     </li>
   );
@@ -95,20 +83,19 @@ export default async function ProPage() {
   });
 
   return (
-    <div data-estilo="ln" className="lnk-tela lnpro-vitrine">
+    <div data-estilo="ln" className="lnk-tela pes lnpro-vitrine">
       <EventosLn evento="pro_vitrine_vista" />
       <PaginaLd nome={TITULO} descricao={LEAD} path="/pro" trilha={TRILHA} />
-      <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
+      <TopoSecao titulo={TITULO} lead={LEAD} trilha={TRILHA} />
 
       <p className="lnpro-faixa" role="note">
-        <Icone nome="star" tamanho={18} />
-        <span><strong>Tudo aberto por enquanto: use à vontade.</strong> Os recursos marcados como Pro estão liberados para todos os leitores.</span>
+        <strong>Tudo aberto por enquanto: use à vontade.</strong> Os recursos marcados como Pro estão liberados para todos os leitores.
       </p>
 
       <section aria-labelledby="produtos-titulo">
         <h2 id="produtos-titulo" className="lnpro-h2">Os produtos</h2>
-        <ul className="lnpro-grade">
-          {produtos.map((p) => <CartaoProduto key={p.id} p={p} />)}
+        <ul className="lnpro-produtos">
+          {produtos.map((p) => <LinhaProduto key={p.id} p={p} />)}
         </ul>
       </section>
 
@@ -117,11 +104,11 @@ export default async function ProPage() {
         <div className="lnpro-camadas">
           <div className="lnpro-camada">
             <h3 className="lnpro-camada__titulo">Sempre aberto</h3>
-            <ul>{SEMPRE_ABERTO.map((t) => <li key={t}><Icone nome="check" tamanho={16} />{t}</li>)}</ul>
+            <ul>{SEMPRE_ABERTO.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
-          <div className="lnpro-camada is-pro">
-            <h3 className="lnpro-camada__titulo"><Icone nome="star" tamanho={16} />Pro <small>aberto por enquanto</small></h3>
-            <ul>{SO_NO_PRO.map((t) => <li key={t}><Icone nome="check" tamanho={16} />{t}</li>)}</ul>
+          <div className="lnpro-camada">
+            <h3 className="lnpro-camada__titulo">Pro <small>aberto por enquanto</small></h3>
+            <ul>{SO_NO_PRO.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         </div>
       </section>

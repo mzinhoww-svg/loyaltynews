@@ -3,7 +3,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { EstadoErro, EstadoVazio, Selo, SeloLogo } from '@ln/ui';
-import { PageHead } from '../../_components/ui';
+import { TopoSecao } from '../../_components/secao/Secao';
 import { logoDe } from '../../indicadores/_proposta/logos';
 import { dataPorExtenso, estudosLigados, lerEstudos } from './_lib/dados';
 import { robotsDaLista } from '../../_lib/lista-vazia';
@@ -24,17 +24,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EstudosPage() {
   if (!estudosLigados()) notFound();
   const estudos = await lerEstudos();
-  const cabeca = <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Pro', href: '/pro' }, { label: 'Estudos' }]} />;
+  const cabeca = <TopoSecao titulo={TITULO} lead={LEAD} trilha={[{ label: 'Pro', href: '/pro' }, { label: 'Estudos' }]} />;
   if (!estudos) {
     return (
-      <div data-estilo="ln" className="lnk-tela">
+      <div data-estilo="ln" className="lnk-tela pes">
         {cabeca}
         <EstadoErro href="/pro/estudos">Não foi possível carregar os estudos agora. Tente de novo em instantes.</EstadoErro>
       </div>
     );
   }
   return (
-    <div data-estilo="ln" className="lnk-tela">
+    <div data-estilo="ln" className="lnk-tela pes">
       {cabeca}
       {estudos.length === 0 ? (
         <EstadoVazio titulo="Nenhum estudo publicado ainda">Os primeiros estudos aparecem aqui assim que forem publicados.</EstadoVazio>
@@ -42,12 +42,14 @@ export default async function EstudosPage() {
         <ul className="lne-lista" data-testid="lista-estudos">
           {estudos.map((e) => (
             <li key={e.slug} className="lne-cartao">
-              <div className="lne-meta">
+              <div className="lne-meta lne-cartao__data">
                 {e.acesso === 'pro' ? <span className="lne-pro" title="Exclusivo para quem tem a Conta LN">Pro</span> : null}
                 {e.publicadoEm ? <span>{dataPorExtenso(e.publicadoEm)}</span> : null}
               </div>
-              <h2><a href={`/pro/estudos/${e.slug}`}>{e.titulo}</a></h2>
-              <p className="lne-resumo">{e.resumo}</p>
+              <div>
+                <h2><a href={`/pro/estudos/${e.slug}`}>{e.titulo}</a></h2>
+                <p className="lne-resumo">{e.resumo}</p>
+              </div>
               {e.patrocinador ? (
                 <div className="lne-patrocinio">
                   <SeloLogo nome={e.patrocinador.nome} src={e.patrocinador.logo ?? logoDe(e.patrocinador.nome)} />

@@ -1,9 +1,9 @@
 // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores. Ordem SEMPRE alfabética pelo nome da marca; o destaque pago só mostra o
-// selo "Patrocinado" (e a borda do card), nunca sobe na lista.
+// selo "Patrocinado" ao lado do nome, nunca sobe na lista.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ChipLink, EstadoErro, EstadoVazio, Selo, SeloLogo } from '@ln/ui';
-import { PageHead } from '../../_components/ui';
+import { TopoSecao } from '../../_components/secao/Secao';
 import { ROTULO_SOLUCAO, SOLUCOES_FORNECEDOR, ehSolucao } from '@/app/api/_lib/ln-fornecedores';
 import { fornecedoresLigados, lerFornecedores } from './_dados';
 import { ROBOTS_LISTA_VAZIA, robotsDaLista } from '../../_lib/lista-vazia';
@@ -33,18 +33,19 @@ export default async function FornecedoresPage({ searchParams }: Props) {
   if (!fornecedoresLigados()) notFound();
   const solucao = solucaoDe((await searchParams).solucao);
   const lista = await lerFornecedores(solucao);
-  const cabeca = <PageHead title={TITULO} lead={LEAD} crumbs={[{ label: 'Pro' }, { label: 'Fornecedores' }]} />;
+  const cabeca = <TopoSecao titulo={TITULO} lead={LEAD} trilha={[{ label: 'Pro' }, { label: 'Fornecedores' }]} />;
   if (!lista) {
     return (
-      <div data-estilo="ln" className="lnk-tela">
+      <div data-estilo="ln" className="lnk-tela pes">
         {cabeca}
         <EstadoErro href="/pro/fornecedores">Não foi possível carregar os fornecedores agora. Tente de novo em instantes.</EstadoErro>
       </div>
     );
   }
   return (
-    <div data-estilo="ln" className="lnk-tela">
+    <div data-estilo="ln" className="lnk-tela pes">
       {cabeca}
+      {lista.length || solucao ? (<>
       <nav aria-label="Filtrar por solução" className="lnf-filtros">
         <ChipLink href="/pro/fornecedores" ativo={!solucao}>Todas as soluções</ChipLink>
         {SOLUCOES_FORNECEDOR.map((s) => (
@@ -54,6 +55,7 @@ export default async function FornecedoresPage({ searchParams }: Props) {
       <p role="status" aria-live="polite" className="lnk-ajuda">
         {lista.length} {lista.length === 1 ? 'fornecedor' : 'fornecedores'}{solucao ? ` em ${ROTULO_SOLUCAO[solucao]}` : ''}, em ordem alfabética.
       </p>
+      </>) : null}
       {lista.length === 0 ? (
         <EstadoVazio titulo={solucao ? 'Nenhum fornecedor nesta solução' : 'O diretório está começando'} acao={solucao ? <a className="lnk-btn lnk-btn--quieto" href="/pro/fornecedores">Ver todas as soluções</a> : undefined}>
           {solucao ? 'Escolha outra solução ou veja a lista completa.' : 'A equipe está conferindo os primeiros fornecedores. Eles entram em breve.'}
@@ -63,12 +65,14 @@ export default async function FornecedoresPage({ searchParams }: Props) {
           {lista.map((f) => (
             <li key={f.slug}>
               <article className={f.patrocinado ? 'lnf-card is-patrocinado' : 'lnf-card'} aria-labelledby={`forn-${f.slug}`}>
-                <div className="lnf-card__topo">
-                  <SeloLogo nome={f.nome} src={f.logo} />
-                  {f.patrocinado ? <Selo tipo="patrocinado" /> : null}
+                <SeloLogo nome={f.nome} src={f.logo} />
+                <div>
+                  <div className="lnf-card__topo">
+                    <h2 className="lnf-card__nome" id={`forn-${f.slug}`}><a href={`/pro/fornecedores/${f.slug}`}>{f.nome}</a></h2>
+                    {f.patrocinado ? <Selo tipo="patrocinado" /> : null}
+                  </div>
+                  <p className="lnf-card__resumo">{f.resumo}</p>
                 </div>
-                <h2 className="lnf-card__nome" id={`forn-${f.slug}`}><a href={`/pro/fornecedores/${f.slug}`}>{f.nome}</a></h2>
-                <p className="lnf-card__resumo">{f.resumo}</p>
                 <ul className="lnf-solucoes" aria-label="Soluções">
                   {f.solucoes.map((s) => <li key={s}>{ROTULO_SOLUCAO[s]}</li>)}
                 </ul>
