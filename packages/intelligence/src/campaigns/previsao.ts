@@ -83,6 +83,9 @@ export interface Previsao {
   metodoChance: 'sobrevivencia' | 'poisson' | null;
 }
 
+/** Dias de calendário (São Paulo) entre dois instantes; nunca negativo. */
+export const diasDesde = (inicio: string | Date, agora: string | Date): number => Math.max(0, dias(diaSP(inicio), diaSP(agora)));
+
 function percentil(ordenados: number[], p: number): number {
   const pos = (ordenados.length - 1) * p;
   const lo = Math.floor(pos); const hi = Math.ceil(pos);
@@ -114,10 +117,12 @@ export function previsao(campanhas: readonly CampanhaParaPrevisao[], agora: stri
 
   const base = { ...vazia, n: ocorr.length, desde: ocorr[0]?.slice(0, 7) ?? null, ultima: ocorr[ocorr.length - 1] ?? null };
   if (base.ultima) base.diasDesdeUltima = dias(base.ultima, hoje);
+  const intervalos = ocorr.slice(1).map((d, i) => dias(ocorr[i]!, d));
+  // o ritmo do par vale também com campanha no ar: /indicadores mostra "costuma voltar a cada N dias" nos dois casos
+  if (ocorr.length >= MINIMO) base.mediana = mediana(intervalos);
   if (reais.length) return { ...base, motivo: 'campanha_real', campanhaReal: { id: reais[0]!.id, status: reais[0]!.status } };
   if (ocorr.length < MINIMO) return base;
 
-  const intervalos = ocorr.slice(1).map((d, i) => dias(ocorr[i]!, d));
   const ord = [...intervalos].sort((a, b) => a - b);
   const poucos = intervalos.length < 4;
   const p25 = poucos ? ord[0]! : Math.round(percentil(ord, 0.25));
@@ -126,7 +131,7 @@ export function previsao(campanhas: readonly CampanhaParaPrevisao[], agora: stri
   const desde = base.diasDesdeUltima!;
   const janela = { inicio: somaDias(ultima, p25), fim: somaDias(ultima, p75) };
   const atrasada = janela.fim < hoje;
-  const med = mediana(intervalos);
+  const med = base.mediana!;
 
   // Chance em 30 dias: entre os intervalos maiores que o tempo já passado, quantos terminam nos próximos 30 dias.
   let chance: number; let metodo: 'sobrevivencia' | 'poisson';

@@ -143,7 +143,7 @@ export function HubB({ camp, mil, car }: Dados) {
             </div>
           </Secao>
           {voltam.length ? (
-            <Secao id="voltam" titulo="Sem bônus agora, chance alta de voltar" sub={<>Pelo ritmo do próprio par nos últimos 12 meses. <Selo tipo="estimativa" dica={false} /></>}>
+            <Secao id="voltam" titulo="Sem bônus agora, chance alta de voltar" sub={<>Pelo ritmo do próprio par nos últimos 24 meses. <Selo tipo="estimativa" dica={false} /></>}>
               <ul className="mkp-lista">{voltam.map((x) => <LinhaPar key={x.chave} p={x} href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul>
             </Secao>
           ) : null}
@@ -257,7 +257,7 @@ export function HubC({ camp, mil, car }: Dados) {
       </Secao>
 
       {voltam.length ? (
-        <Secao id="voltam" titulo="Podem voltar em breve" selo={<SeloPremium recurso="md_previsao" />} sub={<>Pares sem bônus agora, pelo ritmo dos últimos 12 meses. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Todos os pares <Icone nome="arrow-right" tamanho={16} /></a>}>
+        <Secao id="voltam" titulo="Podem voltar em breve" selo={<SeloPremium recurso="md_previsao" />} sub={<>Pares sem bônus agora, pelo ritmo dos últimos 24 meses. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Todos os pares <Icone nome="arrow-right" tamanho={16} /></a>}>
           <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
         </Secao>
       ) : null}

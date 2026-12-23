@@ -233,5 +233,5 @@ export interface PrevisaoPublica {
 }
 export const previsaoPublica = (p: Previsao): PrevisaoPublica => ({
   existe: p.existe, atrasada: p.atrasada, janela: p.janela, n: p.n, desde: p.desde, ultima: p.ultima, diasDesdeUltima: p.diasDesdeUltima,
-  mediana: p.mediana, medidor: p.medidor, faixa: p.faixa, versao: p.versao,
+  mediana: p.mediana === null ? null : Math.max(1, Math.round(p.mediana)), medidor: p.medidor, faixa: p.faixa, versao: p.versao,
 });

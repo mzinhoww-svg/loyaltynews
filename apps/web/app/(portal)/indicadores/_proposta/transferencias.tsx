@@ -224,7 +224,7 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
         </Secao>
       ))}
       <Parcerias d={d} />
-      <p className="mkp-ajuda"><Icone nome="info" tamanho={14} /> A chance de novo bônus vem da frequência do próprio par e só aparece com 3 ou mais campanhas em 12 meses.</p>
+      <p className="mkp-ajuda"><Icone nome="info" tamanho={14} /> A chance de novo bônus vem da frequência do próprio par e só aparece com 3 ou mais campanhas em 24 meses.</p>
     </div>
   );
 }

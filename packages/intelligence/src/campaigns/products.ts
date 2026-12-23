@@ -9,7 +9,7 @@
 import { programById } from './programs';
 import type { CampaignKind } from './types';
 import { pairKey } from './score';
-import { previsao, type CampanhaParaPrevisao, type Previsao } from './previsao';
+import { diasDesde, previsao, type CampanhaParaPrevisao, type Previsao } from './previsao';
 
 export const PRODUCTS_VERSION = 'produtos-v1';
 const DAY = 86_400_000;
@@ -61,9 +61,9 @@ export interface PairSummary {
   max12m: number | null;
   /** Menor bônus em 12 meses (ausente em fotos gravadas antes de 08/12/2026). */
   min12m?: number | null;
-  /** Mediana dos dias entre o início de campanhas seguidas do par em 12 meses (null com menos de 3 campanhas). */
+  /** Mediana dos dias entre campanhas seguidas do par em 24 meses, do cálculo único (previsao-v2); null com menos de 3 campanhas. */
   typicalGapDays?: number | null;
-  /** Dias desde o início da última campanha. */
+  /** Dias de calendário (São Paulo) desde o início da última campanha. */
   daysSinceLast?: number | null;
   last: { bonusPct: number | null; firstSeenAt: string; status: StoredCampaign['status'] } | null;
   /** Campanha vigente agora (se houver), com a posição diante da média. */
@@ -127,14 +127,6 @@ export function nextBonus(pair: readonly StoredCampaign[], now: string, horizonD
   return { probability, band: probability < 0.34 ? 'baixa' : probability < 0.67 ? 'media' : 'alta', typicalBonus, sample, spanDays };
 }
 
-/** Mediana (em dias) entre inícios de campanhas seguidas; precisa de 3+ campanhas (2+ intervalos). */
-export function typicalGap(year: readonly StoredCampaign[]): number | null {
-  if (year.length < 3) return null;
-  const ts = year.map((c) => Date.parse(c.firstSeenAt)).sort((a, b) => a - b);
-  const gaps = ts.slice(1).map((x, i) => (x - ts[i]!) / DAY);
-  return Math.max(1, Math.round(median(gaps)!));
-}
-
 /** Campanha do motor no formato do cálculo único; descartadas pela redação não contam. */
 export const paraPrevisao = (descartadas?: ReadonlySet<string>) => (c: StoredCampaign): CampanhaParaPrevisao => ({
   id: c.id, inicio: c.startsAt ?? c.firstSeenAt, fim: c.validTo, encerrada: c.status === 'encerrada', conta: !descartadas?.has(c.id),
@@ -156,20 +148,21 @@ export function pairSummaries(all: readonly StoredCampaign[], now: string, desca
     const mean = bonuses.length ? round1(bonuses.reduce((a, b) => a + b, 0) / bonuses.length) : null;
     const cur = sorted.find((c) => c.status !== 'encerrada') ?? null;
     const head = sorted[0]!;
+    const prox = previsao(cs.map(paraPrevisao(descartadas)), now);
     const bonusTodos = sorted.map((c) => c.bonusPct).filter((b): b is number => b !== null);
     // a identidade do par vem das campanhas dele, nunca de uma "todos os parceiros" somada (apagava a origem do par)
     const par = proprias.reduce((a, b) => (b.firstSeenAt > a.firstSeenAt ? b : a));
     out.push({
       pairKey, kind: par.kind, origin: par.origin, destination: par.destination, label: pairLabel(par),
       count12m: year.length, mean12m: mean, max12m: bonuses.length ? Math.max(...bonuses) : null, min12m: bonuses.length ? Math.min(...bonuses) : null,
-      typicalGapDays: typicalGap(year), daysSinceLast: Math.max(0, Math.floor((t - Date.parse(head.firstSeenAt)) / DAY)),
+      typicalGapDays: prox.mediana === null ? null : Math.max(1, Math.round(prox.mediana)), daysSinceLast: diasDesde(head.startsAt ?? head.firstSeenAt, now),
       last: { bonusPct: head.bonusPct, firstSeenAt: head.firstSeenAt, status: head.status },
       current: cur ? {
         id: cur.id, bonusPct: cur.bonusPct, score: cur.score, until: cur.validTo, allPartners: cur.allPartners,
         vsMean: cur.bonusPct === null || mean === null ? null : cur.bonusPct > mean * 1.05 ? 'acima' : cur.bonusPct < mean * 0.95 ? 'abaixo' : 'na_media',
       } : null,
       next30d: nextBonus(cs, now),
-      previsao: previsao(cs.map(paraPrevisao(descartadas)), now),
+      previsao: prox,
       retroactiveShare: round1(cs.filter((c) => c.retroactive).length / cs.length),
       countAll: sorted.length, meanAll: bonusTodos.length ? round1(bonusTodos.reduce((a, b) => a + b, 0) / bonusTodos.length) : null,
       maxAll: bonusTodos.length ? Math.max(...bonusTodos) : null, since: sorted.at(-1)!.firstSeenAt,
