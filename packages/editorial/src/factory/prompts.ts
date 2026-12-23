@@ -141,8 +141,30 @@ export function parseModelJson(text: string): Record<string, unknown> | null {
   const body = fenced ? fenced[1]! : text;
   const a = body.indexOf('{'); const b = body.lastIndexOf('}');
   if (a < 0 || b <= a) return null;
-  try {
-    const v: unknown = JSON.parse(body.slice(a, b + 1));
-    return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-  } catch { return null; }
+  const asObj = (v: unknown) => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+  const raw = body.slice(a, b + 1);
+  try { return asObj(JSON.parse(raw)); } catch { /* tenta o reparo abaixo */ }
+  // Reparo só de sintaxe (23/12/2026): o Haiku às vezes quebra a linha DENTRO da string do corpo (quebra crua em vez de \n), o que o
+  // JSON proíbe. Escapamos quebras e tabulações cruas que estão dentro de string; o conteúdo não muda. Qualquer outro defeito segue nulo.
+  try { return asObj(JSON.parse(escaparControlesEmStrings(raw))); } catch { return null; }
+}
+
+/** Escapa \n, \r e \t crus que aparecem dentro de strings JSON (fora delas são espaço em branco válido e ficam como estão). */
+export function escaparControlesEmStrings(s: string): string {
+  let out = ''; let dentro = false; let escape = false;
+  for (const ch of s) {
+    if (dentro) {
+      if (escape) { escape = false; out += ch; continue; }
+      if (ch === '\\') { escape = true; out += ch; continue; }
+      if (ch === '"') { dentro = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') dentro = true;
+      out += ch;
+    }
+  }
+  return out;
 }
