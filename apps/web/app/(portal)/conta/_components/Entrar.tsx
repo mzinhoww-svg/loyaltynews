@@ -3,7 +3,7 @@
 // O e-mail não serve para entrar: é pedido depois, só para quem quer newsletter.
 // Fora da produção a tela mostra o código para teste.
 import { useState } from 'react';
-import { Botao, CampoTexto, Icone } from '@ln/ui';
+import { Botao, CampoTexto } from '@ln/ui';
 import { chamarConta, mensagemDeErro } from './api';
 
 type Pedido = { status: 'enviado' | 'recebido' | 'confirmar_whatsapp'; telefone: string; wa_link?: string; codigo_de_teste?: string };
@@ -47,7 +47,6 @@ export function Entrar({ destino }: { destino: string | null }) {
   if (pedido?.status === 'confirmar_whatsapp') {
     return (
       <div className="lnk-conta-cartao" role="status">
-        <Icone nome="lock" tamanho={28} />
         <h2 className="lnk-painel__titulo">Confirme pelo WhatsApp</h2>
         <p>
           É a primeira vez deste número com a LN. Toque no botão, envie a mensagem que já vem escrita e volte aqui.
@@ -66,7 +65,6 @@ export function Entrar({ destino }: { destino: string | null }) {
   if (pedido) {
     return (
       <form className="lnk-conta-cartao" onSubmit={usarCodigo} noValidate>
-        <Icone nome="lock" tamanho={28} />
         <h2 className="lnk-painel__titulo">Digite o código</h2>
         <p>
           {pedido.status === 'enviado'

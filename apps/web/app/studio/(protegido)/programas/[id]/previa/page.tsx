@@ -35,7 +35,7 @@ export default async function PreviaProgramaPage({ params }: { params: Promise<{
   return (
     <div data-estilo="ln" className="lnk-tela">
       <div className="lnk-fontes" role="note">
-        <p className="lnk-fontes__titulo">Prévia: é assim que a página vai aparecer no portal</p>
+        <p className="lnk-fontes__titulo">Prévia do conteúdo: os mesmos blocos e textos da página do portal</p>
         <p className="lnk-ajuda" style={{ margin: 0 }}>Conteúdo de trabalho, ainda não publicado.{d.semFonte.length ? ' Blocos sem fonte oficial não podem ir ao ar.' : ''}</p>
         <div><BotaoLink href={`/studio/programas/${d.id}`} variante="quieto" icone="arrow-left">Voltar à edição</BotaoLink></div>
       </div>

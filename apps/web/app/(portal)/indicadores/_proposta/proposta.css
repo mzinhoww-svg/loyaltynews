@@ -66,7 +66,9 @@
 .mkp-regua__trilho { position: relative; height: 8px; border-radius: 99px; background: var(--rebaixo); box-shadow: inset 0 0 0 1px var(--linha); }
 .mkp-regua__media { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--tinta-3); transform: translateX(-1px); }
 .mkp-regua__agora { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--ci-acento); border: 3px solid var(--superficie); transform: translate(-50%, -50%); box-shadow: 0 0 0 1px var(--ci-acento); }
-.mkp-regua__rot { display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+/* o rótulo da média fica embaixo do traço dela, sem encostar nas pontas */
+.mkp-regua__rot-media { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.mkp-regua__rot { position: relative; display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 /* Chance */
 .mkp-chance { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.8125rem; color: var(--tinta-2); position: relative; z-index: 1; }
@@ -118,10 +120,10 @@
 @media (min-width: 1024px) { .mkp-duas { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); align-items: start; } .mkp-duas > aside { position: sticky; top: 88px; } }
 
 /* Destaque (variação C) */
-.mkp-destaque { display: grid; gap: 20px; padding: 24px; border-radius: var(--raio-painel); background: #153c3c; color: #fff; box-shadow: var(--sombra-elevada); position: relative; }
+.mkp-destaque { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; border-radius: var(--raio-painel); background: #153c3c; color: #fff; box-shadow: var(--sombra-elevada); position: relative; }
 .mkp-destaque * { color: inherit; }
 .mkp-destaque__rot { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; margin: 0; }
-.mkp-destaque__par { display: flex; align-items: center; gap: 14px; font-size: 1.25rem; font-weight: 700; }
+.mkp-destaque__par { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 1.25rem; font-weight: 700; }
 .mkp-destaque__num { font-size: clamp(3rem, 10vw, 5rem); line-height: 0.95; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 0; }
 .mkp-destaque__frase { margin: 0; font-size: 1rem; line-height: 1.5; max-width: 56ch; opacity: 0.92; }
 .mkp-destaque .mkp-regua__trilho { background: rgba(255,255,255,0.18); box-shadow: none; }
@@ -135,7 +137,7 @@
 :root[data-theme='dark'] .mkp-destaque { background: #1f4d4a; }
 
 .mkp-colunas { display: grid; gap: 16px; }
-@media (min-width: 900px) { .mkp-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .mkp-colunas { grid-template-columns: repeat(var(--mkp-colunas, 3), minmax(0, 1fr)); } } /* só os grupos com pares entram */
 .mkp-coluna { display: flex; flex-direction: column; gap: 10px; }
 .mkp-coluna__cab { display: flex; align-items: center; gap: 8px; }
 .mkp-coluna__cab h3 { margin: 0; font-size: 1rem; font-weight: 700; }
@@ -149,8 +151,6 @@
 .mkp-retorno a { font-weight: 600; text-decoration: none; }
 .mkp-retorno a:hover { text-decoration: underline; }
 .mkp-ciclo { display: flex; flex-direction: column; gap: 4px; }
-.mkp-ciclo__trilho { position: relative; height: 6px; border-radius: 99px; background: var(--rebaixo); overflow: hidden; }
-.mkp-ciclo__feito { position: absolute; inset: 0 auto 0 0; background: var(--ci-acento); border-radius: 99px; }
 .mkp-ciclo__txt { font-size: 0.8125rem; color: var(--tinta-3); }
 
 /* Produtos (cartões bento do hub) */

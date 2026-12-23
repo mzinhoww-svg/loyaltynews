@@ -42,17 +42,17 @@ function Tabela({ id, titulo, eventos, podeRemover, podeModerar }: { id: string;
                   {e.titulo}
                   {e.patrocinado ? <span className="st-hint"> (patrocinado)</span> : null}
                 </th>
-                <td>
+                <td data-label="Datas">
                   {e.inicio}
                   {e.fim !== e.inicio ? ` a ${e.fim}` : ''}
                 </td>
-                <td>{e.local}</td>
-                <td>
+                <td data-label="Local">{e.local}</td>
+                <td data-label="Fonte oficial">
                   <a href={e.fonteUrl} rel="noreferrer noopener">
                     {e.fonteUrl}
                   </a>
                 </td>
-                <td data-moderacao={e.moderacao}>
+                <td data-label="Moderação" data-moderacao={e.moderacao}>
                   <span className={`st-badge ${e.moderacao === 'aprovado' ? 'aprovado' : e.moderacao === 'rejeitado' ? 'bloqueado' : 'em_checagem'}`}>{e.moderacao}</span>
                   <br />
                   <span className="st-hint">origem {e.origem}</span>

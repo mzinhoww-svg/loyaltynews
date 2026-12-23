@@ -140,7 +140,7 @@ export default async function CmsList({ searchParams }: { searchParams: Promise<
       ) : (
         <QuadroRolavel rotulo="Matérias">
 <table className="st-table">
-          <caption className="st-hint" style={{ textAlign: 'left', padding: '4px 0' }}>
+          <caption className="st-hint" style={{ textAlign: 'left' }}>
             {total} matéria(s)
           </caption>
           <thead>
@@ -158,12 +158,12 @@ export default async function CmsList({ searchParams }: { searchParams: Promise<
                 <th scope="row" className="st-col-titulo">
                   <Link href={`/studio/cms/${a.id}`}>{a.titulo}</Link>
                 </th>
-                <td>{EDITORIAS.find((e) => e.slug === a.editoria)?.nome ?? a.editoria}</td>
-                <td>
+                <td data-label="Editoria">{EDITORIAS.find((e) => e.slug === a.editoria)?.nome ?? a.editoria}</td>
+                <td data-label="Estado">
                   <StatusArtigo status={a.status as keyof typeof STATUS_LABEL} />
                 </td>
-                <td>v{a.versao}</td>
-                <td>{dataHoraBrasilia(a.criadoEm)}</td>
+                <td data-label="Versão">v{a.versao}</td>
+                <td data-label="Criada">{dataHoraBrasilia(a.criadoEm)}</td>
               </tr>
             ))}
           </tbody>

@@ -26,7 +26,7 @@ function Fonte({ c }: { c: CargoDaLista }) {
 export async function CargosAConfirmar({ organizationId, podeAgir, retorno }: { organizationId?: string; podeAgir: boolean; retorno: string }) {
   const r = await api.intelligence.cargos({ certainty: 'inferred', limit: 50, ...(organizationId ? { organizationId } : {}) });
   return (
-    <section aria-labelledby="a-confirmar" style={{ marginTop: 24 }} data-secao="a-confirmar">
+    <section aria-labelledby="a-confirmar" data-secao="a-confirmar">
       <h2 id="a-confirmar">Cargos a confirmar{!ehErro(r) && r.body.total ? ` (${r.body.total})` : ''}</h2>
       <p className="st-hint">
         Vindo de LinkedIn ou de site de organograma: <strong>fonte secundária, nunca fato</strong>. Não vira Move, não fecha cargo e não aparece no portal. Confirme com a página oficial da empresa ou descarte.
@@ -45,15 +45,15 @@ export async function CargosAConfirmar({ organizationId, podeAgir, retorno }: { 
             const nivel = nivelPorFonte(c.source_level);
             return (
               <li key={c.role_id} data-a-confirmar={c.title} data-cargo-id={c.role_id} data-nivel={nivel.chave}>
-                <p style={{ margin: '4px 0' }}>
-                  <strong>{c.person_name}</strong> — {c.title} · <Link href={`/studio/entidades/${c.organization_id}`}>{c.organization}</Link>{' '}
+                <p>
+                  <strong>{c.person_name}</strong>, {c.title} · <Link href={`/studio/entidades/${c.organization_id}`}>{c.organization}</Link>{' '}
                   <span className={`st-badge ${BADGE[nivel.chave]}`}>{nivel.rotulo}</span>
                 </p>
-                <p className="st-hint" style={{ margin: 0 }}>
+                <p className="st-hint">
                   Fonte secundária: <Fonte c={c} />
                 </p>
                 {podeAgir ? (
-                  <div className="st-row" style={{ marginTop: 8 }}>
+                  <div className="st-decide">
                     <form action={confirmarCargoAction} aria-label={`Confirmar cargo de ${c.person_name}`}>
                       <input type="hidden" name="id" value={c.role_id} />
                       <input type="hidden" name="retorno" value={retorno} />
@@ -94,8 +94,8 @@ export async function CargosLista({ nivel, q, pagina, base }: { nivel: '' | Nive
   const r = await api.intelligence.cargos({ ...(nivel ? { source_level: nivel } : {}), ...(q ? { q } : {}), limit: POR_PAGINA, offset: (pagina - 1) * POR_PAGINA });
   const qs = (n: number) => `${base}?${new URLSearchParams({ ...(nivel ? { nivel } : {}), ...(q ? { cq: q } : {}), pagina: String(n) }).toString()}#cargos`;
   return (
-    <section aria-labelledby="cargos" style={{ marginTop: 24 }} data-secao="cargos" id="cargos">
-      <h2 id="cargos">Cargos</h2>
+    <section aria-labelledby="cargos-titulo" data-secao="cargos" id="cargos">
+      <h2 id="cargos-titulo">Cargos</h2>
       <form className="st-filters" method="get" role="search" aria-label="Filtrar cargos">
         <div className="st-field">
           <label htmlFor="nivel">Nível da fonte</label>

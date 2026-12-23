@@ -1,6 +1,7 @@
 /**
  * Carregamento do mídia kit (leitura dinâmica da API comercial). O esqueleto imita a ESTRUTURA da página (faixa do topo, chips de seção,
  * métricas e tabela), não uma lista de matérias. Blocos neutros e texto só para leitor de tela; nenhum dado de exemplo.
+ * A altura mínima segura o rodapé fora da tela até a página chegar: sem ela, o rodapé subia e descia (CLS 0,83; com ela, 0,01).
  * (Sem rota filha que devolva 404: o status HTTP segue correto.)
  */
 const bloco = (w: string | number, h: number, extra: Record<string, string | number> = {}) =>
@@ -8,7 +9,7 @@ const bloco = (w: string | number, h: number, extra: Record<string, string | num
 
 export default function Loading() {
   return (
-    <div data-testid="portal-loading" data-skeleton="midia-kit" role="status" aria-live="polite" aria-busy="true">
+    <div data-testid="portal-loading" data-skeleton="midia-kit" role="status" aria-live="polite" aria-busy="true" style={{ minHeight: '100vh' }}>
       <span className="pt-sr">Carregando o mídia kit…</span>
       <div aria-hidden="true">
         {/* faixa do topo: kicker, título em duas linhas, subtítulo e botões */}

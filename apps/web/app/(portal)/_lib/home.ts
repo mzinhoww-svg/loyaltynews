@@ -6,6 +6,10 @@ import type { Article, HomeBlock, SiteEvent } from './types';
  */
 export const HOME_EDITORIAS = ['programas', 'bancos', 'tech'] as const;
 
+/** Título que o visual pode esconder no bloco principal (a manchete já abre a página). Qualquer outro foi escolhido pela redação e aparece. */
+export const TITULO_DESTAQUES = 'Destaques';
+export const tituloProprio = (titulo: string | undefined): boolean => Boolean(titulo?.trim()) && titulo!.trim().toLowerCase() !== TITULO_DESTAQUES.toLowerCase();
+
 /** Quantidades da home compacta (P0-6 da auditoria visual). */
 export const HOME_LIMITS = { highlightsSmall: 4, latest: 8, flash: 4, perEditoria: 3 } as const;
 

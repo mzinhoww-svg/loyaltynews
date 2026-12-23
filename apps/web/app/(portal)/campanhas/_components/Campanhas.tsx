@@ -3,7 +3,7 @@
 // Leitura (pedido do dono, 17/12/2026): card com logos oficiais (as mesmas do Market Data e do cadastro), hierarquia programa > título >
 // período e situação, e o bônus em destaque à direita. Estilos próprios em ../campanhas-ln.css (classes lnc-*), só com tokens LN.
 import { Icone, Medidor, Selo, SeloLogo, StatusCampanha } from '@ln/ui';
-import { textoAtraso, textoBase, textoJanela } from '@ln/intelligence';
+import { diaSP, textoAtraso, textoBase, textoJanela } from '@ln/intelligence';
 import type { CampanhaPublica, PrevisaoPublica } from '@/lib/ln/campanhas';
 import { logoDe } from '../../indicadores/_proposta/logos';
 import { VistaEvento } from '../../_components/VistaEvento';
@@ -49,14 +49,40 @@ export function Logos({ c }: { c: CampanhaPublica }) {
   );
 }
 
+/** Janela comum da linha do tempo: 30 dias, com hoje no primeiro terço. Todas as linhas usam a mesma, então dá para comparar no olho. */
+export interface Eixo { de: number; ate: number; hoje: number }
+const DIA_MS = 86_400_000;
+export function eixoDe(hoje: string): Eixo {
+  const h = Date.parse(`${hoje}T12:00:00-03:00`);
+  return { de: h - 10 * DIA_MS, ate: h + 20 * DIA_MS, hoje: h };
+}
+const posicao = (t: number, e: Eixo) => Math.max(0, Math.min(100, (100 * (t - e.de)) / (e.ate - e.de)));
+
+/** Barra da campanha na janela comum. Sem fim informado, a barra se apaga à direita em vez de afirmar uma data. Só desenho: as datas estão no texto. */
+export function Tempo({ c, eixo }: { c: Pick<CampanhaPublica, 'inicio' | 'fim'>; eixo: Eixo }) {
+  // dias inteiros: começa no início do primeiro dia e vai até o fim do último, seja qual for a hora registrada
+  const ini = Date.parse(`${diaSP(new Date(c.inicio))}T00:00:00-03:00`);
+  const fim = c.fim ? Date.parse(`${diaSP(new Date(c.fim))}T24:00:00-03:00`) : null;
+  const a = posicao(ini, eixo);
+  const b = fim ? posicao(fim, eixo) : 100;
+  return (
+    <span className="lnc-tempo" aria-hidden="true">
+      <span className={`lnc-tempo__barra${c.fim ? '' : ' is-aberta'}${ini < eixo.de ? ' vem-antes' : ''}${fim && fim > eixo.ate ? ' vai-depois' : ''}`} style={{ left: `${a}%`, width: `${Math.max(2, b - a)}%` }} />
+      <span className="lnc-tempo__hoje" style={{ left: `${posicao(eixo.hoje, eixo)}%` }} />
+    </span>
+  );
+}
+
 /**
  * Card de campanha: logos, programas e tipo, título com link (card inteiro clicável), período com situação e prazo, e o bônus em
  * destaque. `compacto` (home, página do programa e histórico da campanha) tira o tipo.
+ * `historico`: a encerrada sem data de fim leva o estado em texto junto do período. Sem ele, "a partir de 16 dez" parecia vigente.
  */
-export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: boolean }) {
+export function ItemCampanha({ c, compacto, historico, eixo }: { c: CampanhaPublica; compacto?: boolean; historico?: boolean; eixo?: Eixo }) {
   const progs = programasDa(c);
+  const encerradaSemFim = Boolean(historico) && c.status === 'encerrada' && !c.fim;
   return (
-    <article className={`lnc-card is-${statusVisual(c.status)}`}>
+    <article className={`lnc-card is-${statusVisual(c.status)}${eixo ? ' tem-tempo' : ''}`}>
       <Logos c={c} />
       <div className="lnc-card__corpo">
         <p className="lnc-card__programas">
@@ -65,14 +91,16 @@ export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: b
         </p>
         <h3 className="lnc-card__titulo"><a href={`/campanhas/${c.slug}`}>{c.titulo}</a></h3>
         <div className="lnc-card__info">
-          <StatusCampanha status={statusVisual(c.status)} />
+          {encerradaSemFim ? null : <StatusCampanha status={statusVisual(c.status)} />}
           <span className="lnc-card__periodo"><Icone nome="calendar-days" tamanho={14} />{textoPeriodo(c)}</span>
-          {c.status === 'encerrada' ? null : <span className="lnc-card__prazo">{textoPrazo(c)}</span>}
+          {encerradaSemFim ? <span className="lnc-card__prazo">Encerrada, sem data de fim informada</span> : c.status === 'encerrada' ? null : <span className="lnc-card__prazo">{textoPrazo(c)}</span>}
           {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
         </div>
       </div>
+      {eixo ? <Tempo c={c} eixo={eixo} /> : null}
       {c.bonus !== null ? (
-        <p className="lnc-card__bonus" aria-label={`Bônus de até ${c.bonus}%`}>
+        <p className="lnc-card__bonus">
+          <span className="lnk-sr">Bônus de até {c.bonus}%</span>
           <span className="lnc-card__bonus-ate" aria-hidden="true">até</span>
           <span className="lnc-card__bonus-num num" aria-hidden="true">{c.bonus}%</span>
           <span className="lnc-card__bonus-rot" aria-hidden="true">de bônus</span>
@@ -82,11 +110,40 @@ export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: b
   );
 }
 
-export function ListaCampanhas({ campanhas, compacto }: { campanhas: CampanhaPublica[]; compacto?: boolean }) {
-  return (
-    <ul className="lnk-lista-camp lnc-lista">
-      {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} /></li>)}
+/** `hoje` (AAAA-MM-DD) liga a linha do tempo no computador. `mista`: a lista junta campanhas ativas, previstas e encerradas, então o estado de cada uma precisa aparecer (classe `is-mista`). */
+export function ListaCampanhas({ campanhas, compacto, mista, historico, hoje }: { campanhas: CampanhaPublica[]; compacto?: boolean; mista?: boolean; historico?: boolean; hoje?: string }) {
+  const eixo = hoje ? eixoDe(hoje) : undefined;
+  const lista = (
+    <ul className={`lnk-lista-camp lnc-lista${mista ? ' is-mista' : ''}`}>
+      {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} historico={historico} eixo={eixo} /></li>)}
     </ul>
+  );
+  if (!eixo) return lista;
+  return (
+    <>
+      <div className="lnc-eixo" aria-hidden="true">
+        <span className="lnc-eixo__escala">
+          {[eixo.de, eixo.hoje, eixo.hoje + 10 * DIA_MS, eixo.ate].map((t) => <span key={t} className={t === eixo.hoje ? 'is-hoje' : undefined} style={{ left: `${posicao(t, eixo)}%` }}>{t === eixo.hoje ? 'hoje' : diaMes(new Date(t).toISOString())}</span>)}
+        </span>
+      </div>
+      {lista}
+    </>
+  );
+}
+
+/** Histórico longo: as `visiveis` mais recentes e o resto num bloco que abre no lugar (sem JavaScript, com a busca do navegador). */
+export function HistoricoCampanhas({ campanhas, visiveis = 6 }: { campanhas: CampanhaPublica[]; visiveis?: number }) {
+  const resto = campanhas.slice(visiveis);
+  return (
+    <>
+      <ListaCampanhas campanhas={campanhas.slice(0, visiveis)} compacto historico />
+      {resto.length ? (
+        <details className="lnc-mais">
+          <summary>{resto.length === 1 ? 'Ver mais 1 campanha' : `Ver mais ${resto.length} campanhas`}</summary>
+          <ListaCampanhas campanhas={resto} compacto historico />
+        </details>
+      ) : null}
+    </>
   );
 }
 

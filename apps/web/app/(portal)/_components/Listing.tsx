@@ -1,13 +1,16 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { FiltroGrupo, Filtros } from './Filtros';
 import { EDITORIAS } from '../_lib/editorias';
 import { getSource } from '../_lib/source';
 import type { ContentType } from '../_lib/types';
+import { contar } from '../_lib/contagem';
 import { canonicalPaginado } from '../_lib/seo';
 import { PaginaLd } from './PaginaLd';
 import { WithSidebar } from './Sidebar';
 import { ErrorState } from './states';
-import { AdSlot, ArticleCard, ArticleGrid, EmptyState, PageHead, Pager } from './ui';
+import { AtalhosEditorias, ListaLeitura } from './ListaLeitura';
+import { AdSlot, ArticleCard, EmptyState, PageHead, Pager } from './ui';
 
 export function parsePage(raw: string | string[] | undefined): number {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -26,6 +29,8 @@ interface ListingProps {
   emptyTitle?: string;
   emptyText?: string;
   showEditoriaChips?: boolean;
+  /** Atalho ao lado do título. */
+  acao?: ReactNode;
   /** Redesenho (16/12): na 1ª página, a matéria mais recente vira manchete acima da grade. */
   manchete?: boolean;
 }
@@ -40,8 +45,9 @@ export async function Listing(p: ListingProps) {
   });
   const comManchete = (p.manchete ?? true) && p.page === 1 && data.items.length >= 4;
   const crumbs = p.crumbs ?? [{ label: p.title }];
+  const hideEditoria = Boolean(p.editoriaSlug);
   return (
-    <>
+    <div className="lt">
       <PaginaLd
         tipo="CollectionPage"
         nome={p.title}
@@ -51,11 +57,15 @@ export async function Listing(p: ListingProps) {
         itens={data.unavailable ? [] : data.items.map((a) => ({ nome: a.title, path: `/noticia/${a.slug}` }))}
       />
       <AdSlot slot="topo" />
-      <PageHead title={p.title} lead={p.lead} crumbs={crumbs} />
+      <div className="lt-topo">
+        <PageHead title={p.title} lead={p.lead} crumbs={crumbs} />
+        {p.acao}
+      </div>
       {(p.showEditoriaChips || p.editoriaSlug) && (
         <Filtros rotulo="Editorias">
           <FiltroGrupo
             rotulo="Editoria"
+            rotuloOculto
             opcoes={[
               { rotulo: 'Todas', href: '/noticias', ativo: !p.editoriaSlug, padrao: true },
               ...EDITORIAS.map((e) => ({ rotulo: e.name, href: `/editoria/${e.slug}`, ativo: e.slug === p.editoriaSlug })),
@@ -70,31 +80,32 @@ export async function Listing(p: ListingProps) {
               Isso não significa que não haja matérias aqui: tente novamente em instantes.
             </ErrorState>
           ) : data.total > 0 && data.items.length === 0 ? (
-            <EmptyState title="Não há matérias nesta página">
-              A listagem tem {data.total} matéria(s) em outras páginas. <Link href={p.basePath}>Voltar à primeira página</Link>.
+            <EmptyState title="Não há matérias nesta página" action={<Link className="lnk-btn lnk-btn--quieto" href={p.basePath}>Voltar à primeira página</Link>}>
+              A listagem tem {contar(data.total, 'matéria', 'matérias')} em outras páginas.
             </EmptyState>
           ) : data.items.length ? (
             <>
               {comManchete ? (
-                <>
-                  <div className="pt-manchete" data-testid="manchete">
-                    <ArticleCard article={data.items[0]!} size="lg" headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
-                  </div>
-                  <ArticleGrid items={data.items.slice(1)} cols={3} headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
-                </>
-              ) : (
-                <ArticleGrid items={data.items} cols={3} headingLevel={2} hideEditoria={Boolean(p.editoriaSlug)} />
-              )}
+                <div className="pt-manchete" data-testid="manchete">
+                  <ArticleCard article={data.items[0]!} size="lg" headingLevel={2} hideEditoria={hideEditoria} semPlaca />
+                </div>
+              ) : null}
+              <ListaLeitura itens={comManchete ? data.items.slice(1) : data.items} colunas hideEditoria={hideEditoria} />
               <Pager page={data} basePath={p.basePath} />
             </>
           ) : (
-            <EmptyState title={p.emptyTitle ?? 'Em breve: primeiras matérias'}>
+            <EmptyState
+              title={p.emptyTitle ?? 'Em breve: primeiras matérias'}
+              action={p.basePath === '/noticias' ? undefined : <Link className="lnk-btn lnk-btn--quieto" href="/noticias">Ver as últimas notícias</Link>}
+            >
               {p.emptyText ?? 'Ainda não há matérias publicadas aqui. Quando houver, elas aparecerão em ordem de publicação.'}
             </EmptyState>
           )}
+          {/* Formato com pouca ou nenhuma matéria: as editorias levam o leitor adiante. */}
+          {p.contentType && !data.unavailable && data.total < 4 ? <AtalhosEditorias titulo="Navegue pelas editorias" /> : null}
         </div>
         </WithSidebar>
       <AdSlot slot="rodape" />
-    </>
+    </div>
   );
 }

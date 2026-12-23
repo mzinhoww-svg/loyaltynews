@@ -1,6 +1,6 @@
 'use client';
 
-// Card de uma fonte da Fábrica (DP-51). As ações rodam NO LUGAR (useActionState sobre server action, sem navegar): a lista não recarrega, a
+// Uma fonte da Fábrica por linha (DP-51); observação e revisão dos termos ficam recolhidas. As ações rodam NO LUGAR (useActionState sobre server action, sem navegar): a lista não recarrega, a
 // rolagem e o foco ficam, e a mensagem de sucesso ou erro aparece no próprio card. O estado exibido é o da última resposta do Backend.
 import { useActionState, useEffect, useRef } from 'react';
 import type { FonteFabrica, ResultadoCartao } from '@/lib/studio/fabrica-fontes';
@@ -21,63 +21,19 @@ export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { 
   const exibida = f.habilitada ? 'habilitada' : 'desabilitada';
   const temAviso = f.riscos.length > 0;
 
+  const idForm = `alternar-${f.id}`; // aviso e observação ficam fora do formulário na tela e entram nele pelo atributo form
   return (
-    <section className="st-card" style={{ marginBottom: 12 }} aria-label={f.nome} data-fabrica-fonte={f.id} data-habilitada={f.habilitada ? 'sim' : 'nao'} aria-busy={ocupado}>
-      <h2 style={{ marginTop: 0 }}>{f.nome}</h2>
-      {f.acesso === 'via-provedor' ? (
-        <p className="st-alert" role="note" data-acesso="via-provedor">
-          {/* Risco aceito pelo proprietário: DP-31/DP-32. */}
-          <strong>Acesso via provedor</strong> (risco aceito pelo proprietário): a página é lida por um serviço de extração, não pela coleta direta.
-        </p>
-      ) : null}
-      {temAviso ? (
-        <p className="st-alert" role="note" data-aviso-seguranca>
-          <strong>Aviso de segurança:</strong> {f.riscos.join('; ')}. {ehAdmin ? 'Você decide, mas precisa confirmar para habilitar.' : 'Só um administrador pode habilitar esta fonte.'}
-        </p>
-      ) : null}
-      <p className="st-hint">
-        {f.host} · {f.kind} · {f.editorias.join(', ')} · pesquisada por {f.pesquisa.pesquisadoPor ?? 'desconhecido'}
-      </p>
-      <p>
-        Estado: <strong data-estado>{exibida}</strong> · termos {f.termsStatus} · URL {f.urlVerificada ? 'verificada' : 'não verificada'} · paywall {f.paywall} · {f.elegivel ? 'elegível' : `inelegível (${f.motivosInelegivel.join('; ')})`}
-      </p>
-      {f.revisao ? (
-        <p className="st-hint" data-revisao>
-          {f.revisao.direta ? 'Habilitação direta' : 'Última revisão'}: {f.revisao.revisor} em {dataHoraBrasilia(f.revisao.em)} ({f.revisao.termos}){f.revisao.vencida ? ' — VENCIDA: a definição da fonte mudou' : ''}.
-        </p>
-      ) : (
-        <p className="st-hint">Sem revisão registrada.</p>
-      )}
-
-      {recente ? (
-        <div ref={mensagemRef} tabIndex={-1} className={`st-alert ${recente.ok ? 'ok' : 'err'}`} role={recente.ok ? 'status' : 'alert'} data-cartao-msg>
-          {recente.mensagem}
-        </div>
-      ) : (
-        <div ref={mensagemRef} tabIndex={-1} aria-live="polite" />
-      )}
-
-      <form action={agir} aria-label={`Habilitar ou desabilitar ${f.nome}`}>
-        <input type="hidden" name="acao" value="alternar" />
-        <input type="hidden" name="sourceId" value={f.id} />
-        {podeHabilitar && !f.habilitada && temAviso && ehAdmin ? (
-          <div className="st-field">
-            <label>
-              <input type="checkbox" name="confirmarRisco" /> Entendi o aviso de segurança ({f.riscos.join('; ')}) e quero habilitar mesmo assim
-            </label>
-          </div>
-        ) : null}
-        <details>
-          <summary>Detalhes e observação</summary>
-          <div className="st-field">
-            <label htmlFor={`obs-${f.id}`}>Observação (opcional, sem mínimo de caracteres)</label>
-            <textarea id={`obs-${f.id}`} name="observacao" rows={2} maxLength={2000} style={{ minHeight: 0 }} />
-          </div>
+    <section className="st-fonte" aria-label={f.nome} data-fabrica-fonte={f.id} data-habilitada={f.habilitada ? 'sim' : 'nao'} aria-busy={ocupado}>
+      <div className="st-item">
+        <div className="st-item__texto">
+          <h2>{f.nome}</h2>
           <p className="st-hint">
-            A observação fica registrada junto com quem habilitou e quando. {f.pesquisa.trechoTermos ? `Trecho dos termos pesquisado: “${f.pesquisa.trechoTermos}”` : ''}
+            <strong data-estado>{exibida}</strong> · {f.host} · {f.kind} · {f.editorias.join(', ')} · pesquisada por {f.pesquisa.pesquisadoPor ?? 'desconhecido'}{f.elegivel ? '' : ' · inelegível'}
           </p>
-        </details>
-        <div className="st-actions">
+        </div>
+        <form id={idForm} action={agir} aria-label={`Habilitar ou desabilitar ${f.nome}`} className="st-actions">
+          <input type="hidden" name="acao" value="alternar" />
+          <input type="hidden" name="sourceId" value={f.id} />
           {podeHabilitar && !f.habilitada ? (
             <button className="st-btn" type="submit" name="op" value="habilitar" disabled={ocupado} aria-label={`Habilitar ${f.nome}`}>
               {ocupado ? 'Habilitando…' : 'Habilitar'}
@@ -88,11 +44,53 @@ export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { 
               {ocupado ? 'Desabilitando…' : 'Desabilitar'}
             </button>
           ) : null}
+        </form>
+      </div>
+      {f.acesso === 'via-provedor' ? (
+        <p className="st-hint" role="note" data-acesso="via-provedor">
+          {/* Risco aceito pelo proprietário: DP-31/DP-32. */}
+          <strong>Acesso via provedor</strong> (risco aceito pelo proprietário): a página é lida por um serviço de extração, não pela coleta direta.
+        </p>
+      ) : null}
+      {temAviso ? (
+        <div className="st-alert st-fonte__aviso">
+          <p role="note" data-aviso-seguranca>
+            <strong>Aviso de segurança:</strong> {f.riscos.join('; ')}. {ehAdmin ? 'Você decide, mas precisa confirmar para habilitar.' : 'Só um administrador pode habilitar esta fonte.'}
+          </p>
+          {podeHabilitar && !f.habilitada && ehAdmin ? (
+            <label>
+              <input type="checkbox" name="confirmarRisco" form={idForm} />
+              <span>Entendi o aviso de segurança ({f.riscos.join('; ')}) e quero habilitar mesmo assim</span>
+            </label>
+          ) : null}
         </div>
-      </form>
+      ) : null}
 
+      {recente ? (
+        <div ref={mensagemRef} tabIndex={-1} className={`st-alert ${recente.ok ? 'ok' : 'err'}`} role={recente.ok ? 'status' : 'alert'} data-cartao-msg>
+          {recente.mensagem}
+        </div>
+      ) : (
+        <div ref={mensagemRef} tabIndex={-1} aria-live="polite" />
+      )}
+
+      <div className="st-fonte__mais">
+      <details>
+        <summary>Detalhes e observação</summary>
+        <div className="st-campos">
+          <p className="st-hint">
+            Termos {f.termsStatus} · URL {f.urlVerificada ? 'verificada' : 'não verificada'} · paywall {f.paywall} · {f.elegivel ? 'elegível' : `inelegível (${f.motivosInelegivel.join('; ')})`}.
+            {f.pesquisa.trechoTermos ? ` Trecho dos termos pesquisado: “${f.pesquisa.trechoTermos}”` : ''}
+          </p>
+          <div className="st-field">
+            <label htmlFor={`obs-${f.id}`}>Observação (opcional, sem mínimo de caracteres)</label>
+            <textarea id={`obs-${f.id}`} name="observacao" form={idForm} rows={2} maxLength={2000} />
+            <span className="st-hint">Fica registrada junto com quem habilitou e quando.</span>
+          </div>
+        </div>
+      </details>
       {podeRevisar ? (
-        <details style={{ marginTop: 10 }}>
+        <details>
           <summary>Registrar revisão dos termos (formal, opcional)</summary>
           <form action={agir} aria-label={`Revisar ${f.nome}`}>
             <input type="hidden" name="acao" value="revisar" />
@@ -131,6 +129,14 @@ export function CartaoFonte({ inicial, podeHabilitar, podeRevisar, ehAdmin }: { 
           </form>
         </details>
       ) : null}
+      {f.revisao ? (
+        <p className="st-hint" data-revisao>
+          {f.revisao.direta ? 'Habilitação direta' : 'Última revisão'}: {f.revisao.revisor} em {dataHoraBrasilia(f.revisao.em)} ({f.revisao.termos}){f.revisao.vencida ? '. Vencida: a definição da fonte mudou' : ''}.
+        </p>
+      ) : (
+        <p className="st-hint">Sem revisão registrada.</p>
+      )}
+      </div>
     </section>
   );
 }

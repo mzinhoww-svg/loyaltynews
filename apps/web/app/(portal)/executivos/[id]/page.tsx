@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PageHead } from '../../_components/ui';
 import { formatDate } from '../../_lib/format';
-import { SeloLogo } from '@ln/ui';
+import { Breadcrumb, SeloLogo } from '@ln/ui';
 import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { lerExecutivo, mesTxt } from '../../_lib/executivos';
@@ -11,7 +10,6 @@ import { logoEmpresa } from '../../_lib/executivos-marcas';
 import { ROBOTS_LISTA_VAZIA } from '../../_lib/lista-vazia';
 import { executivoIndexavel } from '@/lib/executivos-indice';
 import { Foto } from '../_foto';
-import s from '../executivos.module.css';
 
 // Sempre dinâmica (DP-38): remoção pedida pelo titular vale na próxima visita.
 export const dynamic = 'force-dynamic';
@@ -31,6 +29,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** "fev/2014 a abr/2021"; cargo em curso vira "Desde abr/2021"; sem início informado, só o fim. */
+function periodo(de: string | null, ate: string | null): string | null {
+  if (de && ate) return de === ate ? mesTxt(de) : `${mesTxt(de)} a ${mesTxt(ate)}`;
+  return de ? `Desde ${mesTxt(de)}` : ate ? `Até ${mesTxt(ate)}` : null;
+}
+
+function Noticia({ href, externa, titulo, fonte, data }: { href: string; externa?: boolean; titulo: string; fonte?: string; data: string | null }) {
+  return (
+    <li>
+      {externa
+        ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{titulo}<span className="ln-sr-only"> (abre em nova aba)</span></a>
+        : <Link href={href}>{titulo}</Link>}
+      <small>{fonte ? <span>{fonte}</span> : null}{data ? <time dateTime={data}>{formatDate(data)}</time> : null}</small>
+    </li>
+  );
+}
+
 export default async function ExecutivoPage({ params }: Props) {
   const x = await lerExecutivo((await params).id);
   if (!x) notFound();
@@ -38,98 +53,68 @@ export default async function ExecutivoPage({ params }: Props) {
   const citaEmpresa = x.noticias.filter((n) => n.cita === 'empresa');
   const imprensa = x.imprensa ?? [];
   return (
-    <div className={s.raiz}>
-      <PageHead title={x.nome} crumbs={[{ label: 'Executivos', href: '/executivos' }, { label: x.nome }]} />
-      <div className={s.perfil}>
-        <aside className={`${s.painel} ${s.lado}`}>
-          <Foto nome={x.nome} foto={x.foto} grande logo={logoEmpresa(x.empresa)} empresa={x.empresa} />
-          {x.cargo ? <strong className={s.cargo}>{x.cargo}</strong> : null}
+    <div data-estilo="ln" className="lnk-tela pes">
+      <header className="pt-pagehead ex-topo">
+        <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Executivos', href: '/executivos' }, { label: x.nome }]} />
+        <div className="ex-topo__linha">
+          <Foto nome={x.nome} foto={x.foto} grande />
+          <div className="ex-topo__quem">
+            <h1>{x.nome}</h1>
+            {x.cargo ? <p className="ex-topo__cargo">{x.cargo}{x.aConfirmar ? <span className="pes-selo">cargo a confirmar</span> : null}</p> : null}
+            <p className="ex-topo__meta">
+              {x.segmento ? <span>{x.segmento}</span> : null}
+              {x.coletadoEm ? <span>Dados de {mesTxt(x.coletadoEm)}</span> : null}
+              {x.perfil ? <a href={x.perfil} target="_blank" rel="noopener noreferrer nofollow">Perfil público no LinkedIn</a> : null}
+            </p>
+          </div>
           {x.empresa ? (
-            <Link className={s.empresaPerfil} href={`/executivos?empresa=${encodeURIComponent(x.empresa)}`}>
+            <Link className="ex-topo__empresa" href={`/executivos?empresa=${encodeURIComponent(x.empresa)}`}>
               <SeloLogo nome={x.empresa} src={logoEmpresa(x.empresa)} />
-              {x.empresa}
+              <span><strong>{x.empresa}</strong><small>Ver a equipe</small></span>
             </Link>
           ) : null}
-          {x.segmento ? <span className={s.sub}>{x.segmento}</span> : null}
-          {x.aConfirmar ? <span className={s.selo}>cargo a confirmar</span> : null}
-          {x.perfil ? <a className={s.link} href={x.perfil} target="_blank" rel="noopener noreferrer nofollow">Perfil público no LinkedIn</a> : null}
-          {x.coletadoEm ? <span className={s.sub}>Dados de {mesTxt(x.coletadoEm)}</span> : null}
-        </aside>
-        <div>
-          {x.resumo ? (
-            <section className={s.painel}>
-              <h2>Resumo</h2>
-              <p style={{ margin: 0 }}>{x.resumo}</p>
-            </section>
-          ) : null}
-          <section className={s.painel} data-testid="executivo-citacoes">
-            <h2>Citado nas notícias</h2>
-            {citaPessoa.length || imprensa.length ? (
-              <ul className={s.noticias}>
-                {citaPessoa.map((n) => (
-                  <li key={n.slug}>
-                    <Link href={`/noticia/${n.slug}`}>{n.titulo}</Link>
-                    <small className={s.fonteLinha}>
-                      <span className={s.fonteLn}>Loyalty News</span>
-                      {n.publicadaEm ? <> · <time dateTime={n.publicadaEm}>{formatDate(n.publicadaEm)}</time></> : null}
-                    </small>
-                  </li>
-                ))}
-                {imprensa.map((n) => (
-                  <li key={n.url}>
-                    <a href={n.url} target="_blank" rel="noopener noreferrer nofollow">
-                      {n.titulo}
-                      <span className={s.externo} aria-hidden="true"> ↗</span>
-                      <span className="ln-sr-only"> (abre em nova aba)</span>
-                    </a>
-                    <small className={s.fonteLinha}>
-                      {n.fonte}
-                      {n.data ? <> · <time dateTime={n.data}>{formatDate(n.data)}</time></> : null}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={s.nota}>Ainda não encontramos notícias que citem {x.nome.split(' ')[0]} pelo nome.</p>
-            )}
-          </section>
-          <section className={s.painel}>
-            <h2>Trajetória profissional</h2>
-            {x.trajetoria.length ? (
-              <ol className={s.tempo}>
-                {x.trajetoria.map((t, i) => (
-                  <li key={`${t.org}-${t.from ?? i}`}>
-                    <SeloLogo nome={t.org} src={logoEmpresa(t.org)} />
-                    <div>
-                      <strong>{t.title}</strong>
-                      <span>{t.org}</span>
-                      <small>{mesTxt(t.from)} – {mesTxt(t.to, true)}</small>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={s.nota}>Trajetória ainda não disponível para este perfil.</p>
-            )}
-          </section>
-          {citaEmpresa.length ? (
-            <section className={s.painel} data-testid="executivo-noticias-empresa">
-              <h2>Notícias {x.empresa ? `da ${x.empresa}` : 'da empresa'} na Loyalty News</h2>
-              <ul className={s.noticias}>
-                {citaEmpresa.slice(0, 4).map((n) => (
-                  <li key={n.slug}>
-                    <Link href={`/noticia/${n.slug}`}>{n.titulo}</Link>
-                    {n.publicadaEm ? <small className={s.fonteLinha}><time dateTime={n.publicadaEm}>{formatDate(n.publicadaEm)}</time></small> : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          <p className={s.nota} style={{ marginTop: 16 }}>
-            Dados profissionais de perfil público, sem contato pessoal. Para corrigir ou remover, use <Link href="/correcoes" className={s.link}>correções</Link>.
-          </p>
         </div>
+        {x.resumo ? <p className="ex-topo__resumo">{x.resumo}</p> : null}
+      </header>
+      <div className="ex-perfil">
+        <section className="ex-perfil__citado" data-testid="executivo-citacoes">
+          <h2>Citado nas notícias</h2>
+          {citaPessoa.length || imprensa.length ? (
+            <ul className="pes-noticias">
+              {citaPessoa.map((n) => <Noticia key={n.slug} href={`/noticia/${n.slug}`} titulo={n.titulo} fonte="Loyalty News" data={n.publicadaEm} />)}
+              {imprensa.map((n) => <Noticia key={n.url} href={n.url} externa titulo={n.titulo} fonte={n.fonte} data={n.data} />)}
+            </ul>
+          ) : <p className="pes-nada">Ainda não encontramos notícias que citem {x.nome.split(' ')[0]} pelo nome.</p>}
+        </section>
+        <section className="ex-perfil__trajetoria">
+          <h2>Trajetória profissional</h2>
+          {x.trajetoria.length ? (
+            <ol className="ex-tempo">
+              {x.trajetoria.map((t, i) => (
+                <li key={`${t.org}-${t.from ?? i}`}>
+                  <SeloLogo nome={t.org} src={logoEmpresa(t.org)} />
+                  <div>
+                    <strong>{t.title}</strong>
+                    <span>{t.org}</span>
+                    {periodo(t.from, t.to) ? <small>{periodo(t.from, t.to)}</small> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="pes-nada">Trajetória ainda não disponível para este perfil.</p>}
+        </section>
+        {citaEmpresa.length ? (
+          <section className="ex-perfil__empresa" data-testid="executivo-noticias-empresa">
+            <h2>Notícias {x.empresa ? `da ${x.empresa}` : 'da empresa'} na Loyalty News</h2>
+            <ul className="pes-noticias">
+              {citaEmpresa.slice(0, 4).map((n) => <Noticia key={n.slug} href={`/noticia/${n.slug}`} titulo={n.titulo} data={n.publicadaEm} />)}
+            </ul>
+          </section>
+        ) : null}
       </div>
+      <p className="pes-nota">
+        Dados profissionais de perfil público, sem contato pessoal. Para corrigir ou remover, use <Link href="/correcoes">correções</Link>.
+      </p>
     </div>
   );
 }

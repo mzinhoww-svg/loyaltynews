@@ -20,6 +20,11 @@ describe('veredito do par', () => {
     expect(v.state).toBe('sem_campanha');
     expect(v.sentence).toMatch(/a cada 30 dias/);
   });
+  it('sem campanha: depois de mais de 3 intervalos, só o fato', () => {
+    const v = (daysSinceLast: number) => pairVerdict({ ...base, current: null, typicalGapDays: 30, daysSinceLast }).sentence;
+    expect(v(90)).toMatch(/costuma ter bônus a cada 30 dias/);
+    expect(v(91)).toBe('Sem campanha neste par agora. O último bônus começou há 91 dias.');
+  });
 });
 
 describe('endereço legível e prazo', () => {

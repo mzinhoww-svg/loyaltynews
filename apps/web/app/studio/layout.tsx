@@ -6,6 +6,9 @@ import './studio.css';
 import './entrada.css';
 import './mongarde.css';
 import './executivos.css';
+import './mesa.css';
+// Redesenho completo (2.2.0): um estilo só para as telas st-* e lnk-* do Studio. Por último.
+import './oficina.css';
 import { TEMA_INICIAL } from './_components/TemaStudio';
 
 // O Studio nunca é indexado nem aparece em sitemap.
@@ -18,15 +21,16 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Plus Jakarta Sans variável (subset latin, auto-hospedada, OFL 1.1): fonte do Studio no estilo de Matheus Mongarde (ZapFlow OS, MIT).
- * Só o Studio a carrega; o portal segue na Inter. Mesma regra da Inter no layout raiz: `optional`, sem preload, reserva Arial ajustada.
+ * O portal usa o mesmo arquivo. Mesma regra do layout raiz: `swap`, sem preload, com reserva de mesmas medidas (fonts/reserva.css).
  */
 const jakarta = localFont({
   src: '../fonts/plus-jakarta-sans-latin-wght-normal.woff2',
   weight: '200 800',
   style: 'normal',
-  display: 'optional',
+  display: 'swap',
   variable: '--ln-font-jakarta',
   preload: false,
+  fallback: ['LN Jakarta Reserva', 'LN Jakarta Reserva Android'],
   adjustFontFallback: 'Arial',
 });
 

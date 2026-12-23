@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ItemCampanha, PrevisaoCampanha, textoPrazo } from '../../app/(portal)/campanhas/_components/Campanhas';
+import { HistoricoCampanhas, ItemCampanha, ListaCampanhas, PrevisaoCampanha, textoPrazo } from '../../app/(portal)/campanhas/_components/Campanhas';
 import type { CampanhaPublica, PrevisaoPublica } from './campanhas';
 
 const prev = (x: Partial<PrevisaoPublica> = {}): PrevisaoPublica => ({
@@ -60,5 +60,28 @@ describe('item de campanha', () => {
     expect(html).not.toContain('Patrocinado');
     expect(renderToStaticMarkup(createElement(ItemCampanha, { c: camp({ patrocinador: { nome: 'X', slug: 'x' } }) }))).toContain('Patrocinado');
     expect(renderToStaticMarkup(createElement(ItemCampanha, { c: camp({ status: 'proxima', prazoDias: 2 }) }))).toContain('Prevista');
+  });
+});
+
+describe('histórico e lista mista', () => {
+  const varias = (n: number) => Array.from({ length: n }, (_, i) => camp({ slug: `c-${i}`, status: 'encerrada', prazoDias: null }));
+  const historico = (campanhas: CampanhaPublica[]) => renderToStaticMarkup(createElement(HistoricoCampanhas, { campanhas }));
+  it.each([[0, null], [6, null], [7, 'Ver mais 1 campanha<'], [8, 'Ver mais 2 campanhas<']] as const)('%i campanhas', (n, resumo) => {
+    const html = historico(varias(n));
+    expect(html.match(/<article/g)?.length ?? 0).toBe(n);
+    if (resumo) {
+      expect(html).toContain(resumo);
+      expect(html.split('<details')[0]!.match(/<article/g)).toHaveLength(6);
+    } else expect(html).not.toContain('<details');
+  });
+  it('encerrada sem data de fim diz que encerrou, fora do selo de estado', () => {
+    const html = historico([camp({ status: 'encerrada', fim: null, prazoDias: null })]);
+    expect(html).toContain('<span class="lnc-card__prazo">Encerrada, sem data de fim informada</span>');
+    expect(html).not.toContain('lnk-status');
+    expect(historico(varias(1))).not.toContain('sem data de fim');
+  });
+  it('a lista só leva is-mista quando pedido', () => {
+    expect(renderToStaticMarkup(createElement(ListaCampanhas, { campanhas: varias(1), mista: true }))).toContain('class="lnk-lista-camp lnc-lista is-mista"');
+    expect(renderToStaticMarkup(createElement(ListaCampanhas, { campanhas: varias(1) }))).toContain('class="lnk-lista-camp lnc-lista"');
   });
 });

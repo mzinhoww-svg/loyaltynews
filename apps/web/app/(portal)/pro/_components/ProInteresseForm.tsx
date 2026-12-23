@@ -76,7 +76,7 @@ export function ProInteresseForm({ titulo = 'Quero saber do LN Pro' }: { titulo?
         <legend>O que mais interessa a você? (opcional)</legend>
         <div className="lnpi-opcoes">
           {INTERESSES_PRO.map((i) => (
-            <label key={i} className="lnpi-opcao lnk-marca">
+            <label key={i} className="lnk-marca">
               <input type="checkbox" name="interesses" value={i} checked={interesses.includes(i)} onChange={() => alternar(i)} />
               <span>{ROTULO_INTERESSE_PRO[i]}</span>
             </label>

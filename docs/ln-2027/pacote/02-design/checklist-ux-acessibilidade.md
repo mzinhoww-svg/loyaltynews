@@ -5,8 +5,8 @@ Use em **toda** tela antes de abrir o PR. Cole o checklist preenchido na descri�
 ## Visual (formato Mongarde + cores LN)
 - [ ] Usa só tokens (`var(--…)`), nenhuma cor solta no código.
 - [ ] Uma ação principal por tela, em pílula, na cor `--acao`.
-- [ ] Cartões com raio 20 px+, controles 12 px, chips em pílula.
-- [ ] Plus Jakarta Sans; títulos leves (400); números com `tabular-nums`.
+- [ ] Cartões com raio 12 px (16 px nos grandes), controles 8 px, chips em pílula; itens repetidos em lista com linha, não em cartão.
+- [ ] Títulos do portal em Source Serif 4, peso 600 a 700; interface, corpo, botões e números em Plus Jakarta Sans (no Studio, tudo em Jakarta); números com `tabular-nums`.
 - [ ] Ícones Lucide, nenhum emoji; ícone sozinho tem `aria-label`.
 - [ ] Acento (`--ci-acento`) só em progresso, "agora" e pico.
 - [ ] Comparada lado a lado com uma tela de referência do estilo (print no PR).

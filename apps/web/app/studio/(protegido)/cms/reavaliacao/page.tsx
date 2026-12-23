@@ -185,7 +185,7 @@ function Corpo({ r, filtros, link, volta, pagina, podeDecidir }: {
                     {podeDecidir ? (
                       <td><input type="checkbox" name="ids" value={i.articleId} aria-label={`Marcar ${i.titulo}`} /></td>
                     ) : null}
-                    <td>
+                    <td data-label="Nota">
                       <strong>{i.nota}</strong>
                       <div className="st-hint">{FAIXAS.find((f) => f.v === i.faixa)?.r ?? i.faixa}</div>
                     </td>
@@ -196,13 +196,13 @@ function Corpo({ r, filtros, link, volta, pagina, podeDecidir }: {
                         {i.provisoria ? ' · provisória (só trecho)' : ''}
                       </div>
                     </th>
-                    <td>
+                    <td data-label="Editorias">
                       {nomeEditoria(i.editoria)}
                       {i.secundarias.length ? <div className="st-hint">+ {i.secundarias.map(nomeEditoria).join(', ')}</div> : null}
                     </td>
-                    <td>{MOTIVOS[i.motivoOriginal] ?? i.motivoOriginal}</td>
-                    <td className="st-hint" style={{ maxWidth: 420 }}>{i.justificativa}</td>
-                    <td>
+                    <td data-label="Por que foi barrada">{MOTIVOS[i.motivoOriginal] ?? i.motivoOriginal}</td>
+                    <td data-label="Justificativa da nota" className="st-hint" style={{ maxWidth: 420 }}>{i.justificativa}</td>
+                    <td data-label="Decisão">
                       {DECISOES[i.decisao ?? 'pendente'] ?? i.decisao}
                       {i.decididoEm ? <div className="st-hint">{dataHoraBrasilia(i.decididoEm)} · {i.decididoPor}</div> : null}
                       <div className="st-hint">proposta: {PROPOSTAS.find((p) => p.v === i.proposta)?.r ?? i.proposta}</div>

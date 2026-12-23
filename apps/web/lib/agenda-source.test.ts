@@ -127,6 +127,12 @@ describe('formatação de eventos só com data', () => {
     expect(t).not.toMatch(/\d{2}:\d{2}/);
   });
 
+  it('intervalo não repete mês e ano iguais', () => {
+    expect(eventWhen(ev({ inicio: '2026-03-09', fim: '2026-03-11' }))).toBe('09 a 11 de mar. de 2026');
+    expect(eventWhen(ev({ inicio: '2026-02-28', fim: '2026-03-02' }))).toBe('28 de fev. a 02 de mar. de 2026');
+    expect(eventWhen(ev({ inicio: '2026-12-30', fim: '2027-01-02' }))).toBe('30 de dez. de 2026 a 02 de jan. de 2027');
+  });
+
   it('onde: o local publicado manda; a cidade derivada é só reserva', () => {
     expect(eventWhere(ev())).toBe('São Paulo');
     expect(eventWhere({ ...ev(), place: undefined })).toBe('São Paulo');

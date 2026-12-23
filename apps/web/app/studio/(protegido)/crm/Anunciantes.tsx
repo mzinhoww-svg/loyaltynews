@@ -22,22 +22,15 @@ export function Anunciantes(props: {
   leads: ContatoCrm[];
   diretos: Record<string, { data: ContatoConta[] } | { erro: string }>;
   erro: string | null;
+  /** envio recusado: o cadastro volta aberto, ao lado do aviso */
+  abrir?: boolean;
 }) {
-  const { contas, leads, diretos, erro } = props;
+  const { contas, leads, diretos, erro, abrir } = props;
   return (
     <section aria-labelledby="h-anunciantes" data-testid="anunciantes">
-      <h2 id="h-anunciantes" style={{ marginTop: 24 }}>
+      <h2 id="h-anunciantes">
         Anunciantes e contatos
       </h2>
-      <form action={criarContaAction} aria-label="Novo anunciante" className="st-actions" style={{ marginBottom: 12 }}>
-        <div className="st-field">
-          <label htmlFor="conta-nome">Nome do anunciante (obrigatório)</label>
-          <input id="conta-nome" name="nome" type="text" maxLength={400} />
-        </div>
-        <button className="st-btn" type="submit">
-          Criar anunciante
-        </button>
-      </form>
       {erro ? (
         <div className="st-alert err" role="alert" data-testid="anunciantes-erro">
           Não foi possível carregar os anunciantes: {erro}
@@ -46,17 +39,17 @@ export function Anunciantes(props: {
       ) : contas.length === 0 ? (
         <section className="st-empty" aria-labelledby="vazio-contas" data-vazio="anunciantes">
           <h3 id="vazio-contas">Nenhum anunciante</h3>
-          <p>Crie o anunciante acima ou converta um lead qualificado em oportunidade.</p>
+          <p>Crie o anunciante abaixo ou converta um lead qualificado em oportunidade.</p>
         </section>
       ) : (
-        <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
+        <ul className="st-linhas">
           {contas.map((c) => {
             const viaLead = contatosDaConta(c.id, leads);
             const d = diretos[c.id];
             const lista = d && 'data' in d ? d.data : [];
             return (
-              <li key={c.id} className="st-card" style={{ marginBottom: 12 }} data-conta={c.id}>
-                <h3 style={{ marginTop: 0 }}>{c.name}</h3>
+              <li key={c.id} className="st-anunciante" data-conta={c.id}>
+                <h3>{c.name}</h3>
                 <p className="st-hint">
                   Desde {c.createdAt.slice(0, 10)} · {c.leads} lead(s) · {c.opportunities} oportunidade(s) · {c.campaigns} campanha(s), {c.activeCampaigns} ativa(s) ·{' '}
                   <Link href={`/studio/campanhas?conta=${encodeURIComponent(c.id)}`}>Campanhas de {c.name}</Link> ·{' '}
@@ -69,7 +62,7 @@ export function Anunciantes(props: {
                   </p>
                 ) : null}
                 {lista.length === 0 && viaLead.length === 0 ? (
-                  <p data-vazio="contatos">Nenhum contato ligado a esta conta.</p>
+                  <p className="st-hint" data-vazio="contatos">Nenhum contato ligado a esta conta.</p>
                 ) : (
                   <ul aria-label={`Contatos de ${c.name}`}>
                     {lista.map((k) => (
@@ -88,9 +81,9 @@ export function Anunciantes(props: {
                 )}
                 <details>
                   <summary>Adicionar contato a {c.name}</summary>
-                  <form action={adicionarContatoAction} aria-label={`Novo contato de ${c.name}`} style={{ marginTop: 8 }}>
+                  <form action={adicionarContatoAction} aria-label={`Novo contato de ${c.name}`}>
                     <input type="hidden" name="conta" value={c.id} />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+                    <div className="st-row">
                       <div className="st-field">
                         <label htmlFor={`ct-nome-${c.id}`}>Nome do contato (obrigatório)</label>
                         <input id={`ct-nome-${c.id}`} name="nome" type="text" maxLength={400} />
@@ -119,7 +112,7 @@ export function Anunciantes(props: {
                         </select>
                       </div>
                     </div>
-                    <button className="st-btn" type="submit" style={{ marginTop: 8 }}>
+                    <button className="st-btn" type="submit">
                       Registrar contato
                     </button>
                   </form>
@@ -129,6 +122,19 @@ export function Anunciantes(props: {
           })}
         </ul>
       )}
+      {/* sem nenhum anunciante, o cadastro já vem aberto */}
+      <details className="st-recolhe" open={(contas.length === 0 && !erro) || abrir || undefined}>
+        <summary>Novo anunciante</summary>
+        <form action={criarContaAction} aria-label="Novo anunciante" className="st-actions">
+          <div className="st-field">
+            <label htmlFor="conta-nome">Nome do anunciante (obrigatório)</label>
+            <input id="conta-nome" name="nome" type="text" maxLength={400} />
+          </div>
+          <button className="st-btn" type="submit">
+            Criar anunciante
+          </button>
+        </form>
+      </details>
     </section>
   );
 }

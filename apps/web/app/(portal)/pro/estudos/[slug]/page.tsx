@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BotaoLink, EstadoErro, Selo, SeloLogo } from '@ln/ui';
 import { textoPatrocinador } from '@/lib/ln/conta';
-import { PageHead } from '../../../_components/ui';
+import { TopoSecao } from '../../../_components/secao/Secao';
 import { logoDe } from '../../../indicadores/_proposta/logos';
 import { dataPorExtenso, estudosLigados, leitorDoEstudo, lerEstudo, tamanhoLegivel } from '../_lib/dados';
 import { Baixar } from '../_components/Baixar';
@@ -29,8 +29,8 @@ export default async function EstudoPage({ params }: Props) {
   const crumbs = [{ label: 'Pro', href: '/pro' }, { label: 'Estudos', href: '/pro/estudos' }, { label: e?.titulo ?? 'Estudo' }];
   if (e === null) {
     return (
-      <div data-estilo="ln" className="lnk-tela">
-        <PageHead title="Estudo" crumbs={crumbs} />
+      <div data-estilo="ln" className="lnk-tela pes">
+        <TopoSecao titulo="Estudo" trilha={crumbs} />
         <EstadoErro href={`/pro/estudos/${slug}`}>Não foi possível carregar o estudo agora. Tente de novo em instantes.</EstadoErro>
       </div>
     );
@@ -39,8 +39,8 @@ export default async function EstudoPage({ params }: Props) {
   const precisaEntrar = e.acesso === 'pro' && !leitor?.pro;
   const consentimento = e.patrocinador ? textoPatrocinador(e.patrocinador.nome).texto : null;
   return (
-    <div data-estilo="ln" className="lnk-tela">
-      <PageHead title={e.titulo} crumbs={crumbs} />
+    <div data-estilo="ln" className="lnk-tela pes">
+      <TopoSecao titulo={e.titulo} trilha={crumbs} />
       <div className="lne-detalhe">
         <section className="lnk-pilha" aria-labelledby="sobre-estudo">
           <h2 id="sobre-estudo" className="lnk-sr">Sobre o estudo</h2>

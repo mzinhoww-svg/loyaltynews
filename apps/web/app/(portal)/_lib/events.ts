@@ -22,10 +22,15 @@ const DAY = { day: '2-digit', month: 'short', year: 'numeric' } as const;
 
 /** Quando: dia (ou intervalo) para eventos só com data; data e hora com fuso para os demais. Nunca inventa horário. */
 export function eventWhen(ev: EventItem): string {
-  if (!ev.dateOnly) return `${formatDateTime(ev.startsAt)}${ev.timezone ? ` (${ev.timezone})` : ''}`;
+  if (!ev.dateOnly) return `${formatDateTime(ev.startsAt)}${ev.timezone ? ` (${ev.timezone === 'America/Sao_Paulo' ? 'horário de Brasília' : ev.timezone})` : ''}`;
   const a = formatDate(noon(ev.startsAt), DAY);
   const b = ev.endsAt ? formatDate(noon(ev.endsAt), DAY) : a;
-  return a === b ? a : `${a} a ${b}`;
+  if (a === b) return a;
+  // "09 de mar. de 2026 a 11 de mar. de 2026" repetia mês e ano: no mesmo mês fica "09 a 11 de mar. de 2026"; no mesmo ano, só o ano sai.
+  const [da, ma, aa] = a.split(' de ');
+  const [db, mb, ab] = b.split(' de ');
+  if (aa !== ab) return `${a} a ${b}`;
+  return ma === mb ? `${da} a ${db} de ${mb} de ${ab}` : `${da} de ${ma} a ${b}`;
 }
 
 /** Onde: o local publicado tem prioridade; cidade derivada (filtro) é só reserva. */

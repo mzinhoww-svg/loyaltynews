@@ -18,7 +18,7 @@ const EX = { atualizado: '2026-12-16T12:00:00Z' };
 
 function Bloco({ titulo, uso, children }: { titulo: string; uso: string; children: React.ReactNode }) {
   return (
-    <Painel titulo={titulo} subtitulo={<code style={{ fontSize: '0.8125rem' }}>{uso}</code>} nivel={2}>
+    <Painel titulo={titulo} subtitulo={<code style={{ fontSize: '0.8125rem', overflowWrap: 'anywhere' }}>{uso}</code>} nivel={2}>
       <div className="lnk-pilha">{children}</div>
     </Painel>
   );

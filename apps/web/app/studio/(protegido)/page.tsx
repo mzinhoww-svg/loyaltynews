@@ -55,7 +55,6 @@ export default async function StudioHome() {
           <p className="st-ola__frase">
             {periodo}. {conhecido ? (total === 1 ? '1 matéria na fila editorial.' : `${fmt(total)} matérias na fila editorial.`) : 'A fila editorial não pôde ser lida agora.'}
           </p>
-          <p className="st-hint">Visão geral do painel do Loyalty News. A Fábrica coleta, redige, checa e publica sozinha; aqui você acompanha o que foi ao ar, as fontes e os custos. Nenhum número aqui é estimado.</p>
         </div>
         <aside className="st-agora" aria-label="Agora">
           <p className="st-agora__titulo">
@@ -79,7 +78,7 @@ export default async function StudioHome() {
               ))}
             </ul>
           ) : (
-            <p className="st-hint">Nada esperando por você na fila editorial.</p>
+            <p className="st-hint">{conhecido ? 'Nada esperando por você na fila editorial.' : 'A fila editorial não pôde ser lida agora.'}</p>
           )}
         </aside>
       </section>
@@ -114,43 +113,20 @@ export default async function StudioHome() {
               </Link>
             </div>
             <p className={`st-bento__numero ${s === 'bloqueado' && (n ?? 0) > 0 ? 'is-perigo' : ''}`}>{fmt(n)}</p>
-            <div className="st-bento__barra" aria-hidden="true">
-              <span style={{ width: `${conhecido && total > 0 && n !== null ? Math.round((n / total) * 100) : 0}%` }} />
-            </div>
-            <dl className="st-bento__meta">
-              <div>
-                <dt>Fonte</dt>
-                <dd>Matérias no banco</dd>
-              </div>
-              <div>
-                <dt>Período</dt>
-                <dd>agora</dd>
-              </div>
-            </dl>
           </article>
         ))}
         {pubs ? (
-          <article className="st-bento__cartao is-escuro" data-estado="publicadas">
+          <article className="st-bento__cartao" data-estado="publicadas">
             <div className="st-bento__topo">
               <div>
                 <h3 className="st-bento__titulo">Publicadas no portal</h3>
-                <p className="st-bento__sub">Fábrica e manuais</p>
+                <p className="st-bento__sub">Fábrica e manuais, total</p>
               </div>
               <Link href="/studio/publicacoes" className="st-bento__seta" aria-label="Abrir as publicações">
                 <Icone nome="seta" tamanho={16} />
               </Link>
             </div>
             <p className="st-bento__numero">{fmt(publicadas)}</p>
-            <dl className="st-bento__meta">
-              <div>
-                <dt>Fonte</dt>
-                <dd>Publicações (Fábrica e manuais)</dd>
-              </div>
-              <div>
-                <dt>Período</dt>
-                <dd>total</dd>
-              </div>
-            </dl>
           </article>
         ) : null}
       </div>

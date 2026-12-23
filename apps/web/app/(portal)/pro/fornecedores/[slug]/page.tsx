@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Painel, Selo, SeloLogo } from '@ln/ui';
-import { PageHead } from '../../../_components/ui';
+import { TopoSecao } from '../../../_components/secao/Secao';
 import { ROTULO_SOLUCAO } from '@/app/api/_lib/ln-fornecedores';
 import { textoPatrocinador } from '@/lib/ln/conta';
 import { lerFornecedor } from '../_dados';
@@ -26,8 +26,8 @@ export default async function FornecedorPage({ params }: Props) {
   const f = await lerFornecedor((await params).slug);
   if (!f) notFound();
   return (
-    <div data-estilo="ln" className="lnk-tela">
-      <PageHead title={f.nome} crumbs={[{ label: 'Pro' }, { label: 'Fornecedores', href: '/pro/fornecedores' }, { label: f.nome }]} />
+    <div data-estilo="ln" className="lnk-tela pes">
+      <TopoSecao titulo={f.nome} trilha={[{ label: 'Pro' }, { label: 'Fornecedores', href: '/pro/fornecedores' }, { label: f.nome }]} />
       <div className="lnf-cab">
         <SeloLogo nome={f.nome} src={f.logo} tamanho="grande" />
         {f.patrocinado ? <Selo tipo="patrocinado" /> : null}

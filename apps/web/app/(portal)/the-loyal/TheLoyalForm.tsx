@@ -45,7 +45,7 @@ export function TheLoyalForm({ compacto = false }: { compacto?: boolean } = {}) 
 
   if (estado === 'recebido') {
     return (
-      <div className={compacto ? 'pt-loyal-compacto' : 'pt-panel'} role="status" tabIndex={-1} ref={avisoRef} data-testid="the-loyal-recebido">
+      <div className={compacto ? 'pt-loyal-compacto' : 'pes-cartao'} role="status" tabIndex={-1} ref={avisoRef} data-testid="the-loyal-recebido">
         <h3 style={{ marginTop: 0 }}>Inscrição recebida</h3>
         <p>Obrigado. A The Loyal ainda não começou a circular: quando a primeira edição sair, você recebe antes um e-mail para confirmar a inscrição.</p>
       </div>
@@ -53,7 +53,7 @@ export function TheLoyalForm({ compacto = false }: { compacto?: boolean } = {}) 
   }
   const enviando = estado === 'enviando';
   return (
-    <form onSubmit={enviar} noValidate className={compacto ? 'pt-loyal-compacto' : 'pt-panel'} data-testid="the-loyal-form" data-pronto={pronto ? '1' : undefined} style={{ maxWidth: 520, display: 'grid', gap: 12 }}>
+    <form onSubmit={enviar} noValidate className={compacto ? 'pt-loyal-compacto' : 'pes-cartao'} data-testid="the-loyal-form" data-pronto={pronto ? '1' : undefined} style={compacto ? { maxWidth: 520 } : undefined}>
       {(estado === 'muitos' || estado === 'falha') && (
         <div role="alert" tabIndex={-1} ref={avisoRef}>
           {estado === 'muitos' ? 'Muitas tentativas desta rede em pouco tempo. Tente novamente mais tarde.' : 'Não conseguimos registrar agora. Tente de novo em instantes.'}
@@ -91,7 +91,7 @@ export function TheLoyalCancelar() {
   }
   if (feito) return <p role="status" className="pt-meta">Pronto. Se o e-mail estava inscrito, a inscrição foi apagada.</p>;
   return (
-    <form onSubmit={enviar} noValidate style={{ maxWidth: 520, display: 'grid', gap: 8 }} aria-label="Cancelar inscrição">
+    <form onSubmit={enviar} noValidate className="pes-sair__form" aria-label="Cancelar inscrição">
       <Input label="E-mail para cancelar a inscrição" name="email" type="email" autoComplete="email" maxLength={320} />
       <div><Button type="submit" variant="secondary">Cancelar inscrição</Button></div>
     </form>

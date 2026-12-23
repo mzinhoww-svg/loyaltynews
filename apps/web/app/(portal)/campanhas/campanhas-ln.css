@@ -53,7 +53,7 @@
 .lnc-card__periodo { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .lnc-card__prazo { font-weight: 600; color: var(--tinta-1); }
 .lnc-card.is-encerrada .lnc-card__prazo { font-weight: 400; color: var(--tinta-3); }
-.lnc-card__info > .lnk-selo-dica, .lnc-card__info > .lnk-selo { position: relative; z-index: 1; }
+.lnc-card__info > .lnk-selo-dica > .lnk-selo, .lnc-card__info > .lnk-selo { position: relative; z-index: 1; }
 
 .lnc-card__bonus {
   grid-area: bonus; margin: 0; display: grid; justify-items: center; align-content: center;

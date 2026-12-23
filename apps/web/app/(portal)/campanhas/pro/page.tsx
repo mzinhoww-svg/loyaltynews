@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Icone } from '@ln/ui';
+import { Icone, Indicador, LinhaDeIndicadores, Selo } from '@ln/ui';
 import { diaSP } from '@ln/intelligence';
-import { PageHead } from '../../_components/ui';
+import { Abertura, CampoLista, Colunas, Controles, TopoSecao } from '../../_components/secao/Secao';
 import { PaginaLd } from '../../_components/PaginaLd';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { campanhasLigadas } from '../../_lib/campanhas-ln';
@@ -29,7 +29,6 @@ const TRILHA = [{ label: 'Campanhas', href: '/campanhas' }, { label: 'Pro' }];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
-const curtoMes = (m: string) => `${MESES_C[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
 const dm = (d: string) => `${Number(d.slice(8, 10))} ${MESES_C[Number(d.slice(5, 7)) - 1]}`;
 const dma = (d: string) => `${dm(d)} ${d.slice(0, 4)}`;
 const hora = (s: string) => s.slice(11, 16);
@@ -46,11 +45,11 @@ export async function generateMetadata(): Promise<Metadata> {
 function corDe(arq: ArquivoPro, id: string): string {
   return arq.programas[id]?.cor ?? '#5b6b69';
 }
-function Logo({ arq, id, px = 20 }: { arq: ArquivoPro; id: string | null; px?: number }) {
+function Logo({ arq, id}: { arq: ArquivoPro; id: string | null }) {
   if (!id) return null;
   const p = arq.programas[id];
-  if (p?.slug) return <img className="lnp-logo" src={`/brands/${p.slug}/padrao.png`} alt="" width={px} height={px} loading="lazy" decoding="async" />;
-  return <span className="lnp-logo is-mono" style={{ width: px, height: px, background: corDe(arq, id) }} aria-hidden="true">{(p?.nome ?? id).slice(0, 1)}</span>;
+  if (p?.slug) return <img className="lnp-logo" src={`/brands/${p.slug}/padrao.png`} alt="" width={44} height={24} loading="lazy" decoding="async" />;
+  return <span className="lnp-logo is-mono" style={{ background: corDe(arq, id) }} aria-hidden="true">{(p?.nome ?? id).slice(0, 1)}</span>;
 }
 function Fontes({ arq, c }: { arq: ArquivoPro; c: CampanhaPro }) {
   const vistos = new Set<string>();
@@ -143,8 +142,13 @@ export default async function CampanhasProPage({ searchParams }: Props) {
   const nContra = comecam.filter((c) => c.ca).length;
   const filtroAtivo = Boolean(f.programa || f.tipo || f.contra);
   const totalMes = lista.filter((c) => c.i.startsWith(f.mes)).length;
-  const cob = cobertura(lista, hoje);
-  const maxMes = Math.max(1, ...cob.meses.map((m) => m.total));
+  const cob = cobertura(filtradas, hoje); // o gráfico segue os filtros
+  const cobTudo = filtroAtivo ? cobertura(lista, hoje) : cob;
+  const ano = f.mes.slice(0, 4);
+  const anos = [...new Set(meses.map((m) => m.slice(0, 4)))];
+  const totalAno = (a: string) => cob.meses.filter((m) => m.mes.startsWith(a)).reduce((s, m) => s + m.total, 0);
+  /** O mesmo mês em outro ano; se ele ainda não chegou, o último mês disponível. */
+  const mesNoAno = (a: string) => (meses.includes(`${a}${f.mes.slice(4)}`) ? `${a}${f.mes.slice(4)}` : meses.at(-1)!);
   const programasOpc = [...new Set(lista.flatMap((c) => [c.o, c.d]).filter((x): x is string => Boolean(x)))]
     .sort((a, b) => nomeProg(arq, a).localeCompare(nomeProg(arq, b), 'pt-BR'));
   const com = (x: Partial<FiltrosPro>) => hrefPro({ ...f, ...x });
@@ -153,50 +157,63 @@ export default async function CampanhasProPage({ searchParams }: Props) {
     <div data-estilo="ln" className="lnk-tela lnp">
       <EventosLn evento="campanhas_pro_vista" props={{ mes: f.mes, filtros_ativos: [f.programa && 'programa', f.tipo && `tipo:${f.tipo}`, f.contra && 'contra'].filter(Boolean).join(',') || 'nenhum', n_resultados: domes.length }} />
       <PaginaLd nome={TITULO} descricao={LEAD} path="/campanhas/pro" trilha={TRILHA} />
-      <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
-      <SubmenuCampanhas ativo="pro" />
-      <div className="lnk-linha" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <TopoSecao titulo={TITULO} lead={LEAD} trilha={TRILHA}>
+        <Selo tipo="atualizado" data={`${atualizadoEm}T12:00:00-03:00`} />
         <SeloPremium recurso="campanhas_pro" />
-        <span className="lnk-ajuda" style={{ margin: 0 }}>{lista.length.toLocaleString('pt-BR')} campanhas desde jan/2022 · atualizado em {dma(atualizadoEm)}</span>
-      </div>
+      </TopoSecao>
+      <SubmenuCampanhas ativo="pro" />
+      <Abertura resposta={maior ? {
+        rotulo: `Maior bônus de transferência em ${nomeMes(f.mes)}`, antes: 'até', numero: `${maior.p}%`,
+        marca: <span className="lnp-camp"><Logo arq={arq} id={maior.o} /><Logo arq={arq} id={maior.d} /></span>,
+        titulo: <a href={`#c-${maior.id}`}>{nomeProg(arq, maior.o)} → {nomeProg(arq, maior.d)}</a>, apoio: `${dm(maior.i)} a ${maior.f ? dm(maior.f) : 'fim não informado'}`,
+      } : null}>
+      <LinhaDeIndicadores rotulo={`Números de ${nomeMes(f.mes)}${filtroAtivo ? ', com os filtros' : ''}`}>
+        <Indicador rotulo={filtroAtivo ? 'Começaram no mês (no filtro)' : 'Começaram no mês'} valor={String(comecam.length)} />
+        <Indicador rotulo="Transferências bonificadas" valor={String(transf.length)} />
+        {maior ? null : <Indicador rotulo="Maior bônus de transferência" valor="Nenhum no mês" />}
+        <Indicador rotulo="Contra-ataques" valor={String(nContra)} />
+      </LinhaDeIndicadores>
+      </Abertura>
+
+      <Controles
+        acao="/campanhas/pro"
+        ativos={[f.programa, f.tipo, f.contra].filter(Boolean).length}
+        abas={(
+          <nav className="lnk-seg" aria-label="Ano">
+            {/* o mais recente primeiro: no celular a faixa rola e o ano aberto fica à vista */}
+            {[...anos].reverse().map((a) => <a key={a} href={com({ mes: mesNoAno(a) })} className={a === ano ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={a === ano ? 'page' : undefined}>{a} <span className="lnk-seg__n">({totalAno(a).toLocaleString('pt-BR')})</span></a>)}
+          </nav>
+        )}
+        campos={(
+          <>
+            <CampoLista id="p-mes" nome="mes" rotulo="Mês" valor={f.mes} opcoes={[...meses].reverse().map((m) => ({ valor: m, rotulo: nomeMes(m) }))} />
+            <CampoLista id="p-prog" nome="programa" rotulo="Programa" todos="Todos" valor={f.programa} opcoes={programasOpc.map((p) => ({ valor: p, rotulo: nomeProg(arq, p) }))} />
+            <CampoLista id="p-tipo" nome="tipo" rotulo="Tipo" todos="Todos" valor={f.tipo} opcoes={TIPOS_PRO.map((t) => ({ valor: t, rotulo: ROTULO_TIPO_PRO[t] }))} />
+            <label className="sec-marca"><input type="checkbox" name="contra" value="1" defaultChecked={f.contra} /> Só contra-ataques</label>
+          </>
+        )}
+        resultado={<><strong>{domes.length}</strong> {domes.length === 1 ? 'campanha' : 'campanhas'} em {nomeMes(f.mes)}, de {lista.length.toLocaleString('pt-BR')} desde janeiro de 2022</>}
+        limpar={filtroAtivo ? hrefPro({ mes: f.mes, programa: null, tipo: null, contra: false }) : null}
+      />
+
+      <Colunas
+        rotulo={`Campanhas por mês de início em ${ano}`}
+        unidade={['campanha', 'campanhas']}
+        parteNome={['contra-ataque', 'contra-ataques']}
+        itens={MESES_C.map((r, i) => {
+          const m = `${ano}-${String(i + 1).padStart(2, '0')}`;
+          const x = cob.meses.find((y) => y.mes === m);
+          return { id: m, rotulo: r, nome: nomeMes(m), valor: x?.total ?? 0, parte: x?.contra, href: x ? com({ mes: m }) : undefined, ativa: m === f.mes };
+        })}
+        legenda={<>Campanhas que começaram em cada mês{filtroAtivo ? ', com os filtros' : ''}. <span className="sec-col__chave" /> parte que foi contra-ataque. Toque num mês para abrir.</>}
+      />
 
       <section aria-labelledby="mes-titulo" className="lnk-pilha" style={{ gap: 16 }}>
-        <div className="lnp-nav-mes">
-          {idx > 0 ? <a className="lnk-btn lnk-btn--quieto" href={com({ mes: meses[idx - 1] })} aria-label={`Mês anterior: ${nomeMes(meses[idx - 1]!)}`}><Icone nome="chevron-left" tamanho={16} /></a> : <span />}
+        <div className="sec-mes">
+          {idx > 0 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: meses[idx - 1] })} aria-label={`Mês anterior: ${nomeMes(meses[idx - 1]!)}`}><Icone nome="chevron-left" tamanho={16} /></a> : null}
           <h2 id="mes-titulo">{nomeMes(f.mes)}</h2>
-          {idx < meses.length - 1 ? <a className="lnk-btn lnk-btn--quieto" href={com({ mes: meses[idx + 1] })} aria-label={`Próximo mês: ${nomeMes(meses[idx + 1]!)}`}><Icone nome="chevron-right" tamanho={16} /></a> : <span />}
+          {idx < meses.length - 1 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: meses[idx + 1] })} aria-label={`Próximo mês: ${nomeMes(meses[idx + 1]!)}`}><Icone nome="chevron-right" tamanho={16} /></a> : null}
         </div>
-        <form method="get" action="/campanhas/pro" className="lnk-linha lnp-filtros">
-          <div className="lnk-campo">
-            <label className="lnk-campo__rotulo" htmlFor="p-mes">Mês</label>
-            <select id="p-mes" className="lnk-entrada" name="mes" defaultValue={f.mes}>
-              {[...meses].reverse().map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}
-            </select>
-          </div>
-          <div className="lnk-campo">
-            <label className="lnk-campo__rotulo" htmlFor="p-prog">Programa</label>
-            <select id="p-prog" className="lnk-entrada" name="programa" defaultValue={f.programa ?? ''}>
-              <option value="">Todos</option>
-              {programasOpc.map((p) => <option key={p} value={p}>{nomeProg(arq, p)}</option>)}
-            </select>
-          </div>
-          <div className="lnk-campo">
-            <label className="lnk-campo__rotulo" htmlFor="p-tipo">Tipo</label>
-            <select id="p-tipo" className="lnk-entrada" name="tipo" defaultValue={f.tipo ?? ''}>
-              <option value="">Todos</option>
-              {TIPOS_PRO.map((t) => <option key={t} value={t}>{ROTULO_TIPO_PRO[t]}</option>)}
-            </select>
-          </div>
-          <label className="lnp-check"><input type="checkbox" name="contra" value="1" defaultChecked={f.contra} /> Só contra-ataques</label>
-          <button className="lnk-btn lnk-btn--acao" type="submit">Ver</button>
-        </form>
-
-        <dl className="lnp-kpis">
-          <div><dt>{filtroAtivo ? 'Começaram no mês (no filtro)' : 'Começaram no mês'}</dt><dd className="num">{comecam.length}</dd></div>
-          <div><dt>Transferências bonificadas</dt><dd className="num">{transf.length}</dd></div>
-          <div><dt>Maior bônus de transferência</dt><dd>{maior ? <><span className="num">{maior.p}%</span> <small>{nomeProg(arq, maior.o)} → {nomeProg(arq, maior.d)}</small></> : '—'}</dd></div>
-          <div><dt>Contra-ataques</dt><dd className="num">{nContra}</dd></div>
-        </dl>
         {f.contra ? (
           <p className="lnk-ajuda" style={{ margin: 0 }}>
             Só contra-ataques: {nContra} {nContra === 1 ? 'resposta' : 'respostas'} começaram no mês e {comecam.length - nContra} {comecam.length - nContra === 1 ? 'campanha provocou' : 'campanhas provocaram'} resposta.
@@ -222,8 +239,8 @@ export default async function CampanhasProPage({ searchParams }: Props) {
                     <td data-r="Período"><Periodo c={c} />{duracaoDias(c) ? <span className="lnp-sutil"> · {duracaoDias(c)} d</span> : null}</td>
                     <td data-r="Campanha"><span className="lnp-camp"><Logo arq={arq} id={c.o} /><Logo arq={arq} id={c.d} /> {c.titulo}</span>{c.rel ? <span className="lnp-tag">relâmpago</span> : null}{c.tod ? <span className="lnp-tag">todos os parceiros</span> : null}</td>
                     <td data-r="Tipo">{c.tipoRotulo}</td>
-                    <td data-r="%" className="num">{c.p !== null ? `${c.p}%` : '—'}{c.pk === 'desconto' ? <span className="lnp-sutil"> desc.</span> : null}</td>
-                    <td data-r="Leitura"><Contra c={c} arq={arq} />{c.n !== undefined ? <span className="lnp-nota" title="Nota da oferta (0 a 100) diante do histórico do mesmo par">nota {c.n}</span> : null}</td>
+                    <td data-r="%" className="num" data-vazio={c.p === null ? '' : undefined}>{c.p !== null ? `${c.p}%` : '—'}{c.pk === 'desconto' ? <span className="lnp-sutil"> desc.</span> : null}</td>
+                    <td data-r="Leitura" data-vazio={!(c.gatilho && c.ca) && !c.respostas.length && c.n === undefined ? '' : undefined}><Contra c={c} arq={arq} />{c.n !== undefined ? <span className="lnp-nota" title="Nota da oferta (0 a 100) diante do histórico do mesmo par">nota {c.n}</span> : null}</td>
                     <td data-r="Fontes"><Fontes arq={arq} c={c} /></td>
                   </tr>
                 ))}
@@ -234,23 +251,10 @@ export default async function CampanhasProPage({ searchParams }: Props) {
       </section>
 
       <section aria-labelledby="cob-titulo" className="lnp-cob">
-        <h2 id="cob-titulo">Cobertura do histórico</h2>
-        <p className="lnk-ajuda">Campanhas por mês de início, desde janeiro de 2022. Toque num mês para abrir.</p>
-        <ol className="lnp-meses">
-          {[...cob.meses].reverse().map((m) => (
-            <li key={m.mes}>
-              <a href={com({ mes: m.mes })} aria-current={m.mes === f.mes ? 'true' : undefined}>
-                <span className="lnp-m">{curtoMes(m.mes)}</span>
-                <span className="lnp-b" style={{ width: `${(100 * m.total) / maxMes}%` }} />
-                <span className="num">{m.total}</span>
-                {m.contra ? <span className="lnp-sutil num"> · {m.contra} <Icone nome="zap" tamanho={10} /></span> : null}
-              </a>
-            </li>
-          ))}
-        </ol>
-        <h3>Por programa</h3>
+        <h2 id="cob-titulo">Por programa</h2>
+        <p className="lnk-ajuda">Campanhas de cada programa desde janeiro de 2022. Toque num programa para filtrar.</p>
         <ul className="lnp-progs">
-          {cob.programas.slice(0, 40).map(([p, n]) => (
+          {cobTudo.programas.slice(0, 40).map(([p, n]) => (
             <li key={p}><a href={com({ programa: p })}><Logo arq={arq} id={p} /> {nomeProg(arq, p)} <span className="num">{n}</span></a></li>
           ))}
         </ul>

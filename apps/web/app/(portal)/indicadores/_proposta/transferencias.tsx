@@ -1,14 +1,17 @@
 import { logoDe } from './logos';
 // /indicadores/transferencias nas três propostas, com filtros por URL (funcionam sem JavaScript):
 // situação, origem (chips com logo), destino e ordem. Mesmos dados da tela atual.
-import { ChipLink, EstadoVazio, Icone, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
+import { ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
+import { Abertura, CampoLista, Controles, TopoSecao } from '../../_components/secao/Secao';
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
-import { CartaoParLn, FaixaProposta, Secao, dataCurta, pct, programasDosPares } from './pecas';
-import { LinhaPar, RetornoProvavel, cicloDe } from './hub';
+import { CartaoParLn, FaixaProposta, LinhaDoPar, LogoPar, NomePar, ReguaMini, Secao, TrilhoRitmo, dataCurta, pct, programasDosPares } from './pecas';
+import { distanciaDaMedia, noArPorBonus } from '@/lib/ln/destaques';
+import { ordemRetorno } from '@/lib/ln/ritmo-par';
+import { LinhaPar, retornoDe } from './hub';
 
 export type FiltrosTransf = { situacao: 'todos' | 'noar' | 'sem' | 'curto'; origem: string; destino: string; ordem: 'bonus' | 'frequencia' | 'az' };
 const SIT = ['todos', 'noar', 'sem', 'curto'] as const;
@@ -50,6 +53,22 @@ function aplicar(pares: readonly ParPublico[], f: FiltrosTransf) {
   return { lista: ord, contagem };
 }
 
+function Situacao({ f, p, contagem }: { f: FiltrosTransf; p: Proposta; contagem: Record<FiltrosTransf['situacao'], number> }) {
+  return (
+    <SegmentadoLinks
+      rotulo="Situação"
+      ativa={f.situacao}
+      abas={[
+        { id: 'todos', rotulo: 'Todos', contagem: contagem.todos },
+        { id: 'noar', rotulo: 'No ar', contagem: contagem.noar },
+        { id: 'sem', rotulo: 'Sem campanha', contagem: contagem.sem },
+        { id: 'curto', rotulo: 'Histórico curto', contagem: contagem.curto },
+      ]}
+      hrefs={Object.fromEntries(SIT.map((s) => [s, url({ ...f, situacao: s }, p)]))}
+    />
+  );
+}
+
 /** Bloco de filtros comum às três propostas: segmentado de situação, chips de origem com logo, destino e ordem. */
 function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTransf; p: Proposta; contagem: Record<FiltrosTransf['situacao'], number>; n: number }) {
   const origens = programasDosPares(d.pares.map((x) => ({ ...x, destino: null })));
@@ -58,21 +77,11 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
   return (
     <section className="mkp-filtros" aria-labelledby="filtros-t">
       <h2 id="filtros-t" className="lnk-sr">Filtros</h2>
-      <SegmentadoLinks
-        rotulo="Situação"
-        ativa={f.situacao}
-        abas={[
-          { id: 'todos', rotulo: 'Todos', contagem: contagem.todos },
-          { id: 'noar', rotulo: 'No ar', contagem: contagem.noar },
-          { id: 'sem', rotulo: 'Sem campanha', contagem: contagem.sem },
-          { id: 'curto', rotulo: 'Histórico curto', contagem: contagem.curto },
-        ]}
-        hrefs={Object.fromEntries(SIT.map((s) => [s, url({ ...f, situacao: s }, p)]))}
-      />
+      <Situacao f={f} p={p} contagem={contagem} />
       <div role="group" aria-label="Origem dos pontos" className="mkp-chips">
         <ChipLink href={url({ ...f, origem: '' }, p)} ativo={!f.origem}>Todas as origens</ChipLink>
         {origens.map((o) => (
-          <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-pressed={f.origem === o.id}>
+          <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-current={f.origem === o.id ? 'true' : undefined}>
             <SeloLogo nome={o.nome} src={logoDe(o.nome)} />{o.nome}<span className="mkp-chips__n">{o.pares}</span>
           </a>
         ))}
@@ -185,27 +194,70 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
   }
 
   if (p === 'c') {
-    const voltam = lista.filter((x) => situacaoDe(x) === 'sem' && cicloDe(x) !== null).sort((a, b) => (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0));
-    const outros = lista.filter((x) => situacaoDe(x) !== 'noar' && !voltam.includes(x));
+    const voltam = lista.filter((x) => retornoDe(x) === 'ritmo').sort(ordemRetorno);
+    const semRitmo = lista.filter((x) => retornoDe(x) === 'sem_ritmo');
+    const curtos = lista.filter((x) => retornoDe(x) === 'curto');
     const noAr = lista.filter((x) => situacaoDe(x) === 'noar');
+    const todosNoAr = d.pares.filter((x) => x.vigente);
+    const maior = noArPorBonus(todosNoAr)[0];
+    const origens = programasDosPares(d.pares.map((x) => ({ ...x, destino: null })));
+    const destinos = programasDosPares(d.pares.map((x) => ({ ...x, origem: null })));
+    const ativo = f.situacao !== 'todos' || f.origem || f.destino || f.ordem !== 'bonus';
+    // Um único bônus no ar já está inteiro na abertura: sem filtro, a lista de um item só o repetiria logo abaixo.
+    const listaNoAr = noAr.length === 1 && !ativo && noAr[0] === maior ? [] : noAr;
     return (
       <div className="lnk-tela mkp-tela">
-        <Cabecalho p={p} d={d} sp={sp} />
-        {filtros}
+        <FaixaProposta p={p} caminho={`/indicadores/transferencias${sp}`} />
+        <TopoSecao titulo="Transferências bonificadas" lead="Para cada par, o bônus de agora comparado com os últimos 12 meses: vale a pena ou é melhor esperar." trilha={[{ label: 'Market Data', href: comP(`/indicadores`, p) }, { label: 'Transferências' }]}>
+          <Selo tipo="atualizado" data={d.atualizadoEm} />
+          <a className="mkp-link" href={comP(`/indicadores/metodologia`, p)}>Como lemos cada campanha</a>
+        </TopoSecao>
+        <Abertura resposta={maior ? {
+          rotulo: 'Maior bônus no ar', antes: 'até', numero: pct(maior.vigente!.bonus), marca: <LogoPar p={maior} />,
+          titulo: <a href={href(maior)}><NomePar p={maior} /></a>,
+          apoio: [distanciaDaMedia(maior.vigente!.bonus!, maior.mediaBonus12m) ?? maior.veredito.selo, maior.vigenteAte ? `termina em ${dataCurta(maior.vigenteAte)}` : null].filter(Boolean).join(', '),
+        } : null}>
+        <LinhaDeIndicadores rotulo="Transferências agora">
+          <Indicador rotulo="Pares com bônus no ar" valor={String(todosNoAr.length)} />
+          {maior ? null : <Indicador rotulo="Maior bônus no ar" valor="Nenhum" />}
+          <Indicador rotulo="Chance alta em 30 dias" valor={String(d.pares.filter((x) => !x.vigente && x.proximoBonus30d === 'alta').length)} contexto="estimativa pelo ritmo" />
+          <Indicador rotulo="Pares acompanhados" valor={String(d.pares.length)} />
+        </LinhaDeIndicadores>
+        </Abertura>
+        <Controles
+          acao="/indicadores/transferencias"
+          ocultos={{ proposta: emPrevia() ? p : null, situacao: f.situacao !== 'todos' ? f.situacao : null }}
+          ativos={[f.origem, f.destino, f.ordem !== 'bonus'].filter(Boolean).length}
+          abas={<Situacao f={f} p={p} contagem={contagem} />}
+          campos={(
+            <>
+              <CampoLista id="origem-t" nome="origem" rotulo="De" todos="Todas as origens" valor={f.origem} opcoes={origens.map((x) => ({ valor: x.id, rotulo: x.nome, n: x.pares }))} />
+              <CampoLista id="destino-t" nome="destino" rotulo="Para" todos="Todos os destinos" valor={f.destino} opcoes={destinos.map((x) => ({ valor: x.id, rotulo: x.nome, n: x.pares }))} />
+              <CampoLista id="ordem-t" nome="ordem" rotulo="Ordenar" valor={f.ordem} opcoes={ORD.map((o) => ({ valor: o, rotulo: ROT_ORD[o] }))} />
+            </>
+          )}
+          resultado={<><strong>{lista.length}</strong> {lista.length === 1 ? 'par' : 'pares'}</>}
+          limpar={ativo ? comP(`/indicadores/transferencias`, p) : null}
+        />
         {lista.length === 0 ? <Vazio p={p} /> : null}
-        {noAr.length ? (
-          <Secao id="g-noar" titulo="Vale transferir agora?" sub="Cada bônus no ar comparado com a média do próprio par.">
-            <ul className="mkp-grade">{noAr.map((x) => <CartaoParLn key={x.chave} p={x} href={href(x)} />)}</ul>
+        {listaNoAr.length ? (
+          <Secao id="g-noar" titulo="Vale transferir agora?" sub="Cada bônus no ar comparado com o menor, a média e o maior do próprio par em 12 meses.">
+            <ul className="sec-pares">{listaNoAr.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} grafico={<ReguaMini min={x.minimoBonus12m} media={x.mediaBonus12m} max={x.maiorBonus12m} atual={x.vigente?.bonus ?? null} />} />)}</ul>
           </Secao>
         ) : null}
         {voltam.length ? (
-          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Barra: quanto do intervalo típico do par já passou desde o último bônus. <Selo tipo="estimativa" dica={false} /></>}>
-            <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
+          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>A barra mostra os dias desde o último bônus; o traço marca o intervalo típico do par. {semRitmo.length ? <><a href="#g-semritmo">{semRitmo.length === 1 ? 'Outro par não tem' : `Outros ${semRitmo.length} pares não têm`} intervalo regular</a>. </> : null}<Selo tipo="estimativa" dica={false} /></>}>
+            <BlocoPro recurso="md_previsao"><ul className="sec-pares">{voltam.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} grafico={<TrilhoRitmo x={x} />} />)}</ul></BlocoPro>
           </Secao>
         ) : null}
-        {outros.length ? (
+        {semRitmo.length ? (
+          <Secao id="g-semritmo" titulo={`Sem intervalo regular (${semRitmo.length})`} sub="Já tiveram bônus, mas o histórico recente não confirma de quanto em quanto tempo. Abra um para ver as campanhas registradas.">
+            <ul className="sec-pares">{semRitmo.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} />)}</ul>
+          </Secao>
+        ) : null}
+        {curtos.length ? (
           <Secao id="g-outros" titulo="Histórico ainda curto" sub="Poucas campanhas registradas: mostramos o que existe, sem estimativa.">
-            <ul className="mkp-grade">{outros.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={href(x)} />)}</ul>
+            <ul className="sec-pares">{curtos.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} />)}</ul>
           </Secao>
         ) : null}
         <Parcerias d={d} />

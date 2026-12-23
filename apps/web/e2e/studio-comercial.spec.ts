@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { comFlags, entrar, enviar } from './helpers';
+import { abrirCadastro, comFlags, entrar, enviar } from './helpers';
 
 const erro = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
 const sucesso = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
@@ -44,6 +44,7 @@ test.describe('Comercial (@ln/commercial)', () => {
     await expect(page.getByRole('heading', { name: 'Nenhum lead' })).toBeVisible();
     await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
     await erro(page, /obrigatórios|Entrada inválida/);
+    await expect(page).toHaveURL(/abrir=lead/); // o cadastro recusado volta aberto
 
     await page.getByLabel('Nome', { exact: true }).fill('Maria Souza');
     await page.getByLabel('Empresa').fill('Banco Exemplo');
@@ -52,6 +53,13 @@ test.describe('Comercial (@ln/commercial)', () => {
     await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
     await sucesso(page, 'Lead registrado');
     await expect(page.getByRole('row', { name: /Maria Souza/ })).toContainText('Novo');
+    // já existe lead: o cadastro vem recolhido e, recusado, volta aberto ao lado do aviso
+    await page.goto('/studio/crm');
+    await expect(page.getByLabel('Empresa')).toBeHidden();
+    await abrirCadastro(page, 'Registrar lead');
+    await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
+    await erro(page, /obrigatórios|Entrada inválida/);
+    await expect(page.getByLabel('Empresa')).toBeVisible();
 
     await enviar(page, page.getByRole('button', { name: 'qualificar Maria Souza' }));
     await sucesso(page, 'Lead qualificado.');

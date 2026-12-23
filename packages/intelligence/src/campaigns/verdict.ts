@@ -29,7 +29,8 @@ export function pairVerdict(p: Pick<PairSummary, 'count12m' | 'mean12m' | 'max12
     return { state: 'media', badge: 'Na média', sentence: `Na média: ${num(x)}% é parecido com a média de ${num(mean)}% dos últimos 12 meses.` };
   }
   const gap = p.typicalGapDays, since = p.daysSinceLast;
-  const tail = gap != null && since != null ? ` Este par costuma ter bônus a cada ${dias(gap)}; o último começou há ${dias(since)}.` : '';
+  // O intervalo só descreve o par enquanto o histórico recente o confirma: passado mais de 3 vezes sem bônus, fica só o fato.
+  const tail = gap == null || since == null ? '' : since > 3 * gap ? ` O último bônus começou há ${dias(since)}.` : ` Este par costuma ter bônus a cada ${dias(gap)}; o último começou há ${dias(since)}.`;
   return { state: 'sem_campanha', badge: 'Sem campanha agora', sentence: `Sem campanha neste par agora.${tail}` };
 }
 

@@ -154,6 +154,9 @@ export default async function MidiaKitPage() {
 
       <section id="cobertura" className="pt-section" aria-labelledby="mk-cob">
         <h2 id="mk-cob">01 · Cobertura</h2>
+        {/* Os números já abrem a página; aqui fica a procedência de cada um. Sem números no topo, o bloco nasce aberto. */}
+        <details className="pt-fold pt-mk-origem" open={destaques.length < 2}>
+        <summary>De onde vêm estes números</summary>
         <div className="pt-metrics">
           {cards.map((c) => (
             <div className="pt-metric" key={c.key} data-testid={`coverage-${c.key}`} data-mock={c.mock ? 'true' : 'false'}>
@@ -172,6 +175,7 @@ export default async function MidiaKitPage() {
             </div>
           ))}
         </div>
+        </details>
         <ScrollRegion label="Editorias do portal e escopo">
           <table className="pt-table">
             <thead><tr><th>Editoria</th><th>Escopo</th></tr></thead>

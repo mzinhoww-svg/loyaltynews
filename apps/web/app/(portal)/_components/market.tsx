@@ -3,6 +3,7 @@
 import { diaSP } from '../_lib/dia-sp';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 
 export const numTxt = (v: number): string => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
@@ -77,7 +78,7 @@ export function CartaoPar({ p, agora }: { p: ParPublico; agora: string }) {
           {p.vigenteAte ? `até ${diaMes(p.vigenteAte)} · ` : ''}
           {p.mediaBonus12m !== null ? `média ${numTxt(p.mediaBonus12m)}% · ` : ''}
           {p.campanhas12m} em 12 meses
-          {!p.vigente && p.intervaloDias ? ` · costuma voltar a cada ${p.intervaloDias} dias` : ''}
+          {!p.vigente && ritmoVale(p) ? ` · costuma voltar a cada ${p.intervaloDias} ${p.intervaloDias === 1 ? 'dia' : 'dias'}` : ''}
           {!p.vigente && p.proximoBonus30d ? ` · chance ${p.proximoBonus30d === 'media' ? 'média' : p.proximoBonus30d} em 30 dias` : ''}
         </span>
       </Link>

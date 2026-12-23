@@ -1,6 +1,7 @@
 // Ícones do Studio: desenhos do Lucide (licença ISC, https://lucide.dev), copiados como SVG para não somar dependência.
 // Usados no menu, no topo e nos cartões, no estilo de Matheus Mongarde (ZapFlow OS, MIT).
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { DESENHOS_LUCIDE, type NomeIconeLn } from '@ln/ui';
 
 const DESENHOS: Record<string, ReactNode> = {
   'painel': <><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></>,
@@ -51,13 +52,23 @@ const DESENHOS: Record<string, ReactNode> = {
   'ok': <><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>,
 };
 
+/** Módulos cujo desenho já existe no conjunto do estilo LN (@ln/ui): sem cópia aqui e sem cair no círculo genérico. */
+const DO_ESTILO_LN: Record<string, NomeIconeLn> = {
+  programas: 'award', marcas: 'badge-check', promocoes: 'calendar-clock', newsletter: 'mail', estudos: 'file-text',
+  webinars: 'presentation', pro: 'star', fornecedores: 'handshake', catalogo: 'columns-3',
+};
+const doEstiloLn = (nome: string): ReactNode => {
+  const n = DO_ESTILO_LN[nome];
+  return n ? DESENHOS_LUCIDE[n].map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs })) : null;
+};
+
 export type NomeIcone = keyof typeof DESENHOS;
 
 /** Ícone decorativo (aria-hidden): o nome acessível fica sempre no texto ao lado. */
 export function Icone({ nome, tamanho = 18, className }: { nome: string; tamanho?: number; className?: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className ? `st-ico ${className}` : 'st-ico'}>
-      {DESENHOS[nome] ?? DESENHOS.padrao}
+      {DESENHOS[nome] ?? doEstiloLn(nome) ?? DESENHOS.padrao}
     </svg>
   );
 }

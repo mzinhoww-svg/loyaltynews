@@ -18,12 +18,12 @@ async function menoresQue44(alvos: Locator): Promise<string[]> {
 }
 
 test.describe('alvos de toque no mobile (P2-4)', () => {
-  test('página 404: "Voltar à página inicial" e "buscar no portal" têm pelo menos 44 px de altura', async ({ page }, info) => {
+  test('página 404: "Voltar à página inicial" e "Buscar no portal" (agora botões) têm pelo menos 44 px de altura', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile');
     const res = await page.goto('/nao-existe-xyz-404');
     expect(res?.status()).toBe(404);
-    const alvos = page.locator('main').getByRole('link', { name: /Voltar à página inicial|buscar no portal/ });
-    expect(await alvos.count()).toBe(2);
+    const alvos = page.locator('main').getByRole('link', { name: /Voltar à página inicial|Buscar no portal/ });
+    await expect(alvos).toHaveCount(2); // espera a página chegar inteira; count() media cedo demais em máquina ocupada
     expect(await menoresQue44(alvos), 'alvos < 44 px na 404').toEqual([]);
   });
 

@@ -14,9 +14,9 @@ export async function ProgramasNaBusca({ q }: { q: string }) {
   const achados = lista.programas.filter((p) => normal(p.nome).includes(t)).slice(0, 4);
   if (achados.length === 0) return null;
   return (
-    <section className="pt-busca-grupo" aria-labelledby="busca-programas" data-testid="busca-programas">
-      <h2 id="busca-programas" className="pt-panel-title">Programas</h2>
-      <ul className="pt-nesta">
+    <section className="lt-programas" aria-labelledby="busca-programas" data-testid="busca-programas">
+      <h2 id="busca-programas">Programas</h2>
+      <ul>
         {achados.map((p) => (
           <li key={p.slug}>
             <Link href={`/programas/${p.slug}`}>

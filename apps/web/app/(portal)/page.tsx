@@ -2,14 +2,15 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroSide } from './_components/HeroSide';
-import { CampanhasHome } from './campanhas/_components/CampanhasHome';
+import { PainelMercado } from './_components/PainelMercado';
+import { UltimasNoticias } from './_components/UltimasNoticias';
 import { Sidebar } from './_components/Sidebar';
 import { ErrorState } from './_components/states';
 import { AdSlot, Arrow, ArticleCard, ArticleGrid, EmptyState, Section } from './_components/ui';
 import { editoriaName } from './_lib/editorias';
 import { eventWhere, isUpcoming, noon } from './_lib/events';
 import { dayOf, formatDate, monthAbbrev } from './_lib/format';
-import { prepareHome } from './_lib/home';
+import { TITULO_DESTAQUES, prepareHome, tituloProprio } from './_lib/home';
 import { jsonLdString } from './_lib/jsonld';
 import { LINKEDIN_URL, PUBLISHER_LD } from './_lib/seo';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITULO, SITE_URL } from './_lib/site';
@@ -73,6 +74,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
   const home = prepareHome(site.home?.blocks ?? []);
   return (
     <>
+      <PainelMercado />
       {!home.hasContent && (
         <div className="pt-section">
           <EmptyState title="Em breve: primeiras matérias">
@@ -81,7 +83,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
         </div>
       )}
       {home.hero && (
-        <Section title={home.hero.title ?? 'Destaques'} id="destaques">
+        <Section title={home.hero.title?.trim() || TITULO_DESTAQUES} id="destaques" tituloProprio={tituloProprio(home.hero.title)}>
           <div className={heroClass(home.hero.articles[0], home.hero.articles.length - 1)}>
             <div className="pt-hero-main">{home.hero.articles[0] && <ArticleCard article={home.hero.articles[0]} size="lg" headingLevel={3} />}</div>
             <HeroSide articles={home.hero.articles.slice(1)} />
@@ -94,18 +96,18 @@ function PublishedHome({ site }: { site: SiteConfig }) {
             {home.sections.map((s) => (
               <Section
                 key={s.id}
+                editoria={s.kind === 'lista_editoria'}
                 id={`bloco-${s.id}`}
                 title={s.title ?? (s.kind === 'lista_editoria' && s.editoriaSlug ? editoriaName(s.editoriaSlug) : s.kind === 'ultimas' ? 'Últimas notícias' : 'Destaques')}
                 href={s.kind === 'lista_editoria' && s.editoriaSlug ? `/editoria/${s.editoriaSlug}` : s.kind === 'ultimas' ? '/noticias' : undefined}
                 moreLabel={s.kind === 'ultimas' ? 'Ver todas' : 'Ver editoria'}
               >
-                <ArticleGrid items={s.articles} cols={3} />
+                {s.kind === 'ultimas' ? <UltimasNoticias items={s.articles} /> : <ArticleGrid items={s.articles} cols={3} hideEditoria={s.kind === 'lista_editoria'} />}
               </Section>
             ))}
           </div>
           <div className="pt-col">
             <Sidebar />
-            <CampanhasHome estilo={{ marginTop: 'var(--ln-space-5)' }} />
             {home.agenda && <PublishedAgenda title={home.agenda.title} events={home.agenda.events} />}
           </div>
         </div>
@@ -186,6 +188,7 @@ async function HomeContent() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       {orgLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(orgLd) }} />}
       <h1 className="pt-sr">{SITE_TITULO}</h1>
+      <PainelMercado />
       <AdSlot slot="topo" />
 
       {!hasContent && (
@@ -218,7 +221,7 @@ async function HomeContent() {
         <div className="pt-col">
           {latestItems.length > 0 && (
             <Section title="Últimas notícias" id="ultimas" href="/noticias" moreLabel="Ver todas">
-              <ArticleGrid items={latestItems} cols={3} />
+              <UltimasNoticias items={latestItems} />
             </Section>
           )}
 
@@ -231,8 +234,8 @@ async function HomeContent() {
           <AdSlot slot="entre-secoes" />
 
           {blocks.map(({ slug, items }) => (
-            <Section key={slug} title={editoriaName(slug)} href={`/editoria/${slug}`} moreLabel="Ver editoria">
-              <ArticleGrid items={items} cols={3} />
+            <Section key={slug} editoria title={editoriaName(slug)} href={`/editoria/${slug}`} moreLabel="Ver editoria">
+              <ArticleGrid items={items} cols={3} hideEditoria />
             </Section>
           ))}
         </div>
@@ -240,7 +243,6 @@ async function HomeContent() {
 
         <div className="pt-col">
           {hasContent && <Sidebar />}
-          <CampanhasHome estilo={hasContent ? { marginTop: 'var(--ln-space-5)' } : undefined} />
           <section className="pt-panel" style={hasContent ? { marginTop: 'var(--ln-space-5)' } : undefined} aria-labelledby="home-agenda">
             <h2 id="home-agenda" className="pt-panel-title">Agenda</h2>
             {upcoming.length ? (

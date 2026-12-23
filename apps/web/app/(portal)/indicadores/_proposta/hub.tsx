@@ -1,14 +1,17 @@
 import { logoDe } from './logos';
 // /indicadores nas três propostas (A painel, B lista compacta, C decisão primeiro). Mesmos dados da tela atual.
 import { Icone, Indicador, LinhaDeIndicadores, Painel, Selo, SeloLogo, EstadoVazio } from '@ln/ui';
+import { ordemRetorno, ritmoVale } from '@/lib/ln/ritmo-par';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import type { CartoesPublicos, MilheiroPublico } from '../../_lib/campanhas';
 import { PageHead } from '../../_components/ui';
+import { Abertura, TopoSecao } from '../../_components/secao/Secao';
+import { distanciaDaMedia } from '@/lib/ln/destaques';
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, type Proposta } from './ativa';
 import {
-  CartaoParLn, Chance, FaixaProposta, dataCurta, diaMes, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, pct, programasDosPares, tomDe,
+  CartaoParLn, FaixaProposta, LinhaDoPar, TrilhoRitmo, dataCurta, diaMes, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, pct, programasDosPares, tomDe,
 } from './pecas';
 
 type Dados = { camp: CampanhasPublicas | null; mil: MilheiroPublico | null; car: CartoesPublicos | null };
@@ -185,29 +188,16 @@ export function HubB({ camp, mil, car }: Dados) {
   );
 }
 
-/** Quanto do intervalo típico já passou desde a última campanha (0 a 1). Só com os dois números do próprio par. */
-export const cicloDe = (x: ParPublico): number | null => (x.intervaloDias && x.diasDesdeUltima !== null ? Math.min(1, x.diasDesdeUltima / x.intervaloDias) : null);
+/** Onde o par sem bônus agora aparece em Transferências: com ritmo confirmado, sem ritmo ou com histórico curto. Null = está no ar. */
+export const retornoDe = (x: ParPublico): 'ritmo' | 'sem_ritmo' | 'curto' | null =>
+  x.vigente ? null : x.veredito.estado === 'aprendendo' ? 'curto' : ritmoVale(x) ? 'ritmo' : 'sem_ritmo';
 
-export function RetornoProvavel({ pares, p }: { pares: ParPublico[]; p: Proposta }) {
-  return (
-    <ul className="mkp-retorno">
-      {pares.map((x) => {
-        const c = cicloDe(x);
-        return (
-          <li key={x.chave}>
-            <LogoPar p={x} />
-            <a href={comP(`/indicadores/transferencias/${x.slug}`, p)}><span className="mkp-linha__nome"><NomePar p={x} /></span></a>
-            <div className="mkp-ciclo" style={{ gridColumn: 2 }}>
-              {c !== null ? <div className="mkp-ciclo__trilho" aria-hidden="true"><span className="mkp-ciclo__feito" style={{ width: `${c * 100}%` }} /></div> : null}
-              <span className="mkp-ciclo__txt">Última há {x.diasDesdeUltima} dias · costuma voltar a cada {x.intervaloDias} dias · média {pct(x.mediaBonus12m)}</span>
-              <Chance c={x.proximoBonus30d} selo={false} />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+const GRUPOS = [
+  { id: 'bom', titulo: 'Bom momento', estados: ['bom', 'recorde'] },
+  { id: 'media', titulo: 'Na média', estados: ['media'] },
+  { id: 'esperar', titulo: 'Pode valer esperar', estados: ['esperar'] },
+  { id: 'curto', titulo: 'Histórico ainda curto', estados: ['aprendendo'] },
+];
 
 export function HubC({ camp, mil, car }: Dados) {
   const p: Proposta = 'c';
@@ -215,57 +205,98 @@ export function HubC({ camp, mil, car }: Dados) {
   const noAr = pares.filter((x) => x.vigente).sort(ordemNoAr);
   const bons = noAr.filter((x) => tomDe(x.veredito.estado) === 'ok');
   const destaque = bons[0] ?? noAr[0] ?? null;
-  const grupos = [
-    { id: 'bom', titulo: 'Bom momento', ps: noAr.filter((x) => x.veredito.estado === 'bom' || x.veredito.estado === 'recorde'), vazio: 'Nenhum bônus acima da média agora.' },
-    { id: 'media', titulo: 'Na média', ps: noAr.filter((x) => x.veredito.estado === 'media'), vazio: 'Nenhum par na média agora.' },
-    { id: 'esperar', titulo: 'Pode valer esperar', ps: noAr.filter((x) => x.veredito.estado === 'esperar'), vazio: 'Nenhum bônus abaixo da média agora.' },
-  ];
+  const grupos = GRUPOS.map((g) => ({ ...g, ps: noAr.filter((x) => g.estados.includes(x.veredito.estado)) })).filter((g) => g.ps.length);
   const voltam = pares
-    .filter((x) => !x.vigente && (x.proximoBonus30d === 'alta' || x.proximoBonus30d === 'media') && cicloDe(x) !== null)
-    .sort((a, b) => (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0))
+    .filter((x) => !x.vigente && (x.proximoBonus30d === 'alta' || x.proximoBonus30d === 'media') && ritmoVale(x))
+    .sort(ordemRetorno)
     .slice(0, 6);
-  const m = maisCitado(mil);
-  const c = car?.cartoes[0];
+  const temRitmo = pares.some((x) => retornoDe(x) === 'ritmo');
+  const mils = (mil?.programas ?? []).slice().sort((a, b) => b.citacoes30d - a.citacoes30d);
+  const m = mils.find((x) => x.mediana7d !== null);
+  const cartoes = car?.cartoes ?? [];
+  const c = cartoes[0];
+  const href = (x: ParPublico) => comP(`/indicadores/transferencias/${x.slug}`, p);
   return (
-    <div className="lnk-tela mkp-tela">
-      {cabecalho(p, camp)}
-      {destaque ? (
-        <section className="mkp-destaque" aria-label="Melhor oportunidade agora">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p className="mkp-destaque__rot">{bons.length ? 'Melhor oportunidade agora' : 'Maior bônus no ar'}</p>
-            <div className="mkp-destaque__par"><LogoPar p={destaque} /><span className="mkp-linha__nome" style={{ fontSize: '1.125rem' }}><NomePar p={destaque} /></span></div>
-            <p className="mkp-destaque__num">{pct(destaque.vigente?.bonus)}</p>
-            <SeloVeredito v={destaque.veredito} grande />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <p className="mkp-destaque__frase">{destaque.veredito.frase}</p>
-            <ReguaMini min={destaque.minimoBonus12m} media={destaque.mediaBonus12m} max={destaque.maiorBonus12m} atual={destaque.vigente?.bonus ?? null} />
-            <a className="mkp-destaque__acao" href={comP(`/indicadores/transferencias/${destaque.slug}`, p)}>Ver histórico do par <Icone nome="arrow-right" tamanho={16} /></a>
-          </div>
-        </section>
-      ) : null}
+    <div className="lnk-tela mkp-tela dd-tela">
+      <FaixaProposta p={p} caminho="/indicadores" />
+      <TopoSecao titulo="Loyalty Market Data" lead="Bônus de transferência, preço do milheiro e cartões que mais pontuam, com fonte e data em cada número." trilha={[{ label: 'Market Data' }]}>
+        {camp ? <Selo tipo="atualizado" data={camp.atualizadoEm} /> : null}
+        <a className="mkp-link" href={comP('/indicadores/metodologia', p)}>Metodologia</a>
+      </TopoSecao>
+      <Abertura resposta={destaque ? {
+        rotulo: bons.length ? 'Melhor oportunidade agora' : 'Maior bônus no ar',
+        antes: destaque.vigente?.bonus != null ? 'até' : undefined,
+        numero: destaque.vigente?.bonus != null ? pct(destaque.vigente.bonus) : 'No ar',
+        marca: <LogoPar p={destaque} />,
+        titulo: <a href={href(destaque)}><NomePar p={destaque} /></a>,
+        apoio: [
+          (destaque.vigente?.bonus != null ? distanciaDaMedia(destaque.vigente.bonus, destaque.mediaBonus12m) : null) ?? destaque.veredito.selo,
+          destaque.vigenteAte ? `termina em ${dataCurta(destaque.vigenteAte)}` : null,
+        ].filter(Boolean).join(', '),
+      } : null}>
+        <LinhaDeIndicadores rotulo="Resumo do mercado">
+          {camp ? <Indicador rotulo="Pares com bônus no ar" valor={String(noAr.length)} contexto={`de ${pares.length} acompanhados`} /> : null}
+          {m ? <Indicador rotulo={`Milheiro ${m.programa}`} valor={brl(m.mediana7d)} contexto="mediana de 7 dias" /> : null}
+          {c ? <Indicador rotulo="Mais pontos por dólar" valor={c.pontosPorDolar.toLocaleString('pt-BR')} contexto={`${c.emissor} ${c.cartao}`} /> : null}
+        </LinhaDeIndicadores>
+      </Abertura>
 
-      <Secao id="decisao" titulo="Vale transferir agora?" sub={`${noAr.length} pares com bônus no ar, separados pela comparação com a média do próprio par.`}>
-        <div className="mkp-colunas">
-          {grupos.map((g) => (
-            <div key={g.id} className="mkp-coluna">
-              <div className="mkp-coluna__cab"><h3>{g.titulo}</h3><span className="mkp-chips__n">({g.ps.length})</span></div>
-              {g.ps.length ? <ul className="mkp-grade">{g.ps.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul> : <p className="mkp-vazio-mini">{g.vazio}</p>}
-            </div>
-          ))}
-        </div>
+      <Secao id="decisao" titulo="Vale transferir agora?" sub={noAr.length ? 'Cada bônus no ar comparado com o menor, a média e o maior do próprio par em 12 meses.' : undefined} acao={noAr.length ? <a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Ver os {pares.length} pares</a> : null}>
+        {!camp ? (
+          <EstadoVazio titulo="Campanhas indisponíveis no momento">Não foi possível ler as campanhas agora. Tente de novo em alguns minutos.</EstadoVazio>
+        ) : !noAr.length ? (
+          <EstadoVazio
+            titulo="Nenhuma transferência bonificada no ar"
+            acao={temRitmo
+              ? <a className="lnk-btn lnk-btn--quieto" href={`${comP('/indicadores/transferencias', p)}#g-voltam`}>Ver quando costuma voltar</a>
+              : <a className="lnk-btn lnk-btn--quieto" href={comP('/indicadores/transferencias', p)}>Ver todos os pares</a>}
+          >
+            {temRitmo ? 'Veja há quantos dias foi o último bônus de cada par e o intervalo típico entre eles.' : 'O histórico de cada par continua disponível.'}
+          </EstadoVazio>
+        ) : grupos.map((g) => (
+          <div key={g.id}>
+            {grupos.length > 1 || g.id === 'curto' ? <h3 className="sec-grupo__t">{g.titulo} <span>({g.ps.length})</span></h3> : null}
+            <ul className="sec-pares">{g.ps.map((x) => <LinhaDoPar key={x.chave} x={x} nivel={grupos.length > 1 || g.id === 'curto' ? 4 : 3} href={href(x)} grafico={<ReguaMini min={x.minimoBonus12m} media={x.mediaBonus12m} max={x.maiorBonus12m} atual={x.vigente?.bonus ?? null} />} />)}</ul>
+          </div>
+        ))}
       </Secao>
 
       {voltam.length ? (
-        <Secao id="voltam" titulo="Podem voltar em breve" selo={<SeloPremium recurso="md_previsao" />} sub={<>Pares sem bônus agora, pelo ritmo dos últimos 24 meses. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={comP('/indicadores/transferencias', p)}>Todos os pares <Icone nome="arrow-right" tamanho={16} /></a>}>
-          <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
+        <Secao id="voltam" titulo="Podem voltar em breve" selo={<SeloPremium recurso="md_previsao" />} sub={<>A barra mostra os dias desde o último bônus; o traço marca o intervalo típico do par. <Selo tipo="estimativa" dica={false} /></>} acao={<a className="mkp-link" href={`${comP('/indicadores/transferencias', p)}#g-voltam`}>Ver todos</a>}>
+          <BlocoPro recurso="md_previsao"><ul className="sec-pares">{voltam.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} grafico={<TrilhoRitmo x={x} />} />)}</ul></BlocoPro>
         </Secao>
       ) : null}
 
-      <LinhaDeIndicadores rotulo="Outros indicadores">
-        <Indicador icone="gauge" rotulo={m ? `Milheiro ${m.programa}` : 'Termômetro do milheiro'} valor={m ? brl(m.mediana7d) : null} contexto="mediana 7 dias" href={comP('/indicadores/milheiro', p)} />
-        <Indicador icone="credit-card" rotulo="Cartões que mais pontuam" valor={c ? `${c.pontosPorDolar.toLocaleString('pt-BR')} pts/US$` : null} contexto={c ? c.emissor : undefined} href={comP('/indicadores/cartoes', p)} />
-      </LinhaDeIndicadores>
+      {mils.length || cartoes.length ? (
+        <div className="dd-duas is-iguais">
+          {mils.length ? (
+            <Secao id="milheiro" titulo="Valor do milheiro" sub="Mediana dos últimos 7 dias nas ofertas do mercado." acao={<a className="mkp-link" href={comP('/indicadores/milheiro', p)}>Ver faixa e tendência</a>}>
+              <ul className="dd-mini">
+                {mils.slice(0, 5).map((x) => (
+                  <li key={x.programa}>
+                    <SeloLogo nome={x.programa} src={logoDe(x.programa)} />
+                    <p><strong>{x.programa}</strong><small>{x.citacoes30d} citações em 30 dias</small></p>
+                    {x.mediana7d !== null ? <b>{brl(x.mediana7d)}</b> : <span className="dd-sem">Sem citação nos últimos 7 dias</span>}
+                  </li>
+                ))}
+              </ul>
+            </Secao>
+          ) : null}
+          {cartoes.length ? (
+            <Secao id="cartoes" titulo="Cartões que mais pontuam" sub="Pontos por dólar gasto no Brasil." acao={<a className="mkp-link" href={comP('/indicadores/cartoes', p)}>Ver os {cartoes.length} cartões</a>}>
+              <ul className="dd-mini">
+                {cartoes.slice(0, 5).map((x) => (
+                  <li key={`${x.emissor}${x.cartao}`}>
+                    <SeloLogo nome={x.emissor} src={logoDe(x.emissor)} />
+                    <p><strong>{x.emissor} {x.cartao}</strong><small>{x.programa}</small></p>
+                    <b>{x.pontosPorDolar.toLocaleString('pt-BR')} <small>por US$</small></b>
+                  </li>
+                ))}
+              </ul>
+            </Secao>
+          ) : null}
+        </div>
+      ) : null}
       {rodape(p)}
     </div>
   );

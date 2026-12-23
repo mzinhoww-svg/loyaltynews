@@ -6,7 +6,7 @@ import { EventRow } from '../../_components/EventRow';
 import { ListaMaterias } from '../../_components/ListaMaterias';
 import { WithSidebar } from '../../_components/Sidebar';
 import { ErrorState } from '../../_components/states';
-import { Arrow, MockTag, PageHead, Section } from '../../_components/ui';
+import { MockTag, PageHead, Section } from '../../_components/ui';
 import { materiasDoEvento } from '../../_lib/acervo';
 import { descricaoEvento, eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
 import { jsonLdString } from '../../_lib/jsonld';
@@ -70,50 +70,29 @@ export default async function EventPage({ params }: Props) {
     ...(ev.organizer ? { organizer: { '@type': 'Organization', name: ev.organizer } } : {}),
     ...(ev.officialUrl ? { url: ev.officialUrl } : {}),
   };
-  const row = { margin: 0 } as const;
   return (
-    <>
+    <div className="lt lt-evento">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(trilhaLd([{ label: 'Agenda', href: '/agenda' }, { label: ev.title }])) }} />
-      <PageHead title={ev.title} crumbs={[{ label: 'Agenda', href: '/agenda' }, { label: ev.title }]} />
+      <PageHead title={ev.title} lead={resumoEvento(ev)} crumbs={[{ label: 'Agenda', href: '/agenda' }, { label: ev.title }]} />
+      {ev.mock && <p className="lt-evento__nota"><MockTag /> Evento sintético de teste.</p>}
+      {ev.status === 'cancelado' && <p className="lt-evento__nota"><strong className="pt-state">Evento cancelado</strong></p>}
+      {ev.sponsored && <p className="lt-evento__nota"><span className="pt-sponsored" data-testid="event-sponsored">Patrocinado</span> Evento patrocinado: o patrocínio não influencia a seleção editorial.</p>}
+      <div className="lt-evento__faixa">
+        <dl>
+          <div><dt>Quando</dt><dd><time dateTime={ev.startsAt}>{eventWhen(ev)}</time></dd></div>
+          <div><dt>Onde</dt><dd>{eventWhere(ev)}</dd></div>
+          {ev.organizer && <div><dt>Organizador</dt><dd>{ev.organizer}</dd></div>}
+          {ev.priceNote && <div><dt>Preço</dt><dd>{ev.priceNote}</dd></div>}
+          {ev.sourceUrl && <div><dt>Fonte</dt><dd><a href={ev.sourceUrl} rel="noopener noreferrer" target="_blank">Fonte da informação</a></dd></div>}
+        </dl>
+        <p className="lt-evento__acoes">
+          {ev.officialUrl && <a className="lnk-btn lnk-btn--acao" href={ev.officialUrl} rel="noopener noreferrer" target="_blank">Página oficial do evento</a>}
+          <a className="lnk-btn lnk-btn--quieto" href={`/agenda/${encodeURIComponent(ev.slug)}/ics`}>Adicionar ao calendário (.ics)</a>
+        </p>
+      </div>
       <WithSidebar>
         <div>
-          {ev.mock && <p><MockTag /> Evento sintético de teste.</p>}
-          {ev.status === 'cancelado' && <p className="pt-state">Evento cancelado</p>}
-          {ev.sponsored && <p><span className="pt-sponsored" data-testid="event-sponsored">Patrocinado</span> Evento patrocinado: o patrocínio não influencia a seleção editorial.</p>}
-          <p className="pt-article-sub">{resumoEvento(ev)}</p>
-          <dl className="pt-panel" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 18px' }}>
-            <dt>Quando</dt>
-            <dd style={row}><time dateTime={ev.startsAt}>{eventWhen(ev)}</time></dd>
-            <dt>Onde</dt>
-            <dd style={row}>{eventWhere(ev)}</dd>
-            {ev.organizer && (
-              <>
-                <dt>Organizador</dt>
-                <dd style={row}>{ev.organizer}</dd>
-              </>
-            )}
-            {ev.priceNote && (
-              <>
-                <dt>Preço</dt>
-                <dd style={row}>{ev.priceNote}</dd>
-              </>
-            )}
-            {ev.sourceUrl && (
-              <>
-                <dt>Fonte</dt>
-                <dd style={row}><a href={ev.sourceUrl} rel="noopener noreferrer" target="_blank" className="pt-more" style={{ textDecoration: 'underline' }}>Fonte da informação</a></dd>
-              </>
-            )}
-          </dl>
-          <p className="pt-botoes" style={{ marginTop: 16 }}>
-            {ev.officialUrl && (
-              <>
-                <a className="ln-btn ln-btn--primary" href={ev.officialUrl} rel="noopener noreferrer" target="_blank">Página oficial do evento</a>{' '}
-              </>
-            )}
-            <a className="ln-btn ln-btn--ghost" href={`/agenda/${encodeURIComponent(ev.slug)}/ics`}>Adicionar ao calendário (.ics)</a>
-          </p>
           {materias.length > 0 && (
             <Section title="Leia também" id="materias-do-evento">
               <ListaMaterias itens={materias} />
@@ -121,14 +100,14 @@ export default async function EventPage({ params }: Props) {
           )}
           {outros.length > 0 && (
             <Section title="Outros eventos" id="outros-eventos">
-              <ul className="pt-list" style={{ gap: 0 }}>
-                {outros.map((e) => <EventRow key={e.slug} ev={e} />)}
+              <ul className="lnk-lista-camp">
+                {outros.map((e) => <EventRow key={e.slug} ev={e} ln />)}
               </ul>
             </Section>
           )}
-          <p><Link href="/agenda" className="pt-more"><Arrow direcao="esquerda" /> Voltar à agenda</Link></p>
+          <p className="lt-volta"><Link href="/agenda" className="pt-more">Voltar à agenda</Link></p>
         </div>
       </WithSidebar>
-    </>
+    </div>
   );
 }
