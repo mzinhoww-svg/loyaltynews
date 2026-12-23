@@ -1,9 +1,9 @@
 import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import { EventosLn } from '../_components/EventosLn';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Breadcrumb, EstadoVazio, Selo, SeloExemplo, TabelaComparativa } from '@ln/ui';
+import { EstadoVazio, Selo, SeloExemplo, SeloLogo, TabelaComparativa } from '@ln/ui';
+import { TopoSecao } from '../../_components/secao/Secao';
 import { lerListaProgramas, programasDeExemplo, programasLigados } from '../../_lib/programas';
 import { MAX_COMPARAR, dataCurta, lerComparar, montarComparacao, type ProgramaPublico } from '@/lib/ln/programas';
 
@@ -36,37 +36,35 @@ export default async function CompararPage({ searchParams }: Props) {
   const secoes = [...new Set(linhas.map((l) => l.secao))].map((titulo) => ({ titulo, linhas: linhas.filter((l) => l.secao === titulo).map((l) => ({ rotulo: l.rotulo, valores: l.valores })) }));
   secoes.push({ titulo: 'Fontes', linhas: [{ rotulo: 'Atualizado em', valores: ps.map((p) => dataCurta(p.verificadoEm)) }] });
   return (
-    <div data-estilo="ln" className="lnk-tela">
-      <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: 'Comparar' }]} />
-      <h1 style={{ margin: 0 }}>Comparar programas</h1>
-      <EventosLn evento="comparacao_vista" props={{ program_slugs: ps.map((p) => p.slug).join(','), n: ps.length }} />
-      <div className="lnk-linha" style={{ gap: 8 }}>
+    <div data-estilo="ln" className="lnk-tela dd-tela">
+      <TopoSecao titulo="Comparar programas" lead="Clube, regras, parceiros e validade lado a lado, em até 4 programas." trilha={[{ label: 'Programas', href: '/programas' }, { label: 'Comparar' }]}>
         {ps.length ? <Selo tipo="atualizado" data={ps.map((p) => p.verificadoEm).sort()[0]!} /> : null}
         {programasDeExemplo() ? <SeloExemplo /> : null}
-      </div>
+      </TopoSecao>
+      <EventosLn evento="comparacao_vista" props={{ program_slugs: ps.map((p) => p.slug).join(','), n: ps.length }} />
       {ps.length < 2 ? (
         <EstadoVazio titulo="Escolha pelo menos 2 programas" acao={<a className="lnk-btn lnk-btn--acao" href="/programas">Escolher na lista</a>}>
-          Marque &quot;Comparar&quot; em até 4 programas na lista e volte aqui.
+          {ps[0] ? `${ps[0].nome} já está na comparação. Toque em mais um programa abaixo.` : 'Toque nos programas abaixo ou marque "Comparar" na lista de programas.'}
         </EstadoVazio>
       ) : (
         <>
-          <div className="lnk-linha" style={{ gap: 12, justifyContent: 'space-between' }}>
+          <div className="lnk-linha">
             <a className={dif ? 'lnk-chip is-ativo' : 'lnk-chip'} aria-current={dif ? 'true' : undefined} href={url(sel, !dif)} data-ln-evento="so_diferencas_alternado" data-ln-props={JSON.stringify({ ativo: !dif })}>Mostrar só diferenças</a>
-            <p className="lnk-ajuda" style={{ margin: 0 }}>Role a tabela para o lado no celular. A primeira coluna fica fixa.</p>
+            <p className="lnk-ajuda dd-dica">Role a tabela para o lado no celular. A primeira coluna fica fixa.</p>
           </div>
-          <TabelaComparativa
+          <div className="dd-comp"><TabelaComparativa
             legenda={`Comparação entre ${ps.map((p) => p.nome).join(', ')}`}
             soDiferencas={dif}
             colunas={ps.map((p) => ({ id: p.slug, nome: p.nome, logo: logoDoCadastro(p), href: `/programas/${p.slug}`, removerHref: url(sel.filter((s) => s !== p.slug), dif) }))}
             secoes={secoes}
-          />
+          /></div>
         </>
       )}
       {ps.length < MAX_COMPARAR && faltam.length ? (
-        <section aria-labelledby="adicionar" className="lnk-pilha" style={{ gap: 8 }}>
-          <h2 id="adicionar" style={{ fontSize: '1.125rem', margin: 0 }}>Adicionar programa</h2>
-          <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
-            {faltam.map((p) => <li key={p.slug}><a className="lnk-chip" href={url([...sel, p.slug], dif)}>+ {p.nome}</a></li>)}
+        <section aria-labelledby="adicionar" className="dd-adicionar">
+          <h2 id="adicionar">Adicionar programa</h2>
+          <ul className="dd-chips">
+            {faltam.map((p) => <li key={p.slug}><a className="lnk-chip" href={url([...sel, p.slug], dif)}><SeloLogo nome={p.nome} src={logoDoCadastro(p)} />{p.nome}<span aria-hidden="true">+</span></a></li>)}
           </ul>
         </section>
       ) : null}
