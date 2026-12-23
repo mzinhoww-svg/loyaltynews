@@ -16,11 +16,11 @@
 
 /* ============================== 1. Tokens ============================== */
 [data-estilo='ln'] {
-  --fundo: #f4f6f5;
+  --fundo: #ffffff;
   --superficie: #ffffff;
-  --rebaixo: #edf1f0;
+  --rebaixo: #f1f5f3;
   --hover: #e6ecea;
-  --linha: #e0e6e4;
+  --linha: #d9e1de;
   --linha-forte: #7d8a87;
   --tinta-1: #101c1c;
   --tinta-2: #364544;
@@ -52,17 +52,18 @@
   --pastel-azul-soft: #e3edfb;
   --pastel-azul-ink: #1c4d8d;
 
-  --raio-controle: 12px;
-  --raio-card: 20px;
-  --raio-painel: 26px;
+  --raio-controle: 8px;
+  --raio-card: 12px;
+  --raio-painel: 16px;
   --raio-pilula: 999px;
-  --sombra-card: 0 1px 2px rgba(16, 28, 28, 0.04), 0 18px 40px -24px rgba(16, 28, 28, 0.18);
+  --sombra-card: none; /* cartão parado não levanta: quem separa é a linha. Sombra só no que flutua */
   --sombra-elevada: 0 2px 6px rgba(16, 28, 28, 0.06), 0 24px 48px -20px rgba(16, 28, 28, 0.25);
   --sombra-flutuante: 0 8px 24px rgba(16, 28, 28, 0.12), 0 40px 80px -24px rgba(16, 28, 28, 0.35);
   --mov-rapido: 160ms;
   --mov-medidor: 700ms;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fonte-ln: var(--ln-font-jakarta, 'Plus Jakarta Sans Variable'), 'Plus Jakarta Sans', var(--ln-font-inter, 'Inter Variable'), Arial, sans-serif;
+  --fonte-titulo: var(--ln-font-serifa, 'Source Serif 4'), Georgia, 'Noto Serif', serif; /* só títulos; corpo e interface em --fonte-ln */
   --coluna-dados: 1280px;
   --coluna-leitura: 720px;
 }
@@ -104,7 +105,7 @@
   --pastel-lilas-ink: #cdb8f5;
   --pastel-azul-soft: #142539;
   --pastel-azul-ink: #a9c8f5;
-  --sombra-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+  --sombra-card: none;
   --sombra-elevada: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
   --sombra-flutuante: 0 8px 24px rgba(0, 0, 0, 0.4), 0 40px 80px -24px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
@@ -576,19 +577,19 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 .lnk-secao { border-top: 1px solid var(--linha); padding-top: 16px; display: grid; gap: 12px; }
 .lnk-secao:first-child { border-top: 0; padding-top: 0; }
 .lnk-secao > h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-.lnk-fontes { display: grid; gap: 8px; padding: 12px; border-radius: var(--raio-12); background: var(--rebaixo); }
+.lnk-fontes { display: grid; gap: 8px; padding: 12px; border-radius: var(--raio-controle); background: var(--rebaixo); }
 .lnk-fontes__titulo { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); }
 .lnk-fontes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .lnk-fontes li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.875rem; }
 .lnk-fontes.is-faltando { outline: 1px dashed var(--alerta); }
 .lnk-barra-acoes { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-  padding: 12px 16px; border-radius: var(--raio-20); background: var(--superficie); border: 1px solid var(--linha); box-shadow: var(--sombra-2, 0 8px 24px rgba(16, 28, 28, 0.12)); }
+  padding: 12px 16px; border-radius: var(--raio-card); background: var(--superficie); border: 1px solid var(--linha); box-shadow: var(--sombra-2, 0 8px 24px rgba(16, 28, 28, 0.12)); }
 .lnk-grade-marcas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.lnk-marca-card { display: grid; gap: 8px; justify-items: start; padding: 14px; border-radius: var(--raio-20); background: var(--superficie); border: 1px solid var(--linha); color: inherit; text-decoration: none; }
+.lnk-marca-card { display: grid; gap: 8px; justify-items: start; padding: 14px; border-radius: var(--raio-card); background: var(--superficie); border: 1px solid var(--linha); color: inherit; text-decoration: none; }
 .lnk-marca-card:hover { border-color: var(--linha-forte); }
 .lnk-marca-card.is-ativo { outline: 2px solid var(--acao); outline-offset: 1px; }
 .lnk-previa-logo { display: flex; gap: 12px; flex-wrap: wrap; }
-.lnk-previa-logo__fundo { display: grid; place-items: center; width: 132px; height: 96px; border-radius: var(--raio-12); border: 1px solid var(--linha); background: #ffffff; }
+.lnk-previa-logo__fundo { display: grid; place-items: center; width: 132px; height: 96px; border-radius: var(--raio-controle); border: 1px solid var(--linha); background: #ffffff; }
 .lnk-previa-logo__fundo.is-escuro { background: #0d1211; border-color: #2b3533; }
 .lnk-previa-logo__fundo img { max-width: 80%; max-height: 70%; object-fit: contain; }
 .lnk-linha-tempo { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--linha); display: grid; gap: 16px; }
@@ -609,11 +610,11 @@ textarea.lnk-entrada { min-height: 96px; resize: vertical; }
 .lnk-detalhes > summary::-webkit-details-marker { display: none; }
 .lnk-detalhes[open] > summary { margin-bottom: 12px; }
 .lnk-lista-camp { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.lnk-previsao { display: grid; gap: 10px; padding: 16px; border-radius: var(--raio-20); background: var(--rebaixo); }
+.lnk-previsao { display: grid; gap: 10px; padding: 16px; border-radius: var(--raio-card); background: var(--rebaixo); }
 .lnk-previsao__linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 .lnk-cal { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
 .lnk-cal th { font-size: 0.75rem; font-weight: 600; color: var(--tinta-2); text-align: left; padding: 0 6px; }
-.lnk-cal td { vertical-align: top; height: 96px; padding: 6px; border-radius: var(--raio-12); background: var(--superficie); border: 1px solid var(--linha); }
+.lnk-cal td { vertical-align: top; height: 96px; padding: 6px; border-radius: var(--raio-controle); background: var(--superficie); border: 1px solid var(--linha); }
 .lnk-cal td.is-vazio { background: transparent; border-color: transparent; }
 .lnk-cal td.is-hoje { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
 .lnk-cal__dia { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--tinta-2); margin-bottom: 4px; }

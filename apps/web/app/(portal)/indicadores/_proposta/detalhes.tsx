@@ -196,7 +196,7 @@ export function CartoesProposta({ p, d, programa = '' }: { p: Proposta; d: Carto
         <div role="group" aria-label="Programa de pontos do cartão" className="mkp-chips">
           <ChipLink href={hrefProg('')} ativo={!programa}>Todos ({todos.length})</ChipLink>
           {progs.map(([nome, n]) => (
-            <a key={nome} href={hrefProg(programa === nome ? '' : nome)} className={`lnk-chip${programa === nome ? ' is-ativo' : ''}`} aria-pressed={programa === nome}>
+            <a key={nome} href={hrefProg(programa === nome ? '' : nome)} className={`lnk-chip${programa === nome ? ' is-ativo' : ''}`} aria-current={programa === nome ? 'true' : undefined}>
               <SeloLogo nome={nome} src={logoDe(nome)} />{nome}<span className="mkp-chips__n">{n}</span>
             </a>
           ))}

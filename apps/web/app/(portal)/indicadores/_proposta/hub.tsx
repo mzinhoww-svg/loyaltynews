@@ -188,23 +188,34 @@ export function HubB({ camp, mil, car }: Dados) {
 /** Quanto do intervalo típico já passou desde a última campanha (0 a 1). Só com os dois números do próprio par. */
 export const cicloDe = (x: ParPublico): number | null => (x.intervaloDias && x.diasDesdeUltima !== null ? Math.min(1, x.diasDesdeUltima / x.intervaloDias) : null);
 
+/**
+ * O intervalo típico só descreve o par enquanto o histórico recente o confirma. Quando já passou mais de três vezes o intervalo sem bônus
+ * (ex.: "a cada 3 dias", última há 75), o ritmo mudou e a frase "costuma voltar" seria falsa.
+ */
+export const ritmoVale = (x: ParPublico): boolean => Boolean(x.intervaloDias && x.diasDesdeUltima !== null && x.diasDesdeUltima <= 3 * x.intervaloDias);
+
+/** Primeiro os pares com ritmo confirmado, do mais perto do intervalo típico para o mais longe; por fim os que perderam o ritmo. */
+export const ordemRetorno = (a: ParPublico, b: ParPublico): number => Number(ritmoVale(b)) - Number(ritmoVale(a)) || (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0);
+
+const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+
 export function RetornoProvavel({ pares, p }: { pares: ParPublico[]; p: Proposta }) {
   return (
     <ul className="mkp-retorno">
-      {pares.map((x) => {
-        const c = cicloDe(x);
-        return (
+      {pares.map((x) => (
           <li key={x.chave}>
             <LogoPar p={x} />
             <a href={comP(`/indicadores/transferencias/${x.slug}`, p)}><span className="mkp-linha__nome"><NomePar p={x} /></span></a>
-            <div className="mkp-ciclo" style={{ gridColumn: 2 }}>
-              {c !== null ? <div className="mkp-ciclo__trilho" aria-hidden="true"><span className="mkp-ciclo__feito" style={{ width: `${c * 100}%` }} /></div> : null}
-              <span className="mkp-ciclo__txt">Última há {x.diasDesdeUltima} dias · costuma voltar a cada {x.intervaloDias} dias · média {pct(x.mediaBonus12m)}</span>
+            <div className="mkp-ciclo">
+              <span className="mkp-ciclo__txt">
+                {x.diasDesdeUltima !== null ? `Última há ${dias(x.diasDesdeUltima)}` : null}
+                {ritmoVale(x) ? ` · costuma voltar a cada ${dias(x.intervaloDias!)}` : ' · sem intervalo regular nos últimos meses'}
+                {x.mediaBonus12m !== null ? ` · média ${pct(x.mediaBonus12m)}` : null}
+              </span>
               <Chance c={x.proximoBonus30d} selo={false} />
             </div>
           </li>
-        );
-      })}
+      ))}
     </ul>
   );
 }
@@ -216,13 +227,13 @@ export function HubC({ camp, mil, car }: Dados) {
   const bons = noAr.filter((x) => tomDe(x.veredito.estado) === 'ok');
   const destaque = bons[0] ?? noAr[0] ?? null;
   const grupos = [
-    { id: 'bom', titulo: 'Bom momento', ps: noAr.filter((x) => x.veredito.estado === 'bom' || x.veredito.estado === 'recorde'), vazio: 'Nenhum bônus acima da média agora.' },
-    { id: 'media', titulo: 'Na média', ps: noAr.filter((x) => x.veredito.estado === 'media'), vazio: 'Nenhum par na média agora.' },
-    { id: 'esperar', titulo: 'Pode valer esperar', ps: noAr.filter((x) => x.veredito.estado === 'esperar'), vazio: 'Nenhum bônus abaixo da média agora.' },
+    { id: 'bom', titulo: 'Bom momento', ps: noAr.filter((x) => x.veredito.estado === 'bom' || x.veredito.estado === 'recorde') },
+    { id: 'media', titulo: 'Na média', ps: noAr.filter((x) => x.veredito.estado === 'media') },
+    { id: 'esperar', titulo: 'Pode valer esperar', ps: noAr.filter((x) => x.veredito.estado === 'esperar') },
   ];
   const voltam = pares
-    .filter((x) => !x.vigente && (x.proximoBonus30d === 'alta' || x.proximoBonus30d === 'media') && cicloDe(x) !== null)
-    .sort((a, b) => (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0))
+    .filter((x) => !x.vigente && (x.proximoBonus30d === 'alta' || x.proximoBonus30d === 'media') && ritmoVale(x))
+    .sort(ordemRetorno)
     .slice(0, 6);
   const m = maisCitado(mil);
   const c = car?.cartoes[0];
@@ -245,12 +256,12 @@ export function HubC({ camp, mil, car }: Dados) {
         </section>
       ) : null}
 
-      <Secao id="decisao" titulo="Vale transferir agora?" sub={`${noAr.length} pares com bônus no ar, separados pela comparação com a média do próprio par.`}>
-        <div className="mkp-colunas">
-          {grupos.map((g) => (
+      <Secao id="decisao" titulo="Vale transferir agora?" sub={`${noAr.length} ${noAr.length === 1 ? 'par' : 'pares'} com bônus no ar, ${noAr.length === 1 ? 'comparado' : 'separados pela comparação'} com a média do próprio par.`}>
+        <div className="mkp-colunas" style={{ ['--mkp-colunas' as string]: Math.max(2, grupos.filter((g) => g.ps.length).length) }}>
+          {grupos.filter((g) => g.ps.length).map((g) => (
             <div key={g.id} className="mkp-coluna">
               <div className="mkp-coluna__cab"><h3>{g.titulo}</h3><span className="mkp-chips__n">({g.ps.length})</span></div>
-              {g.ps.length ? <ul className="mkp-grade">{g.ps.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul> : <p className="mkp-vazio-mini">{g.vazio}</p>}
+              <ul className="mkp-grade">{g.ps.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul>
             </div>
           ))}
         </div>

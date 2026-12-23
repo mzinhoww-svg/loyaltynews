@@ -166,7 +166,7 @@ describe('fontes reserva (CLS)', () => {
     const css = readFileSync(resolve(app, 'fonts/reserva.css'), 'utf8');
     const layout = readFileSync(resolve(app, 'layout.tsx'), 'utf8');
     const nomes = [...layout.matchAll(/'(LN \w+ Reserva(?: Android)?)'/g)].map((m) => m[1]);
-    expect(nomes).toHaveLength(4);
+    expect(nomes).toHaveLength(6);
     expect(layout).toContain("import './fonts/reserva.css'");
     for (const n of nomes) expect(css).toMatch(new RegExp(`font-family: '${n}';\\s+src: local\\([^;]+;\\s+size-adjust: [\\d.]+%; ascent-override`));
   });

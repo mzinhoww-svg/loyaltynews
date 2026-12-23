@@ -9,6 +9,8 @@ import '@ln/ui/estilo-ln.css';
 import './telas-ln.css';
 // Filtros num padrão único (contraste AAA, uma linha que rola no celular, estado na URL): classes lnf-*.
 import './filtros-ln.css';
+// Títulos em serifa, listas no lugar de cards e cantos discretos (23/12): por último, vence as anteriores.
+import './edicao-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

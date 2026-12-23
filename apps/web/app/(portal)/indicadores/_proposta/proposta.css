@@ -135,7 +135,7 @@
 :root[data-theme='dark'] .mkp-destaque { background: #1f4d4a; }
 
 .mkp-colunas { display: grid; gap: 16px; }
-@media (min-width: 900px) { .mkp-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .mkp-colunas { grid-template-columns: repeat(var(--mkp-colunas, 3), minmax(0, 1fr)); } } /* só os grupos com pares entram */
 .mkp-coluna { display: flex; flex-direction: column; gap: 10px; }
 .mkp-coluna__cab { display: flex; align-items: center; gap: 8px; }
 .mkp-coluna__cab h3 { margin: 0; font-size: 1rem; font-weight: 700; }

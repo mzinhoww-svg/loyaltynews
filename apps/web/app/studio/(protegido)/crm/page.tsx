@@ -190,7 +190,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
               {rotulo(ESTAGIO, c.stage)} ({c.items.length})
             </h3>
             {c.items.length === 0 ? (
-              <p className="st-hint">Vazio.</p>
+              <p className="st-hint">Nenhuma oportunidade nesta etapa.</p>
             ) : (
               c.items.map((o) => (
                 <div key={o.id} style={{ marginBottom: 10 }}>

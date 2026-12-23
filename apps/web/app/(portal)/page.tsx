@@ -94,6 +94,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
             {home.sections.map((s) => (
               <Section
                 key={s.id}
+                editoria={s.kind === 'lista_editoria'}
                 id={`bloco-${s.id}`}
                 title={s.title ?? (s.kind === 'lista_editoria' && s.editoriaSlug ? editoriaName(s.editoriaSlug) : s.kind === 'ultimas' ? 'Últimas notícias' : 'Destaques')}
                 href={s.kind === 'lista_editoria' && s.editoriaSlug ? `/editoria/${s.editoriaSlug}` : s.kind === 'ultimas' ? '/noticias' : undefined}
@@ -231,7 +232,7 @@ async function HomeContent() {
           <AdSlot slot="entre-secoes" />
 
           {blocks.map(({ slug, items }) => (
-            <Section key={slug} title={editoriaName(slug)} href={`/editoria/${slug}`} moreLabel="Ver editoria">
+            <Section key={slug} editoria title={editoriaName(slug)} href={`/editoria/${slug}`} moreLabel="Ver editoria">
               <ArticleGrid items={items} cols={3} />
             </Section>
           ))}

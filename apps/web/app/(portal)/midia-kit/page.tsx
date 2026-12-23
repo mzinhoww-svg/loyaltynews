@@ -138,7 +138,6 @@ export default async function MidiaKitPage() {
         <p className="pt-mk-nota">
           {coletaCobertura ? `Números do CMS, coletados em ${formatDateTime(coletaCobertura)}. ` : ''}
           {MOSTRAR_AUDIENCIA ? 'Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. ' : ''}
-          Sem métricas inventadas.
         </p>
       </section>
 
@@ -154,6 +153,9 @@ export default async function MidiaKitPage() {
 
       <section id="cobertura" className="pt-section" aria-labelledby="mk-cob">
         <h2 id="mk-cob">01 · Cobertura</h2>
+        {/* Os números já abrem a página; aqui fica a procedência de cada um. Sem números no topo, o bloco nasce aberto. */}
+        <details className="pt-fold pt-mk-origem" open={destaques.length < 2}>
+        <summary>De onde vêm estes números</summary>
         <div className="pt-metrics">
           {cards.map((c) => (
             <div className="pt-metric" key={c.key} data-testid={`coverage-${c.key}`} data-mock={c.mock ? 'true' : 'false'}>
@@ -172,6 +174,7 @@ export default async function MidiaKitPage() {
             </div>
           ))}
         </div>
+        </details>
         <ScrollRegion label="Editorias do portal e escopo">
           <table className="pt-table">
             <thead><tr><th>Editoria</th><th>Escopo</th></tr></thead>
@@ -222,7 +225,7 @@ export default async function MidiaKitPage() {
         <ul className="pt-mk-publicos">
           {PUBLICOS.map((t) => <li key={t}>{t}</li>)}
         </ul>
-        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil real da audiência será comprovado com dados medidos antes de ser afirmado.</p>
+        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil medido da audiência entra aqui quando houver coleta.</p>
       </section>
 
       <section id="formatos" className="pt-section" aria-labelledby="mk-for">

@@ -1,0 +1,99 @@
+/*
+ * Studio como mesa de trabalho (escolha do dono em 23/12/2026): menu fixo à lateral, visão geral em faixa e linhas, topo compacto no celular.
+ * Carregado depois de mongarde.css, de onde vêm os tokens --mg-*.
+ */
+/* ---------- 1. Visão geral ---------- */
+:root .studio[data-estilo='mongarde'] .st-ola { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 24px; padding: 4px 0 8px; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; }
+:root .studio[data-estilo='mongarde'] .st-ola h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+:root .studio[data-estilo='mongarde'] .st-ola__data { margin: 0 0 4px; }
+:root .studio[data-estilo='mongarde'] .st-ola__frase { margin: 4px 0 0; }
+:root .studio[data-estilo='mongarde'] .st-agora { box-shadow: none; border-radius: 12px; padding: 12px 16px; }
+:root .studio[data-estilo='mongarde'] .st-agora__titulo { margin-bottom: 4px; }
+/* Fila: cinco etapas numa faixa só, na ordem do trabalho */
+:root .studio[data-estilo='mongarde'] .st-bento { gap: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--mg-linha); border-radius: 12px; background: var(--mg-painel); overflow: hidden; }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__cartao { position: relative; gap: 4px; padding: 14px 18px 16px; border: 0; border-left: 1px solid var(--mg-linha); border-radius: 0; box-shadow: none; background: transparent; color: var(--mg-tinta); }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__cartao:first-child { border-left: 0; }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__cartao:hover { background: var(--mg-suave); }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__titulo { font-size: 14px; font-weight: 600; color: var(--mg-tinta); }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__sub { color: var(--mg-cinza); }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__numero { order: -1; margin: 0; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__seta { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: 0; background: none; }
+:root .studio[data-estilo='mongarde'] .st-bento .st-bento__seta svg { display: none; }
+/* Áreas: lista em linhas, no lugar de um cartão por módulo */
+:root .studio[data-estilo='mongarde'] .st-areas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--mg-linha); border-radius: 12px; background: var(--mg-painel); overflow: hidden; margin-bottom: 20px; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-area { display: grid; grid-template-columns: 24px minmax(0, 220px) minmax(0, 1fr) auto; align-items: center; column-gap: 14px; min-height: 48px; padding: 8px 16px; margin: 0; border: 0; border-top: 1px solid var(--mg-linha); border-radius: 0; box-shadow: none; background: transparent; transition: none; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-area:first-child { border-top: 0; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-area:hover { transform: none; background: var(--mg-suave); }
+:root .studio[data-estilo='mongarde'] .st-areas .st-area h4 { margin: 0; line-height: 1.35; font-size: 15px; font-weight: 600; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-area p { margin: 0; line-height: 1.35; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-ico-quadrado { width: 24px; height: 24px; background: none; border: 0; box-shadow: none; }
+@media (max-width: 900px) {
+  :root .studio[data-estilo='mongarde'] .st-ola { grid-template-columns: minmax(0, 1fr); }
+  :root .studio[data-estilo='mongarde'] .st-bento { grid-template-columns: minmax(0, 1fr); }
+  :root .studio[data-estilo='mongarde'] .st-bento .st-bento__cartao { border-left: 0; border-top: 1px solid var(--mg-linha); }
+  :root .studio[data-estilo='mongarde'] .st-areas .st-area { grid-template-columns: 24px minmax(0, 1fr) auto; }
+  :root .studio[data-estilo='mongarde'] .st-areas .st-area > p:first-of-type { display: none; }
+}
+:root .studio[data-estilo='mongarde'] [data-grupo] > h3 { margin: 0 0 8px; }
+:root .studio[data-estilo='mongarde'] .st-areas .st-ico-quadrado { display: grid; place-items: center; margin: 0; }
+@media (max-width: 900px) {
+  :root .studio[data-estilo='mongarde'] .st-bento .st-bento__cartao { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 56px; padding: 8px 16px; }
+  :root .studio[data-estilo='mongarde'] .st-bento .st-bento__numero { order: 2; font-size: 24px; }
+}
+
+/* ---------- 2. Moldura, filtros e tabelas ---------- */
+:root .studio[data-estilo='mongarde'] .st-menu { border: 0; border-right: 1px solid var(--mg-linha); border-radius: 0; box-shadow: none; }
+@media (min-width: 1024px) {
+  :root .studio[data-estilo='mongarde'] .st-menu { top: 0; margin: 0; height: 100vh; max-height: 100vh; width: 264px; }
+  :root .studio[data-estilo='mongarde'] .ln-studio__main { padding-inline: 32px; }
+}
+:root .studio[data-estilo='mongarde'] .st-menu .ln-sidebar__link { min-height: 44px; padding-block: 6px; border-radius: 8px; box-shadow: none; }
+@media (min-width: 1024px) { :root .studio[data-estilo='mongarde'] .st-menu .ln-sidebar__link { min-height: 36px; } } /* com mouse; no celular o alvo é de 44 px */
+:root .studio[data-estilo='mongarde'] .st-menu li, :root .studio[data-estilo='mongarde'] .st-menu .ln-sidebar__link { height: auto; }
+:root .studio[data-estilo='mongarde'] .ln-studio__main > h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin-block: 16px 12px; }
+:root .studio[data-estilo='mongarde'] :is(.st-tema, .st-conta, .st-chip-data) { box-shadow: none; }
+:root .studio[data-estilo='mongarde'] .st-btn { border-radius: 8px; box-shadow: none; }
+:root .studio[data-estilo='mongarde'] .st-btn.sec { border: 1px solid var(--mg-linha); }
+:root .studio[data-estilo='mongarde'] .st-card { border-radius: 12px; box-shadow: none; border: 1px solid var(--mg-linha); }
+/* filtros: botão na mesma linha de base dos campos */
+:root .studio[data-estilo='mongarde'] .st-filters { align-items: flex-end; }
+:root .studio[data-estilo='mongarde'] .st-filters .st-field { margin-bottom: 0; }
+:root .studio[data-estilo='mongarde'] .st-filters .st-btn { min-height: 44px; }
+:root .studio[data-estilo='mongarde'] .st-table { box-shadow: none; }
+:root .studio[data-estilo='mongarde'] .ln-radar__kpis { gap: 0; border: 1px solid var(--mg-linha); border-radius: 12px; overflow: hidden; background: var(--mg-painel); }
+:root .studio[data-estilo='mongarde'] .ln-radar__kpis > .st-card { border: 0; border-left: 1px solid var(--mg-linha); border-radius: 0; background: none; }
+@media (max-width: 1023px) {
+  :root .studio[data-estilo='mongarde'] .st-menu { margin: 0; width: 100%; border-right: 0; border-bottom: 1px solid var(--mg-linha); }
+  :root .studio[data-estilo='mongarde'] .st-moldura { flex-wrap: nowrap; padding: 0; margin: 0; min-height: 44px; }
+  :root .studio[data-estilo='mongarde'] .st-chip-data { display: none; }
+  :root .studio[data-estilo='mongarde'] .st-conta__texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  :root .studio[data-estilo='mongarde'] .st-migalhas .ln-breadcrumb__list { align-items: center; flex-wrap: nowrap; }
+  :root .studio[data-estilo='mongarde'] .st-moldura__acoes { width: auto; margin-left: auto; flex-wrap: nowrap; }
+  :root .studio[data-estilo='mongarde'] .ln-studio__main > h1 { font-size: 24px; margin-block: 8px 12px; }
+  :root .studio[data-estilo='mongarde'] .st-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  :root .studio[data-estilo='mongarde'] .st-actions > .st-btn { flex: none; }
+  :root .studio[data-estilo='mongarde'] .st-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  :root .studio[data-estilo='mongarde'] .st-filters > .st-field:first-child { grid-column: 1 / -1; }
+  :root .studio[data-estilo='mongarde'] .st-filters > .st-field :is(input, select) { width: 100%; }
+  :root .studio[data-estilo='mongarde'] .st-filters > .st-btn { grid-column: 1 / -1; }
+}
+/* tabelas de matérias no celular: título em cima, o resto numa linha */
+@media (max-width: 767px) {
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo), :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) tbody { display: block; width: 100%; min-width: 0; }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) caption { display: block; }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--mg-linha); }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) tbody :is(td, th) { display: block; width: auto; padding: 0; border: 0; background: none; position: static; font-size: 14px; }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) tbody .st-col-titulo { flex: 1 0 100%; font-size: 16px; }
+  :root .studio[data-estilo='mongarde'] .st-quadro .st-table:has(.st-col-titulo) .st-col-titulo a { display: flex; align-items: center; line-height: 1.35; min-height: 44px; }
+  :root .studio[data-estilo='mongarde'] .st-quadro:has(.st-col-titulo) { max-height: none; overflow: visible; }
+}
+
+/* Conta no topo: um rótulo só à vista; sessão e papéis seguem para leitor de tela */
+:root .studio[data-estilo='mongarde'] :is(.st-conta__quem, .st-conta__papeis) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Lista de estados (motor do Intelligence): uma linha por rotina, com ícone e texto */
+:root .studio[data-estilo='mongarde'] .st-estados__resumo { margin: 0 0 8px; font-weight: 600; color: var(--ln-color-danger-fg); }
+:root .studio[data-estilo='mongarde'] .st-estados { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--mg-linha); }
+:root .studio[data-estilo='mongarde'] .st-estados > li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--mg-linha); font-size: 14px; }
+:root .studio[data-estilo='mongarde'] .st-estados > li > svg { flex: none; color: var(--mg-cinza); }
+:root .studio[data-estilo='mongarde'] .st-estados > li.is-erro > svg { color: var(--ln-color-danger); }

@@ -317,20 +317,6 @@
 .studio .st-bento__seta:hover { background: var(--mg-suave); }
 .studio .st-bento__numero { margin: 6px 0 0; font-size: clamp(36px, 3.4vw, 46px); font-weight: 400; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .studio .st-bento__numero.is-perigo { color: var(--ln-color-danger); }
-.studio .st-bento__barra { height: 8px; border-radius: 999px; background: var(--mg-suave); overflow: hidden; }
-.studio .st-bento__barra > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mg-acento), color-mix(in srgb, var(--mg-acento) 55%, var(--mg-painel))); transition: width 700ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.studio .st-bento__meta { margin: auto 0 0; padding-top: 10px; border-top: 1px solid var(--mg-linha); display: grid; grid-template-columns: 1fr auto; gap: 6px; font-size: 12px; color: var(--mg-cinza); }
-.studio .st-bento__meta > div { display: grid; gap: 1px; }
-.studio .st-bento__meta > div:last-child { text-align: right; }
-.studio .st-bento__meta dt { font-weight: 500; }
-.studio .st-bento__meta dd { margin: 0; color: var(--mg-tinta); }
-.studio .st-bento__cartao.is-escuro { background: var(--mg-acao); color: var(--mg-acao-tinta); border-color: var(--mg-acao); }
-[data-studio-tema='dark'] .studio .st-bento__cartao.is-escuro { --mg-acao-tinta: #f4f6f5; background: #12302f; color: #f4f6f5; border-color: #1f4645; } /* no escuro, o cartão de destaque é petróleo escuro; a menta fica só nos botões e no item ativo (acento pontual) */
-.studio .st-bento__cartao.is-escuro :is(.st-bento__titulo, .st-bento__meta dd) { color: var(--mg-acao-tinta); }
-.studio .st-bento__cartao.is-escuro :is(.st-bento__sub, .st-bento__meta) { color: color-mix(in srgb, var(--mg-acao-tinta) 72%, transparent); }
-.studio .st-bento__cartao.is-escuro .st-bento__meta { border-top-color: color-mix(in srgb, var(--mg-acao-tinta) 20%, transparent); }
-.studio .st-bento__cartao.is-escuro .st-bento__seta { color: var(--mg-acao-tinta); border-color: color-mix(in srgb, var(--mg-acao-tinta) 30%, transparent); }
-.studio .st-bento__cartao.is-escuro .st-bento__seta:hover { background: color-mix(in srgb, var(--mg-acao-tinta) 12%, transparent); }
 
 .studio .st-areas .st-area { display: flex; flex-direction: column; }
 .studio .st-areas .st-area h4 a { color: var(--mg-tinta); text-decoration: none; }

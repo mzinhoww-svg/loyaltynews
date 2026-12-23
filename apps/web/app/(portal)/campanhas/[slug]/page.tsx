@@ -15,7 +15,7 @@ import { campanhasDeExemplo, lerDetalheCampanha, lerListaCampanhas } from '../..
 import { outrasCampanhas } from '../../_lib/outras-campanhas';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import { dataCurta } from '@/lib/ln/programas';
-import { ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
+import { HistoricoCampanhas, ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { pairSlug } from '@ln/intelligence';
 import type { ContextoCampanha } from '@/app/api/_lib/ln-campanhas';
@@ -132,7 +132,7 @@ export default async function CampanhaPage({ params }: Props) {
         {d.contexto ? <Contexto x={d.contexto} bonus={c.bonus} /> : null}
 
         <Painel titulo="Histórico desta combinação" id="historico">
-          {d.historico.length ? <ListaCampanhas campanhas={d.historico} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
+          {d.historico.length ? <HistoricoCampanhas campanhas={d.historico} /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
         </Painel>
         {outras.length ? (
           <Painel titulo="Outras campanhas" id="outras">

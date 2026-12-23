@@ -29,11 +29,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
+/** Primeira frase completa da regra de validade: a frase inteira, nunca cortada no meio. O texto completo está na ficha do programa. */
+const primeiraFrase = (t: string): string => t.match(/^.*?[.!?](?=\s+\p{Lu}|\s*$)/su)?.[0] ?? t;
+
 function fatos(p: ProgramaPublico): string[] {
   const f: string[] = [];
   if (p.temClube !== null) f.push(p.temClube ? `Clube${p.nomeClube ? `: ${p.nomeClube}` : ''}` : 'Sem clube de assinatura');
   if (p.parceiros.length) f.push(`Transfere para ${p.parceiros.length} ${p.parceiros.length === 1 ? 'parceiro' : 'parceiros'}`);
-  if (p.validade) f.push(`Validade: ${p.validade.length > 48 ? `${p.validade.slice(0, 46)}…` : p.validade}`);
+  if (p.validade) f.push(primeiraFrase(p.validade));
   if (!f.length && p.empresa) f.push(p.empresa);
   return f;
 }

@@ -72,7 +72,8 @@ export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: b
         </div>
       </div>
       {c.bonus !== null ? (
-        <p className="lnc-card__bonus" aria-label={`Bônus de até ${c.bonus}%`}>
+        <p className="lnc-card__bonus">
+          <span className="lnk-sr">Bônus de até {c.bonus}%</span>
           <span className="lnc-card__bonus-ate" aria-hidden="true">até</span>
           <span className="lnc-card__bonus-num num" aria-hidden="true">{c.bonus}%</span>
           <span className="lnc-card__bonus-rot" aria-hidden="true">de bônus</span>
@@ -87,6 +88,22 @@ export function ListaCampanhas({ campanhas, compacto }: { campanhas: CampanhaPub
     <ul className="lnk-lista-camp lnc-lista">
       {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} /></li>)}
     </ul>
+  );
+}
+
+/** Histórico longo: as `visiveis` mais recentes e o resto num bloco que abre no lugar (sem JavaScript, com a busca do navegador). */
+export function HistoricoCampanhas({ campanhas, visiveis = 6 }: { campanhas: CampanhaPublica[]; visiveis?: number }) {
+  const resto = campanhas.slice(visiveis);
+  return (
+    <>
+      <ListaCampanhas campanhas={campanhas.slice(0, visiveis)} compacto />
+      {resto.length ? (
+        <details className="lnc-mais">
+          <summary>{resto.length === 1 ? 'Ver mais 1 campanha' : `Ver mais ${resto.length} campanhas`}</summary>
+          <ListaCampanhas campanhas={resto} compacto />
+        </details>
+      ) : null}
+    </>
   );
 }
 

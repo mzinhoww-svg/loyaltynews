@@ -12,7 +12,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 2. **Número primeiro.** O dado grande, com o contexto pequeno e cinza ao lado: "R$ 42 mil" + "18 títulos"; "12 programas" + "mudaram neste mês".
 3. **Uma ação principal por tela**, em pílula, na cor de ação.
 4. **Respiro generoso.** Grade de 8 px, vãos de 12 a 16 px entre cartões, coluna central de até 1280 px.
-5. **Profundidade suave.** Borda quase invisível e sombra larga e fraca. Nada de sombras duras, neon, brilho ou degradê decorativo.
+5. **Linha antes de cartão.** Conjuntos de itens iguais são listas separadas por uma linha; cartão só para um bloco isolado. Cartão parado não tem sombra: sombra só no que flutua (menu, janela, aviso). Nada de neon, brilho ou degradê decorativo. (Decisão do dono, 23/12/2026.)
 6. **Dado sempre com origem.** Todo dado factual mostra "Atualizado em [data]" e a fonte.
 7. **Transparência comercial visível.** Patrocinado e afiliado sempre sinalizados, com o mesmo selo em todo o site.
 
@@ -33,7 +33,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 | Acento | `--ci-acento` | #D4A13D | #E2B65A | Só em medidores: progresso, "agora", pico (substitua pelo acento dos dashboards, se houver) |
 | Acento claro | `--ci-acento-claro` | #F1DDB0 | #5A4520 | Ponta clara de gradiente do medidor |
 | Destaque em texto | `--ln-destaque-texto` | #8A5C10 | #E2B65A | Raro: número-chave que precisa de destaque sem ser ação |
-| Fundo | `--fundo` | #F4F6F5 | (do estilo) | Fundo da página |
+| Fundo | `--fundo` | #FFFFFF | (do estilo) | Fundo da página |
 | Neutros | `--superficie`, `--rebaixo`, `--hover`, `--linha`, `--linha-forte`, `--tinta-1/2/3` | do estilo | do estilo | Cartões, áreas rebaixadas, bordas, textos |
 | Estados | `--ok`, `--alerta`, `--erro`, `--info` e `*-suave` | do estilo | do estilo | Selos de estado, mensagens. Sempre com texto |
 | Pastéis | `--pastel-*` | do estilo | do estilo | Selos "Patrocinado" (sol), "Afiliado" (lilás), "Estimativa" (azul). Poucos por tela |
@@ -42,7 +42,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 
 ### 2.2 Tipografia
 
-- Família: **Plus Jakarta Sans** (variável) em toda a interface (`--fonte-titulo`, `--fonte-texto`). Sem serifada. Código de verdade (JSON, config) em IBM Plex Mono.
+- Família: **Plus Jakarta Sans** (variável) em toda a interface, na linha fina e no corpo das matérias (`--fonte-ln`). **Source Serif 4** (variável) só nos títulos do portal (`--fonte-titulo`), nunca em texto corrido, botões, números ou no Studio (decisão do dono, 23/12/2026). Código de verdade (JSON, config) em IBM Plex Mono.
 - Números: sempre `font-variant-numeric: tabular-nums` (classe `.num` do estilo).
 
 | Uso | Tamanho | Peso | Espaçamento | Altura de linha |
@@ -59,8 +59,8 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 ### 2.3 Espaço, forma e camadas
 
 - Espaçamentos: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
-- Raios: controles `--raio-controle` 12 px · cartões `--raio-card` 20 px (até 26 px nos grandes) · pílulas `--raio-pilula` 999 px · selo de logo 12 px.
-- Sombras: `--sombra-card` nos cartões · `--sombra-elevada` em menus e popovers · `--sombra-flutuante` em janelas e gavetas.
+- Raios: controles `--raio-controle` 8 px · cartões `--raio-card` 12 px (16 px nos grandes, `--raio-painel`) · pílulas `--raio-pilula` 999 px · selo de logo 12 px.
+- Sombras: `--sombra-card` vazia (cartão parado usa borda) · `--sombra-elevada` em menus e popovers · `--sombra-flutuante` em janelas e gavetas.
 - Larguras: coluna de dados até 1280 px · coluna de leitura até 720 px · menu lateral 274 px (aberto) e trilho recolhido.
 - Pontos de quebra: 360 (base), 768, 1024, 1280, 1440.
 
@@ -102,8 +102,9 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 - `.k-painel` com cabeçalho (ícone em círculo, título, subtítulo, ações à direita) e corpo (lista, tabela ou formulário).
 
 ### 3.5 Card de programa
-- **Anatomia:** selo de logo (40 px) · nome · tipo (texto pequeno) · 2 a 3 fatos curtos (ex.: "Clube: sim", "Transfere para 4 aéreas") · campanhas ativas (número, se > 0) · seta para abrir · caixa "Comparar".
-- **Estados:** padrão · hover (sombra elevada) · selecionado para comparar (borda e fundo `--acao-suave`, ícone de check) · desabilitado ao atingir 4 selecionados (com dica "Máximo de 4 programas").
+- **Forma:** uma linha por programa, separada por borda (nome à esquerda, fatos no meio, "Comparar" à direita); no celular os fatos descem para baixo do nome.
+- **Anatomia:** selo de logo (40 px) · nome · tipo (texto pequeno) · 2 a 3 fatos curtos (ex.: "Clube: sim", "Transfere para 4 aéreas") · campanhas ativas (número, se > 0) · caixa "Comparar".
+- **Estados:** padrão · hover (fundo `--hover`) · selecionado para comparar (borda e fundo `--acao-suave`, ícone de check) · desabilitado ao atingir 4 selecionados (com dica "Máximo de 4 programas").
 
 ### 3.6 Selo de logo
 - Ver `logos-e-marcas.md`. Classe `.ln-selo-logo` (40 px) e `.is-grande` (64 px), fundo branco nos dois temas, borda `--linha`, raio 12 px. Monograma `.is-monograma` quando não há arquivo aprovado.

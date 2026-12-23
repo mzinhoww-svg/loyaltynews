@@ -12,6 +12,7 @@ import {
 import { AIRLINE_PROGRAMS, TRANSFER_ORIGINS } from '@ln/intelligence';
 import { requireModule } from '../../_lib/guard';
 import { Flash } from '../../_components/Flash';
+import { Icone } from '../../_components/Icone';
 import { SemBanco } from '../../_components/SemBanco';
 import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
@@ -53,12 +54,14 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
 
 function MotorSituacao({ d }: { d: RadarDados }) {
   const linhas = linhasMotor(d.motor);
+  const falhas = linhas.filter((l) => !l.ok).length;
   return (
     <section className="st-card" aria-label="Motor do Intelligence">
       <h2>Motor do Intelligence</h2>
-      <ul>
+      {falhas ? <p className="st-estados__resumo">{falhas} de {linhas.length} {linhas.length === 1 ? 'rotina pede' : 'rotinas pedem'} atenção</p> : null}
+      <ul className="st-estados">
         {linhas.map((l) => (
-          <li key={l.texto} className={l.ok ? undefined : 'st-alert err'}>{l.texto}</li>
+          <li key={l.texto} className={l.ok ? undefined : 'is-erro'}><Icone nome={l.ok ? 'ok' : 'alerta'} tamanho={16} /><span>{l.texto}</span></li>
         ))}
       </ul>
     </section>

@@ -1,5 +1,6 @@
 // Componentes do estilo LN (formato Mongarde com as cores da LoyaltyNews). Peças visuais em styles/estilo-ln.css (.lnk-*).
 export * from "./Icone";
+export { DESENHOS_LUCIDE } from "./icones-dados";
 export * from "./Botao";
 export * from "./Chips";
 export * from "./Segmentado";

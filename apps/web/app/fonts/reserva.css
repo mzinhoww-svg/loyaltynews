@@ -24,3 +24,15 @@
   src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
   size-adjust: 108.12%; ascent-override: 89.6%; descent-override: 22.31%; line-gap-override: 0%;
 }
+/* Títulos (Source Serif 4, pesos 600 a 700): medidas sobre a versão em negrito das serifadas do sistema. Largura média 490/1000 contra 886/2048
+ * (Times New Roman Bold e equivalentes) e 512/1000 (Noto Serif Bold, no Android). */
+@font-face {
+  font-family: 'LN Serifa Reserva';
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold'), local('Tinos Bold');
+  size-adjust: 113.27%; ascent-override: 91.46%; descent-override: 29.58%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LN Serifa Reserva Android';
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  size-adjust: 95.7%; ascent-override: 108.25%; descent-override: 35.01%; line-gap-override: 0%;
+}

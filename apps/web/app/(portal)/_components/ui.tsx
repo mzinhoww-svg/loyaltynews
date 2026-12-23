@@ -59,16 +59,19 @@ export function Section({
   href,
   moreLabel = 'Ver mais',
   id,
+  editoria,
   children,
 }: {
   title: string;
   href?: string;
   moreLabel?: string;
   id?: string;
+  /** Seção de uma editoria só: o título já diz a editoria, então os cartões não a repetem. */
+  editoria?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="pt-section" aria-labelledby={id ? `${id}-t` : undefined} id={id}>
+    <section className={editoria ? 'pt-section pt-section--editoria' : 'pt-section'} aria-labelledby={id ? `${id}-t` : undefined} id={id}>
       <div className="pt-section-head">
         <h2 id={id ? `${id}-t` : undefined}>{title}</h2>
         {href && (

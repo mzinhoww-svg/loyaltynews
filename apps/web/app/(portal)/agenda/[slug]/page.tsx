@@ -81,7 +81,7 @@ export default async function EventPage({ params }: Props) {
           {ev.mock && <p><MockTag /> Evento sintético de teste.</p>}
           {ev.status === 'cancelado' && <p className="pt-state">Evento cancelado</p>}
           {ev.sponsored && <p><span className="pt-sponsored" data-testid="event-sponsored">Patrocinado</span> Evento patrocinado: o patrocínio não influencia a seleção editorial.</p>}
-          <p className="pt-article-sub">{resumoEvento(ev)}</p>
+          <p className="pt-article-sub pt-evento-resumo">{resumoEvento(ev)}</p>
           <dl className="pt-panel" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '8px 18px' }}>
             <dt>Quando</dt>
             <dd style={row}><time dateTime={ev.startsAt}>{eventWhen(ev)}</time></dd>

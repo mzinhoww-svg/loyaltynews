@@ -8,7 +8,7 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, FaixaProposta, Secao, dataCurta, pct, programasDosPares } from './pecas';
-import { LinhaPar, RetornoProvavel, cicloDe } from './hub';
+import { LinhaPar, RetornoProvavel, cicloDe, ordemRetorno } from './hub';
 
 export type FiltrosTransf = { situacao: 'todos' | 'noar' | 'sem' | 'curto'; origem: string; destino: string; ordem: 'bonus' | 'frequencia' | 'az' };
 const SIT = ['todos', 'noar', 'sem', 'curto'] as const;
@@ -72,7 +72,7 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
       <div role="group" aria-label="Origem dos pontos" className="mkp-chips">
         <ChipLink href={url({ ...f, origem: '' }, p)} ativo={!f.origem}>Todas as origens</ChipLink>
         {origens.map((o) => (
-          <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-pressed={f.origem === o.id}>
+          <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-current={f.origem === o.id ? 'true' : undefined}>
             <SeloLogo nome={o.nome} src={logoDe(o.nome)} />{o.nome}<span className="mkp-chips__n">{o.pares}</span>
           </a>
         ))}
@@ -185,7 +185,7 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
   }
 
   if (p === 'c') {
-    const voltam = lista.filter((x) => situacaoDe(x) === 'sem' && cicloDe(x) !== null).sort((a, b) => (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0));
+    const voltam = lista.filter((x) => situacaoDe(x) === 'sem' && cicloDe(x) !== null).sort(ordemRetorno);
     const outros = lista.filter((x) => situacaoDe(x) !== 'noar' && !voltam.includes(x));
     const noAr = lista.filter((x) => situacaoDe(x) === 'noar');
     return (
@@ -199,7 +199,7 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
           </Secao>
         ) : null}
         {voltam.length ? (
-          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Barra: quanto do intervalo típico do par já passou desde o último bônus. <Selo tipo="estimativa" dica={false} /></>}>
+          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Dias desde o último bônus e o intervalo típico de cada par. <Selo tipo="estimativa" dica={false} /></>}>
             <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
           </Secao>
         ) : null}

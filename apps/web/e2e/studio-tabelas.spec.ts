@@ -33,17 +33,22 @@ test('desktop: o cabeçalho da tabela fica fixo no topo enquanto a página rola'
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400); // a página rolou de verdade
 });
 
-test('celular (390 px): o cabeçalho fixa DENTRO do quadro de rolagem e a página não rola na horizontal', async ({ page, context }) => {
+test('celular (390 px): a lista de matérias empilha em blocos, sem quadro de rolagem, e a página não rola na horizontal', async ({ page, context }) => {
   await entrar(context, 'tab1', 'admin');
   await page.setViewportSize({ width: 390, height: 700 });
   await listaComLinhas(page, 'Matéria da tabela com cabeçalho fixo celular');
   const quadro = page.locator('main .st-quadro').first();
-  expect(await quadro.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
-  const topoDoQuadro = (await quadro.boundingBox())!.y;
-  await quadro.evaluate((el) => (el.scrollTop = 600));
-  const cab = quadro.locator('thead th').first();
-  await expect.poll(async () => Math.abs((await cab.boundingBox())!.y - topoDoQuadro)).toBeLessThanOrEqual(2);
-  expect(await quadro.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+  // desde 23/12/2026 (app/studio/mesa.css) cada matéria vira um bloco: título em cima, dados embaixo, sem rolagem lateral nem interna
+  const m = await quadro.evaluate((el) => {
+    const linha = el.querySelector('tbody tr')!;
+    const titulo = linha.querySelector('.st-col-titulo')!.getBoundingClientRect();
+    const outras = [...linha.children].filter((c) => !c.classList.contains('st-col-titulo') && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect().top);
+    return { sobra: el.scrollWidth - el.clientWidth, sobraY: el.scrollHeight - el.clientHeight, larguraTitulo: titulo.width / el.clientWidth, abaixo: outras.length > 0 && outras.every((y) => y >= titulo.bottom - 1) };
+  });
+  expect(m.sobra).toBeLessThanOrEqual(1);
+  expect(m.sobraY).toBeLessThanOrEqual(1);
+  expect(m.larguraTitulo).toBeGreaterThan(0.8);
+  expect(m.abaixo).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
