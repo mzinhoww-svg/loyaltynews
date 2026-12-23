@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { FiltroGrupo, Filtros } from '../_components/Filtros';
 import { WithSidebar } from '../_components/Sidebar';
 import { PaginaLd } from '../_components/PaginaLd';
@@ -35,28 +36,29 @@ export default async function EmAltaPage({ searchParams }: { searchParams: Promi
   const win = (WINDOWS.find((w) => w.id === sp.janela)?.id ?? '24h') as TrendingWindow;
   const items = await getSource().getTrending(win);
   return (
-    <>
+    <div className="lt">
       <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/em-alta" trilha={TRILHA} itens={items.map((a) => ({ nome: a.title, path: `/noticia/${a.slug}` }))} />
       <PageHead title={TITULO} lead={LEAD} crumbs={TRILHA} />
       <Filtros rotulo="Período do ranking">
         <FiltroGrupo
           rotulo="Período"
+          rotuloOculto
           rotuloLista="Janela de tempo"
           atual="true"
           opcoes={WINDOWS.map((w) => ({ rotulo: w.label, href: w.id === '24h' ? '/em-alta' : `/em-alta?janela=${w.id}`, ativo: w.id === win, padrao: w.id === '24h' }))}
         />
       </Filtros>
       <WithSidebar trending={false}>
-        <div>
+        <div className="lt-ranking">
           {items.length ? (
             <RankedList items={items} headingLevel={2} />
           ) : (
-            <EmptyState title="Ranking em formação">
+            <EmptyState title="Ranking em formação" action={<Link className="lnk-btn lnk-btn--quieto" href="/noticias">Ver as últimas notícias</Link>}>
               Ainda não há visitas suficientes neste período para montar o ranking.
             </EmptyState>
           )}
         </div>
-        </WithSidebar>
-    </>
+      </WithSidebar>
+    </div>
   );
 }

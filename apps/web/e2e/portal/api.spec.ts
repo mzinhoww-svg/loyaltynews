@@ -102,14 +102,16 @@ test.describe('matéria via API pública', () => {
     await expect(page.getByText('Não encontramos o que você procurava')).toBeVisible();
   });
 
-  test('V-07 (redesenho 16/12): na listagem todos os cards têm a área de imagem (foto ou reserva) e rótulo só onde há foto', async ({ page }) => {
+  // Redesenho 2.2.0: as listagens viraram linhas. Sem foto, a linha fica só com o texto; a placa verde repetida saiu das listas.
+  test('V-07 (redesenho 2.2.0): na listagem só a matéria com foto tem área de imagem, e rótulo só onde há foto', async ({ page }) => {
     await page.goto('/noticias');
     const grid = page.locator('#conteudo .pt-grid');
     await expect(grid.locator('article.ln-card').first()).toBeVisible();
     const cards = await grid.locator('article.ln-card').count();
     expect(cards).toBeGreaterThanOrEqual(3);
-    await expect(grid.locator('.ln-card__media')).toHaveCount(cards);
-    await expect(grid.locator('.ln-card__media:not(:has(img)) .ln-card__imglabel')).toHaveCount(0);
+    await expect(grid.locator('.ln-card__media:not(:has(img)), .ln-card__reserva')).toHaveCount(0);
+    const comFoto = await grid.locator('article.ln-card:has(.ln-card__media img)').count();
+    await expect(grid.locator('article.ln-card--noimg')).toHaveCount(cards - comFoto);
     await expect(grid.locator('article', { hasText: 'foto de terceiro' }).locator('.ln-card__imglabel')).toHaveCount(0);
   });
 
@@ -122,9 +124,10 @@ test.describe('matéria via API pública', () => {
     expect(gap).toBeGreaterThanOrEqual(16);
   });
 
-  test('D-6: o rótulo da ilustração na miniatura pequena (card sm) tem pelo menos 10 px e cobre no máximo metade da imagem', async ({ page }) => {
+  test('D-6: o rótulo da ilustração na miniatura pequena (linha da listagem) tem pelo menos 10 px e cobre no máximo metade da imagem', async ({ page }) => {
     await page.goto('/editoria/pontos');
-    const card = page.locator('article.ln-card--sm', { hasText: 'imagem venceu' });
+    // Redesenho 2.2.0: a listagem com uma matéria usa a mesma linha das outras (antes, o cartão sm); a medida exigida é a mesma.
+    const card = page.locator('.lt-lista article.ln-card', { hasText: 'imagem venceu' });
     await expect(card.locator('.ln-card__imglabel')).toBeVisible();
     const m = await card.evaluate((c) => {
       const l = c.querySelector('.ln-card__imglabel')!.getBoundingClientRect();

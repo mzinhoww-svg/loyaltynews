@@ -22,9 +22,9 @@ export function MockTag() {
   return <MockBadge label="" />;
 }
 
-/** Estado vazio honesto (DS `EmptyState`), discreto por padrão: uma linha, sem caixa. */
-export function EmptyState({ title, children, appearance = 'inline' }: { title: string; children?: ReactNode; appearance?: 'inline' | 'box' }) {
-  return <DsEmptyState title={title} description={children} appearance={appearance} />;
+/** Estado vazio honesto (DS `EmptyState`): título, uma frase e até duas ações (links ou botões). Aparência em vazias-ln.css. */
+export function EmptyState({ title, children, appearance = 'inline', action }: { title: string; children?: ReactNode; appearance?: 'inline' | 'box'; action?: ReactNode }) {
+  return <DsEmptyState title={title} description={children} appearance={appearance} action={action} />;
 }
 
 export function PageHead({
@@ -99,6 +99,7 @@ export function ArticleCard({
   headingLevel = 3,
   withImage = true,
   hideEditoria = false,
+  semPlaca = false,
 }: {
   article: Article;
   size?: CardSize;
@@ -108,6 +109,8 @@ export function ArticleCard({
   withImage?: boolean;
   /** Esconde o selo da editoria (na página da própria editoria). */
   hideEditoria?: boolean;
+  /** Matéria sem foto fica só com o texto, sem a placa da marca no lugar. */
+  semPlaca?: boolean;
 }) {
   const nome = editoriaName(article.editoriaSlug);
   const imagem = imagemDoCard(article);
@@ -130,7 +133,7 @@ export function ArticleCard({
       linkAs={Link}
       hideEditoria={hideEditoria}
       // Redesenho (16/12): cartão único em todo o portal. Sem foto (ou foto que não carrega), reserva tipográfica com a editoria.
-      mediaFallback={withImage && size !== 'compact' ? nome : undefined}
+      mediaFallback={withImage && !semPlaca && size !== 'compact' ? nome : undefined}
     />
   );
 }

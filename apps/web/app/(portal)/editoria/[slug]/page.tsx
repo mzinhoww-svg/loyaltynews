@@ -46,11 +46,9 @@ export default async function EditoriaPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   return (
     <>
-      {/* LN 2027 (LN-1.16): das editorias de programas e de pontos, um atalho para a base de programas (flag lnProgramas). */}
-      {(e.slug === 'programas' || e.slug === 'pontos') && programasLigados() ? (
-        <p className="pt-ln-atalho" data-estilo="ln"><a className="lnk-btn lnk-btn--quieto" href="/programas">Compare os programas de fidelidade</a></p>
-      ) : null}
-    <Listing
+      <Listing
+        /* Das editorias de programas e de pontos, um atalho para a base de programas (LN-1.16, flag lnProgramas). */
+        acao={(e.slug === 'programas' || e.slug === 'pontos') && programasLigados() ? <a className="lnk-btn lnk-btn--quieto" href="/programas">Compare os programas de fidelidade</a> : null}
       title={e.name}
       lead={e.description}
       basePath={`/editoria/${e.slug}`}

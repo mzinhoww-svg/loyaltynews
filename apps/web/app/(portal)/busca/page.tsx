@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { parsePage } from '../_components/Listing';
 import { SearchInput } from '../_components/ds-client';
 import { ProgramasNaBusca } from '../_components/ProgramasNaBusca';
 import { WithSidebar } from '../_components/Sidebar';
-import { FiltroGrupo, Filtros } from '../_components/Filtros';
-import { EDITORIAS } from '../_lib/editorias';
+import { AtalhosEditorias, ListaLeitura } from '../_components/ListaLeitura';
+import { contar } from '../_lib/contagem';
 import { ErrorState } from '../_components/states';
-import { ArticleGrid, EmptyState, PageHead, Pager } from '../_components/ui';
+import { EmptyState, PageHead, Pager } from '../_components/ui';
 import { getSource } from '../_lib/source';
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default async function BuscaPage({ searchParams }: { searchParams: Promis
   const q = (sp.q ?? '').trim().slice(0, 100);
   const result = q ? await getSource().search(q, parsePage(sp.page)) : null;
   return (
-    <>
+    <div className="lt lt-busca">
       <PageHead title="Busca" lead="Pesquise por matérias, empresas, programas ou temas." crumbs={[{ label: 'Busca' }]} />
       {/* Sem termo o campo já vem com foco (autofocus do HTML): a lupa do cabeçalho sem JavaScript leva a esta página e cai direto no campo. */}
       <SearchInput action="/busca" defaultValue={q} label="Buscar no portal" autoFocus={!q} />
@@ -32,9 +33,7 @@ export default async function BuscaPage({ searchParams }: { searchParams: Promis
           {!result ? (
             <>
               <EmptyState title="Digite um termo para buscar">Os resultados vêm da busca no título e no resumo das matérias publicadas, da mais recente para a mais antiga.</EmptyState>
-              <Filtros rotulo="Editorias">
-                <FiltroGrupo rotulo="Ou navegue pelas editorias" opcoes={EDITORIAS.map((e) => ({ rotulo: e.name, href: `/editoria/${e.slug}`, ativo: false }))} />
-              </Filtros>
+              <AtalhosEditorias titulo="Ou navegue pelas editorias" />
             </>
           ) : result.unavailable ? (
             <ErrorState title="Não conseguimos buscar agora" retryHref={`/busca?q=${encodeURIComponent(q)}`}>
@@ -42,17 +41,20 @@ export default async function BuscaPage({ searchParams }: { searchParams: Promis
             </ErrorState>
           ) : result.items.length ? (
             <>
-              <p className="pt-meta" data-testid="result-count">{result.total} resultado(s) para “{q}”</p>
-              <ArticleGrid items={result.items} cols={3} headingLevel={2} />
+              <p className="lt-busca__total" data-testid="result-count">{contar(result.total, 'resultado', 'resultados')} para “{q}”</p>
+              <ListaLeitura itens={result.items} />
               <Pager page={result} basePath="/busca" query={{ q }} />
             </>
           ) : (
-            <EmptyState title={`Nenhum resultado para “${q}”`}>
-              Tente outro termo ou navegue pelas editorias: a busca procura no título e no resumo das matérias publicadas.
-            </EmptyState>
+            <>
+              <EmptyState title={`Nenhum resultado para “${q}”`} action={<><Link className="lnk-btn lnk-btn--quieto" href="/noticias">Ver as últimas notícias</Link><Link className="lnk-btn lnk-btn--quieto" href="/em-alta">Ver as mais lidas</Link></>}>
+                Tente outro termo: a busca procura no título e no resumo das matérias publicadas.
+              </EmptyState>
+              <AtalhosEditorias titulo="Ou navegue pelas editorias" />
+            </>
           )}
         </div>
-        </WithSidebar>
-    </>
+      </WithSidebar>
+    </div>
   );
 }

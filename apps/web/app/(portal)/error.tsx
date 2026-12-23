@@ -14,20 +14,20 @@ export default function PortalError({ error, reset }: { error: Error & { digest?
     console.error('[portal] erro ao exibir a página', error.digest ?? '');
   }, [error]);
   return (
-    <>
+    <div className="lt">
       <PageHead title="Não conseguimos exibir esta página" />
       <section className="ln-empty ln-empty--error" role="alert" data-testid="error-state">
         <h2 className="ln-empty__title">Algo deu errado por aqui</h2>
         <p className="ln-empty__desc">Isso não é culpa sua. Tente de novo ou volte para a página inicial.</p>
         <div className="ln-empty__action">
-          <button type="button" className="ln-btn ln-btn--primary" onClick={() => reset()}>
+          <button type="button" className="lnk-btn lnk-btn--acao" onClick={() => reset()}>
             Tentar de novo
-          </button>{' '}
-          <Link href="/" className="ln-btn ln-btn--ghost">
+          </button>
+          <Link href="/" className="lnk-btn lnk-btn--quieto">
             Voltar à página inicial
           </Link>
         </div>
       </section>
-    </>
+    </div>
   );
 }
