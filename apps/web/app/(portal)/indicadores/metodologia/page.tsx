@@ -24,7 +24,7 @@ export default function MetodologiaPage() {
         <h2>Como lemos o momento</h2>
         <p>O bônus de agora é comparado com o menor, a média e o maior bônus do mesmo par nos últimos 12 meses. O veredito sai dessa comparação: recorde, bom momento, na média ou melhor esperar. Com menos de 3 campanhas no par, dizemos que o histórico ainda é curto e não estimamos nada.</p>
         <h2>Quando costuma voltar</h2>
-        <p>Vem da mediana do intervalo entre campanhas do próprio par e só aparece com 3 ou mais campanhas. É uma faixa de chance, nunca uma promessa.</p>
+        <p>Vem da mediana do intervalo entre campanhas do próprio par nos últimos 24 meses e só aparece com 3 ou mais campanhas. É uma faixa de chance, nunca uma promessa.</p>
         <h2>Fonte e data</h2>
         <p>Todo número traz a data da última atualização e o link de onde saiu. O índice de agressividade só é publicado depois de 4 semanas de observação e 28 dias do coletor no ar.</p>
         <h2>O que não fazemos</h2>

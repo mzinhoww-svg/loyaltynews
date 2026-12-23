@@ -146,3 +146,29 @@ describe('par público (auditoria de 08/12/2026)', () => {
     expect(ps[0]!.label).toBe('Transferência: Esfera → destino não informado');
   });
 });
+
+describe('intervalo e dias desde a última saem do cálculo único (o mesmo de /campanhas)', () => {
+  const par = { kind: 'transfer_bonus', origin: 'livelo', destination: 'smiles', pairKey: 'transfer_bonus|livelo|smiles', status: 'encerrada' } as const;
+  const de = (dia: string, extra = {}) => sc(`${dia}T12:00:00Z`, 80, { ...par, ...extra });
+  it('usa os 24 meses da previsão, não só os últimos 12', () => {
+    // 24 meses: intervalos 10, 10, 10 e depois 300, 20, 20 (mediana 15); só 12 meses daria 20
+    const cs = [de('2025-06-01'), de('2025-06-11'), de('2025-06-21'), de('2025-07-01'), de('2026-04-27'), de('2026-05-17'), de('2026-06-06')];
+    const p = pairSummaries(cs, NOW).find((x) => x.pairKey === par.pairKey)!;
+    expect(p.previsao!.mediana).toBe(15);
+    expect(p.typicalGapDays).toBe(p.previsao!.mediana);
+    expect(p.daysSinceLast).toBe(p.previsao!.diasDesdeUltima);
+  });
+  it('conta dias de calendário em São Paulo, não blocos de 24 h', () => {
+    // 23h de 30/11 em São Paulo até 1h de 02/12: 26 horas corridas, dois dias de calendário
+    const [p] = pairSummaries([sc('2026-12-01T02:00:00Z', 80, par)], '2026-12-02T04:00:00Z');
+    expect(p!.daysSinceLast).toBe(2);
+  });
+  it('com campanha no ar mantém o mesmo intervalo; a que começou hoje conta como 0 dias', () => {
+    const antes = [de('2026-10-01'), de('2026-10-21'), de('2026-11-10')];
+    const hoje = NOW.slice(0, 10);
+    const cs = [...antes, sc(`${hoje}T04:00:00Z`, 80, { ...par, status: 'vigente' })];
+    const p = pairSummaries(cs, NOW).find((x) => x.pairKey === par.pairKey)!;
+    expect(p.typicalGapDays).toBe(20);
+    expect(p.daysSinceLast).toBe(0);
+  });
+});
