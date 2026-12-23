@@ -94,8 +94,8 @@ export async function CargosLista({ nivel, q, pagina, base }: { nivel: '' | Nive
   const r = await api.intelligence.cargos({ ...(nivel ? { source_level: nivel } : {}), ...(q ? { q } : {}), limit: POR_PAGINA, offset: (pagina - 1) * POR_PAGINA });
   const qs = (n: number) => `${base}?${new URLSearchParams({ ...(nivel ? { nivel } : {}), ...(q ? { cq: q } : {}), pagina: String(n) }).toString()}#cargos`;
   return (
-    <section aria-labelledby="cargos" data-secao="cargos" id="cargos">
-      <h2 id="cargos">Cargos</h2>
+    <section aria-labelledby="cargos-titulo" data-secao="cargos" id="cargos">
+      <h2 id="cargos-titulo">Cargos</h2>
       <form className="st-filters" method="get" role="search" aria-label="Filtrar cargos">
         <div className="st-field">
           <label htmlFor="nivel">Nível da fonte</label>

@@ -1,6 +1,6 @@
 {
   "name": "@ln/web",
-  "version": "0.0.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Portal, LN Studio e API (Next.js App Router).",

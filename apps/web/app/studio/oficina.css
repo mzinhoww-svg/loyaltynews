@@ -316,6 +316,7 @@
     & > h1 { margin-top: 8px; }
     & :is(.st-btn, .lnk-btn, .ln-btn, .lx-botao, .lx-busca button, td .st-btn, td .lnk-btn, .lx-pilula, .lnk-seg__aba, .ln-tabs__tab) { min-height: 44px; }
     & :is(.st-filters, .ln-radar__filtros) .st-btn { min-height: 44px; }
+    & .lnk-btn { display: inline-flex; }
     & .lnk-btn--icone { width: 44px; }
     & :is(.st-field, .st-actions, .st-form > label, .ln-radar__filtros > label, .lnk-campo, .lx-busca, form) > :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']), select, .lnk-entrada:not([type='file'], textarea)),
     & .st-field > input[type]:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']),

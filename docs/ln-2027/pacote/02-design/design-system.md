@@ -167,6 +167,17 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 
 ---
 
+### 3.18 Listas, vazias e formulários do portal (2.2.0)
+- Lista em linhas separadas por um fio de 1 px, sem cartão nem sombra: título em serifa, apoio em Jakarta e miniatura à direita. Folhas: `leitura-ln.css`, `dados-ln.css` e `pessoas-ln.css`, carregadas por último em `app/(portal)/layout.tsx`.
+- Tela vazia (`vazias-ln.css`): título, uma frase e até dois caminhos de saída, alinhados à esquerda, sem ilustração nem altura mínima.
+- Formulário curto ao lado do texto no computador e abaixo dele no celular, com campo e botão de 44 px.
+
+### 3.19 Studio num estilo só (2.2.0)
+- `app/studio/oficina.css` é a última folha do Studio e cobre as três famílias de peças (`st-*`, `lnk-*`, `lx-*`) com as mesmas medidas.
+- Títulos em Jakarta (a serifa é só do portal), números numa faixa única, tabela com texto de 14 px, 8 px de respiro e cabeçalho de 12 px.
+- Cadastro secundário fica recolhido (`.st-recolhe`) e abre sozinho quando a lista está vazia ou quando o envio é recusado.
+- O tema escuro do Studio é `data-studio-tema='dark'` no `<html>`; o do portal é `data-theme='dark'`. Um não muda o outro.
+
 ## 4. Telas e layout
 
 Ver `wireframes.md` para o esqueleto de cada tela em desktop e celular.

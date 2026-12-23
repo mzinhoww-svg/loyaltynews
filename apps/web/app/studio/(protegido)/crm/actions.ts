@@ -24,7 +24,7 @@ export async function registrarLeadAction(fd: FormData): Promise<void> {
     ...(mensagem ? { mensagem } : {}),
     optInNewsletter: false,
   });
-  voltar(BASE, ehErro(r) ? falha(r) : { ok: true }, 'Lead registrado (consentimento gravado com o horário do servidor).');
+  voltar(ehErro(r) ? `${BASE}?abrir=lead` : BASE, ehErro(r) ? falha(r) : { ok: true }, 'Lead registrado (consentimento gravado com o horário do servidor).');
 }
 
 export async function leadAction(fd: FormData): Promise<void> {
@@ -57,7 +57,7 @@ export async function moverEstagioAction(fd: FormData): Promise<void> {
 export async function criarContaAction(fd: FormData): Promise<void> {
   await requireStudio(PAPEIS_COMERCIAIS);
   const r = await api.comercial.criarConta(texto(fd, 'nome'));
-  voltar(BASE, ehErro(r) ? falha(r) : { ok: true }, 'Anunciante criado.');
+  voltar(ehErro(r) ? `${BASE}?abrir=anunciante` : BASE, ehErro(r) ? falha(r) : { ok: true }, 'Anunciante criado.');
 }
 
 /** Contato da conta com base legal; a data do registro e o autor são gravados pelo servidor. */

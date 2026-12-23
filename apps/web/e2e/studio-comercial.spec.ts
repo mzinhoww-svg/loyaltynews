@@ -44,8 +44,8 @@ test.describe('Comercial (@ln/commercial)', () => {
     await expect(page.getByRole('heading', { name: 'Nenhum lead' })).toBeVisible();
     await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
     await erro(page, /obrigatórios|Entrada inválida/);
+    await expect(page).toHaveURL(/abrir=lead/); // o cadastro recusado volta aberto
 
-    await abrirCadastro(page, 'Registrar lead');
     await page.getByLabel('Nome', { exact: true }).fill('Maria Souza');
     await page.getByLabel('Empresa').fill('Banco Exemplo');
     await page.getByLabel('E-mail').fill('maria@bancoexemplo.com.br');
@@ -53,6 +53,13 @@ test.describe('Comercial (@ln/commercial)', () => {
     await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
     await sucesso(page, 'Lead registrado');
     await expect(page.getByRole('row', { name: /Maria Souza/ })).toContainText('Novo');
+    // já existe lead: o cadastro vem recolhido e, recusado, volta aberto ao lado do aviso
+    await page.goto('/studio/crm');
+    await expect(page.getByLabel('Empresa')).toBeHidden();
+    await abrirCadastro(page, 'Registrar lead');
+    await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
+    await erro(page, /obrigatórios|Entrada inválida/);
+    await expect(page.getByLabel('Empresa')).toBeVisible();
 
     await enviar(page, page.getByRole('button', { name: 'qualificar Maria Souza' }));
     await sucesso(page, 'Lead qualificado.');

@@ -41,6 +41,9 @@ const href = (o: { q?: string; seg?: string; empresa?: string }) => {
 
 type Empresa = { chave: string; nome: string; logo: string | null; segmento: string; pessoas: ExecutivoPublico[] };
 
+/** ID de título sem espaço nem acento (aria-labelledby separa por espaço). */
+const idDe = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
 const SEM_EMPRESA = 'Sem empresa informada';
 
 /** Agrupa por empresa; dentro dela, quem comanda primeiro. Empresas com logo e com mais gente vêm antes. */
@@ -85,11 +88,11 @@ function Grupo({ e, limite, q, seg, nivel = 3 }: { e: Empresa; limite: number | 
   const total = conta(e.pessoas.length, 'executivo', 'executivos');
   const H = `h${nivel}` as const;
   return (
-    <section className="ex-grupo" aria-labelledby={`emp-${e.chave}`}>
+    <section className="ex-grupo" aria-labelledby={`emp-${idDe(e.chave)}`}>
       <header>
         <SeloLogo nome={e.nome} src={e.logo} />
         <div>
-          <H id={`emp-${e.chave}`}>{e.nome}</H>
+          <H id={`emp-${idDe(e.chave)}`}>{e.nome}</H>
           {/* no celular aparece a metade (pessoas-ln.css): o link existe sempre que alguém pode ficar fora da vista */}
           {limite && e.pessoas.length > Math.ceil(limite / 2)
             ? <Link href={href({ q, seg, empresa: e.nome })} prefetch={false}>Ver os {total}<span className="lnk-sr"> de {e.nome}</span></Link>
@@ -198,13 +201,14 @@ export default async function ExecutivosPage({ searchParams }: Props) {
               const es = empresas.filter((e) => e.segmento === g);
               if (!es.length) return null;
               return (
-                <section key={g} aria-labelledby={`seg-${g}`} className="ex-bloco">
+                <section key={g} aria-labelledby={`seg-${idDe(g)}`} className="ex-bloco">
                   <div className="ex-bloco__topo">
-                    <h2 id={`seg-${g}`}>{g}</h2>
+                    <h2 id={`seg-${idDe(g)}`}>{g}</h2>
                     <Link href={href({ seg: g })}>{es.length > EMPRESAS_POR_SEGMENTO ? `Ver as ${n(es.length)} empresas` : `Ver os ${conta(contagem.get(g)!, 'executivo', 'executivos')}`}<span className="lnk-sr"> de {g}</span></Link>
                   </div>
+                  {/* sem o segmento no link: a empresa pode ter gente em mais de um, e a contagem é da empresa inteira */}
                   <div className="ex-grupos is-geral">
-                    {es.slice(0, EMPRESAS_POR_SEGMENTO).map((e) => <Grupo key={e.chave} e={e} limite={NA_VISAO_GERAL} q={q} seg={g} />)}
+                    {es.slice(0, EMPRESAS_POR_SEGMENTO).map((e) => <Grupo key={e.chave} e={e} limite={NA_VISAO_GERAL} q={q} seg="" />)}
                   </div>
                 </section>
               );

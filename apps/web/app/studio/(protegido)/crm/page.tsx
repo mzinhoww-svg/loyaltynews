@@ -31,9 +31,9 @@ const PROXIMOS: Record<string, string[]> = {
 type Lead = { id: string; name: string; company: string; email: string; objective: string; status: string };
 type Coluna = { stage: string; items: { id: string; title: string; accountName: string | null; overdue: boolean }[] };
 
-export default async function CrmPage({ searchParams }: { searchParams: Promise<{ tipo?: string; aviso?: string; status?: string }> }) {
+export default async function CrmPage({ searchParams }: { searchParams: Promise<{ tipo?: string; aviso?: string; status?: string; abrir?: string }> }) {
   await requireModule(findModule('crm')!);
-  const { tipo, aviso, status } = await searchParams;
+  const { tipo, aviso, status, abrir } = await searchParams;
   const resLeads = await api.comercial.leads(status);
   if (naoConfigurado(resLeads)) {
     return (
@@ -178,8 +178,8 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
 </QuadroRolavel>
       )}
 
-      {/* sem nenhum lead, o cadastro já vem aberto */}
-      <details className="st-recolhe" open={contatos.length === 0 || undefined}>
+      {/* sem nenhum lead, ou depois de um envio recusado, o cadastro já vem aberto */}
+      <details className="st-recolhe" open={contatos.length === 0 || abrir === 'lead' || undefined}>
         <summary>Registrar lead</summary>
         <form action={registrarLeadAction} aria-label="Registrar lead">
           <div className="st-field">
@@ -212,7 +212,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         </form>
       </details>
 
-      <Anunciantes contas={contas} leads={contatos} diretos={diretos} erro={erroContas} />
+      <Anunciantes contas={contas} leads={contatos} diretos={diretos} erro={erroContas} abrir={abrir === 'anunciante'} />
 
     </>
   );

@@ -22,8 +22,10 @@ export function Anunciantes(props: {
   leads: ContatoCrm[];
   diretos: Record<string, { data: ContatoConta[] } | { erro: string }>;
   erro: string | null;
+  /** envio recusado: o cadastro volta aberto, ao lado do aviso */
+  abrir?: boolean;
 }) {
-  const { contas, leads, diretos, erro } = props;
+  const { contas, leads, diretos, erro, abrir } = props;
   return (
     <section aria-labelledby="h-anunciantes" data-testid="anunciantes">
       <h2 id="h-anunciantes">
@@ -121,7 +123,7 @@ export function Anunciantes(props: {
         </ul>
       )}
       {/* sem nenhum anunciante, o cadastro já vem aberto */}
-      <details className="st-recolhe" open={(contas.length === 0 && !erro) || undefined}>
+      <details className="st-recolhe" open={(contas.length === 0 && !erro) || abrir || undefined}>
         <summary>Novo anunciante</summary>
         <form action={criarContaAction} aria-label="Novo anunciante" className="st-actions">
           <div className="st-field">
