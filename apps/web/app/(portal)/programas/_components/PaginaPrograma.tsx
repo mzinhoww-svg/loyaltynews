@@ -2,7 +2,7 @@
 // garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
 import { logoDe, logoDoCadastro } from '../../indicadores/_proposta/logos';
 import type { ReactNode } from 'react';
-import { AvisosFlutuantes, BotaoLink, Icone, Painel, Selo, SeloExemplo, SeloLogo } from '@ln/ui';
+import { AvisosFlutuantes, BotaoLink, Icone, Painel, SeloExemplo, SeloLogo } from '@ln/ui';
 import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta';
 import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
 import type { ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
@@ -13,9 +13,9 @@ function Fontes({ p, bloco }: { p: ProgramaPublico; bloco: Bloco }) {
   const fs = p.fontes[bloco];
   if (!fs?.length) return null;
   return (
-    <p className="lnk-ajuda">
+    <p className="lnk-ajuda dd-fonte">
       Fonte: {fs.map((f, i) => (
-        <span key={f.url}>{i ? ' · ' : ''}<a href={f.url} rel="noopener noreferrer nofollow" target="_blank" data-ln-evento="fonte_clicada" data-ln-props={JSON.stringify({ entidade: 'programa', bloco })}>{f.titulo}</a> (verificada em {dataCurta(f.verificadoEm)})</span>
+        <span key={f.url}>{i ? '; ' : ''}<a href={f.url} rel="noopener noreferrer nofollow" target="_blank" data-ln-evento="fonte_clicada" data-ln-props={JSON.stringify({ entidade: 'programa', bloco })}>{f.titulo}</a> (verificada em {dataCurta(f.verificadoEm)})</span>
       ))}
     </p>
   );
@@ -25,7 +25,7 @@ function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: Programa
   return (
     <section className="lnk-secao" aria-labelledby={id ?? `b-${bloco}`}>
       <h3 id={id ?? `b-${bloco}`}>{titulo}</h3>
-      {children}
+      <div className="dd-bloco__txt">{children}</div>
       <Fontes p={p} bloco={bloco} />
     </section>
   );
@@ -61,16 +61,13 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
 }) {
   const ancoras: [string, string][] = [['visao', 'Visão geral'], ...(campanhas ? [['campanhas', 'Campanhas'] as [string, string]] : []), ['regras', 'Regras'], ['parceiros', 'Parceiros'], ['historico', 'Histórico'], ['noticias', 'Notícias']];
   return (
-    <div className="lnk-tela">
-      <header className="lnk-linha" style={{ alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+    <div className="lnk-tela dd-tela">
+      <header className="lnk-linha dd-prog-topo" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <SeloLogo nome={p.nome} src={logoDoCadastro(p)} tamanho="grande" />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <h1 style={{ margin: 0 }}>{p.nome}</h1>
-          <p className="lnk-ajuda" style={{ fontSize: '0.9375rem' }}>{ROTULO_TIPO[p.tipo]}{p.empresa ? ` · ${p.empresa}` : ''}</p>
-          <div className="lnk-linha" style={{ gap: 8, marginTop: 6 }}>
-            <Selo tipo="atualizado" data={p.verificadoEm} />
-            {exemplo ? <SeloExemplo /> : null}
-          </div>
+          <p className="lnk-ajuda" style={{ margin: 0, fontSize: '0.9375rem' }}>{ROTULO_TIPO[p.tipo]}{p.empresa ? ` · ${p.empresa}` : ''} · conferido em {dataCurta(p.verificadoEm)}</p>
+          {exemplo ? <SeloExemplo /> : null}
         </div>
         {conta ? (
           <AvisosFlutuantes>
@@ -82,13 +79,13 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
         ) : null}
         {p.site ? <BotaoLink href={p.site} variante="quieto" icone="external-link">Site oficial</BotaoLink> : null}
       </header>
-      {p.resumo ? <p style={{ fontSize: '1.0625rem', maxWidth: 720, margin: 0 }}>{p.resumo}</p> : null}
-      <nav className="lnk-seg" aria-label="Seções do programa">
+      {p.resumo ? <p className="dd-resumo" style={{ margin: 0 }}>{p.resumo}</p> : null}
+      <nav className="lnk-seg dd-ancoras" aria-label="Seções do programa">
         {ancoras.map(([id, rotulo]) => <a key={id} className="lnk-seg__aba" href={`#${id}`}>{rotulo}</a>)}
       </nav>
 
       <Painel titulo="Visão geral" id="visao">
-        <div className="lnk-pilha">
+        <div className="lnk-pilha dd-visao">
           <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label={`Resumo do ${p.nome}`}>
             <table className="lnk-tabela">
               <thead><tr><th scope="col">{p.nome}</th><th scope="col">Resumo</th></tr></thead>
@@ -97,6 +94,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
               </tbody>
             </table>
           </div>
+          <div className="dd-regras is-estreita">
           <Bloco titulo="Empresa e site" p={p} bloco="geral">
             <p style={{ margin: 0 }}>{p.empresa ?? 'Empresa não informada'}{p.site ? <> · <a href={p.site} rel="noopener noreferrer nofollow" target="_blank">{p.site.replace(/^https:\/\//, '')}</a></> : null}</p>
           </Bloco>
@@ -104,21 +102,22 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
             <p style={{ margin: 0 }}>{p.temClube === null ? 'Não informado' : p.temClube ? `Tem clube${p.nomeClube ? `: ${p.nomeClube}` : ''}` : 'Não tem clube de assinatura'}</p>
             {p.niveis.length ? <p className="lnk-ajuda" style={{ margin: 0 }}>Níveis: {p.niveis.join(', ')}</p> : null}
           </Bloco>
+          </div>
         </div>
       </Painel>
 
       {campanhas ? (
-        <Painel titulo="Campanhas ativas" id="campanhas" icone="calendar-days" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
+        <Painel titulo="Campanhas ativas" id="campanhas" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
           <div className="lnk-pilha" style={{ gap: 12 }}>
             {campanhas.ativas.length ? <ListaCampanhas campanhas={campanhas.ativas.slice(0, 4)} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma campanha ativa deste programa agora.</p>}
             {campanhas.transferencias ? <p style={{ margin: 0 }}><a href={campanhas.transferencias}>Bônus de transferência do {p.nome}: agora e histórico</a></p> : null}
-            {campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} chave={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}
+            {campanhas.previsoes.length ? <div className="dd-previsoes">{campanhas.previsoes.slice(0, 2).map((x) => <PrevisaoCampanha key={x.chave} chave={x.chave} p={x.previsao} titulo={x.titulo} compacto />)}</div> : null}
           </div>
         </Painel>
       ) : null}
 
       <Painel titulo="Regras" id="regras">
-        <div className="lnk-pilha">
+        <div className="lnk-pilha dd-regras">
           <Bloco titulo="Acúmulo" p={p} bloco="acumulo">{ou(p.acumulo)}</Bloco>
           <Bloco titulo="Resgate" p={p} bloco="resgate">{ou(p.resgate)}</Bloco>
           <Bloco titulo="Validade dos pontos" p={p} bloco="validade">{ou(p.validade)}</Bloco>
@@ -127,7 +126,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
       </Painel>
 
       <Painel titulo="Parceiros de transferência" id="parceiros">
-        <Bloco titulo="Transfere pontos para" p={p} bloco="parceiros" id="b-parceiros-lista">
+        <div className="dd-regras"><Bloco titulo="Transfere pontos para" p={p} bloco="parceiros" id="b-parceiros-lista">
           {p.parceiros.length ? (
             <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
               {p.parceiros.map((x) => {
@@ -137,12 +136,12 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
               })}
             </ul>
           ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>}
-        </Bloco>
+        </Bloco></div>
       </Painel>
 
       <Painel titulo="Histórico de mudanças" id="historico">
         {mudancas.length ? (
-          <ol className="lnk-linha-tempo">
+          <ol className="lnk-linha-tempo dd-tempo">
             {mudancas.map((m) => (
               <li key={`${m.data}-${m.resumo}`}>
                 <p className="lnk-ajuda" style={{ margin: 0 }}><time dateTime={m.data}>{dataCurta(`${m.data}T12:00:00Z`)}</time> · {ROTULO_CATEGORIA[m.categoria as CategoriaMudanca] ?? m.categoria}</p>
@@ -156,8 +155,8 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
 
       <Painel titulo="Notícias" id="noticias">
         {noticias.length ? (
-          <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
-            {noticias.map((n) => <li key={n.href}><a href={n.href}>{n.titulo}</a>{n.data ? <span className="lnk-ajuda"> {dataCurta(n.data)}</span> : null}</li>)}
+          <ul className="dd-noticias">
+            {noticias.map((n) => <li key={n.href}><a href={n.href}>{n.titulo}</a>{n.data ? <> <span className="lnk-ajuda">{dataCurta(n.data)}</span></> : null}</li>)}
           </ul>
         ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Ainda não há notícias da LN sobre este programa.</p>}
       </Painel>

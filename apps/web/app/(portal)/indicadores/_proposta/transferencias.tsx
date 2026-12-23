@@ -1,7 +1,6 @@
 import { logoDe } from './logos';
 // /indicadores/transferencias nas três propostas, com filtros por URL (funcionam sem JavaScript):
 // situação, origem (chips com logo), destino e ordem. Mesmos dados da tela atual.
-import type { ReactNode } from 'react';
 import { ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
@@ -9,7 +8,7 @@ import { Abertura, CampoLista, Controles, TopoSecao } from '../../_components/se
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
-import { CartaoParLn, Chance, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, dataCurta, pct, programasDosPares } from './pecas';
+import { CartaoParLn, FaixaProposta, LinhaDoPar, LogoPar, NomePar, ReguaMini, Secao, TrilhoRitmo, dataCurta, pct, programasDosPares } from './pecas';
 import { distanciaDaMedia, noArPorBonus } from '@/lib/ln/destaques';
 import { ordemRetorno } from '@/lib/ln/ritmo-par';
 import { LinhaPar, retornoDe } from './hub';
@@ -136,47 +135,6 @@ function Vazio({ p }: { p: Proposta }) {
     <EstadoVazio titulo="Nenhum par com esses filtros" acao={<a className="lnk-btn lnk-btn--quieto" href={comP(`/indicadores/transferencias`, p)}>Limpar filtros</a>}>
       Tire um filtro ou escolha outra origem.
     </EstadoVazio>
-  );
-}
-
-/**
- * Uma linha por par, nas mesmas quatro colunas em todos os grupos: logos, par e situação, gráfico e o número que responde
- * (o bônus de agora ou, sem campanha, o último).
- */
-function LinhaDoPar({ x, href, grafico }: { x: ParPublico; href: string; grafico?: ReactNode }) {
-  const v = x.vigente;
-  const fatos = [`${x.campanhas12m} ${x.campanhas12m === 1 ? 'campanha' : 'campanhas'} em 12 meses`, x.mediaBonus12m !== null ? `média ${pct(x.mediaBonus12m)}` : null].filter(Boolean).join(' · ');
-  return (
-    <li className={`sec-par${grafico ? '' : ' sem-grafico'}`}>
-      <LogoPar p={x} />
-      <div className="sec-par__corpo">
-        <h3 className="sec-par__nome"><a href={href}><NomePar p={x} /></a></h3>
-        {v ? <p className="sec-par__txt"><SeloVeredito v={x.veredito} />{x.vigenteAte ? <span>termina em {dataCurta(x.vigenteAte)}</span> : <span>sem data de fim informada</span>}</p> : <p className="sec-par__txt">{fatos}</p>}
-      </div>
-      {grafico ? <div className="sec-par__graf">{grafico}{v ? null : <Chance c={x.proximoBonus30d} selo={false} />}</div> : null}
-      <p className={`sec-num${v ? '' : ' is-ultimo'}`}>
-        <small>{v ? (v.bonus !== null ? 'até' : 'no ar') : 'último'}</small>
-        <strong>{v ? (v.bonus !== null ? pct(v.bonus) : 'sem %') : x.ultima?.bonus != null ? pct(x.ultima.bonus) : 'sem %'}</strong>
-        <small>{v ? 'de bônus' : x.ultima ? dataCurta(x.ultima.vistaEm) : ''}</small>
-      </p>
-    </li>
-  );
-}
-
-/** Dias desde o último bônus contra o intervalo típico do par, na mesma escala em todas as linhas: de zero a três intervalos (além disso o par sai deste grupo). */
-export function TrilhoRitmo({ x }: { x: ParPublico }) {
-  if (!x.intervaloDias || x.diasDesdeUltima === null) return null;
-  const r = x.diasDesdeUltima / x.intervaloDias;
-  const d = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
-  return (
-    <div className="sec-ritmo">
-      <div className="sec-ritmo__trilho" aria-hidden="true">
-        <span className="sec-ritmo__feito" style={{ width: `${Math.min(1, r) * (100 / 3)}%` }} />
-        {r > 1 ? <span className="sec-ritmo__alem" style={{ width: `${(Math.min(3, r) - 1) * (100 / 3)}%` }} /> : null}
-        <span className="sec-ritmo__marca" />
-      </div>
-      <p>Último há {d(x.diasDesdeUltima)}, intervalo típico de {x.intervaloDias}</p>
-    </div>
   );
 }
 

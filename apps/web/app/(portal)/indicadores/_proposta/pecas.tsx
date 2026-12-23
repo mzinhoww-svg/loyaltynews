@@ -140,6 +140,48 @@ export function CartaoParLn({ p, href, compacto }: { p: ParPublico; href: string
   );
 }
 
+/**
+ * Uma linha por par, nas mesmas quatro colunas em todos os grupos: logos, par e situação, gráfico e o número que responde
+ * (o bônus de agora ou, sem campanha, o último).
+ */
+export function LinhaDoPar({ x, href, grafico, nivel = 3 }: { x: ParPublico; href: string; grafico?: ReactNode; nivel?: 3 | 4 }) {
+  const H = `h${nivel}` as 'h3' | 'h4';
+  const v = x.vigente;
+  const fatos = [`${x.campanhas12m} ${x.campanhas12m === 1 ? 'campanha' : 'campanhas'} em 12 meses`, x.mediaBonus12m !== null ? `média ${pct(x.mediaBonus12m)}` : null].filter(Boolean).join(' · ');
+  return (
+    <li className={`sec-par${grafico ? '' : ' sem-grafico'}`}>
+      <LogoPar p={x} />
+      <div className="sec-par__corpo">
+        <H className="sec-par__nome"><a href={href}><NomePar p={x} /></a></H>
+        {v ? <p className="sec-par__txt"><SeloVeredito v={x.veredito} />{x.vigenteAte ? <span>termina em {dataCurta(x.vigenteAte)}</span> : <span>sem data de fim informada</span>}</p> : <p className="sec-par__txt">{fatos}</p>}
+      </div>
+      {grafico ? <div className="sec-par__graf">{grafico}{v ? null : <Chance c={x.proximoBonus30d} selo={false} />}</div> : null}
+      <p className={`sec-num${v ? '' : ' is-ultimo'}`}>
+        <small>{v ? (v.bonus !== null ? 'até' : 'no ar') : 'último'}</small>
+        <strong>{v ? (v.bonus !== null ? pct(v.bonus) : 'sem %') : x.ultima?.bonus != null ? pct(x.ultima.bonus) : 'sem %'}</strong>
+        <small>{v ? 'de bônus' : x.ultima ? dataCurta(x.ultima.vistaEm) : ''}</small>
+      </p>
+    </li>
+  );
+}
+
+/** Dias desde o último bônus contra o intervalo típico do par, na mesma escala em todas as linhas: de zero a três intervalos (além disso o par sai deste grupo). */
+export function TrilhoRitmo({ x }: { x: ParPublico }) {
+  if (!x.intervaloDias || x.diasDesdeUltima === null) return null;
+  const r = x.diasDesdeUltima / x.intervaloDias;
+  const d = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+  return (
+    <div className="sec-ritmo">
+      <div className="sec-ritmo__trilho" aria-hidden="true">
+        <span className="sec-ritmo__feito" style={{ width: `${Math.min(1, r) * (100 / 3)}%` }} />
+        {r > 1 ? <span className="sec-ritmo__alem" style={{ width: `${(Math.min(3, r) - 1) * (100 / 3)}%` }} /> : null}
+        <span className="sec-ritmo__marca" />
+      </div>
+      <p>Último há {d(x.diasDesdeUltima)}, intervalo típico de {x.intervaloDias}</p>
+    </div>
+  );
+}
+
 /** Mini gráfico de linha (semanas). Pontos sem dado ficam de fora; o texto alternativo lista os valores. */
 export function Sparkline({ valores, rotulo, largura = 120, altura = 36 }: { valores: Array<number | null>; rotulo: string; largura?: number; altura?: number }) {
   const pts = valores.map((v, i) => (v === null ? null : { i, v })).filter((x): x is { i: number; v: number } => x !== null);

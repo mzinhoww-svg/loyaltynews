@@ -5,7 +5,7 @@ import type { TextosDoPar } from '../../../_lib/seo-textos';
 export function PerguntasDoPar({ perguntas }: { perguntas: TextosDoPar['perguntas'] }) {
   if (!perguntas.length) return null;
   return (
-    <Painel titulo="Perguntas frequentes" id="perguntas" icone="info">
+    <Painel titulo="Perguntas frequentes" id="perguntas">
       <div className="lnk-pilha" style={{ gap: 16 }}>
         {perguntas.map((x) => (
           <section key={x.p} className="lnk-secao">

@@ -13,9 +13,12 @@ import { descricaoSeo } from '../../_lib/corte-texto';
 import { SITE_URL } from '../../_lib/site';
 import { campanhasDeExemplo, lerDetalheCampanha, lerListaCampanhas } from '../../_lib/campanhas-ln';
 import { outrasCampanhas } from '../../_lib/outras-campanhas';
+import { Abertura } from '../../_components/secao/Secao';
 import { EventosLn } from '../../programas/_components/EventosLn';
 import { dataCurta } from '@/lib/ln/programas';
-import { HistoricoCampanhas, ListaCampanhas, Logos, PrevisaoCampanha, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
+import { distanciaDaMedia } from '@/lib/ln/destaques';
+import type { CampanhaPublica } from '@/lib/ln/campanhas';
+import { HistoricoCampanhas, ListaCampanhas, Logos, PrevisaoCampanha, diaMes, logoDoPrograma, statusVisual, textoBonus, textoPeriodo, textoPrazo } from '../_components/Campanhas';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { pairSlug } from '@ln/intelligence';
 import type { ContextoCampanha } from '@/app/api/_lib/ln-campanhas';
@@ -62,32 +65,33 @@ export default async function CampanhaPage({ params }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <EventosLn evento="campanha_aberta" props={{ campaign_slug: c.slug, status: c.status, tipo: c.tipo, patrocinado: Boolean(c.patrocinador) }} />
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Campanhas', href: '/campanhas' }, { label: c.titulo }]} />
-      <div className="lnk-tela">
-        <header className="lnk-pilha" style={{ gap: 10 }}>
-          <p className="lnk-ajuda" style={{ margin: 0, fontWeight: 600 }}>{c.tipoRotulo}{c.relampago ? ' · relâmpago' : ''}</p>
-          <div className="lnk-linha" style={{ gap: 12, alignItems: 'center', flexWrap: 'nowrap' }}>
-            <Logos c={c} />
-            <h1 style={{ margin: 0 }}>{c.titulo}</h1>
+      <div className="lnk-tela dd-tela">
+        <header className="sec-topo dd-topo">
+          <div className="pt-pagehead">
+            <p className="dd-tipo">{c.tipoRotulo}{c.relampago ? ' · relâmpago' : ''}</p>
+            <div className="dd-titulo">
+              <Logos c={c} />
+              <h1>{c.titulo}</h1>
+            </div>
           </div>
-          <div className="lnk-linha" style={{ gap: 8, alignItems: 'center' }}>
+          <div className="sec-topo__lado">
             <StatusCampanha status={statusVisual(c.status)} />
-            {textoPrazo(c) === 'encerrada' ? null : <span>{textoPrazo(c)}</span>}
             {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
             {exemplo ? <SeloExemplo /> : null}
-          </div>
-          {contaLigada() ? (
-            <AvisosFlutuantes>
-              <div className="lnk-linha" style={{ gap: 8 }}>
+            {contaLigada() ? (
+              <AvisosFlutuantes>
                 <CriarAlerta programa={c.destino?.slug ?? c.origem?.slug ?? null} nomePrograma={c.destino?.slug ? c.destino.nome : c.origem?.slug ? c.origem.nome : null} tipo={c.tipo} />
-              </div>
-            </AvisosFlutuantes>
-          ) : null}
+              </AvisosFlutuantes>
+            ) : null}
+          </div>
         </header>
 
-        <div className="lnk-grade-2">
+        <Abertura resposta={respostaDaCampanha(c, d.contexto)}>{d.contexto ? <NumerosDoContexto x={d.contexto} /> : null}</Abertura>
+
+        <div className="dd-duas is-iguais is-campanha">
           <Painel titulo="A campanha" id="dados">
             <dl className="lnk-dados">
-              {bonus ? <div><dt>Bônus</dt><dd className="num">{bonus}</dd></div> : null}
+              {bonus ? <div><dt>Bônus</dt><dd>{bonus}</dd></div> : null}
               <div><dt>Período</dt><dd>{textoPeriodo(c)}</dd></div>
               {c.origem ? <div><dt>Origem</dt><dd>{programa(c.origem)}</dd></div> : null}
               {c.destino ? <div><dt>Destino</dt><dd>{programa(c.destino)}</dd></div> : null}
@@ -120,27 +124,29 @@ export default async function CampanhaPage({ params }: Props) {
             </div>
           </Painel>
 
-          <Painel titulo="Previsão desta combinação" id="previsao" icone="trending-up">
+          <Painel titulo="Previsão desta combinação" id="previsao">
             {d.previsao.existe ? <PrevisaoCampanha p={d.previsao} chave={c.slug} /> : (
               <p className="lnk-ajuda" style={{ margin: 0 }}>
                 {c.status !== 'encerrada' ? 'Sem previsão enquanto esta campanha estiver no ar ou anunciada.' : 'Ainda não há campanhas suficientes desta combinação para estimar a próxima (são precisas 3 ou mais).'}
               </p>
             )}
           </Painel>
+
+          {d.contexto ? <Contexto x={d.contexto} bonus={c.bonus} /> : null}
+
+          <Painel titulo="Histórico desta combinação" id="historico">
+            {d.historico.length ? <HistoricoCampanhas campanhas={d.historico} /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
+          </Painel>
         </div>
-
-        {d.contexto ? <Contexto x={d.contexto} bonus={c.bonus} /> : null}
-
-        <Painel titulo="Histórico desta combinação" id="historico">
-          {d.historico.length ? <HistoricoCampanhas campanhas={d.historico} /> : <p className="lnk-ajuda" style={{ margin: 0 }}>É a primeira campanha desta combinação na base.</p>}
-        </Painel>
         {outras.length ? (
           <Painel titulo="Outras campanhas" id="outras">
             <ListaCampanhas campanhas={outras} compacto mista />
           </Painel>
         ) : null}
-        {par ? <p><Link href={`/indicadores/transferencias/${par}`}>{tituloDoPar(nomesDoPar({ chave: c.chave, rotulo: `${c.origem?.nome ?? ''} → ${c.destino?.nome ?? ''}` }))}</Link></p> : null}
-        <p><Link href="/campanhas">Ver todas as campanhas</Link></p>
+        <p className="dd-links">
+          {par ? <Link href={`/indicadores/transferencias/${par}`}>{tituloDoPar(nomesDoPar({ chave: c.chave, rotulo: `${c.origem?.nome ?? ''} → ${c.destino?.nome ?? ''}` }))}</Link> : null}
+          <Link href="/campanhas">Ver todas as campanhas</Link>
+        </p>
       </div>
     </div>
   );
@@ -153,18 +159,39 @@ const POSICAO = { acima: 'acima da média', na_media: 'na média', abaixo: 'abai
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const mesAno = (iso: string) => { const d = new Date(Date.parse(iso) - 3 * 3_600_000); return `${MESES[d.getUTCMonth()]}/${d.getUTCFullYear()}`; };
 
+const maiuscula = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+
+/** A resposta da página: o bônus ou, sem percentual, a data que mais importa (fim conhecido ou início). */
+function respostaDaCampanha(c: CampanhaPublica, x: ContextoCampanha | null | undefined) {
+  const prazo = textoPrazo(c);
+  if (c.bonus !== null) {
+    const media = x?.media12m != null ? distanciaDaMedia(c.bonus, x.media12m) : null;
+    return { rotulo: c.status === 'encerrada' ? 'Bônus desta campanha, já encerrada' : 'Bônus desta campanha', antes: 'até', numero: pctTxt(c.bonus), titulo: maiuscula(prazo), apoio: [textoPeriodo(c), media ? `${media} de 12 meses` : null].filter(Boolean).join(', ') };
+  }
+  const usaFim = Boolean(c.fim) && c.status !== 'proxima';
+  const rotulo = usaFim ? (c.status === 'encerrada' ? 'Terminou em' : 'Termina em') : c.status === 'proxima' ? 'Começa em' : 'Começou em';
+  return { rotulo, numero: diaMes(usaFim ? c.fim! : c.inicio), titulo: maiuscula(prazo), apoio: textoPeriodo(c) };
+}
+
+function NumerosDoContexto({ x }: { x: ContextoCampanha }) {
+  const desde = mesAno(x.desde);
+  const nada = <span className="dd-txt">Sem percentual</span>;
+  return (
+    <LinhaDeIndicadores rotulo="Contexto da combinação">
+      <Indicador rotulo={`Campanhas desde ${desde}`} valor={String(x.total)} />
+      <Indicador rotulo="Média em 12 meses" valor={pctTxt(x.media12m) ?? nada} />
+      <Indicador rotulo={`Média desde ${desde}`} valor={pctTxt(x.mediaTotal) ?? nada} />
+      <Indicador rotulo={`Maior desde ${desde}`} valor={pctTxt(x.maiorTotal) ?? nada} />
+    </LinhaDeIndicadores>
+  );
+}
+
 /** Contexto desde 2022: quantas vezes a combinação apareceu, bônus médio e maior, posição deste bônus e as campanhas anteriores. */
 function Contexto({ x, bonus }: { x: ContextoCampanha; bonus: number | null }) {
   const ultima = x.anteriores[0];
   return (
-    <Painel titulo={`Contexto desde ${mesAno(x.desde)}`} id="contexto" icone="history">
-      <div className="lnk-pilha" style={{ gap: 16 }}>
-        <LinhaDeIndicadores rotulo="Contexto da combinação">
-          <Indicador icone="calendar-days" rotulo={`Campanhas desde ${mesAno(x.desde)}`} valor={String(x.total)} />
-          <Indicador icone="percent" rotulo="Bônus médio em 12 meses" valor={pctTxt(x.media12m)} />
-          <Indicador icone="percent" rotulo="Bônus médio no histórico" valor={pctTxt(x.mediaTotal)} />
-          <Indicador icone="trending-up" rotulo="Maior bônus no histórico" valor={pctTxt(x.maiorTotal)} />
-        </LinhaDeIndicadores>
+    <Painel titulo={`Contexto desde ${mesAno(x.desde)}`} id="contexto">
+      <div className="lnk-pilha" style={{ gap: 12 }}>
         <p style={{ margin: 0 }}>
           {bonus !== null && x.posicao && x.media12m !== null ? <>Este bônus de <strong>{pctTxt(bonus)}</strong> está <strong>{POSICAO[x.posicao]}</strong> dos últimos 12 meses ({pctTxt(x.media12m)}, {x.n12m} {x.n12m === 1 ? 'campanha' : 'campanhas'}). </> : null}
           {ultima ? <>A campanha anterior começou em {dataCurta(ultima.inicio)}{ultima.bonus !== null ? <> com {pctTxt(ultima.bonus)}</> : null}{ultima.todosOsParceiros ? ' (todos os parceiros)' : ''}.</> : 'É a primeira campanha desta combinação desde 2022.'}
@@ -177,8 +204,8 @@ function Contexto({ x, bonus }: { x: ContextoCampanha; bonus: number | null }) {
                 {x.anteriores.map((a) => (
                   <tr key={`${a.inicio}${a.link}`}>
                     <td>{dataCurta(a.inicio)}</td>
-                    <td className={a.fim ? undefined : 'is-vazio'}>{a.fim ? dataCurta(a.fim) : 'n/c'}</td>
-                    <td><strong>{pctTxt(a.bonus) ?? 'n/c'}</strong>{a.todosOsParceiros ? ' · todos os parceiros' : ''}</td>
+                    <td className={a.fim ? undefined : 'is-vazio'}>{a.fim ? dataCurta(a.fim) : 'Não informado'}</td>
+                    <td><strong>{pctTxt(a.bonus) ?? 'Não informado'}</strong>{a.todosOsParceiros ? <small>todos os parceiros</small> : null}</td>
                     <td><a href={a.link} target="_blank" rel="noopener noreferrer">Abrir</a></td>
                   </tr>
                 ))}
