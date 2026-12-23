@@ -11,8 +11,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function PaginaDescadastro({ searchParams }: Props) {
   const t = (await searchParams).t;
   return (
-    <div className="lnk-conta lnk-conta--estreita">
-      <PageHead title="Cancelar inscrição" />
+    <div className="pes-dupla">
+      <PageHead title="Cancelar inscrição" lead="Vale só para a lista do e-mail que você recebeu. Sua conta e as outras inscrições continuam como estão." />
       <Descadastro token={typeof t === 'string' ? t : ''} />
     </div>
   );

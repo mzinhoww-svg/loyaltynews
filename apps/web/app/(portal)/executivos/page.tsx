@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SeloLogo } from '@ln/ui';
 import { ErrorState } from '../_components/states';
-import { EmptyState, PageHead } from '../_components/ui';
+import { EmptyState } from '../_components/ui';
+import { CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
 import { PaginaLd } from '../_components/PaginaLd';
 import { lerExecutivos, type ExecutivoPublico } from '../_lib/executivos';
 import { chaveEmpresa, logoEmpresa, senioridade } from '../_lib/executivos-marcas';
 import { robotsDoFiltro } from '../_lib/lista-vazia';
 import { metadadosPagina } from '../_seo/paginas';
 import { Foto } from './_foto';
-import s from './executivos.module.css';
 
 // Mostra pessoa: sempre dinâmica (DP-38), para uma remoção pedida pelo titular valer na próxima visita.
 export const dynamic = 'force-dynamic';
@@ -39,63 +39,82 @@ const href = (o: { q?: string; seg?: string; empresa?: string }) => {
   return t ? `/executivos?${t}` : '/executivos';
 };
 
-type Empresa = { chave: string; nome: string; logo: string | null; segmento: string; pessoas: ExecutivoPublico[]; topo: number };
+type Empresa = { chave: string; nome: string; logo: string | null; segmento: string; pessoas: ExecutivoPublico[] };
 
-/** Agrupa por empresa; dentro dela, quem comanda primeiro. Empresas com o cargo mais alto e mais gente vêm antes. */
+const SEM_EMPRESA = 'Sem empresa informada';
+
+/** Agrupa por empresa; dentro dela, quem comanda primeiro. Empresas com logo e com mais gente vêm antes. */
 function porEmpresa(xs: ExecutivoPublico[]): Empresa[] {
   const m = new Map<string, Empresa>();
   for (const x of xs) {
     const k = chaveEmpresa(x.empresa);
-    const e = m.get(k) ?? { chave: k, nome: x.empresa ?? 'Sem empresa informada', logo: logoEmpresa(x.empresa), segmento: x.segmento ?? 'Outros', pessoas: [], topo: 9 };
+    const e = m.get(k) ?? { chave: k, nome: x.empresa ?? SEM_EMPRESA, logo: logoEmpresa(x.empresa), segmento: x.segmento ?? 'Outros', pessoas: [] };
     e.pessoas.push(x);
     m.set(k, e);
   }
   const es = [...m.values()];
-  for (const e of es) {
-    e.pessoas.sort((a, b) => senioridade(a.cargo) - senioridade(b.cargo) || a.nome.localeCompare(b.nome, 'pt-BR'));
-    e.topo = senioridade(e.pessoas[0]?.cargo);
-  }
+  for (const e of es) e.pessoas.sort((a, b) => senioridade(a.cargo) - senioridade(b.cargo) || a.nome.localeCompare(b.nome, 'pt-BR'));
   return es.sort((a, b) => Number(!!b.logo) - Number(!!a.logo) || b.pessoas.length - a.pessoas.length || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
-const POR_EMPRESA = 6; // pessoas por empresa na visão geral; "Ver todos" abre a empresa inteira
-const EMPRESAS_POR_SEGMENTO = 6; // empresas por segmento sem filtro; "Ver o segmento" abre todas
+const NA_VISAO_GERAL = 3; // pessoas por empresa sem filtro: uma linha no computador; "Ver" abre a empresa inteira
+const NO_SEGMENTO = 6; // pessoas por empresa no segmento e na busca
+const EMPRESAS_POR_SEGMENTO = 6; // empresas por segmento sem filtro; o link do fim abre todas
 
-function Pessoa({ x, comLogo }: { x: ExecutivoPublico; comLogo: boolean }) {
+const n = (v: number) => v.toLocaleString('pt-BR');
+const conta = (v: number, um: string, muitos: string) => `${n(v)} ${v === 1 ? um : muitos}`;
+
+function Pessoa({ x, comEmpresa = false }: { x: ExecutivoPublico; comEmpresa?: boolean }) {
   return (
     <li>
-      <Link className={s.linha} href={`/executivos/${x.id}`}>
-        <Foto nome={x.nome} foto={x.foto} pequena logo={comLogo ? logoEmpresa(x.empresa) : null} empresa={x.empresa} />
-        <span className={s.linhaTexto}>
-          <span className={s.nome}>{x.nome}</span>
-          {x.cargo ? <span className={s.cargo}>{x.cargo}</span> : null}
-          {comLogo && x.empresa ? <span className={s.empresaLinha}>{x.empresa}</span> : null}
+      <Link className="ex-pessoa" href={`/executivos/${x.id}`} prefetch={false}>
+        <Foto nome={x.nome} foto={x.foto} />
+        <span>
+          <strong>{x.nome}</strong>
+          {x.cargo ? <span>{x.cargo}</span> : null}
+          {comEmpresa ? <small>{x.empresa ?? SEM_EMPRESA}</small> : null}
         </span>
-        <span className={s.seta} aria-hidden="true">›</span>
       </Link>
     </li>
   );
 }
 
-function CartaoEmpresa({ e, limite, q, seg }: { e: Empresa; limite: number | null; q: string; seg: string }) {
+/** Uma empresa por linha: marca, nome e contagem à esquerda; as pessoas em colunas à direita. */
+function Grupo({ e, limite, q, seg, nivel = 3 }: { e: Empresa; limite: number | null; q: string; seg: string; nivel?: 2 | 3 }) {
   const vis = limite ? e.pessoas.slice(0, limite) : e.pessoas;
-  const resto = e.pessoas.length - vis.length;
+  const total = conta(e.pessoas.length, 'executivo', 'executivos');
+  const H = `h${nivel}` as const;
   return (
-    <section className={s.empresa} aria-labelledby={`emp-${e.chave}`}>
-      <header className={s.empresaTopo}>
+    <section className="ex-grupo" aria-labelledby={`emp-${e.chave}`}>
+      <header>
         <SeloLogo nome={e.nome} src={e.logo} />
-        <span className={s.empresaNome}>
-          <h3 id={`emp-${e.chave}`}>{e.nome}</h3>
-          <span>{e.pessoas.length} {e.pessoas.length === 1 ? 'executivo' : 'executivos'} · {e.segmento}</span>
-        </span>
+        <div>
+          <H id={`emp-${e.chave}`}>{e.nome}</H>
+          {/* no celular aparece a metade (pessoas-ln.css): o link existe sempre que alguém pode ficar fora da vista */}
+          {limite && e.pessoas.length > Math.ceil(limite / 2)
+            ? <Link href={href({ q, seg, empresa: e.nome })} prefetch={false}>Ver os {total}<span className="lnk-sr"> de {e.nome}</span></Link>
+            : <span>{total}</span>}
+        </div>
       </header>
-      <ul className={s.lista} data-testid="executivos-lista">
-        {vis.map((x) => <Pessoa key={x.id} x={x} comLogo={false} />)}
-      </ul>
-      {resto > 0 ? (
-        <Link className={s.verTodos} href={href({ q, seg, empresa: e.nome })}>Ver todos os {e.pessoas.length} da {e.nome}</Link>
-      ) : null}
+      <ul className="ex-pessoas" data-testid="executivos-lista">{vis.map((x) => <Pessoa key={x.id} x={x} />)}</ul>
     </section>
+  );
+}
+
+/** Lista de um segmento ou de uma busca: empresas com duas pessoas ou mais em grupos; as de uma pessoa só, juntas no fim. */
+function Grupos({ empresas, q, seg }: { empresas: Empresa[]; q: string; seg: string }) {
+  const grupos = empresas.filter((e) => e.pessoas.length > 1);
+  const sos = empresas.filter((e) => e.pessoas.length === 1);
+  return (
+    <>
+      {grupos.length ? <div className="ex-grupos is-curta">{grupos.map((e) => <Grupo key={e.chave} e={e} limite={NO_SEGMENTO} q={q} seg={seg} nivel={2} />)}</div> : null}
+      {sos.length ? (
+        <section className="ex-outros" aria-labelledby="ex-outros">
+          <h2 id="ex-outros" className={grupos.length ? undefined : 'lnk-sr'}>{grupos.length ? 'Outras empresas' : 'Executivos'}</h2>
+          <ul className="ex-pessoas" data-testid="executivos-lista">{sos.map((e) => <Pessoa key={e.chave} x={e.pessoas[0]!} comEmpresa />)}</ul>
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -111,99 +130,89 @@ export default async function ExecutivosPage({ searchParams }: Props) {
   for (const x of todos) contagem.set(x.segmento ?? 'Outros', (contagem.get(x.segmento ?? 'Outros') ?? 0) + 1);
   const segmentos = [...contagem.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const doSeg = seg ? todos.filter((x) => (x.segmento ?? 'Outros') === seg) : todos;
-  const visiveis = emp ? doSeg.filter((x) => chaveEmpresa(x.empresa) === chaveEmpresa(emp)) : doSeg;
+  const empChave = emp === SEM_EMPRESA ? chaveEmpresa(null) : chaveEmpresa(emp);
+  const visiveis = emp ? doSeg.filter((x) => chaveEmpresa(x.empresa) === empChave) : doSeg;
   const empresas = porEmpresa(visiveis);
-  const comLogo = porEmpresa(doSeg).filter((e) => e.logo);
+  // na lista de escolha: empresas com logo ou com duas pessoas ou mais (as outras se acham pela busca)
+  const doSegEmpresas = porEmpresa(doSeg);
+  const escolhida = emp ? doSegEmpresas.find((e) => e.chave === empChave) : undefined;
+  const opcoes = doSegEmpresas.filter((e) => e.logo || e.pessoas.length > 1 || e === escolhida).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const filtrado = Boolean(q || seg || emp);
 
   return (
-    <div className={s.raiz}>
+    <div data-estilo="ln" className="lnk-tela pes">
       {/* sem itens: a marcação não lista pessoas */}
       <PaginaLd tipo="CollectionPage" nome={TITULO} descricao={LEAD} path="/executivos" trilha={TRILHA} />
-      <PageHead
-        title={TITULO}
-        lead={LEAD}
-        crumbs={TRILHA}
-      />
+      <TopoSecao titulo={TITULO} lead={LEAD} trilha={TRILHA} />
       {r === 'erro' ? (
         <ErrorState title="Executivos temporariamente indisponíveis" retryHref={href({ q, seg, empresa: emp })}>
           Não conseguimos carregar os perfis agora. Tente de novo em instantes.
         </ErrorState>
       ) : (
         <>
-          <div className={s.barra} role="region" aria-label="Filtros de executivos" data-testid="executivos-filtros">
-            <form className={s.busca} action="/executivos" role="search">
-              <label htmlFor="busca-exec" className={s.oculto}>Buscar executivo ou empresa</label>
-              <svg className={s.lupa} viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m13 13 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-              <input id="busca-exec" name="q" type="search" placeholder="Buscar nome, cargo ou empresa" defaultValue={q} autoComplete="off" enterKeyHint="search" />
-              {seg ? <input type="hidden" name="segmento" value={seg} /> : null}
-              <button type="submit">Buscar</button>
-            </form>
-            <nav aria-label="Segmento" className={s.segmentos}>
-              <ul>
-                <li><Link href={href({ q })} aria-current={!seg ? 'page' : undefined}>Todos <span>{todos.length}</span></Link></li>
+          <Controles
+            rotulo="Filtros de executivos"
+            testId="executivos-filtros"
+            acao="/executivos"
+            buscaRotulo="Buscar executivos"
+            ocultos={{ segmento: seg }}
+            ativos={[q, emp].filter(Boolean).length}
+            abas={segmentos.length ? (
+              <nav className="lnk-seg" aria-label="Segmento">
+                <Link className={seg ? 'lnk-seg__aba' : 'lnk-seg__aba is-ativo'} href={href({ q })} aria-current={!seg ? 'page' : undefined}>Todos <span className="lnk-seg__n">({n(todos.length)})</span></Link>
                 {segmentos.map((x) => (
-                  <li key={x}><Link href={href({ q, seg: x })} aria-current={seg === x ? 'page' : undefined}>{x} <span>{contagem.get(x)}</span></Link></li>
+                  <Link key={x} className={seg === x ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} href={href({ q, seg: x })} aria-current={seg === x ? 'page' : undefined}>{x} <span className="lnk-seg__n">({n(contagem.get(x)!)})</span></Link>
                 ))}
-              </ul>
-            </nav>
-            {comLogo.length ? (
-              <nav aria-label="Empresas" className={s.marcas}>
-                <ul>
-                  {comLogo.map((e) => (
-                    <li key={e.chave}>
-                      <Link href={href({ q, seg, empresa: e.nome })} aria-current={chaveEmpresa(emp) === e.chave ? 'page' : undefined} title={e.nome}>
-                        <SeloLogo nome={e.nome} src={e.logo} />
-                        <span>{e.nome}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
               </nav>
-            ) : null}
-            <p className={s.resumo} data-testid="executivos-resumo" aria-live="polite">
-              <strong>{visiveis.length}</strong> {visiveis.length === 1 ? 'executivo' : 'executivos'}
-              {emp ? <> na {emp}</> : null}
-              {seg ? <> em {seg}</> : null}
-              {q ? <> para “{q}”</> : null}
-              {filtrado ? <> · <Link href="/executivos" className={s.link}>Limpar filtros</Link></> : null}
-            </p>
-          </div>
+            ) : undefined}
+            campos={(
+              <>
+                <div className="lnk-campo is-larga">
+                  <label className="lnk-campo__rotulo" htmlFor="busca-exec">Nome ou empresa</label>
+                  <input id="busca-exec" className="lnk-entrada" name="q" type="search" defaultValue={q} autoComplete="off" enterKeyHint="search" />
+                </div>
+                <CampoLista id="empresa-exec" nome="empresa" rotulo="Empresa" valor={escolhida?.nome} todos="Todas" opcoes={opcoes.map((e) => ({ valor: e.nome, rotulo: e.nome, n: e.pessoas.length }))} />
+              </>
+            )}
+            resultado={(
+              <span data-testid="executivos-resumo">
+                <strong>{n(visiveis.length)}</strong> {visiveis.length === 1 ? 'executivo' : 'executivos'}
+                {emp ? ` de ${escolhida?.nome ?? emp}` : empresas.length ? ` em ${conta(empresas.length, 'empresa', 'empresas')}` : ''}
+                {seg ? `, segmento ${seg}` : ''}
+                {q ? ` para “${q}”` : ''}
+              </span>
+            )}
+            limpar={filtrado ? '/executivos' : null}
+          />
 
           {visiveis.length === 0 ? (
             <EmptyState title={filtrado ? 'Nenhum executivo com esses filtros' : 'Nenhum executivo publicado'}>
-              {filtrado ? <Link href="/executivos" className={s.link}>Limpar filtros e ver todos</Link> : 'Os perfis aparecem aqui assim que forem publicados.'}
+              {filtrado ? 'Tire um filtro ou busque por outro nome ou empresa.' : 'Os perfis aparecem aqui assim que forem publicados.'}
             </EmptyState>
-          ) : emp || q ? (
-            <div className={s.grade}>
-              {empresas.map((e) => <CartaoEmpresa key={e.chave} e={e} limite={null} q={q} seg={seg} />)}
-            </div>
-          ) : seg ? (
-            <div className={s.grade}>
-              {empresas.map((e) => <CartaoEmpresa key={e.chave} e={e} limite={POR_EMPRESA} q={q} seg={seg} />)}
-            </div>
+          ) : emp ? (
+            <div className="ex-grupos">{empresas.map((e) => <Grupo key={e.chave} e={e} limite={null} q={q} seg={seg} nivel={2} />)}</div>
+          ) : q || seg ? (
+            <Grupos empresas={empresas} q={q} seg={seg} />
           ) : (
             segmentos.map((g) => {
               const es = empresas.filter((e) => e.segmento === g);
               if (!es.length) return null;
-              const mais = es.length - EMPRESAS_POR_SEGMENTO;
               return (
-                <section key={g} aria-labelledby={`seg-${g}`} className={s.bloco}>
-                  <div className={s.blocoTopo}>
+                <section key={g} aria-labelledby={`seg-${g}`} className="ex-bloco">
+                  <div className="ex-bloco__topo">
                     <h2 id={`seg-${g}`}>{g}</h2>
-                    <Link className={s.link} href={href({ seg: g })}>Ver o segmento ({contagem.get(g)})</Link>
+                    <Link href={href({ seg: g })}>{es.length > EMPRESAS_POR_SEGMENTO ? `Ver as ${n(es.length)} empresas` : `Ver os ${conta(contagem.get(g)!, 'executivo', 'executivos')}`}<span className="lnk-sr"> de {g}</span></Link>
                   </div>
-                  <div className={s.grade}>
-                    {es.slice(0, EMPRESAS_POR_SEGMENTO).map((e) => <CartaoEmpresa key={e.chave} e={e} limite={POR_EMPRESA} q={q} seg={g} />)}
+                  <div className="ex-grupos is-geral">
+                    {es.slice(0, EMPRESAS_POR_SEGMENTO).map((e) => <Grupo key={e.chave} e={e} limite={NA_VISAO_GERAL} q={q} seg={g} />)}
                   </div>
-                  {mais > 0 ? <Link className={s.verTodos} href={href({ seg: g })}>Mais {mais} {mais === 1 ? 'empresa' : 'empresas'} em {g}</Link> : null}
                 </section>
               );
             })
           )}
-          <p className={s.nota}>
+          <p className="pes-nota">
             Dados profissionais de perfis públicos, sem contato pessoal. “A confirmar” indica cargo vindo de base de perfis, ainda sem confirmação
-            em fonte oficial. Para corrigir ou remover um perfil, use <Link href="/correcoes" className={s.link}>correções</Link>.
+            em fonte oficial. Para corrigir ou remover um perfil, use <Link href="/correcoes">correções</Link>.
           </p>
         </>
       )}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { PageHead } from '../../_components/ui';
 import { contaDoLeitor, leitorAtual, newsletterProLigada, programasParaSeguir } from '../../_lib/conta-ln';
 import { destinoSeguro } from '@/lib/ln/conta';
 import { Cadastro } from '../_components/Cadastro';
@@ -17,8 +18,15 @@ export default async function PaginaCadastro({ searchParams }: Props) {
   const [resumo, programas] = await Promise.all([contaDoLeitor(l), programasParaSeguir()]);
   if (!resumo) redirect('/conta/entrar');
   return (
-    <div className="lnk-conta lnk-conta--estreita">
-      <Cadastro inicial={resumo} programas={programas} destino={destino} comPro={newsletterProLigada()} />
+    <div className="pes-dupla is-larga">
+      <div>
+        <PageHead title="Sua Conta LN" lead="São poucas perguntas e cada etapa fica salva." />
+        <ul className="pes-beneficios">
+          <li>Se precisar sair, você volta de onde parou.</li>
+          <li>Tudo o que escolher aqui pode ser mudado depois, na sua conta.</li>
+        </ul>
+      </div>
+      <div className="lnk-conta-cartao"><Cadastro inicial={resumo} programas={programas} destino={destino} comPro={newsletterProLigada()} /></div>
     </div>
   );
 }

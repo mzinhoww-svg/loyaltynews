@@ -27,7 +27,7 @@ export function Descadastro({ token }: { token: string }) {
   return (
     <div className="lnk-conta-cartao">
       {estado.erro || !token ? <p className="lnk-campo__erro" role="alert">{estado.erro ?? 'Link de descadastro inválido.'}</p> : <p>Confirme para parar de receber estes e-mails. Você pode assinar de novo quando quiser.</p>}
-      {token ? <Botao variante="acao" carregando={indo} onClick={confirmar}>Confirmar descadastro</Botao> : null}
+      {token ? <Botao variante="acao" carregando={indo} onClick={confirmar}>Confirmar descadastro</Botao> : <BotaoLink href="/conta">Gerenciar inscrições na minha conta</BotaoLink>}
     </div>
   );
 }

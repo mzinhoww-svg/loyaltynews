@@ -1,25 +1,35 @@
 /* LN 2027, Fase 5: diretório de fornecedores (/pro/fornecedores). Arquivo próprio, prefixo lnf-: não redefine lnk-* do estilo-ln.css. */
-[data-estilo='ln'] .lnf-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
-[data-estilo='ln'] .lnf-grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-[data-estilo='ln'] .lnf-card { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; padding: 20px; border-radius: var(--raio-card); border: 1px solid var(--linha); background: var(--superficie); }
-[data-estilo='ln'] .lnf-card.is-patrocinado { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
-[data-estilo='ln'] .lnf-card__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-[data-estilo='ln'] .lnf-card__nome { margin: 0; font-size: 1.0625rem; line-height: 1.3; }
+/* no celular, uma linha que rola de lado, com respiro para o foco */
+[data-estilo='ln'] .lnf-filtros { display: flex; gap: 8px; margin-inline: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+[data-estilo='ln'] .lnf-filtros > * { flex: none; }
+@media (min-width: 768px) { [data-estilo='ln'] .lnf-filtros { flex-wrap: wrap; } }
+[data-estilo='ln'] .lnf-grade { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
+/* logo | nome e resumo | soluções */
+[data-estilo='ln'] .lnf-card { display: grid; grid-template-columns: 72px minmax(0, 1fr) minmax(0, 340px); gap: 8px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--linha); }
+[data-estilo='ln'] .lnf-card > .lnk-logo { --lnk-logo-tam: 44px; width: 72px; border-radius: 4px; }
+[data-estilo='ln'] .lnf-card__topo { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; }
+[data-estilo='ln'] .lnf-card__nome { margin: 0; font-size: 1.125rem; line-height: 1.3; }
 [data-estilo='ln'] .lnf-card__nome a { color: var(--tinta-1); text-decoration: none; }
 [data-estilo='ln'] .lnf-card__nome a:hover { text-decoration: underline; text-underline-offset: 3px; }
 [data-estilo='ln'] .lnf-card__nome a:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; border-radius: 4px; }
 [data-estilo='ln'] .lnf-card__resumo { margin: 0; color: var(--tinta-2); font-size: 0.9375rem; line-height: 1.5; }
 [data-estilo='ln'] .lnf-solucoes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-[data-estilo='ln'] .lnf-solucoes > li { padding: 4px 10px; border-radius: 999px; background: var(--hover); color: var(--tinta-1); font-size: 0.8125rem; }
+[data-estilo='ln'] .lnf-solucoes > li { padding: 2px 8px; border: 1px solid var(--linha); border-radius: 4px; color: var(--tinta-2); font-size: 0.8125rem; }
 [data-estilo='ln'] .lnf-detalhe { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 960px) { [data-estilo='ln'] .lnf-detalhe { grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); align-items: start; } }
+@media (min-width: 960px) { [data-estilo='ln'] .lnf-detalhe { grid-template-columns: minmax(0, 1fr) 440px; column-gap: 64px; align-items: start; } }
 [data-estilo='ln'] .lnf-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 [data-estilo='ln'] .lnf-cab h1 { margin: 0; }
 [data-estilo='ln'] .lnf-texto { margin: 0; white-space: pre-line; line-height: 1.6; color: var(--tinta-1); }
-[data-estilo='ln'] .lnf-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-[data-estilo='ln'] .lnf-cases > li { padding: 14px 16px; border-radius: var(--raio-card); border: 1px solid var(--linha); }
+[data-estilo='ln'] .lnf-cases { list-style: none; margin: 0; padding: 0; }
+[data-estilo='ln'] .lnf-cases > li { padding: 12px 0; border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .lnf-cases > li:first-child { padding-top: 0; border-top: 0; }
 [data-estilo='ln'] .lnf-cases h3 { margin: 0 0 6px; font-size: 1rem; }
 [data-estilo='ln'] .lnf-cases p { margin: 0; color: var(--tinta-2); }
 [data-estilo='ln'] .lnf-form { display: grid; gap: 14px; }
 [data-estilo='ln'] .lnf-armadilha { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-[data-estilo='ln'] .lnf-ok { margin: 0; padding: 14px 16px; border-radius: var(--raio-card); background: var(--acao-suave); color: var(--tinta-1); }
+[data-estilo='ln'] .lnf-ok { margin: 0; padding: 14px 16px; border-radius: var(--raio-card); border: 1px solid var(--linha); color: var(--tinta-1); }
+/* no detalhe, os textos abrem na página com um fio; só o formulário fica em cartão */
+.ln-root.pt[data-estilo='ln'] .lnf-detalhe > .lnk-pilha .lnk-painel { background: none; border: 0; border-top: 2px solid var(--tinta-1); border-radius: 0; box-shadow: none; }
+.ln-root.pt[data-estilo='ln'] .lnf-detalhe > .lnk-pilha .lnk-painel__cab { padding: 10px 0 8px; border: 0; }
+.ln-root.pt[data-estilo='ln'] .lnf-detalhe > .lnk-pilha .lnk-painel__corpo { padding: 0; }
+@media (max-width: 899px) { [data-estilo='ln'] .lnf-card { grid-template-columns: 56px minmax(0, 1fr); align-items: start; } [data-estilo='ln'] .lnf-card > .lnk-logo { --lnk-logo-tam: 36px; width: 56px; } [data-estilo='ln'] .lnf-card > .lnf-solucoes { grid-column: 2; } }

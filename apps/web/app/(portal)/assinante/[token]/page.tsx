@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { AssinanteDados } from '@/app/api/_lib/assinante';
 import * as rota from '@/app/api/assinante/[token]/route';
-import { PageHead } from '../../_components/ui';
+import { TopoSecao } from '../../_components/secao/Secao';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -31,30 +31,37 @@ export default async function AssinantePage({ params }: { params: Promise<{ toke
   if (!d) notFound();
   const b = d.briefing;
   return (
-    <>
-      <PageHead
-        title={`Intelligence: ${d.cliente.nome}`}
+    <div data-estilo="ln" className="lnk-tela pes">
+      <TopoSecao
+        titulo={`Intelligence: ${d.cliente.nome}`}
+        trilha={[{ label: 'Área do assinante' }]}
         lead={`Programas acompanhados: ${d.cliente.programas.join(', ')}. Concorrentes: ${d.cliente.concorrentes.join(', ')}.`}
       />
-      <p className="pt-assinante-aviso" role="note">Este endereço é pessoal da sua empresa e vale até <strong>{dia(d.acessoAte)}</strong>. Não o publique nem o encaminhe para fora da equipe.</p>
+      <p className="pes-aviso" role="note">Este endereço é pessoal da sua empresa e vale até <strong>{dia(d.acessoAte)}</strong>. Não o publique nem o encaminhe para fora da equipe.</p>
       <section aria-label="Briefing da semana" className="pt-assinante-bloco">
         <h2>Briefing da semana {b?.semana ?? ''}</h2>
         {!b ? <p>O primeiro briefing sai na próxima rodada de cálculo.</p> : (
           <>
             <p className="pt-meta">Calculado em {dia(b.calculadoEm)}.</p>
             <p className="pt-assinante-manchete">{b.manchete}</p>
+            <div className="pt-assinante-grade">
+            <div>
             <h3>Concorrentes</h3>
             {b.concorrentes.length ? (
               <ul>{b.concorrentes.map((x) => <li key={x.link + x.vistaEm}>{x.atencao ? <strong>Atenção: </strong> : null}{x.rotulo}: {pct(x.bonus)}{x.nota !== null ? `, nota ${x.nota}` : ''}, {dia(x.vistaEm)} (<Fonte href={x.link} />)</li>)}</ul>
             ) : <p>Nada novo nesta semana.</p>}
+            </div>
+            <div>
             <h3>Campanhas envolvendo {d.cliente.nome}</h3>
             {b.proprias.length ? (
               <ul>{b.proprias.map((x) => <li key={x.link + x.vistaEm}>{x.rotulo}: {pct(x.bonus)}{x.nota !== null ? `, nota ${x.nota}` : ''}, {dia(x.vistaEm)} (<Fonte href={x.link} />)</li>)}</ul>
             ) : <p>Nenhuma nesta semana.</p>}
-            {b.deOlho.length ? (<><h3>Fique de olho (próximos 30 dias)</h3><ul>{b.deOlho.map((w) => <li key={w.rotulo}>{w.rotulo}: chance {w.chance === 'alta' ? 'alta' : 'média'}, bônus típico {pct(w.bonusTipico)}</li>)}</ul></>) : null}
-            {b.regras.length ? (<><h3>Mudanças de regra</h3><ul>{b.regras.map((x) => <li key={x.link + x.detectadaEm}>{dia(x.detectadaEm)}: {x.frasesNovas} frase(s) nova(s), {x.frasesRetiradas} retirada(s){x.assuntos.length ? ` (${x.assuntos.join(', ')})` : ''} (<Fonte href={x.link} />)</li>)}</ul></>) : null}
-            {b.regulacao.length ? (<><h3>Regulação</h3><ul>{b.regulacao.map((x) => <li key={x.link}><a href={x.link} target="_blank" rel="noopener noreferrer">{x.titulo}</a>{x.projeto ? ` (${x.projeto})` : ''}</li>)}</ul></>) : null}
-            {b.milheiro.length ? (<><h3>Milheiro citado (mediana de 30 dias)</h3><ul>{b.milheiro.map((m) => <li key={m.programa}>{m.programa}: {m.mediana30d === null ? 'n/c' : `R$ ${m.mediana30d.toFixed(2).replace('.', ',')}`} ({m.citacoes} citação(ões))</li>)}</ul></>) : null}
+            </div>
+            {b.deOlho.length ? (<div><h3>Fique de olho (próximos 30 dias)</h3><ul>{b.deOlho.map((w) => <li key={w.rotulo}>{w.rotulo}: chance {w.chance === 'alta' ? 'alta' : 'média'}, bônus típico {pct(w.bonusTipico)}</li>)}</ul></div>) : null}
+            {b.regras.length ? (<div><h3>Mudanças de regra</h3><ul>{b.regras.map((x) => <li key={x.link + x.detectadaEm}>{dia(x.detectadaEm)}: {x.frasesNovas} frase(s) nova(s), {x.frasesRetiradas} retirada(s){x.assuntos.length ? ` (${x.assuntos.join(', ')})` : ''} (<Fonte href={x.link} />)</li>)}</ul></div>) : null}
+            {b.regulacao.length ? (<div><h3>Regulação</h3><ul>{b.regulacao.map((x) => <li key={x.link}><a href={x.link} target="_blank" rel="noopener noreferrer">{x.titulo}</a>{x.projeto ? ` (${x.projeto})` : ''}</li>)}</ul></div>) : null}
+            {b.milheiro.length ? (<div><h3>Milheiro citado (mediana de 30 dias)</h3><ul>{b.milheiro.map((m) => <li key={m.programa}>{m.programa}: {m.mediana30d === null ? 'n/c' : `R$ ${m.mediana30d.toFixed(2).replace('.', ',')}`} ({m.citacoes} citação(ões))</li>)}</ul></div>) : null}
+            </div>
           </>
         )}
       </section>
@@ -66,13 +73,13 @@ export default async function AssinantePage({ params }: { params: Promise<{ toke
             <thead><tr><th>Programa</th><th>Campanhas</th><th>Bônus médio</th><th>Maior bônus</th><th>Nota média</th><th>Ofertas fortes</th><th>Participação nas notas</th></tr></thead>
             <tbody>
               {p.programas.map((x) => (
-                <tr key={x.programa}><td>{x.programa}{x.proprio ? ' (sua empresa)' : ''}</td><td>{x.campanhas}</td><td>{pct(x.bonusMedio)}</td><td>{pct(x.maiorBonus)}</td><td>{x.notaMedia ?? '—'}</td><td>{x.ofertasFortes}</td><td>{Math.round(x.participacao * 100)}%</td></tr>
+                <tr key={x.programa}><td>{x.programa}{x.proprio ? ' (sua empresa)' : ''}</td><td>{x.campanhas}</td><td>{pct(x.bonusMedio)}</td><td>{pct(x.maiorBonus)}</td><td>{x.notaMedia ?? 'n/c'}</td><td>{x.ofertasFortes}</td><td>{Math.round(x.participacao * 100)}%</td></tr>
               ))}
             </tbody>
           </table>
           </div>
         </section>
       ))}
-    </>
+    </div>
   );
 }

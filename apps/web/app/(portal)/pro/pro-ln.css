@@ -1,80 +1,56 @@
-/* Vitrine LoyaltyNews Pro (/pro). Só tokens existentes da camada LN (estilo-ln.css); prefixo lnpro- (o selo usa lnpro-selo). */
-.lnpro-vitrine { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+/* Vitrine LoyaltyNews Pro (/pro): produtos em linhas com fio. Só tokens da camada LN (estilo-ln.css); prefixo lnpro-. */
 .lnpro-vitrine a:focus-visible, .lnpro-pergunta summary:focus-visible { outline: 2px solid var(--ln-foco, var(--acao)); outline-offset: 2px; }
-.lnpro-h2 { margin: 0 0 16px; font-size: 1.375rem; line-height: 1.25; color: var(--tinta-1); }
+.ln-root.pt[data-estilo='ln'] .lnpro-vitrine { gap: 28px; }
+.ln-root.pt[data-estilo='ln'] .lnpro-vitrine .lnpro-h2 { margin: 0 0 12px; }
+.lnpro-faixa { margin: -12px 0 -4px; font-size: 0.9375rem; line-height: 1.5; color: var(--tinta-2); }
+.lnpro-faixa strong { color: var(--tinta-1); }
 
-/* Faixa "tudo aberto" */
-.lnpro-faixa {
-  display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 14px 18px; border-radius: var(--raio-card);
-  background: var(--ci-acento-claro); border-left: 4px solid var(--ci-acento); color: var(--tinta-1); line-height: 1.5;
-}
-.lnpro-faixa .lnk-ico { flex: none; margin-top: 3px; color: var(--tinta-1); }
+/* nome e estado | o que resolve e para quem | o que entrega | ação */
+.lnpro-produtos { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.lnpro-produto { display: grid; grid-template-columns: 190px minmax(0, 1.1fr) minmax(0, 1fr) 210px; gap: 8px 28px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--linha); }
+.lnpro-produto p { margin: 0; }
+.lnpro-produto__nome { display: grid; gap: 2px; justify-items: start; }
+.ln-root.pt[data-estilo='ln'] .lnpro-produto__nome h3 { margin: 0; font-family: var(--fonte-titulo); font-size: 1.125rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+.lnpro-produto__texto { display: grid; gap: 4px; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-1); }
+.lnpro-produto__quem { font-size: 0.875rem; color: var(--tinta-2); }
+.lnpro-produto__quem strong { font-weight: 600; }
+.lnpro-estado { font-size: 0.8125rem; line-height: 1.25rem; font-weight: 600; color: var(--tinta-3); }
+.lnpro-estado.is-aberto { color: var(--ok); }
+.lnpro-entrega { margin: 0; padding: 0 0 0 16px; list-style: disc; font-size: 0.875rem; line-height: 1.5; color: var(--tinta-2); }
+.lnpro-entrega li::marker { color: var(--tinta-3); }
+.lnpro-produto__acao { display: grid; justify-items: end; font-size: 0.875rem; line-height: 1.45; color: var(--tinta-2); text-align: right; }
+.lnpro-produto__acao .lnk-btn { max-width: 100%; padding: 8px 16px; line-height: 1.25; white-space: normal; text-align: center; font-size: 0.875rem; }
+.ln-root.pt[data-estilo='ln'] :is(.lnpro-produto__acao p, .lnpro-pergunta, .lnpro-interesse__texto) a { color: var(--acao); text-decoration: underline; text-underline-offset: 3px; }
 
-/* Cartões dos produtos */
-.lnpro-grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-.lnpro-cartao {
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px; border-radius: var(--raio-card);
-  background: var(--superficie); border: 1px solid var(--linha); box-shadow: var(--sombra-card); color: var(--tinta-1);
-}
-.lnpro-cartao__cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.lnpro-cartao__nome { flex: 1 1 140px; margin: 0; font-size: 1.125rem; line-height: 1.3; color: var(--tinta-1); }
-.lnpro-cartao__resolve { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--tinta-1); }
-.lnpro-cartao__quem { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--tinta-2); }
-.lnpro-cartao__quem strong { color: var(--tinta-1); }
-.lnpro-cartao__acoes { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
-.lnpro-cartao__acoes .lnk-btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; max-width: 100%; }
-.lnpro-cartao__nota { margin: 0; font-size: 0.9375rem; color: var(--tinta-2); line-height: 1.5; }
-.lnpro-cartao__nota a, .lnpro-pergunta a { color: var(--tinta-1); text-decoration: underline; display: inline-block; min-height: 24px; }
+/* Aberto e Pro, lado a lado */
+.lnpro-camadas { display: grid; gap: 20px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.ln-root.pt[data-estilo='ln'] .lnpro-camada__titulo { margin: 0; padding-bottom: 8px; font-size: 1rem; line-height: 1.5rem; font-weight: 700; color: var(--tinta-1); }
+.lnpro-camada__titulo small { margin-left: 4px; font-size: 0.8125rem; font-weight: 500; color: var(--tinta-3); }
+.lnpro-camada ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.lnpro-camada li { padding: 8px 0; border-bottom: 1px solid var(--linha); font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-1); }
 
-/* Estado do produto: texto e fundo dos pares semânticos da camada LN (AA no claro e no escuro). */
-.lnpro-estado {
-  display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: var(--raio-pilula);
-  font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
-}
-.lnpro-estado.is-aberto { background: var(--ok-suave); color: var(--ok); }
-.lnpro-estado.is-em_breve { background: var(--rebaixo); color: var(--tinta-2); }
-.lnpro-estado.is-contato { background: var(--info-suave); color: var(--info); }
+/* Interesse: texto à esquerda, formulário à direita */
+.lnpro-interesse { display: grid; gap: 16px 48px; padding: 20px 0; border-block: 1px solid var(--linha); }
+.lnpro-interesse__texto p { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--tinta-2); }
+.lnpro-interesse__texto p + p { margin-top: 6px; }
+@media (min-width: 900px) { .lnpro-interesse { grid-template-columns: 300px minmax(0, 1fr); } }
 
-/* O que entrega */
-.lnpro-entrega { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lnpro-entrega li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-1); }
-.lnpro-entrega .lnk-ico { flex: none; margin-top: 2px; color: var(--tinta-2); }
-.lnpro-breve {
-  display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: var(--raio-pilula); background: var(--rebaixo);
-  color: var(--tinta-2); font-size: 0.75rem; font-weight: 600; line-height: 1.6; vertical-align: 1px;
-}
-
-/* Aberto x Pro */
-.lnpro-camadas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.lnpro-camada { padding: 20px; border-radius: var(--raio-card); background: var(--superficie); border: 1px solid var(--linha); }
-.lnpro-camada.is-pro { border-color: var(--ci-acento); }
-.lnpro-camada__titulo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; font-size: 1.0625rem; color: var(--tinta-1); }
-.lnpro-camada__titulo small { font-size: 0.8125rem; font-weight: 500; color: var(--tinta-2); }
-.lnpro-camada.is-pro .lnpro-camada__titulo .lnk-ico { color: var(--ci-acento); }
-.lnpro-camada ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lnpro-camada li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-1); }
-.lnpro-camada li .lnk-ico { flex: none; margin-top: 2px; color: var(--tinta-2); }
-
-/* Interesse */
-.lnpro-interesse {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; border-radius: var(--raio-card);
-  background: var(--acao-suave); border: 1px solid var(--linha); color: var(--tinta-1);
-}
-.lnpro-interesse__texto { flex: 1 1 260px; min-width: 0; }
-.lnpro-interesse__texto .lnpro-h2 { margin-bottom: 4px; font-size: 1.125rem; }
-.lnpro-interesse__texto p { margin: 0; color: var(--tinta-2); line-height: 1.5; }
-.lnpro-interesse .lnk-btn { white-space: normal; text-align: center; }
-
-/* Perguntas frequentes */
-.lnpro-perguntas { display: flex; flex-direction: column; gap: 8px; }
-.lnpro-pergunta { border-radius: var(--raio-card); background: var(--superficie); border: 1px solid var(--linha); }
-.lnpro-pergunta summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px;
-  cursor: pointer; list-style: none; font-weight: 600; color: var(--tinta-1);
-}
+/* Perguntas */
+.lnpro-perguntas { border-top: 1px solid var(--linha); }
+.lnpro-pergunta { border-bottom: 1px solid var(--linha); }
+.lnpro-pergunta summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 600; color: var(--tinta-1); }
 .lnpro-pergunta summary::-webkit-details-marker { display: none; }
 .lnpro-pergunta summary .lnk-ico { flex: none; color: var(--tinta-2); transition: transform var(--mov-rapido) ease-out; }
 .lnpro-pergunta[open] summary .lnk-ico { transform: rotate(180deg); }
-.lnpro-pergunta p { margin: 0; padding: 0 16px 14px; color: var(--tinta-2); line-height: 1.5; }
-
+.lnpro-pergunta p { margin: 0; padding: 0 0 14px; max-width: 72ch; color: var(--tinta-2); line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .lnpro-pergunta summary .lnk-ico { transition: none; } }
+
+@media (max-width: 1099px) {
+  .lnpro-produto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lnpro-produto__nome { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .lnpro-produto__acao { grid-column: 1 / -1; justify-items: start; text-align: left; }
+}
+@media (max-width: 639px) {
+  .lnpro-produto { grid-template-columns: minmax(0, 1fr); }
+  .lnpro-produto__nome { justify-content: space-between; }
+}

@@ -52,6 +52,8 @@ export function ContaPainel({ inicial, logos, comPro, bemVindo }: { inicial: Res
       {bemVindo ? <p className="lnk-conta-nota" role="status">Cadastro concluído. Tudo o que você escolheu está abaixo e pode ser mudado quando quiser.</p> : null}
       {erro ? <p className="lnk-campo__erro" role="alert">{erro}</p> : null}
 
+      <div className="lnk-conta-colunas">
+      <div>
       <Painel titulo="Programas que você segue" id="programas">
         {conta.favoritos.length ? (
           <ul className="lnk-conta-lista">
@@ -111,7 +113,8 @@ export function ContaPainel({ inicial, logos, comPro, bemVindo }: { inicial: Res
           </li>
         </ul>
       </Painel>
-
+      </div>
+      <div>
       <Painel titulo="Seus dados" id="perfil">
         <div className="lnk-pilha">
           {conta.perfil.telefone ? <p className="lnk-conta-nota">WhatsApp para entrar: <strong>{conta.perfil.telefone}</strong></p> : null}
@@ -132,27 +135,6 @@ export function ContaPainel({ inicial, logos, comPro, bemVindo }: { inicial: Res
           ) : null}
           <div className="lnk-conta-acoes"><Botao variante="acao" carregando={ocupado === 'perfil'} onClick={salvarPerfil}>Salvar</Botao></div>
         </div>
-      </Painel>
-
-      <Painel titulo="Histórico de consentimentos" id="consentimentos" subtitulo="Cada escolha fica registrada com o texto que você viu. Desfazer cria um registro novo; nada é apagado.">
-        {conta.consentimentos.length ? (
-          <div className="lnk-tabela-rolagem">
-            <table className="lnk-tabela lnk-conta-historico">
-              <thead><tr><th scope="col">Quando</th><th scope="col">Finalidade</th><th scope="col">Escolha</th><th scope="col">Onde</th><th scope="col">Texto exibido</th></tr></thead>
-              <tbody>
-                {conta.consentimentos.map((c, i) => (
-                  <tr key={i}>
-                    <td>{dataHora(c.em)}</td>
-                    <td>{NOMES_FINALIDADE[c.finalidade as Finalidade] ?? c.finalidade}</td>
-                    <td>{c.aceito ? 'Autorizou' : 'Revogou'}</td>
-                    <td>{ORIGEM[c.origem] ?? c.origem}</td>
-                    <td>{c.texto} <small>({c.versao})</small></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <p>Nenhum consentimento registrado.</p>}
       </Painel>
 
       <Painel titulo="Meus dados" id="meus-dados">
@@ -177,6 +159,29 @@ export function ContaPainel({ inicial, logos, comPro, bemVindo }: { inicial: Res
             </div>
           </div>
         </div>
+      </Painel>
+      </div>
+      </div>
+
+      <Painel titulo="Histórico de consentimentos" id="consentimentos" subtitulo="Cada escolha fica registrada com o texto que você viu. Desfazer cria um registro novo; nada é apagado.">
+        {conta.consentimentos.length ? (
+          <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label="Tabela de consentimentos">
+            <table className="lnk-tabela lnk-conta-historico">
+              <thead><tr><th scope="col">Quando</th><th scope="col">Finalidade</th><th scope="col">Escolha</th><th scope="col">Onde</th><th scope="col">Texto exibido</th></tr></thead>
+              <tbody>
+                {conta.consentimentos.map((c, i) => (
+                  <tr key={i}>
+                    <td>{dataHora(c.em)}</td>
+                    <td>{NOMES_FINALIDADE[c.finalidade as Finalidade] ?? c.finalidade}</td>
+                    <td>{c.aceito ? 'Autorizou' : 'Revogou'}</td>
+                    <td>{ORIGEM[c.origem] ?? c.origem}</td>
+                    <td>{c.texto} <small>({c.versao})</small></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p>Nenhum consentimento registrado.</p>}
       </Painel>
     </div>
   );

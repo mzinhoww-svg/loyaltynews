@@ -10,8 +10,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function PaginaLink({ searchParams }: Props) {
   const t = (await searchParams).t;
   return (
-    <div className="lnk-conta lnk-conta--estreita">
-      <PageHead title="Entrar na LN" />
+    <div className="pes-dupla">
+      <PageHead title="Entrar na LN" lead="Confirme pelo botão para abrir a sua conta." />
       <UsarLink token={typeof t === 'string' ? t : ''} />
     </div>
   );
