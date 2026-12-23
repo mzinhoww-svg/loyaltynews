@@ -52,7 +52,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     <>
       <h1>Redes sociais</h1>
       <p>
-        Os posts automáticos no LinkedIn (página Loyalty News) saem sozinhos pelo Postiz, com o mLabs de reserva, e não passam por esta tela. Aqui ficam só os pacotes montados à mão, com bloqueios e recibos. A publicação destes pacotes é simulada: por isso os cartões abaixo dizem “Chave desligada” e “modo simulado”, mesmo com os posts automáticos no ar.
+        Pacotes montados à mão, com bloqueios e recibos. A publicação destes pacotes é simulada. Os posts automáticos do LinkedIn saem sozinhos e não passam por esta tela.
       </p>
       <Flash tipo={q.tipo} aviso={q.aviso} />
       <DashboardSummaryCards summary={resumo.body as DashboardSummary} />
@@ -104,8 +104,8 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
       )}
 
       {podeGerar ? (
-        <section className="st-card" style={{ marginTop: 14 }} aria-labelledby="gerar">
-          <h2 id="gerar" style={{ marginTop: 0 }}>
+        <section className="st-card" aria-labelledby="gerar">
+          <h2 id="gerar">
             Gerar pacotes
           </h2>
           <p className="st-hint">Só matérias aprovadas. Os fatos vêm da checagem editorial aprovada: sem fato aprovado o pacote vira &quot;falhou&quot;, com as regras violadas.</p>
@@ -139,7 +139,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 
       <h2>Recibos</h2>
       {!ehErro(recibos) && (recibos.body as { items: ReceiptRow[] }).items.length > 0 ? (
-        <ul>
+        <ul className="st-linhas">
           {(recibos.body as { items: ReceiptRow[] }).items.map((r) => (
             <li key={r.receipt.id}>
               {r.packageId}: {r.receipt.status} {r.receipt.simulated ? '(simulado)' : ''}
@@ -157,7 +157,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 function MetricasMlabs({ metricas }: { metricas: DashboardSummary['metrics'] }) {
   const v = metricasVista(metricas);
   return (
-    <section aria-labelledby="metricas" style={{ marginTop: 18 }} data-metricas={v.disponivel ? 'disponivel' : 'indisponivel'}>
+    <section aria-labelledby="metricas" data-metricas={v.disponivel ? 'disponivel' : 'indisponivel'}>
       <h2 id="metricas">Métricas do LinkedIn (mLabs, só leitura)</h2>
       {!v.disponivel ? (
         <div className="st-empty" data-vazio="metricas">

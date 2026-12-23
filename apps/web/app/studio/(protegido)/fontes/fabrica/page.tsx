@@ -59,7 +59,7 @@ export default async function FontesFabricaPage({ searchParams }: { searchParams
       </p>
       <h1>Fontes da Fábrica editorial</h1>
       <p>
-        Cadastro imutável de fontes que a coleta pode usar. O administrador habilita com um clique e a habilitação fica registrada (quem e quando); fontes com aviso de segurança (login, paywall, inacessível) pedem a sua confirmação. A observação é opcional. A coleta automática roda a cada rodada da Fábrica e usa só as fontes habilitadas aqui.
+        Fontes que a coleta automática pode usar: só as habilitadas aqui entram em cada rodada. Fica registrado quem habilitou e quando; fonte com aviso de segurança pede a sua confirmação.
       </p>
       <Flash tipo={tipo} aviso={aviso} />
       <form className="st-filters" method="get" role="search" aria-label="Buscar fonte da Fábrica">
@@ -95,9 +95,11 @@ export default async function FontesFabricaPage({ searchParams }: { searchParams
               <span className="st-hint">Só as desabilitadas e sem aviso de segurança; as com aviso ficam para você confirmar uma a uma.</span>
             </form>
           ) : null}
-          {daPagina.map((f) => (
-            <CartaoFonte key={f.id} inicial={f} podeHabilitar={podeHabilitar} podeRevisar={podeRevisar} ehAdmin={ehAdmin} />
-          ))}
+          <div className="st-linhas">
+            {daPagina.map((f) => (
+              <CartaoFonte key={f.id} inicial={f} podeHabilitar={podeHabilitar} podeRevisar={podeRevisar} ehAdmin={ehAdmin} />
+            ))}
+          </div>
           {totalPaginas > 1 ? (
             <nav aria-label="Paginação das fontes" className="st-actions">
               {pagina > 1 ? <Link className="st-btn sec" href={irPara(pagina - 1)}>Anterior</Link> : null}

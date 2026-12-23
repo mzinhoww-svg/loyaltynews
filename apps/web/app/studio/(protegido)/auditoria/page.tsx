@@ -5,6 +5,7 @@ import { ehErro, mensagemErro, naoConfigurado } from '@/lib/studio/backend';
 import { findModule } from '@/lib/studio/modules';
 import { requireModule } from '../../_lib/guard';
 import { SemBanco } from '../../_components/SemBanco';
+import { QuadroRolavel } from '../../_components/QuadroRolavel';
 import { Recarregar } from '../../_components/Recarregar';
 
 export const metadata: Metadata = { title: 'Auditoria' };
@@ -90,6 +91,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
         <p className="st-hint">Nenhum registro para este filtro.</p>
       ) : (
         <>
+          <QuadroRolavel rotulo="Trilha de auditoria">
           <table className="st-table">
             <caption className="st-hint" style={{ textAlign: 'left' }}>
               {total} registro(s) no total
@@ -119,6 +121,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
               ))}
             </tbody>
           </table>
+          </QuadroRolavel>
           <p className="st-actions">
             {Number(offset) > 0 ? <Link className="st-btn sec" href={qs(Math.max(0, Number(offset) - Number(n)))}>Mais recentes</Link> : null}
             {proximo < total ? <Link className="st-btn sec" href={qs(proximo)}>Mais antigos</Link> : null}

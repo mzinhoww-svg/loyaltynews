@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { comFlags, entrar, enviar } from './helpers';
+import { abrirCadastro, comFlags, entrar, enviar } from './helpers';
 
 const erro = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.err').filter({ hasText: txt }).first()).toBeVisible();
 const sucesso = (page: import('@playwright/test').Page, txt: string | RegExp) => expect(page.locator('main .st-alert.ok').filter({ hasText: txt }).first()).toBeVisible();
@@ -45,6 +45,7 @@ test.describe('Comercial (@ln/commercial)', () => {
     await enviar(page, page.getByRole('button', { name: 'Registrar lead' }));
     await erro(page, /obrigatórios|Entrada inválida/);
 
+    await abrirCadastro(page, 'Registrar lead');
     await page.getByLabel('Nome', { exact: true }).fill('Maria Souza');
     await page.getByLabel('Empresa').fill('Banco Exemplo');
     await page.getByLabel('E-mail').fill('maria@bancoexemplo.com.br');

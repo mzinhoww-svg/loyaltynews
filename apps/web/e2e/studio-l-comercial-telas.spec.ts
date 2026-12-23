@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { comFlags, entrar, enviar } from './helpers';
+import { abrirCadastro, comFlags, entrar, enviar } from './helpers';
 
 // Telas comerciais do Studio (Studio 3): anunciantes e contatos no CRM; posições, criativos e transição com reservas na campanha.
 // DP-43 por ambiente: venda, aprovação e ativação só no staging; em produção (padrão do e2e) a tela não tem esses controles.
@@ -24,6 +24,7 @@ test.describe('Studio comercial: anunciantes, posições e criativos', () => {
     const sec = page.getByTestId('anunciantes');
     await expect(sec.getByRole('heading', { name: 'Anunciantes e contatos' })).toBeVisible();
 
+    await abrirCadastro(page, 'Registrar lead');
     await page.getByLabel('Nome', { exact: true }).fill('Rita Lima');
     await page.getByLabel('Empresa').fill('Fidelidade Telas SA');
     await page.getByLabel('E-mail').fill('rita@fidelidadetelas.com.br');
@@ -152,6 +153,7 @@ test.describe('Studio comercial: anunciantes, posições e criativos', () => {
   test('anunciante direto, contato com base legal e relatório do anunciante com CSV; axe', async ({ page, context, request }) => {
     await entrar(context, 'caio', 'comercial');
     await page.goto('/studio/crm');
+    await abrirCadastro(page, 'Novo anunciante');
     await page.getByLabel('Nome do anunciante').fill('Anunciante Direto Ltda');
     await enviar(page, page.getByRole('button', { name: 'Criar anunciante' }));
     await sucesso(page, 'Anunciante criado.');

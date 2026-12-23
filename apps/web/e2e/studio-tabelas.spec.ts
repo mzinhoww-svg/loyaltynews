@@ -100,9 +100,9 @@ test('densidade única e selos com tokens: células com o mesmo espaçamento, es
   await entrar(context, 'tab1', 'admin');
   await listaComLinhas(page, 'Matéria da tabela para a densidade e os selos');
   const ritmo = async (sel: string) => page.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return `${c.paddingTop} ${c.paddingRight}`; });
-  // cabeçalho e células de corpo: o mesmo respiro (12 px nos dois eixos desde o estilo Mongarde, app/studio/mongarde.css)
-  expect(await ritmo('main table thead th')).toBe('12px 12px');
-  expect(await ritmo('main table tbody td')).toBe('12px 12px');
+  // cabeçalho e células de corpo: o mesmo respiro (8 px na vertical e 12 px na horizontal desde a 2.2.0, app/studio/oficina.css: linhas mais baixas, mais itens por tela)
+  expect(await ritmo('main table thead th')).toBe('8px 12px');
+  expect(await ritmo('main table tbody td')).toBe('8px 12px');
   // cada tom de selo vem do par de tokens: confere com uma sonda que resolve o token no navegador
   const ok = await page.evaluate(() => {
     // a sonda fica dentro de main: o Studio redefine os tokens dentro de .studio (mongarde.css), não na raiz

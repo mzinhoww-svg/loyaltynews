@@ -43,6 +43,16 @@ export async function enviar(page: Page, botao: Locator): Promise<void> {
   }
 }
 
+/**
+ * Abre um cadastro recolhido do CRM. Desde a 2.2.0 "Registrar lead" e "Novo anunciante" só vêm abertos quando a lista está vazia,
+ * e o banco é o mesmo para todas as suítes: pode já haver itens.
+ */
+export async function abrirCadastro(page: Page, titulo: string): Promise<void> {
+  const cadastro = page.locator('details').filter({ has: page.locator('summary', { hasText: titulo }) }).first();
+  if ((await cadastro.getAttribute('open')) === null) await cadastro.locator('summary').first().click();
+  await expect(cadastro).toHaveAttribute('open', '');
+}
+
 /** Semeia uma matéria da Fábrica APROVADA (pronta para recibo e publicação oficiais) e devolve o rascunho dela (rota só existe no build de e2e). */
 export async function semearFabricaAprovada(context: BrowserContext): Promise<{ articleId: string; draft: Record<string, unknown> }> {
   const r = await context.request.get('/api/e2e/login?seed=editorial-aprovada');

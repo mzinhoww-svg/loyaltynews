@@ -64,7 +64,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1>CRM</h1>
-      <p>Leads do mídia kit e oportunidades. Lead é dado pessoal (LGPD): só o comercial vê. O consentimento é gravado com o horário do servidor e o opt-in da newsletter nunca vem marcado.</p>
+      <p>Oportunidades, leads do mídia kit e anunciantes. Lead é dado pessoal (LGPD): só o comercial vê, e o consentimento fica gravado com data e hora.</p>
       <Flash tipo={tipo} aviso={aviso} />
       {ehErro(resLeads) ? (
         <div className="st-alert err" role="alert">
@@ -73,6 +73,43 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
           {resLeads.status === 400 ? null : <Recarregar />}
         </div>
       ) : null}
+
+      <h2>Oportunidades</h2>
+      <div className="st-etapas" role="list" aria-label="Quadro de oportunidades">
+        {colunas.map((c) => (
+          <div className="st-card" role="listitem" key={c.stage} data-stage={c.stage} data-vazia={c.items.length === 0 ? '' : undefined}>
+            <h3>
+              {rotulo(ESTAGIO, c.stage)} <span>{c.items.length}</span>
+            </h3>
+            {c.items.map((o) => (
+              <div key={o.id} className="st-negocio">
+                <strong>{o.title}</strong>
+                <div className="st-hint">
+                  {o.accountName ?? 'sem conta'}
+                  {o.overdue ? ' · ação atrasada' : ''}
+                </div>
+                {(PROXIMOS[c.stage] ?? []).length > 0 ? (
+                  <form action={moverEstagioAction}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <select name="para" aria-label={`Mover ${o.title} para`}>
+                      {PROXIMOS[c.stage]!.map((p) => (
+                        <option key={p} value={p}>
+                          {rotulo(ESTAGIO, p)}
+                        </option>
+                      ))}
+                    </select>
+                    <input name="motivo" type="text" placeholder="Motivo (se perdido)" aria-label={`Motivo da perda de ${o.title}`} />
+                    <button className="st-btn sec" type="submit" aria-label={`Mover ${o.title}`}>
+                      Mover
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="st-hint">Proposta em PDF e documentos dependem de armazenamento, ainda não ligado.</p>
 
       <h2>Leads</h2>
       <form className="st-filters" method="get" role="search" aria-label="Filtrar leads">
@@ -93,7 +130,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
       {leads.length === 0 ? (
         <section className="st-empty" aria-labelledby="vazio-leads">
           <h2 id="vazio-leads">Nenhum lead</h2>
-          <p>Nenhum lead recebido. Os leads chegam pelo formulário do mídia kit (portal) ou são registrados abaixo.</p>
+          <p>Nenhum lead recebido. Eles chegam pelo formulário do mídia kit ou são registrados abaixo.</p>
         </section>
       ) : (
         <QuadroRolavel rotulo="Leads">
@@ -141,36 +178,31 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
 </QuadroRolavel>
       )}
 
-      <section className="st-card" style={{ marginTop: 14 }} aria-labelledby="novo-lead">
-        <h2 id="novo-lead" style={{ marginTop: 0 }}>
-          Registrar lead
-        </h2>
-        <form action={registrarLeadAction}>
-          <div className="st-row">
-            <div className="st-field">
-              <label htmlFor="nome">Nome</label>
-              <input id="nome" name="nome" type="text" />
-            </div>
-            <div className="st-field">
-              <label htmlFor="empresa">Empresa</label>
-              <input id="empresa" name="empresa" type="text" />
-            </div>
+      {/* sem nenhum lead, o cadastro já vem aberto */}
+      <details className="st-recolhe" open={contatos.length === 0 || undefined}>
+        <summary>Registrar lead</summary>
+        <form action={registrarLeadAction} aria-label="Registrar lead">
+          <div className="st-field">
+            <label htmlFor="nome">Nome</label>
+            <input id="nome" name="nome" type="text" />
           </div>
-          <div className="st-row">
-            <div className="st-field">
-              <label htmlFor="email">E-mail</label>
-              <input id="email" name="email" type="text" />
-            </div>
-            <div className="st-field">
-              <label htmlFor="whatsapp">WhatsApp (opcional)</label>
-              <input id="whatsapp" name="whatsapp" type="text" />
-            </div>
+          <div className="st-field">
+            <label htmlFor="empresa">Empresa</label>
+            <input id="empresa" name="empresa" type="text" />
+          </div>
+          <div className="st-field">
+            <label htmlFor="email">E-mail</label>
+            <input id="email" name="email" type="text" />
+          </div>
+          <div className="st-field">
+            <label htmlFor="whatsapp">WhatsApp (opcional)</label>
+            <input id="whatsapp" name="whatsapp" type="text" />
           </div>
           <div className="st-field">
             <label htmlFor="objetivo">Objetivo</label>
             <input id="objetivo" name="objetivo" type="text" />
           </div>
-          <div className="st-field">
+          <div className="st-field" data-largo>
             <label htmlFor="mensagem">Mensagem (opcional)</label>
             <input id="mensagem" name="mensagem" type="text" />
           </div>
@@ -178,50 +210,10 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
             Registrar lead
           </button>
         </form>
-      </section>
+      </details>
 
       <Anunciantes contas={contas} leads={contatos} diretos={diretos} erro={erroContas} />
 
-      <h2 style={{ marginTop: 24 }}>Oportunidades</h2>
-      <div className="st-grid" role="list" aria-label="Quadro de oportunidades">
-        {colunas.map((c) => (
-          <div className="st-card" role="listitem" key={c.stage} data-stage={c.stage}>
-            <h3 style={{ marginTop: 0 }}>
-              {rotulo(ESTAGIO, c.stage)} ({c.items.length})
-            </h3>
-            {c.items.length === 0 ? (
-              <p className="st-hint">Nenhuma oportunidade nesta etapa.</p>
-            ) : (
-              c.items.map((o) => (
-                <div key={o.id} style={{ marginBottom: 10 }}>
-                  <strong>{o.title}</strong>
-                  <div className="st-hint">
-                    {o.accountName ?? 'sem conta'}
-                    {o.overdue ? ' · ação atrasada' : ''}
-                  </div>
-                  {(PROXIMOS[c.stage] ?? []).length > 0 ? (
-                    <form action={moverEstagioAction} className="st-actions">
-                      <input type="hidden" name="id" value={o.id} />
-                      <select name="para" aria-label={`Mover ${o.title} para`}>
-                        {PROXIMOS[c.stage]!.map((p) => (
-                          <option key={p} value={p}>
-                            {rotulo(ESTAGIO, p)}
-                          </option>
-                        ))}
-                      </select>
-                      <input name="motivo" type="text" placeholder="Motivo (se perdido)" aria-label={`Motivo da perda de ${o.title}`} />
-                      <button className="st-btn sec" type="submit" aria-label={`Mover ${o.title}`}>
-                        Mover
-                      </button>
-                    </form>
-                  ) : null}
-                </div>
-              ))
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="st-hint">Proposta versionada em PDF e documentos dependem de armazenamento (ainda não ligado).</p>
     </>
   );
 }
