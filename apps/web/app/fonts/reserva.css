@@ -29,10 +29,12 @@
 @font-face {
   font-family: 'LN Serifa Reserva';
   src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold'), local('Tinos Bold');
+  font-weight: 600 900; /* o arquivo já é negrito: sem isto o navegador engrossa de novo */
   size-adjust: 113.27%; ascent-override: 91.46%; descent-override: 29.58%; line-gap-override: 0%;
 }
 @font-face {
   font-family: 'LN Serifa Reserva Android';
   src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  font-weight: 600 900; /* o arquivo já é negrito: sem isto o navegador engrossa de novo */
   size-adjust: 95.7%; ascent-override: 108.25%; descent-override: 35.01%; line-gap-override: 0%;
 }

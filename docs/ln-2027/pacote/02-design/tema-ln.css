@@ -12,6 +12,9 @@
  * tintas, linhas) e cores de estado (ok, alerta, erro, info) continuam
  * os do estilo original.
  *
+ * No produto, a fonte da verdade é packages/ui/src/styles/estilo-ln.css;
+ * este arquivo é a proposta original, com os valores de marca alinhados a ele.
+ *
  * IMPORTANTE: se os dashboards do Studio já tiverem tokens de cor da LN
  * aplicados, ELES são a fonte da verdade. Ajuste os valores abaixo para
  * bater com eles antes de usar este arquivo.
@@ -21,8 +24,8 @@
  *   branco sobre #1E4F4F (hover) ....  9,2:1
  *   #153C3C sobre #E7EFEE ........... 10,3:1
  *   #111215 sobre #7FD1C7 (escuro) .. 10,6:1
- *   #111318 sobre #D4A13D ...........  7,9:1
- *   #8A5C10 sobre branco ............  5,8:1
+ *   #B8862B sobre branco (medidor) ..  3,2:1
+ *   #774F0E sobre branco ............  7,2:1
  */
 
 /* ---------- Tema claro ---------- */
@@ -41,16 +44,16 @@
 
   /* Acento dos medidores: progresso, "agora" e pico.
      Troque pelo acento que os dashboards já usam, se houver. */
-  --ci-acento: #D4A13D;
+  --ci-acento: #B8862B;
   --ci-acento-claro: #F1DDB0;
 
   /* Destaque em texto sobre fundo claro (rótulos, números-chave) */
-  --ln-destaque-texto: #8A5C10;
+  --ln-destaque-texto: #774F0E;
 
-  /* Fundo levemente esverdeado, para conversar com a marca */
-  --fundo: #F4F6F5;
+  /* Fundo branco (decisão do dono, 23/12/2026) */
+  --fundo: #FFFFFF;
   --sidebar-bg: #F9FBFA;
-  --k-fundo: #F4F6F5;
+  --k-fundo: #FFFFFF;
 }
 
 /* ---------- Tema escuro ---------- */
@@ -88,7 +91,7 @@
   width: var(--ln-selo-tam, 40px);
   height: var(--ln-selo-tam, 40px);
   padding: calc(var(--ln-selo-tam, 40px) * 0.15);
-  border-radius: var(--raio-controle, 12px);
+  border-radius: var(--raio-controle, 8px);
   background: #FFFFFF;            /* branco nos dois temas: logos foram feitos para fundo claro */
   border: 1px solid var(--linha);
   box-sizing: border-box;

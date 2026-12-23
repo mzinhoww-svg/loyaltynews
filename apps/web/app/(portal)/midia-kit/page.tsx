@@ -138,6 +138,7 @@ export default async function MidiaKitPage() {
         <p className="pt-mk-nota">
           {coletaCobertura ? `Números do CMS, coletados em ${formatDateTime(coletaCobertura)}. ` : ''}
           {MOSTRAR_AUDIENCIA ? 'Dados de audiência só aparecem quando medidos, com origem, período e data de coleta. ' : ''}
+          Sem métricas inventadas.
         </p>
       </section>
 
@@ -225,7 +226,7 @@ export default async function MidiaKitPage() {
         <ul className="pt-mk-publicos">
           {PUBLICOS.map((t) => <li key={t}>{t}</li>)}
         </ul>
-        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil medido da audiência entra aqui quando houver coleta.</p>
+        <p className="pt-meta">Perfis que o portal pretende alcançar. O perfil real da audiência será comprovado com dados medidos antes de ser afirmado.</p>
       </section>
 
       <section id="formatos" className="pt-section" aria-labelledby="mk-for">

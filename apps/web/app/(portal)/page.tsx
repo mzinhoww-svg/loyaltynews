@@ -9,7 +9,7 @@ import { AdSlot, Arrow, ArticleCard, ArticleGrid, EmptyState, Section } from './
 import { editoriaName } from './_lib/editorias';
 import { eventWhere, isUpcoming, noon } from './_lib/events';
 import { dayOf, formatDate, monthAbbrev } from './_lib/format';
-import { prepareHome } from './_lib/home';
+import { TITULO_DESTAQUES, prepareHome, tituloProprio } from './_lib/home';
 import { jsonLdString } from './_lib/jsonld';
 import { LINKEDIN_URL, PUBLISHER_LD } from './_lib/seo';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITULO, SITE_URL } from './_lib/site';
@@ -81,7 +81,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
         </div>
       )}
       {home.hero && (
-        <Section title={home.hero.title ?? 'Destaques'} id="destaques">
+        <Section title={home.hero.title?.trim() || TITULO_DESTAQUES} id="destaques" tituloProprio={tituloProprio(home.hero.title)}>
           <div className={heroClass(home.hero.articles[0], home.hero.articles.length - 1)}>
             <div className="pt-hero-main">{home.hero.articles[0] && <ArticleCard article={home.hero.articles[0]} size="lg" headingLevel={3} />}</div>
             <HeroSide articles={home.hero.articles.slice(1)} />
@@ -100,7 +100,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
                 href={s.kind === 'lista_editoria' && s.editoriaSlug ? `/editoria/${s.editoriaSlug}` : s.kind === 'ultimas' ? '/noticias' : undefined}
                 moreLabel={s.kind === 'ultimas' ? 'Ver todas' : 'Ver editoria'}
               >
-                <ArticleGrid items={s.articles} cols={3} />
+                <ArticleGrid items={s.articles} cols={3} hideEditoria={s.kind === 'lista_editoria'} />
               </Section>
             ))}
           </div>
@@ -233,7 +233,7 @@ async function HomeContent() {
 
           {blocks.map(({ slug, items }) => (
             <Section key={slug} editoria title={editoriaName(slug)} href={`/editoria/${slug}`} moreLabel="Ver editoria">
-              <ArticleGrid items={items} cols={3} />
+              <ArticleGrid items={items} cols={3} hideEditoria />
             </Section>
           ))}
         </div>

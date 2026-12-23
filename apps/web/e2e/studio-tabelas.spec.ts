@@ -52,6 +52,47 @@ test('celular (390 px): a lista de matérias empilha em blocos, sem quadro de ro
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('celular (390 px): na tabela que não empilha, o cabeçalho fixa DENTRO do quadro de rolagem e a página não rola na horizontal', async ({ page, context }) => {
+  await entrar(context, 'tab1', 'admin');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/studio/organizacao'); // a lista de agentes vem da configuração versionada: tem altura para rolar sem preparar dados
+  const quadro = page.getByRole('region', { name: 'Agentes', exact: true });
+  expect(await quadro.locator('tbody tr').count()).toBeGreaterThan(20);
+  await quadro.scrollIntoViewIfNeeded();
+  expect(await quadro.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+  const topoDoQuadro = (await quadro.boundingBox())!.y;
+  await quadro.evaluate((el) => (el.scrollTop = 600));
+  const cab = quadro.locator('thead th').first();
+  await expect.poll(async () => Math.abs((await cab.boundingBox())!.y - topoDoQuadro)).toBeLessThanOrEqual(2);
+  expect(await quadro.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('fonte com endereço longo: não alarga a página em nenhuma largura e, no celular, cada dado mostra o nome da coluna', async ({ page, context }) => {
+  await entrar(context, 'tab1', 'admin');
+  await page.goto('/studio/fontes');
+  const nome = 'Fonte da tabela com endereço longo';
+  await page.getByLabel('Nome', { exact: true }).fill(nome);
+  await page.getByLabel('URL pública').fill(`https://exemplo.com.br/${'comunicadosoficiais'.repeat(12)}`);
+  await page.getByLabel('Pontos & Milhas').check();
+  await enviar(page, page.getByRole('button', { name: 'Cadastrar fonte' }));
+  const linha = page.locator('tr[data-fonte]').filter({ hasText: nome });
+  await expect(linha).toBeVisible();
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const m = await linha.evaluate((el) => ({
+      pagina: document.documentElement.scrollWidth - window.innerWidth,
+      fora: [...el.querySelectorAll('a, button')].filter((x) => x.getBoundingClientRect().right > window.innerWidth).length,
+    }));
+    expect(m, `largura ${width}`).toEqual({ pagina: expect.any(Number), fora: 0 });
+    expect(m.pagina, `largura ${width}`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  const rotulos = await linha.locator('td[data-label]').evaluateAll((tds) => tds.map((td) => getComputedStyle(td, '::before').content));
+  expect(rotulos).toHaveLength(4); // Tipo, Editorias, Termos e Estado
+  for (const r of rotulos) expect(r).not.toBe('none');
+});
+
 test('densidade única e selos com tokens: células com o mesmo espaçamento, estado com o par -bg/-fg do mesmo tom', async ({ page, context }) => {
   await entrar(context, 'tab1', 'admin');
   await listaComLinhas(page, 'Matéria da tabela para a densidade e os selos');

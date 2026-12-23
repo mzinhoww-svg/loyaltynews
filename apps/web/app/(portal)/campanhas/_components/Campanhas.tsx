@@ -52,9 +52,11 @@ export function Logos({ c }: { c: CampanhaPublica }) {
 /**
  * Card de campanha: logos, programas e tipo, título com link (card inteiro clicável), período com situação e prazo, e o bônus em
  * destaque. `compacto` (home, página do programa e histórico da campanha) tira o tipo.
+ * `historico`: a encerrada sem data de fim leva o estado em texto junto do período. Sem ele, "a partir de 16 dez" parecia vigente.
  */
-export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: boolean }) {
+export function ItemCampanha({ c, compacto, historico }: { c: CampanhaPublica; compacto?: boolean; historico?: boolean }) {
   const progs = programasDa(c);
+  const encerradaSemFim = Boolean(historico) && c.status === 'encerrada' && !c.fim;
   return (
     <article className={`lnc-card is-${statusVisual(c.status)}`}>
       <Logos c={c} />
@@ -65,9 +67,9 @@ export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: b
         </p>
         <h3 className="lnc-card__titulo"><a href={`/campanhas/${c.slug}`}>{c.titulo}</a></h3>
         <div className="lnc-card__info">
-          <StatusCampanha status={statusVisual(c.status)} />
+          {encerradaSemFim ? null : <StatusCampanha status={statusVisual(c.status)} />}
           <span className="lnc-card__periodo"><Icone nome="calendar-days" tamanho={14} />{textoPeriodo(c)}</span>
-          {c.status === 'encerrada' ? null : <span className="lnc-card__prazo">{textoPrazo(c)}</span>}
+          {encerradaSemFim ? <span className="lnc-card__prazo">Encerrada, sem data de fim informada</span> : c.status === 'encerrada' ? null : <span className="lnc-card__prazo">{textoPrazo(c)}</span>}
           {c.patrocinador ? <Selo tipo="patrocinado" /> : null}
         </div>
       </div>
@@ -83,10 +85,11 @@ export function ItemCampanha({ c, compacto }: { c: CampanhaPublica; compacto?: b
   );
 }
 
-export function ListaCampanhas({ campanhas, compacto }: { campanhas: CampanhaPublica[]; compacto?: boolean }) {
+/** `mista`: a lista junta campanhas ativas, previstas e encerradas, então o estado de cada uma precisa aparecer (classe `is-mista`). */
+export function ListaCampanhas({ campanhas, compacto, mista, historico }: { campanhas: CampanhaPublica[]; compacto?: boolean; mista?: boolean; historico?: boolean }) {
   return (
-    <ul className="lnk-lista-camp lnc-lista">
-      {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} /></li>)}
+    <ul className={`lnk-lista-camp lnc-lista${mista ? ' is-mista' : ''}`}>
+      {campanhas.map((c) => <li key={c.slug}><ItemCampanha c={c} compacto={compacto} historico={historico} /></li>)}
     </ul>
   );
 }
@@ -96,11 +99,11 @@ export function HistoricoCampanhas({ campanhas, visiveis = 6 }: { campanhas: Cam
   const resto = campanhas.slice(visiveis);
   return (
     <>
-      <ListaCampanhas campanhas={campanhas.slice(0, visiveis)} compacto />
+      <ListaCampanhas campanhas={campanhas.slice(0, visiveis)} compacto historico />
       {resto.length ? (
         <details className="lnc-mais">
           <summary>{resto.length === 1 ? 'Ver mais 1 campanha' : `Ver mais ${resto.length} campanhas`}</summary>
-          <ListaCampanhas campanhas={resto} compacto />
+          <ListaCampanhas campanhas={resto} compacto historico />
         </details>
       ) : null}
     </>

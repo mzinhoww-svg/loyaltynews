@@ -379,7 +379,7 @@ test.describe('mídia kit via API comercial', () => {
     const semColeta = page.getByTestId('coverage-events');
     await expect(semColeta.locator(':scope > strong')).toHaveText('—');
     // nenhum rótulo de demonstração vaza para a página, e o número do seed (20) não aparece em nenhum cartão
-    const texto = await page.locator('#cobertura').innerText();
+    const texto = await page.locator('#cobertura').textContent();
     expect(texto).not.toMatch(/DEMO|seed-stg/i);
     expect(await page.locator('#cobertura .pt-metric strong').allTextContents()).not.toContain('20');
   });

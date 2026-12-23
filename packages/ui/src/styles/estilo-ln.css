@@ -236,10 +236,14 @@
 .lnk-selo-dica > .lnk-dica {
   position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 260px; padding: 8px 12px;
   font-size: 0.8125rem; font-weight: 500; line-height: 1.4; white-space: normal; color: var(--tinta-1); background: var(--superficie);
-  border: 1px solid var(--linha); border-radius: var(--raio-controle); box-shadow: var(--sombra-elevada); visibility: hidden; opacity: 0;
-  transition: opacity var(--mov-rapido) ease-out;
+  border: 1px solid var(--linha); border-radius: var(--raio-controle); box-shadow: var(--sombra-elevada);
+  display: none; /* fechada não pode contar na largura rolável; o texto acessível está no próprio botão (.lnk-sr) */
 }
-.lnk-selo-dica:hover > .lnk-dica, .lnk-selo-dica:focus-within > .lnk-dica { visibility: visible; opacity: 1; }
+.lnk-selo-dica:hover > .lnk-dica, .lnk-selo-dica:focus-within > .lnk-dica { display: block; }
+@media (max-width: 1023px) { /* tela estreita: a dica se ancora no bloco (ou na página), não no selo, e cabe mesmo com o selo à direita */
+  .lnk-selo-dica { position: static; }
+  .lnk-selo-dica > .lnk-dica { left: 16px; top: auto; margin-top: 30px; max-width: min(260px, calc(100% - 32px)); }
+}
 .lnk-selo-dica > button.lnk-selo { border: 0; font-family: inherit; cursor: help; }
 .lnk-aviso-afiliado { font-size: 0.8125rem; color: var(--tinta-3); }
 

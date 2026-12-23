@@ -78,7 +78,7 @@ export default async function StudioHome() {
               ))}
             </ul>
           ) : (
-            <p className="st-hint">Nada esperando por você na fila editorial.</p>
+            <p className="st-hint">{conhecido ? 'Nada esperando por você na fila editorial.' : 'A fila editorial não pôde ser lida agora.'}</p>
           )}
         </aside>
       </section>

@@ -92,10 +92,10 @@ export default async function CorrecoesPage({ searchParams }: { searchParams: Pr
                     recebido em {dataHoraBrasilia(c.receivedAt)} · código do caso {c.id.slice(0, 8)}
                   </span>
                 </th>
-                <td>{rotuloCaso(c.kind)}</td>
-                <td data-estado-caso={c.state}>{rotuloEstadoCaso(c.state)}</td>
-                <td>{c.deadlineAt ? c.deadlineAt.slice(0, 10) : '—'}</td>
-                <td>
+                <td data-label="Tipo">{rotuloCaso(c.kind)}</td>
+                <td data-label="Estado" data-estado-caso={c.state}>{rotuloEstadoCaso(c.state)}</td>
+                <td data-label="Prazo">{c.deadlineAt ? c.deadlineAt.slice(0, 10) : '—'}</td>
+                <td data-label="Solicitante">
                   {c.requester.name} {c.requester.identityVerified ? '(identidade verificada)' : '(não verificada)'}
                 </td>
               </tr>

@@ -11,6 +11,7 @@ import { BlocoPro, hrefPlanilhaPar } from './pro';
 import type { TextosDoPar } from '../../_lib/seo-textos';
 import { PerguntasDoPar } from '../transferencias/_components/PerguntasDoPar';
 import { AlertaPar, CalculadoraMilhas } from '../../_components/market-client';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { comP, type Proposta } from './ativa';
 import { BarraFaixa, CartaoParLn, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, Sparkline, brl, dataBr, dataCurta, num, pct } from './pecas';
@@ -62,7 +63,9 @@ export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; text
           <Indicador icone="calendar-days" rotulo="Campanhas em 12 meses" valor={String(r.campanhas12m)} />
           <Indicador icone="percent" rotulo="Bônus médio" valor={r.media12m !== null ? pct(r.media12m) : null} />
           <Indicador icone="trending-up" rotulo="Maior bônus" valor={r.maximo12m !== null ? pct(r.maximo12m) : null} />
-          <Indicador icone="history" rotulo="Costuma voltar a cada" valor={r.intervaloDias ? `${r.intervaloDias} dias` : null} />
+          {r.intervaloDias && !ritmoVale(r)
+            ? <Indicador icone="history" rotulo="Intervalo entre campanhas" valor="Irregular" contexto="o histórico recente não confirma um ritmo" />
+            : <Indicador icone="history" rotulo="Costuma voltar a cada" valor={ritmoVale(r) ? `${r.intervaloDias} ${r.intervaloDias === 1 ? 'dia' : 'dias'}` : null} />}
         </LinhaDeIndicadores>
       ) : null}
 
@@ -206,7 +209,7 @@ export function CartoesProposta({ p, d, programa = '' }: { p: Proposta; d: Carto
         <ol className="mkp-rank" aria-label="Ranking de cartões">
           {cs.map((c) => (
             <li key={`${c.emissor}-${c.cartao}`} className="lnk-bento-card">
-              <span className="mkp-rank__pos" aria-label={`Posição ${c.posicao}`}>{c.posicao}</span>
+              <span className="mkp-rank__pos"><span className="lnk-sr">Posição </span>{c.posicao}</span>
               <SeloLogo nome={c.emissor} src={logoDe(c.emissor)} />
               <div><h3>{c.emissor} {c.cartao}</h3><span className="mkp-ajuda" style={{ margin: 0 }}>{c.programa}</span></div>
               <dl className="mkp-rank__dados">

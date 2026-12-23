@@ -8,7 +8,8 @@ import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, FaixaProposta, Secao, dataCurta, pct, programasDosPares } from './pecas';
-import { LinhaPar, RetornoProvavel, cicloDe, ordemRetorno } from './hub';
+import { ordemRetorno } from '@/lib/ln/ritmo-par';
+import { LinhaPar, RetornoProvavel, retornoDe } from './hub';
 
 export type FiltrosTransf = { situacao: 'todos' | 'noar' | 'sem' | 'curto'; origem: string; destino: string; ordem: 'bonus' | 'frequencia' | 'az' };
 const SIT = ['todos', 'noar', 'sem', 'curto'] as const;
@@ -185,8 +186,9 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
   }
 
   if (p === 'c') {
-    const voltam = lista.filter((x) => situacaoDe(x) === 'sem' && cicloDe(x) !== null).sort(ordemRetorno);
-    const outros = lista.filter((x) => situacaoDe(x) !== 'noar' && !voltam.includes(x));
+    const voltam = lista.filter((x) => retornoDe(x) === 'ritmo').sort(ordemRetorno);
+    const semRitmo = lista.filter((x) => retornoDe(x) === 'sem_ritmo');
+    const curtos = lista.filter((x) => retornoDe(x) === 'curto');
     const noAr = lista.filter((x) => situacaoDe(x) === 'noar');
     return (
       <div className="lnk-tela mkp-tela">
@@ -199,13 +201,18 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
           </Secao>
         ) : null}
         {voltam.length ? (
-          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Dias desde o último bônus e o intervalo típico de cada par. <Selo tipo="estimativa" dica={false} /></>}>
+          <Secao id="g-voltam" titulo="Quando costuma voltar" selo={<SeloPremium recurso="md_previsao" />} sub={<>Dias desde o último bônus e o intervalo típico de cada par. {semRitmo.length ? <><a href="#g-semritmo">{semRitmo.length === 1 ? 'Outro par não tem' : `Outros ${semRitmo.length} pares não têm`} intervalo regular</a>. </> : null}<Selo tipo="estimativa" dica={false} /></>}>
             <BlocoPro recurso="md_previsao"><RetornoProvavel pares={voltam} p={p} /></BlocoPro>
           </Secao>
         ) : null}
-        {outros.length ? (
+        {semRitmo.length ? (
+          <Secao id="g-semritmo" titulo={`Sem intervalo regular (${semRitmo.length})`} sub="Já tiveram bônus, mas o histórico recente não confirma de quanto em quanto tempo. Abra um para ver as campanhas registradas.">
+            <ul className="mkp-grade">{semRitmo.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={href(x)} />)}</ul>
+          </Secao>
+        ) : null}
+        {curtos.length ? (
           <Secao id="g-outros" titulo="Histórico ainda curto" sub="Poucas campanhas registradas: mostramos o que existe, sem estimativa.">
-            <ul className="mkp-grade">{outros.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={href(x)} />)}</ul>
+            <ul className="mkp-grade">{curtos.map((x) => <CartaoParLn key={x.chave} p={x} compacto href={href(x)} />)}</ul>
           </Secao>
         ) : null}
         <Parcerias d={d} />

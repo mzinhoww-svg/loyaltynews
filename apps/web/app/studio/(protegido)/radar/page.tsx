@@ -58,7 +58,7 @@ function MotorSituacao({ d }: { d: RadarDados }) {
   return (
     <section className="st-card" aria-label="Motor do Intelligence">
       <h2>Motor do Intelligence</h2>
-      {falhas ? <p className="st-estados__resumo">{falhas} de {linhas.length} {linhas.length === 1 ? 'rotina pede' : 'rotinas pedem'} atenção</p> : null}
+      {falhas ? <p className="st-estados__resumo">{falhas} de {linhas.length} {linhas.length === 1 ? 'rotina' : 'rotinas'} {falhas === 1 ? 'pede' : 'pedem'} atenção</p> : null}
       <ul className="st-estados">
         {linhas.map((l) => (
           <li key={l.texto} className={l.ok ? undefined : 'is-erro'}><Icone nome={l.ok ? 'ok' : 'alerta'} tamanho={16} /><span>{l.texto}</span></li>

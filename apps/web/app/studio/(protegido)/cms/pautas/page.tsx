@@ -107,10 +107,10 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
                       <code>{p.id}</code> — {p.angulo}
                     </div>
                   </th>
-                  <td>
+                  <td data-label="Formato · editoria">
                     {FORMATOS.find((f) => f.valor === p.formato)?.rotulo ?? p.formato} · {EDITORIAS.find((x) => x.slug === p.editoria)?.nome ?? p.editoria}
                   </td>
-                  <td>
+                  <td data-label="Âncoras">
                     <ul className="st-issues">
                       {p.ancoras.map((u) => (
                         <li key={u}>
@@ -119,7 +119,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
                       ))}
                     </ul>
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <strong>{e.rotulo}</strong>
                     {p.resultado?.articleId ? (
                       <div>
@@ -145,7 +145,7 @@ export default async function PautasPage({ searchParams }: { searchParams: Promi
                       </ul>
                     ) : null}
                   </td>
-                  <td>
+                  <td data-label="Enviada">
                     {dataHoraBrasilia(p.em)}
                     <div className="st-hint">por {p.submetidaPor ?? '—'}</div>
                   </td>

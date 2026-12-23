@@ -60,6 +60,7 @@ export function Section({
   moreLabel = 'Ver mais',
   id,
   editoria,
+  tituloProprio,
   children,
 }: {
   title: string;
@@ -68,10 +69,12 @@ export function Section({
   id?: string;
   /** Seção de uma editoria só: o título já diz a editoria, então os cartões não a repetem. */
   editoria?: boolean;
+  /** O título foi escrito pela redação no Studio (não é o padrão): marca a seção para o visual nunca escondê-lo. */
+  tituloProprio?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className={editoria ? 'pt-section pt-section--editoria' : 'pt-section'} aria-labelledby={id ? `${id}-t` : undefined} id={id}>
+    <section className={['pt-section', editoria && 'pt-section--editoria', tituloProprio && 'pt-section--titulo-proprio'].filter(Boolean).join(' ')} aria-labelledby={id ? `${id}-t` : undefined} id={id}>
       <div className="pt-section-head">
         <h2 id={id ? `${id}-t` : undefined}>{title}</h2>
         {href && (

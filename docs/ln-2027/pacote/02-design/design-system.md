@@ -20,7 +20,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 
 ## 2. Tokens
 
-### 2.1 Cores (camada `data-estilo="ln"`, arquivo `tema-ln.css`)
+### 2.1 Cores (camada `data-estilo="ln"`, arquivo `packages/ui/src/styles/estilo-ln.css`)
 
 | Papel | Token | Claro | Escuro | Onde usar |
 | --- | --- | --- | --- | --- |
@@ -29,16 +29,16 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 | Ação suave | `--acao-suave` | #E7EFEE | #16302E | Chip ativo suave, linha selecionada, fundo de item escolhido |
 | Texto sobre ação | `--acao-texto` | #FFFFFF | #111215 | Texto e ícone dentro do botão de ação |
 | Marca | `--ln-marca` | #153C3C | #7FD1C7 | Logo LN, links de destaque |
-| Foco | `--ln-foco` | #2E6B66 | #7FD1C7 | Contorno de foco do teclado (2 px, offset 2 px) |
-| Acento | `--ci-acento` | #D4A13D | #E2B65A | Só em medidores: progresso, "agora", pico (substitua pelo acento dos dashboards, se houver) |
+| Foco | `--ln-foco` | #2E6B66 | #7FD1C7 | Contorno de foco do teclado (2 px, offset 2 px); nunca em texto, que usa `--acao` |
+| Acento | `--ci-acento` | #B8862B | #E2B65A | Só em medidores: progresso, "agora", pico (substitua pelo acento dos dashboards, se houver) |
 | Acento claro | `--ci-acento-claro` | #F1DDB0 | #5A4520 | Ponta clara de gradiente do medidor |
-| Destaque em texto | `--ln-destaque-texto` | #8A5C10 | #E2B65A | Raro: número-chave que precisa de destaque sem ser ação |
+| Destaque em texto | `--ln-destaque-texto` | #774F0E | #E2B65A | Raro: número-chave que precisa de destaque sem ser ação |
 | Fundo | `--fundo` | #FFFFFF | (do estilo) | Fundo da página |
 | Neutros | `--superficie`, `--rebaixo`, `--hover`, `--linha`, `--linha-forte`, `--tinta-1/2/3` | do estilo | do estilo | Cartões, áreas rebaixadas, bordas, textos |
 | Estados | `--ok`, `--alerta`, `--erro`, `--info` e `*-suave` | do estilo | do estilo | Selos de estado, mensagens. Sempre com texto |
 | Pastéis | `--pastel-*` | do estilo | do estilo | Selos "Patrocinado" (sol), "Afiliado" (lilás), "Estimativa" (azul). Poucos por tela |
 
-**Contrastes verificados:** branco sobre #153C3C 12,0:1 · #153C3C sobre #E7EFEE 10,3:1 · #111215 sobre #7FD1C7 10,6:1 · #111318 sobre #D4A13D 7,9:1 · #8A5C10 sobre branco 5,8:1. Todos passam AA. Refaça a conta se trocar algum valor.
+**Contrastes verificados:** branco sobre #153C3C 12,0:1 · #153C3C sobre #E7EFEE 10,3:1 · #111215 sobre #7FD1C7 10,6:1 · #B8862B (medidor) sobre branco 3,2:1, só para gráfico · #774F0E sobre branco 7,2:1. O teste `contraste-ln.test.ts` cobra 7:1 no texto e 3:1 em ícone, borda e medidor. Refaça a conta se trocar algum valor.
 
 ### 2.2 Tipografia
 
@@ -47,10 +47,13 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 
 | Uso | Tamanho | Peso | Espaçamento | Altura de linha |
 | --- | --- | --- | --- | --- |
-| Título de tela (`h1.titulo-tela`) | 34–40 px desktop · 28 px celular | 400 | −0,02em | 1,1 |
-| Número grande de indicador | 40–48 px | 400 | −0,02em | 1 |
-| Título de seção/painel | 20–22 px | 500 | −0,01em | 1,25 |
-| Título de cartão | 16–18 px | 500 | 0 | 1,3 |
+| Título de tela no portal (`.pt-pagehead h1`, serifa) | 32–36 px desktop · 28 px celular | 650 | −0,01em | 1,15 |
+| Título de tela no Studio (`.lnk-titulo-tela`) | 28–40 px | 400 | −0,02em | 1,1 |
+| Título de matéria (`.pt-article h1`, serifa) | 32–46 px | 650 | −0,02em | 1,1 |
+| Número grande de indicador | 32–44 px | 400 | −0,02em | 1 |
+| Título de seção/painel no portal (serifa) | 20–24 px | 600 (700 nas seções de notícia) | −0,01em | 1,25 |
+| Título de item de dados (programa, campanha) | 17 px | 600 | 0 | 1,3 |
+| Título de notícia (serifa) | 19–20 px · principal da seção 26 px · manchete até 52 px | 600 (manchete 700) | −0,01em | 1,25 (manchete 1,06) |
 | Texto corrido (artigo) | 18 px desktop · 16 px celular | 400 | 0 | 1,6 |
 | Texto de interface | 14–15 px | 400–500 | 0 | 1,45 |
 | Rótulo, legenda, contexto | 12–13 px | 500 | 0 | 1,4 |
@@ -59,7 +62,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 ### 2.3 Espaço, forma e camadas
 
 - Espaçamentos: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
-- Raios: controles `--raio-controle` 8 px · cartões `--raio-card` 12 px (16 px nos grandes, `--raio-painel`) · pílulas `--raio-pilula` 999 px · selo de logo 12 px.
+- Raios: controles `--raio-controle` 8 px · cartões `--raio-card` 12 px (16 px nos grandes, `--raio-painel`) · pílulas `--raio-pilula` 999 px · selo de logo 8 px.
 - Sombras: `--sombra-card` vazia (cartão parado usa borda) · `--sombra-elevada` em menus e popovers · `--sombra-flutuante` em janelas e gavetas.
 - Larguras: coluna de dados até 1280 px · coluna de leitura até 720 px · menu lateral 274 px (aberto) e trilho recolhido.
 - Pontos de quebra: 360 (base), 768, 1024, 1280, 1440.
@@ -69,7 +72,7 @@ As funções novas da LN seguem o **formato** do estilo Mongarde (já aplicado n
 - Controles (hover, pressionar, abrir menu): 120–200 ms, `ease-out`.
 - Medidores e barras: ~700 ms, `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - Entrada animada da casca: só no primeiro carregamento (classe `.entra` por 1,5 s).
-- `prefers-reduced-motion`: desliga tudo (já no `tema-ln.css`).
+- `prefers-reduced-motion`: desliga tudo (já no `estilo-ln.css`).
 
 ### 2.5 Ícones
 
@@ -104,10 +107,10 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 ### 3.5 Card de programa
 - **Forma:** uma linha por programa, separada por borda (nome à esquerda, fatos no meio, "Comparar" à direita); no celular os fatos descem para baixo do nome.
 - **Anatomia:** selo de logo (40 px) · nome · tipo (texto pequeno) · 2 a 3 fatos curtos (ex.: "Clube: sim", "Transfere para 4 aéreas") · campanhas ativas (número, se > 0) · caixa "Comparar".
-- **Estados:** padrão · hover (fundo `--hover`) · selecionado para comparar (borda e fundo `--acao-suave`, ícone de check) · desabilitado ao atingir 4 selecionados (com dica "Máximo de 4 programas").
+- **Estados:** padrão · hover (fundo `--hover`) · selecionado para comparar (fundo `--acao-suave`, faixa de 3 px em `--acao` à esquerda e caixa marcada) · desabilitado ao atingir 4 selecionados (com dica "Máximo de 4 programas").
 
 ### 3.6 Selo de logo
-- Ver `logos-e-marcas.md`. Classe `.ln-selo-logo` (40 px) e `.is-grande` (64 px), fundo branco nos dois temas, borda `--linha`, raio 12 px. Monograma `.is-monograma` quando não há arquivo aprovado.
+- Ver `logos-e-marcas.md`. Classe `.ln-selo-logo` (40 px) e `.is-grande` (64 px), fundo branco nos dois temas, borda `--linha`, raio 8 px. Monograma `.is-monograma` quando não há arquivo aprovado.
 
 ### 3.7 Tabela comparativa
 - Primeira coluna (atributo) fixa ao rolar na horizontal; cabeçalho de colunas com selo de logo + nome + botão remover.

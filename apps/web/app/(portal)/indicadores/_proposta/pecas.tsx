@@ -4,6 +4,7 @@
 import { diaSP } from '../../_lib/dia-sp';
 import type { ReactNode } from 'react';
 import { Icone, SeloLogo, Selo, type NomeIconeLn } from '@ln/ui';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import type { ParPublico, VereditoPublico } from '@/app/api/_lib/campanhas-publicas';
 import { comP, emPrevia, NOME_PROPOSTA, type Proposta } from './ativa';
 import { logoDe } from './logos';
@@ -107,23 +108,13 @@ export function Chance({ c, selo = true }: { c: ParPublico['proximoBonus30d']; s
   );
 }
 
-/** Linha de fatos do par (média, campanhas, ritmo). */
-export function FatosPar({ p }: { p: ParPublico }) {
-  const f: string[] = [];
-  if (p.vigenteAte) f.push(`até ${diaMes(p.vigenteAte)}`);
-  if (p.mediaBonus12m !== null) f.push(`média ${pct(p.mediaBonus12m)}`);
-  f.push(`${p.campanhas12m} ${p.campanhas12m === 1 ? 'campanha' : 'campanhas'} em 12 meses`);
-  if (!p.vigente && p.intervaloDias) f.push(`volta a cada ~${p.intervaloDias} dias`);
-  return <p className="mkp-fatos">{f.join(' · ')}</p>;
-}
-
 /** Cartão de par: logos e veredito no topo, o número que responde, a régua de 12 meses e o rodapé com o ritmo do par. */
 export function CartaoParLn({ p, href, compacto }: { p: ParPublico; href: string; compacto?: boolean }) {
   const noAr = p.vigente;
   const bonus = noAr ? (noAr.bonus !== null ? pct(noAr.bonus) : 'no ar') : null;
   const ritmo: string[] = [`${p.campanhas12m} ${p.campanhas12m === 1 ? 'campanha' : 'campanhas'} em 12 meses`];
   if (p.mediaBonus12m !== null && compacto) ritmo.push(`média ${pct(p.mediaBonus12m)}`);
-  if (!noAr && p.intervaloDias) ritmo.push(`volta a cada ~${p.intervaloDias} dias`);
+  if (!noAr && ritmoVale(p)) ritmo.push(`volta a cada ~${p.intervaloDias} ${p.intervaloDias === 1 ? 'dia' : 'dias'}`);
   return (
     <li className={`mkp-cartao is-${tomDe(p.veredito.estado)}${noAr ? ' is-noar' : ''}`}>
       <div className="mkp-cartao__topo">

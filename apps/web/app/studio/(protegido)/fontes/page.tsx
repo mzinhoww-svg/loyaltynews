@@ -85,10 +85,10 @@ export default async function FontesPage({ searchParams }: { searchParams: Promi
                     {f.url}
                   </a>
                 </th>
-                <td>{f.tipo}</td>
-                <td>{f.editorias.join(', ')}</td>
-                <td>{f.termosRevisados ? 'Revisados' : 'Pendentes'}</td>
-                <td>
+                <td data-label="Tipo">{f.tipo}</td>
+                <td data-label="Editorias">{f.editorias.join(', ')}</td>
+                <td data-label="Termos">{f.termosRevisados ? 'Revisados' : 'Pendentes'}</td>
+                <td data-label="Estado">
                   <span className={`st-badge ${f.ativo ? 'aprovado' : 'rascunho'}`}>{f.ativo ? 'Ativa' : 'Inativa'}</span>
                 </td>
                 {podeEscrever ? (

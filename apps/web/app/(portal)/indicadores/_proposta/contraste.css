@@ -130,7 +130,6 @@
 .mkp-retorno li { background: var(--mkp-cartao); border: 1px solid var(--mkp-borda); padding: 16px 18px; gap: 6px 16px; }
 .mkp-retorno a { font-size: 1.125rem; font-weight: 700; color: var(--mkp-t1); }
 .mkp-ciclo { gap: 6px; }
-.mkp-ciclo__trilho { height: 8px; background: var(--mkp-borda); }
 .mkp-ciclo__txt { color: var(--mkp-t2); font-size: 0.9375rem; }
 
 /* Listas, linhas, filtros */

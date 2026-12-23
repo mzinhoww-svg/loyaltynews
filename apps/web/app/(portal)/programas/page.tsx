@@ -10,7 +10,8 @@ import { SITE_URL } from '../_lib/site';
 import { lerListaProgramas, programasDeExemplo, programasLigados } from '../_lib/programas';
 import { EventosLn } from './_components/EventosLn';
 import { lerListaCampanhas } from '../_lib/campanhas-ln';
-import { ORDENS, ROTULO_ORDEM, ROTULO_TIPO, TIPOS_PROGRAMA, filtrarProgramas, lerFiltros, urlFiltros, type ProgramaPublico } from '@/lib/ln/programas';
+import { ORDENS, ROTULO_ORDEM, ROTULO_TIPO, TIPOS_PROGRAMA, filtrarProgramas, lerFiltros, urlFiltros } from '@/lib/ln/programas';
+import { listaDeFatos } from '@/lib/ln/fatos-programa';
 import { SelecaoComparar } from './_components/SelecaoComparar';
 
 export const dynamic = 'force-dynamic';
@@ -27,18 +28,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     alternates: { canonical: '/programas' },
     ...(filtrada ? { robots: { index: false, follow: true } } : {}),
   };
-}
-
-/** Primeira frase completa da regra de validade: a frase inteira, nunca cortada no meio. O texto completo está na ficha do programa. */
-const primeiraFrase = (t: string): string => t.match(/^.*?[.!?](?=\s+\p{Lu}|\s*$)/su)?.[0] ?? t;
-
-function fatos(p: ProgramaPublico): string[] {
-  const f: string[] = [];
-  if (p.temClube !== null) f.push(p.temClube ? `Clube${p.nomeClube ? `: ${p.nomeClube}` : ''}` : 'Sem clube de assinatura');
-  if (p.parceiros.length) f.push(`Transfere para ${p.parceiros.length} ${p.parceiros.length === 1 ? 'parceiro' : 'parceiros'}`);
-  if (p.validade) f.push(primeiraFrase(p.validade));
-  if (!f.length && p.empresa) f.push(p.empresa);
-  return f;
 }
 
 export default async function ProgramasPage({ searchParams }: Props) {
@@ -115,7 +104,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
         <SelecaoComparar nomes={nomes}>
           <div className="lnk-grade-prog">
             {lista.map((p) => (
-              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={logoDoCadastro(p)} fatos={fatos(p)} href={`/programas/${p.slug}`} />
+              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={logoDoCadastro(p)} fatos={listaDeFatos(p)} href={`/programas/${p.slug}`} />
             ))}
           </div>
         </SelecaoComparar>

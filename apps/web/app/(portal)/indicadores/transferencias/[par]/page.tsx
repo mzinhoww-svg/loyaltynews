@@ -10,6 +10,7 @@ import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
 import { propostaDe } from '../../_proposta/ativa';
 import { ParProposta } from '../../_proposta/detalhes';
 import { DadosEstruturados } from '../../../_components/PaginaLd';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
 import { diaSP } from '../../../_lib/dia-sp';
 import { breadcrumbLd, datasetLd } from '../../../_lib/seo';
@@ -83,7 +84,7 @@ export default async function ParPage({ params, searchParams }: Props) {
           <div><small>Campanhas em 12 meses</small><strong>{r.campanhas12m}</strong></div>
           <div><small>Bônus médio</small><strong>{r.media12m !== null ? `${numTxt(r.media12m)}%` : '—'}</strong></div>
           <div><small>Maior bônus</small><strong>{r.maximo12m !== null ? `${numTxt(r.maximo12m)}%` : '—'}</strong></div>
-          <div><small>Costuma voltar a cada</small><strong>{r.intervaloDias ? `${r.intervaloDias} dias` : '—'}</strong></div>
+          <div><small>Costuma voltar a cada</small><strong>{ritmoVale(r) ? `${r.intervaloDias} ${r.intervaloDias === 1 ? 'dia' : 'dias'}` : '—'}</strong></div>
           {r.campanhasTotal && r.desde ? <div><small>Campanhas desde {diaTxt(r.desde).slice(3)}</small><strong>{r.campanhasTotal}</strong></div> : null}
           {r.mediaTotal != null ? <div><small>Bônus médio no histórico</small><strong>{`${numTxt(r.mediaTotal)}%`}</strong></div> : null}
         </dl>

@@ -1,6 +1,7 @@
 import { logoDe } from './logos';
 // /indicadores nas três propostas (A painel, B lista compacta, C decisão primeiro). Mesmos dados da tela atual.
 import { Icone, Indicador, LinhaDeIndicadores, Painel, Selo, SeloLogo, EstadoVazio } from '@ln/ui';
+import { ordemRetorno, ritmoVale } from '@/lib/ln/ritmo-par';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import type { CartoesPublicos, MilheiroPublico } from '../../_lib/campanhas';
 import { PageHead } from '../../_components/ui';
@@ -185,19 +186,11 @@ export function HubB({ camp, mil, car }: Dados) {
   );
 }
 
-/** Quanto do intervalo típico já passou desde a última campanha (0 a 1). Só com os dois números do próprio par. */
-export const cicloDe = (x: ParPublico): number | null => (x.intervaloDias && x.diasDesdeUltima !== null ? Math.min(1, x.diasDesdeUltima / x.intervaloDias) : null);
-
-/**
- * O intervalo típico só descreve o par enquanto o histórico recente o confirma. Quando já passou mais de três vezes o intervalo sem bônus
- * (ex.: "a cada 3 dias", última há 75), o ritmo mudou e a frase "costuma voltar" seria falsa.
- */
-export const ritmoVale = (x: ParPublico): boolean => Boolean(x.intervaloDias && x.diasDesdeUltima !== null && x.diasDesdeUltima <= 3 * x.intervaloDias);
-
-/** Primeiro os pares com ritmo confirmado, do mais perto do intervalo típico para o mais longe; por fim os que perderam o ritmo. */
-export const ordemRetorno = (a: ParPublico, b: ParPublico): number => Number(ritmoVale(b)) - Number(ritmoVale(a)) || (cicloDe(b) ?? 0) - (cicloDe(a) ?? 0);
-
 const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+
+/** Onde o par sem bônus agora aparece em Transferências: com ritmo confirmado, sem ritmo ou com histórico curto. Null = está no ar. */
+export const retornoDe = (x: ParPublico): 'ritmo' | 'sem_ritmo' | 'curto' | null =>
+  x.vigente ? null : x.veredito.estado === 'aprendendo' ? 'curto' : ritmoVale(x) ? 'ritmo' : 'sem_ritmo';
 
 export function RetornoProvavel({ pares, p }: { pares: ParPublico[]; p: Proposta }) {
   return (
@@ -209,7 +202,7 @@ export function RetornoProvavel({ pares, p }: { pares: ParPublico[]; p: Proposta
             <div className="mkp-ciclo">
               <span className="mkp-ciclo__txt">
                 {x.diasDesdeUltima !== null ? `Última há ${dias(x.diasDesdeUltima)}` : null}
-                {ritmoVale(x) ? ` · costuma voltar a cada ${dias(x.intervaloDias!)}` : ' · sem intervalo regular nos últimos meses'}
+                {ritmoVale(x) ? ` · costuma voltar a cada ${dias(x.intervaloDias)}` : ' · sem intervalo regular nos últimos meses'}
                 {x.mediaBonus12m !== null ? ` · média ${pct(x.mediaBonus12m)}` : null}
               </span>
               <Chance c={x.proximoBonus30d} selo={false} />
@@ -230,11 +223,13 @@ export function HubC({ camp, mil, car }: Dados) {
     { id: 'bom', titulo: 'Bom momento', ps: noAr.filter((x) => x.veredito.estado === 'bom' || x.veredito.estado === 'recorde') },
     { id: 'media', titulo: 'Na média', ps: noAr.filter((x) => x.veredito.estado === 'media') },
     { id: 'esperar', titulo: 'Pode valer esperar', ps: noAr.filter((x) => x.veredito.estado === 'esperar') },
+    { id: 'curto', titulo: 'Histórico ainda curto', ps: noAr.filter((x) => x.veredito.estado === 'aprendendo') },
   ];
   const voltam = pares
     .filter((x) => !x.vigente && (x.proximoBonus30d === 'alta' || x.proximoBonus30d === 'media') && ritmoVale(x))
     .sort(ordemRetorno)
     .slice(0, 6);
+  const temRitmo = pares.some((x) => retornoDe(x) === 'ritmo');
   const m = maisCitado(mil);
   const c = car?.cartoes[0];
   return (
@@ -256,7 +251,19 @@ export function HubC({ camp, mil, car }: Dados) {
         </section>
       ) : null}
 
-      <Secao id="decisao" titulo="Vale transferir agora?" sub={`${noAr.length} ${noAr.length === 1 ? 'par' : 'pares'} com bônus no ar, ${noAr.length === 1 ? 'comparado' : 'separados pela comparação'} com a média do próprio par.`}>
+      <Secao id="decisao" titulo="Vale transferir agora?" sub={noAr.length ? `${noAr.length} ${noAr.length === 1 ? 'par' : 'pares'} com bônus no ar, ${noAr.length === 1 ? 'comparado' : 'separados pela comparação'} com a média do próprio par.` : undefined}>
+        {!camp ? (
+          <EstadoVazio titulo="Campanhas indisponíveis no momento">Não foi possível ler as campanhas agora. Tente de novo em alguns minutos.</EstadoVazio>
+        ) : !noAr.length ? (
+          <EstadoVazio
+            titulo="Nenhuma transferência bonificada no ar"
+            acao={temRitmo
+              ? <a className="lnk-btn lnk-btn--quieto" href={`${comP('/indicadores/transferencias', p)}#g-voltam`}>Ver quando costuma voltar</a>
+              : <a className="lnk-btn lnk-btn--quieto" href={comP('/indicadores/transferencias', p)}>Ver todos os pares</a>}
+          >
+            {temRitmo ? 'Veja há quantos dias foi o último bônus de cada par e o intervalo típico entre eles.' : 'O histórico de cada par continua disponível.'}
+          </EstadoVazio>
+        ) : (
         <div className="mkp-colunas" style={{ ['--mkp-colunas' as string]: Math.max(2, grupos.filter((g) => g.ps.length).length) }}>
           {grupos.filter((g) => g.ps.length).map((g) => (
             <div key={g.id} className="mkp-coluna">
@@ -265,6 +272,7 @@ export function HubC({ camp, mil, car }: Dados) {
             </div>
           ))}
         </div>
+        )}
       </Secao>
 
       {voltam.length ? (

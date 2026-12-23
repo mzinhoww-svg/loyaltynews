@@ -8,10 +8,10 @@
 
 /* ============================== 1. Base: notícias, seções, lateral, campanhas ============================== */
 /* Editoria em texto simples, não em selo com caixa alta; some onde o título da seção já diz a editoria */
-.ln-root.pt[data-estilo='ln'] .ln-badge { padding: 0; background: none; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 600; color: var(--ln-foco); }
-.ln-root.pt[data-estilo='ln'] .pt-section--editoria .ln-card__meta { display: none; }
+.ln-root.pt[data-estilo='ln'] .ln-badge { padding: 0; background: none; border-radius: 0; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 600; color: var(--acao); }
+.ln-root.pt[data-estilo='ln'] .pt-section--editoria .ln-card__meta:empty { display: none; }
 /* "Destaques" continua para leitor de tela; a manchete abre a página */
-.ln-root.pt[data-estilo='ln'] #destaques > .pt-section-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ln-root.pt[data-estilo='ln'] #destaques:not(.pt-section--titulo-proprio) > .pt-section-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ln-root.pt[data-estilo='ln'] .pt-section-head::after { content: none; }
 .ln-root.pt[data-estilo='ln'] .pt-section-head { border-bottom: 0; padding-bottom: 0; }
 .ln-root.pt[data-estilo='ln'] .pt-section-head h2 { color: var(--tinta-1); font-weight: 700; }
@@ -19,21 +19,19 @@
 .ln-root.pt[data-estilo='ln'] .pt-layout .pt-section:first-child { margin-top: 24px; }
 /* Cartão de notícia: sem moldura nem sombra; a foto e o título bastam */
 .ln-root.pt[data-estilo='ln'] .ln-card { padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; }
-.ln-root.pt[data-estilo='ln'] .ln-card__media { border-radius: 8px; }
 .ln-root.pt[data-estilo='ln'] .ln-card__body { padding: 2px 0 0; }
-.ln-root.pt[data-estilo='ln'] .pt-hs__thumb { border-radius: 8px; }
 .ln-root.pt[data-estilo='ln'] .ln-card--lg .ln-card__title { font-weight: 700; font-size: clamp(1.5rem, 2.7vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
 /* Lateral: lista, não cartão dentro de painel */
 .ln-root.pt[data-estilo='ln'] .pt-panel { background: transparent; border: 0; border-top: 1px solid var(--linha-forte); border-radius: 0; padding: 14px 0 0; }
 .ln-root.pt[data-estilo='ln'] .pt-panel-title { font-weight: 700; color: var(--tinta-1); }
 .ln-root.pt[data-estilo='ln'] .pt-panel .ln-card--compact { padding: 12px 0; border-bottom: 1px solid var(--linha); }
 .ln-root.pt[data-estilo='ln'] .pt-panel .pt-list > li:last-child .ln-card--compact { border-bottom: 0; }
-.ln-root.pt[data-estilo='ln'] .ln-card__rank { background: none; color: var(--ln-foco); font-size: 1.25rem; justify-content: start; align-self: start; padding: 0; font-variant-numeric: tabular-nums; }
-/* Campanhas: uma lista contínua; o estado some onde a aba já diz "Ativas agora" */
+.ln-root.pt[data-estilo='ln'] .ln-card__rank { background: none; color: var(--acao); font-size: 1.25rem; justify-content: start; align-self: start; padding: 0; font-variant-numeric: tabular-nums; }
+/* Campanhas: uma lista contínua; o estado some onde a aba já diz "Ativas agora" e fica nas listas com mais de um estado (.is-mista) */
 .ln-root.pt[data-estilo='ln'] .lnc-lista { gap: 0; border-top: 1px solid var(--linha); }
 .ln-root.pt[data-estilo='ln'] .lnc-card { padding: 14px 0; background: transparent; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; }
 .ln-root.pt[data-estilo='ln'] .lnc-card:hover { background: var(--hover); }
-.ln-root.pt[data-estilo='ln'] .lnc-card.is-ativa .lnk-status { display: none; }
+.ln-root.pt[data-estilo='ln'] .lnc-lista:not(.is-mista) .lnc-card.is-ativa .lnk-status { display: none; }
 .ln-root.pt[data-estilo='ln'] .pt-panel .lnc-card__marcas { width: 88px; }
 .ln-root.pt[data-estilo='ln'] .pt-panel .lnc-card__marcas .lnc-logo { width: 88px; --lnk-logo-tam: 44px; border-radius: 8px; }
 .ln-root.pt[data-estilo='ln'] .pt-panel .lnc-card__marcas.is-par .lnc-logo { width: 42px; --lnk-logo-tam: 32px; }
@@ -59,13 +57,7 @@
   .ln-root.pt[data-estilo='ln'] .ln-card__reserva-marca { font-size: 13px; } 
   .ln-root.pt[data-estilo='ln'] .pt-layout .ln-card:not(:first-child) .ln-card__reserva-texto { display: none; }
 }
-/* acertos de alinhamento */
-@media (min-width: 1024px) {
-  .ln-root.pt[data-estilo='ln'] .pt-layout > .pt-col + .pt-col { padding-top: 24px; }
-  .ln-root.pt[data-estilo='ln'] .pt-layout:has(> .pt-col > .pt-article) > .pt-col + .pt-col { padding-top: var(--ln-space-5); }
-  .ln-root.pt[data-estilo='ln'] .lnc-card:not(.pt-panel *) { grid-template-columns: 128px minmax(0, 1fr) 100px; }
-}
-.ln-root.pt[data-estilo='ln'] .pt-article .pt-kicker { text-transform: none; letter-spacing: 0; font-size: 0.875rem; font-weight: 600; color: var(--ln-foco); }
+.ln-root.pt[data-estilo='ln'] .pt-article .pt-kicker { text-transform: none; letter-spacing: 0; font-size: 0.875rem; font-weight: 600; color: var(--acao); }
 .ln-root.pt[data-estilo='ln'] .pt-article .pt-resumo h2 { font-size: 1rem; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
 .ln-root.pt[data-estilo='ln'] .pt-article .pt-resumo p { margin: 0; }
 @media (max-width: 767px) {
@@ -88,7 +80,6 @@
 .ln-root.pt[data-estilo='ln'] .pt-section-head h2, .ln-root.pt[data-estilo='ln'] .pt-panel-title { font-size: 1.375rem; line-height: 1.75rem; }
 .ln-root.pt[data-estilo='ln'] .pt-article h1 { font-size: clamp(2rem, 3.4vw, 2.875rem); line-height: 1.1; font-weight: 650; color: var(--tinta-1); letter-spacing: -0.02em; }
 .ln-root.pt[data-estilo='ln'] .pt-pagehead h1 { font-weight: 650; font-size: clamp(2rem, 3.2vw, 2.25rem); color: var(--tinta-1); }
-.ln-root.pt[data-estilo='ln'] .ln-card__rank { font-family: var(--fonte-titulo); font-size: 1.5rem; }
 @media (min-width: 1024px) {
   /* Manchete: texto à esquerda, foto larga à direita; as quatro seguintes em linha */
   .ln-root.pt[data-estilo='ln'] .pt-hero:not(.pt-hero--text) { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -113,14 +104,15 @@
 
 /* ============================== 3. Telas de dados ============================== */
 /* Indicadores do topo: uma faixa, não um cartão por número */
-.ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; border-block: 1px solid var(--linha); }
-.ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+.ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0; border-block: 1px solid var(--linha); }
 .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi { background: none; border: 0; border-left: 1px solid var(--linha); border-radius: 0; box-shadow: none; padding: 12px 16px; min-height: 0; }
 .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi:first-child { border-left: 0; padding-left: 0; }
 /* Programas: diretório em linhas. Nome, tipo, clube, transferência e validade sempre no mesmo lugar */
 .ln-root.pt[data-estilo='ln'] .lnk-grade-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--linha); }
 .ln-root.pt[data-estilo='ln'] .lnk-prog { display: grid; grid-template-columns: 280px minmax(0, 1fr) 116px; align-items: center; column-gap: 24px; padding: 12px 0; min-height: 0; background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; }
 .ln-root.pt[data-estilo='ln'] .lnk-prog:hover { background: var(--hover); transform: none; }
+.ln-root.pt[data-estilo='ln'] .lnk-prog.is-comparando { background: var(--acao-suave); box-shadow: 8px 0 0 var(--acao-suave), -8px 0 0 var(--acao-suave), -11px 0 0 var(--acao); } /* a faixa fica fora da linha: por dentro, o logo e o texto a cobriam */
+.ln-root.pt[data-estilo='ln'] .lnk-prog.is-comparando .lnk-prog__tipo { color: var(--tinta-2); }
 .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-kpi__seta { display: none; }
 .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 2px 24px; }
 .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li { list-style: none; padding: 0; margin: 0; grid-column: 1; }
@@ -132,6 +124,8 @@
 @media (max-width: 767px) {
   .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi { padding: 10px 8px; }
   .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis .lnk-kpi__topo { font-size: 13px; line-height: 1.3; min-height: 34px; align-items: start; }
+}
+@media (max-width: 1023px) {
   .ln-root.pt[data-estilo='ln'] .lnk-prog { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 14px 0; }
   .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos { grid-column: 1 / -1; grid-row: 2; display: block; }
   .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li:not(:last-child) { display: inline; }
@@ -146,7 +140,7 @@
 .ln-root.pt[data-estilo='ln'] .mkp-retorno > li > a { grid-column: 2; grid-row: 1; }
 .ln-root.pt[data-estilo='ln'] .mkp-retorno > li > .mkp-logopar { grid-column: 1; grid-row: 1; }
 .ln-root.pt[data-estilo='ln'] .mkp-chance { white-space: nowrap; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .ln-root.pt[data-estilo='ln'] .mkp-retorno > li { grid-template-columns: 132px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; }
   .ln-root.pt[data-estilo='ln'] .mkp-retorno .mkp-logopar .lnk-logo { transform: none; }
   .ln-root.pt[data-estilo='ln'] .mkp-retorno > li > .mkp-ciclo { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr); }
@@ -167,14 +161,17 @@
 .ln-root.pt[data-estilo='ln'] .lnk-painel .lnk-kpi { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 8px 12px 0; min-height: 0; }
 .ln-root.pt[data-estilo='ln'] .lnk-painel .lnk-kpi .lnk-circulo { display: none; }
 @media (min-width: 900px) { .ln-root.pt[data-estilo='ln'] .lnk-painel .lnk-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* Campanhas Pro no celular: campanha primeiro, sem rótulo vazio nem travessão */
+/* Campanhas Pro no celular: campanha primeiro, sem travessão; rótulo só onde o valor sozinho não se explica */
 @media (max-width: 767px) {
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela thead { display: none; }
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; margin: 0; }
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td { display: block; padding: 0; border: 0; font-size: 13px; width: auto; }
-  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td::before { content: none !important; }
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td::before { content: none; }
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td:is([data-r='Leitura'], [data-r='Fontes'])::before { content: attr(data-r) ': '; display: inline; font-size: inherit; color: var(--tinta-3); }
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='%']:not(:has(.lnp-sutil))::before { content: 'Bônus: '; display: inline; font-size: inherit; color: var(--tinta-3); }
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Campanha'] { order: -1; flex: 1 0 100%; font-size: 15px; }
-  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td:empty, .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-vazio], .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Tipo'] { display: none; }
-  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Fontes'] { flex: 1 0 100%; }
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td:empty, .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-vazio] { display: none; }
+  .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Fontes'] { flex: 1 0 100%; display: flex; align-items: baseline; gap: 8px; }
   .ln-root.pt[data-estilo='ln'] .lnp-kpis { gap: 0; border-block: 1px solid var(--linha); }
   .ln-root.pt[data-estilo='ln'] .lnp-kpis > div { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 10px 8px 10px 0; min-height: 0; }
   .ln-root.pt[data-estilo='ln'] .lnp-check { display: flex; align-items: center; gap: 8px; }
@@ -207,8 +204,10 @@
 .ln-root.pt[data-estilo='ln'] .lnc-mais[open] > .lnc-lista { border-top: 0; }
 /* Procedência dos números do mídia kit */
 .ln-root.pt[data-estilo='ln'] .pt-mk-origem { margin-bottom: var(--ln-space-4); }
-/* A dica do selo abre para dentro da página quando o selo está na coluna da direita */
-@media (min-width: 1024px) { .ln-root.pt[data-estilo='ln'] .lnk-previsao__linha > .lnk-selo-dica > .lnk-dica { left: auto; right: 0; } }
+/* A dica do selo se ancora no cartão ou na linha, não no selo: aberta, cabe em qualquer coluna */
+.ln-root.pt[data-estilo='ln'] :is(.lnk-previsao, .lnf-card, .lnw-cartao, .lne-patrocinio) { position: relative; }
+.ln-root.pt[data-estilo='ln'] :is(.lnc-card, .lnk-previsao, .lnf-card, .lnw-cartao, .lne-patrocinio) .lnk-selo-dica { position: static; }
+.ln-root.pt[data-estilo='ln'] :is(.lnc-card, .lnk-previsao, .lnf-card, .lnw-cartao, .lne-patrocinio) .lnk-selo-dica > .lnk-dica { left: 16px; top: auto; margin-top: 30px; max-width: min(260px, calc(100% - 32px)); }
 /* Alvos de toque no celular: 44 px. A margem negativa devolve a altura à linha, sem um alvo cobrir o outro na mesma linha */
 .ln-root.pt[data-estilo='ln'] .lnp-barra { height: 24px; }
 .ln-root.pt[data-estilo='ln'] .mkp-retorno > li { position: relative; }

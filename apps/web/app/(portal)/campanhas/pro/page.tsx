@@ -223,7 +223,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
                     <td data-r="Campanha"><span className="lnp-camp"><Logo arq={arq} id={c.o} /><Logo arq={arq} id={c.d} /> {c.titulo}</span>{c.rel ? <span className="lnp-tag">relâmpago</span> : null}{c.tod ? <span className="lnp-tag">todos os parceiros</span> : null}</td>
                     <td data-r="Tipo">{c.tipoRotulo}</td>
                     <td data-r="%" className="num" data-vazio={c.p === null ? '' : undefined}>{c.p !== null ? `${c.p}%` : '—'}{c.pk === 'desconto' ? <span className="lnp-sutil"> desc.</span> : null}</td>
-                    <td data-r="Leitura" data-vazio={!c.ca && !c.respostas.length && c.n === undefined ? '' : undefined}><Contra c={c} arq={arq} />{c.n !== undefined ? <span className="lnp-nota" title="Nota da oferta (0 a 100) diante do histórico do mesmo par">nota {c.n}</span> : null}</td>
+                    <td data-r="Leitura" data-vazio={!(c.gatilho && c.ca) && !c.respostas.length && c.n === undefined ? '' : undefined}><Contra c={c} arq={arq} />{c.n !== undefined ? <span className="lnp-nota" title="Nota da oferta (0 a 100) diante do histórico do mesmo par">nota {c.n}</span> : null}</td>
                     <td data-r="Fontes"><Fontes arq={arq} c={c} /></td>
                   </tr>
                 ))}

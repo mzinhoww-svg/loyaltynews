@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
 import { EstadoEspera, SeloFonte, SeloVeredito, numTxt, diaMes } from '../../_components/market';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import { marketDataAtivo } from '@/lib/campanhas-publicas';
 import { lerCampanhas } from '../../_lib/campanhas';
 
@@ -40,7 +41,7 @@ export default async function ExemploPage() {
           {olho.length ? (
             <>
               <h2>Fique de olho</h2>
-              <ul className="pt-list">{olho.map((p) => <li key={p.chave}><Link href={`/indicadores/transferencias/${p.slug}`}>{p.rotulo}</Link>: {p.campanhas12m} campanhas em 12 meses{p.intervaloDias ? `, costuma voltar a cada ${p.intervaloDias} dias` : ''}.</li>)}</ul>
+              <ul className="pt-list">{olho.map((p) => <li key={p.chave}><Link href={`/indicadores/transferencias/${p.slug}`}>{p.rotulo}</Link>: {p.campanhas12m} campanhas em 12 meses{ritmoVale(p) ? `, costuma voltar a cada ${p.intervaloDias} ${p.intervaloDias === 1 ? 'dia' : 'dias'}` : ''}.</li>)}</ul>
             </>
           ) : null}
           <SeloFonte em={d.atualizadoEm}>Fonte: Loyalty Market Data</SeloFonte>

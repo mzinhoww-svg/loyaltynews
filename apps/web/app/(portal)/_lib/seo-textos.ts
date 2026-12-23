@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import type { ParDetalhe } from './campanhas';
 import type { ParPublico } from '@/app/api/_lib/campanhas-publicas';
+import { ritmoVale } from '@/lib/ln/ritmo-par';
 import type { CampanhaPublica } from '@/lib/ln/campanhas';
 import { diaSP } from './dia-sp';
 import { SITE_NAME } from './site';
@@ -59,7 +60,7 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
   const media = r && r.campanhas12m > 0
     ? r.campanhas12m === 1 ? `Em 12 meses foi registrada 1 campanha${r.maximo12m !== null ? `, com bônus de até ${pct(r.maximo12m)}` : ''}.`
       : `Em 12 meses foram ${plural(r.campanhas12m, 'campanha', 'campanhas')}${r.media12m !== null ? `, com bônus médio de ${pct(r.media12m)}` : ''}${r.maximo12m !== null ? ` e máximo de ${pct(r.maximo12m)}` : ''}.` : null;
-  const volta = r?.intervaloDias ? `Uma campanha nova costuma aparecer a cada ${plural(r.intervaloDias, 'dia', 'dias')}.` : null;
+  const volta = r && ritmoVale(r) ? `Uma campanha nova costuma aparecer a cada ${plural(r.intervaloDias, 'dia', 'dias')}.` : null;
   const junta = (...xs: (string | null)[]) => xs.filter(Boolean).join(' ');
   const perguntas = [
     { p: `Tem bônus ${rota} hoje?`, r: junta(agora, anterior) },

@@ -98,11 +98,11 @@ export default async function Checagem({ searchParams }: { searchParams: Promise
                 <th scope="row" className="st-col-titulo">
                   <Link href={`/studio/cms/checagem/${encodeURIComponent(i.articleId)}`}>{i.titulo ?? i.articleId}</Link>
                 </th>
-                <td>{nomeEditoria(i.editoria)}</td>
-                <td>
+                <td data-label="Editoria">{nomeEditoria(i.editoria)}</td>
+                <td data-label="Estado">
                   <StatusArtigo status={i.status as Parameters<typeof StatusArtigo>[0]['status']} />
                 </td>
-                <td>{i.blockers.length ? i.blockers.map(rotuloBloqueio).join('; ') : '—'}</td>
+                <td data-label="Bloqueios">{i.blockers.length ? i.blockers.map(rotuloBloqueio).join('; ') : '—'}</td>
               </tr>
             ))}
           </tbody>

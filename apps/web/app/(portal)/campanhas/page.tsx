@@ -156,7 +156,7 @@ export default async function CampanhasPage({ searchParams }: Props) {
           </div>
           <CalendarioMes mes={mes} campanhas={filtradas} agora={agora} rotulo={`Campanhas em ${nomeMes(mes)}`} />
           <div className="lnk-so-celular">
-            {doMes.length ? <ListaCampanhas campanhas={doMes} /> : <p className="lnk-ajuda">Nenhuma campanha em {nomeMes(mes)}.</p>}
+            {doMes.length ? <ListaCampanhas campanhas={doMes} mista /> : <p className="lnk-ajuda">Nenhuma campanha em {nomeMes(mes)}.</p>}
           </div>
         </section>
       ) : daAba.length === 0 ? (

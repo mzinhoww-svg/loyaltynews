@@ -136,7 +136,7 @@ export default async function CampanhaPage({ params }: Props) {
         </Painel>
         {outras.length ? (
           <Painel titulo="Outras campanhas" id="outras">
-            <ListaCampanhas campanhas={outras} compacto />
+            <ListaCampanhas campanhas={outras} compacto mista />
           </Painel>
         ) : null}
         {par ? <p><Link href={`/indicadores/transferencias/${par}`}>{tituloDoPar(nomesDoPar({ chave: c.chave, rotulo: `${c.origem?.nome ?? ''} → ${c.destino?.nome ?? ''}` }))}</Link></p> : null}

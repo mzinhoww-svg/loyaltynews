@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Plus Jakarta Sans variável (subset latin, auto-hospedada, OFL 1.1): fonte do Studio no estilo de Matheus Mongarde (ZapFlow OS, MIT).
- * Só o Studio a carrega; o portal segue na Inter. Mesma regra da Inter no layout raiz: `swap`, sem preload, reserva Arial ajustada.
+ * O portal usa o mesmo arquivo. Mesma regra do layout raiz: `swap`, sem preload, com reserva de mesmas medidas (fonts/reserva.css).
  */
 const jakarta = localFont({
   src: '../fonts/plus-jakarta-sans-latin-wght-normal.woff2',
@@ -28,6 +28,7 @@ const jakarta = localFont({
   display: 'swap',
   variable: '--ln-font-jakarta',
   preload: false,
+  fallback: ['LN Jakarta Reserva', 'LN Jakarta Reserva Android'],
   adjustFontFallback: 'Arial',
 });
 
