@@ -7,6 +7,8 @@ import './entrada.css';
 import './mongarde.css';
 import './executivos.css';
 import './mesa.css';
+// Redesenho completo (2.2.0): um estilo só para as telas st-* e lnk-* do Studio. Por último.
+import './oficina.css';
 import { TEMA_INICIAL } from './_components/TemaStudio';
 
 // O Studio nunca é indexado nem aparece em sitemap.

@@ -1,0 +1,4 @@
+/*
+ * Studio num estilo só (2.2.0): título, faixa de números, vazias, formulários, tabelas e botões iguais nas telas st-* e lnk-*.
+ * Seletores a partir de :root .studio[data-estilo='mongarde']; cor só pelos tokens --mg-* e --ln-*.
+ */

@@ -15,6 +15,11 @@ import './edicao-ln.css';
 import './secoes-ln.css';
 // Painel do mercado na home e abertura das seções: usa e ajusta as peças de cima, então vem por último.
 import './destaque-ln.css';
+// Redesenho completo (2.2.0), uma folha por área: vazias, leitura, dados, pessoas e Pro.
+import './vazias-ln.css';
+import './leitura-ln.css';
+import './dados-ln.css';
+import './pessoas-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

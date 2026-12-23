@@ -1,0 +1,11 @@
+/*
+ * Vazias, avisos e erros do portal: uma aparência só para ln-empty (EmptyState) e lnk-vazio (EstadoVazio).
+ * Texto à esquerda entre dois fios, título em serifa, sem caixa colorida nem ícone de enfeite.
+ */
+.ln-root.pt[data-estilo='ln'] :is(.ln-empty, .lnk-vazio) { display: block; padding: 20px 0; text-align: left; background: none; border: 0; border-block: 1px solid var(--linha); border-radius: 0; color: var(--tinta-2); }
+.ln-root.pt[data-estilo='ln'] .lnk-vazio .lnk-circulo { display: none; }
+.ln-root.pt[data-estilo='ln'] :is(.ln-empty__title, .lnk-vazio__titulo) { display: block; margin: 0; font-family: var(--fonte-titulo); font-size: 1.25rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--tinta-1); }
+.ln-root.pt[data-estilo='ln'] :is(.ln-empty__line, .ln-empty__desc, .lnk-vazio__frase) { margin: 4px 0 0; max-width: 60ch; font-size: 1rem; line-height: 1.5; color: var(--tinta-2); }
+.ln-root.pt[data-estilo='ln'] .ln-empty__line { margin: 0; }
+.ln-root.pt[data-estilo='ln'] :is(.ln-empty__action, .ln-empty--inline .ln-empty__action) { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 14px 0 0; }
+.ln-root.pt[data-estilo='ln'] .lnk-vazio > :is(a, button, form) { margin-top: 14px; }
