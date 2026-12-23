@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fatosDoPrograma, listaDeFatos, primeiraFrase } from './fatos-programa';
+import { colunasDoPrograma, primeiraFrase } from './fatos-programa';
 
-const prog = (x: Partial<Parameters<typeof listaDeFatos>[0]> = {}) => ({ temClube: null, nomeClube: null, parceiros: [], validade: null, empresa: null, ...x });
+const prog = (x: Partial<Parameters<typeof colunasDoPrograma>[0]> = {}) => ({ temClube: null, nomeClube: null, parceiros: [], validade: null, ...x });
 
 describe('primeiraFrase', () => {
   // textos publicados em 23/12/2026
@@ -27,19 +27,15 @@ describe('primeiraFrase', () => {
   });
 });
 
-describe('fatos do programa', () => {
-  it('identifica cada fato mesmo quando faltam os outros (Itaú, Curtaí e KMV não têm validade)', () => {
-    expect(fatosDoPrograma(prog({ parceiros: [1, 2, 3, 4] }))).toEqual({ clube: null, transfere: 'Transfere para 4 parceiros', validade: null, validadeTemMais: false });
-    expect(fatosDoPrograma(prog({ temClube: false, validade: ' ' }))).toEqual({ clube: 'Sem clube de assinatura', transfere: null, validade: null, validadeTemMais: false });
-    expect(fatosDoPrograma(prog({ validade: 'Não expiram.' }))).toEqual({ clube: null, transfere: null, validade: 'Não expiram.', validadeTemMais: false });
+describe('colunas do programa', () => {
+  it('cada dado fica na sua coluna, e o que falta vira null (Itaú, Curtaí e KMV não têm validade)', () => {
+    expect(colunasDoPrograma(prog({ parceiros: [1, 2, 3, 4] })).map((c) => c.valor)).toEqual([null, '4 parceiros', null]);
+    expect(colunasDoPrograma(prog({ temClube: false, validade: ' ' })).map((c) => c.valor)).toEqual(['Não tem', null, null]);
+    expect(colunasDoPrograma(prog({ temClube: true, parceiros: [1] })).map((c) => c.valor)).toEqual(['Tem clube', '1 parceiro', null]);
   });
-  it('a lista traz o rótulo e só avisa quando há mais texto na ficha', () => {
-    expect(listaDeFatos(prog({ temClube: true, nomeClube: 'Clube X', parceiros: [1], validade: 'Não expiram para elite. Os demais perdem em 12 meses.' })))
-      .toEqual(['Clube: Clube X', 'Transfere para 1 parceiro', 'Validade: Não expiram para elite. Regra completa na ficha.']);
-    expect(listaDeFatos(prog({ validade: 'Não expiram.' }))).toEqual(['Validade: Não expiram.']);
-  });
-  it('sem nenhum fato mostra a empresa; sem empresa, nada', () => {
-    expect(listaDeFatos(prog({ empresa: 'Empresa X' }))).toEqual(['Empresa X']);
-    expect(listaDeFatos(prog())).toEqual([]);
+  it('só avisa que há mais texto na ficha quando a validade foi cortada', () => {
+    expect(colunasDoPrograma(prog({ temClube: true, nomeClube: 'Clube X', validade: 'Não expiram para elite. Os demais perdem em 12 meses.' })))
+      .toEqual([{ rotulo: 'Clube', valor: 'Clube X' }, { rotulo: 'Transfere para', valor: null }, { rotulo: 'Validade dos pontos', valor: 'Não expiram para elite.', nota: 'Regra completa na ficha.' }]);
+    expect(colunasDoPrograma(prog({ validade: 'Não expiram.' }))[2]).toEqual({ rotulo: 'Validade dos pontos', valor: 'Não expiram.' });
   });
 });

@@ -27,8 +27,23 @@ export function programasDeExemplo(): boolean {
   return isMockSource() && exemplos() !== null;
 }
 
+/**
+ * Só para revisar telas fora de produção (mesmo recurso de campanhas-ln.ts): com LN_DADOS_PUBLICOS_URL, lê a lista da rota pública do
+ * site no ar por GET, sem sessão. Em produção a variável é ignorada.
+ */
+async function listaRemota(): Promise<ListaPublica | null | undefined> {
+  const base = process.env.LN_DADOS_PUBLICOS_URL?.replace(/\/$/, '');
+  if (!base || process.env.APP_ENV === 'production') return undefined;
+  try {
+    const r = await fetch(`${base}/api/publico/programas`, { cache: 'no-store', headers: { accept: 'application/json' } });
+    return r.ok ? ((await r.json()) as { data: ListaPublica }).data : null;
+  } catch { return null; }
+}
+
 export async function lerListaProgramas(): Promise<ListaPublica | null> {
   if (!programasLigados()) return null;
+  const remota = await listaRemota();
+  if (remota !== undefined) return remota;
   if (programasDeExemplo()) return exemplos()!.listaExemplo();
   const deps = getDeps();
   if (!deps) return null;

@@ -11,6 +11,8 @@ import './telas-ln.css';
 import './filtros-ln.css';
 // Títulos em serifa, listas no lugar de cards e cantos discretos (23/12): por último, vence as anteriores.
 import './edicao-ln.css';
+// Padrão das cinco seções de dados: depois de edicao-ln.css, que cuida do resto do portal.
+import './secoes-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

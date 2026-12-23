@@ -150,6 +150,13 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 - Janela (`.pn-modal`) só para ações destrutivas ou que exigem decisão.
 - Gaveta (`.gaveta-direita`) para detalhes e edição rápida no Studio.
 
+### 3.16 Seções de dados (Campanhas, Campanhas Pro, Programas, Transferências e Agenda)
+- **Ordem única:** topo (título à esquerda, data e selos à direita), faixa de quatro números, controles, gráfico quando houver, lista. Peças em `app/(portal)/_components/secao/Secao.tsx`, estilo em `secoes-ln.css`.
+- **Controles:** a escolha principal em abas (cada aba é um link, com a contagem) e os campos num formulário GET com um só botão "Aplicar". No celular os campos ficam em "Filtros (n)". Funciona sem JavaScript.
+- **Linha:** logos (128 px), texto, gráfico (280 px) e número (104 px), nas mesmas colunas em Campanhas e Transferências. Sem cartão por item.
+- **Gráficos em CSS, sem biblioteca:** colunas por mês (cada coluna abre o mês), linha do tempo da campanha (janela de 30 dias, com hoje marcado; sem fim informado a barra se apaga) e ritmo do par (o traço é o intervalo típico; a parte hachurada passou dele). O número está sempre escrito.
+- **Movimento:** até 360 ms, só `transform` e `opacity`, entrada das barras e passagem da aba ativa entre páginas (`@view-transition`). Nada com `prefers-reduced-motion`.
+
 ---
 
 ## 4. Telas e layout

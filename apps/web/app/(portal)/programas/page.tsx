@@ -1,8 +1,9 @@
 import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CartaoPrograma, ChipLink, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro } from '@ln/ui';
+import { CartaoPrograma, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro } from '@ln/ui';
 import { PageHead } from '../_components/ui';
+import { CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
 import { jsonLdString } from '../_lib/jsonld';
 import { breadcrumbLd } from '../_lib/seo';
 import { tituloSeo } from '../_lib/seo-textos';
@@ -11,7 +12,7 @@ import { lerListaProgramas, programasDeExemplo, programasLigados } from '../_lib
 import { EventosLn } from './_components/EventosLn';
 import { lerListaCampanhas } from '../_lib/campanhas-ln';
 import { ORDENS, ROTULO_ORDEM, ROTULO_TIPO, TIPOS_PROGRAMA, filtrarProgramas, lerFiltros, urlFiltros } from '@/lib/ln/programas';
-import { listaDeFatos } from '@/lib/ln/fatos-programa';
+import { colunasDoPrograma } from '@/lib/ln/fatos-programa';
 import { SelecaoComparar } from './_components/SelecaoComparar';
 
 export const dynamic = 'force-dynamic';
@@ -46,6 +47,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
   }
   const exemplo = programasDeExemplo();
   const lista = filtrarProgramas(d.programas, f);
+  const semTipo = filtrarProgramas(d.programas, { ...f, tipo: null }); // contagem das abas: o que cada tipo mostra com os outros filtros
   const nomes = Object.fromEntries(d.programas.map((p) => [p.slug, p.nome]));
   const ld = [
     breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Programas' }]),
@@ -55,46 +57,43 @@ export default async function ProgramasPage({ searchParams }: Props) {
     <div data-estilo="ln" className="lnk-tela">
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <EventosLn evento="programas_lista_vista" props={{ filtros_ativos: [f.tipo && `tipo:${f.tipo}`, f.clube && 'clube', f.q && 'busca'].filter(Boolean).join(',') || 'nenhum', ordenacao: f.ordem, n_resultados: lista.length }} />
-      <PageHead title="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte de cada dado." crumbs={[{ label: 'Programas' }]} />
-      <div className="lnk-linha" style={{ gap: 8 }}>
+      <TopoSecao titulo="Programas de fidelidade" lead="Regras, clubes, parceiros e mudanças dos programas brasileiros, com a fonte de cada dado." trilha={[{ label: 'Programas' }]}>
         {d.atualizadoEm ? <Selo tipo="atualizado" data={d.atualizadoEm} /> : null}
         {exemplo ? <SeloExemplo /> : null}
-      </div>
+      </TopoSecao>
       <LinhaDeIndicadores rotulo="Números da base">
         <Indicador rotulo="Programas monitorados" valor={String(d.programas.length)} />
+        <Indicador rotulo="Com clube de assinatura" valor={String(d.programas.filter((p) => p.temClube).length)} />
         <Indicador rotulo="Mudaram em 30 dias" valor={String(d.mudaram30d)} contexto="regras, parceiros, clube ou validade" />
         {campanhas ? <Indicador rotulo="Campanhas ativas" valor={String(campanhas.contagens.ativas)} contexto={<a href="/campanhas">ver o calendário</a>} /> : null}
       </LinhaDeIndicadores>
 
-      <section aria-labelledby="filtros-titulo" className="lnk-pilha" style={{ gap: 12 }}>
-        <h2 id="filtros-titulo" className="lnk-sr">Filtros</h2>
-        <nav className="lnk-seg" aria-label="Tipo de programa" style={{ overflowX: 'auto' }}>
-          <a className={!f.tipo ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={!f.tipo ? 'page' : undefined} href={urlFiltros({ ...f, tipo: null })}>Todos</a>
-          {TIPOS_PROGRAMA.filter((t) => d.programas.some((p) => p.tipo === t)).map((t) => (
-            <a key={t} className={f.tipo === t ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={f.tipo === t ? 'page' : undefined} href={urlFiltros({ ...f, tipo: t })} data-ln-evento="programas_filtro_aplicado" data-ln-props={JSON.stringify({ filtro: 'tipo', valor: t })}>{ROTULO_TIPO[t]}</a>
-          ))}
-        </nav>
-        <form method="get" action="/programas" role="search" aria-label="Buscar programas" className="lnk-linha" style={{ gap: 12, alignItems: 'flex-end' }}>
-          {f.tipo ? <input type="hidden" name="tipo" value={f.tipo} /> : null}
-          {f.clube ? <input type="hidden" name="clube" value="1" /> : null}
-          <div className="lnk-campo" style={{ flex: '1 1 220px' }}>
-            <label className="lnk-campo__rotulo" htmlFor="busca-prog">Buscar por nome</label>
-            <input id="busca-prog" className="lnk-entrada" type="search" name="q" defaultValue={f.q} maxLength={60} />
-          </div>
-          <div className="lnk-campo" style={{ flex: '0 1 220px' }}>
-            <label className="lnk-campo__rotulo" htmlFor="ordem-prog">Ordenar</label>
-            <select id="ordem-prog" className="lnk-entrada" name="ordem" defaultValue={f.ordem}>
-              {ORDENS.filter((o) => o !== 'campanhas').map((o) => <option key={o} value={o}>{ROTULO_ORDEM[o]}</option>)}
-            </select>
-          </div>
-          <button className="lnk-btn lnk-btn--acao" type="submit">Aplicar</button>
-        </form>
-        <div role="group" aria-label="Mais filtros" className="lnk-linha" style={{ gap: 8 }}>
-          <ChipLink href={urlFiltros({ ...f, clube: !f.clube })} ativo={f.clube}>Tem clube</ChipLink>
-          {f.tipo || f.clube || f.q || f.ordem !== 'az' ? <a className="lnk-chip-limpar" href="/programas">Limpar filtros</a> : null}
-        </div>
-        <p role="status" aria-live="polite" className="lnk-ajuda">{lista.length} {lista.length === 1 ? 'programa' : 'programas'}</p>
-      </section>
+      <Controles
+        acao="/programas"
+        buscaRotulo="Buscar programas"
+        ocultos={{ tipo: f.tipo }}
+        ativos={[f.q, f.clube, f.ordem !== 'az'].filter(Boolean).length}
+        abas={(
+          <nav className="lnk-seg" aria-label="Tipo de programa">
+            <a className={!f.tipo ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={!f.tipo ? 'page' : undefined} href={urlFiltros({ ...f, tipo: null })}>Todos <span className="lnk-seg__n">({semTipo.length})</span></a>
+            {TIPOS_PROGRAMA.filter((t) => d.programas.some((p) => p.tipo === t)).map((t) => (
+              <a key={t} className={f.tipo === t ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={f.tipo === t ? 'page' : undefined} href={urlFiltros({ ...f, tipo: t })} data-ln-evento="programas_filtro_aplicado" data-ln-props={JSON.stringify({ filtro: 'tipo', valor: t })}>{ROTULO_TIPO[t]} <span className="lnk-seg__n">({semTipo.filter((p) => p.tipo === t).length})</span></a>
+            ))}
+          </nav>
+        )}
+        campos={(
+          <>
+            <div className="lnk-campo is-larga">
+              <label className="lnk-campo__rotulo" htmlFor="busca-prog">Buscar por nome</label>
+              <input id="busca-prog" className="lnk-entrada" type="search" name="q" defaultValue={f.q} maxLength={60} />
+            </div>
+            <CampoLista id="ordem-prog" nome="ordem" rotulo="Ordenar" valor={f.ordem} opcoes={ORDENS.filter((o) => o !== 'campanhas').map((o) => ({ valor: o, rotulo: ROTULO_ORDEM[o] }))} />
+            <label className="sec-marca"><input type="checkbox" name="clube" value="1" defaultChecked={f.clube} /> Só com clube</label>
+          </>
+        )}
+        resultado={<><strong>{lista.length}</strong> {lista.length === 1 ? 'programa' : 'programas'}</>}
+        limpar={f.tipo || f.clube || f.q || f.ordem !== 'az' ? '/programas' : null}
+      />
 
       {lista.length === 0 ? (
         <EstadoVazio titulo={d.programas.length ? 'Nenhum programa com esses filtros' : 'A base de programas está começando'} acao={d.programas.length ? <a className="lnk-btn lnk-btn--quieto" href="/programas">Limpar filtros</a> : undefined}>
@@ -104,7 +103,7 @@ export default async function ProgramasPage({ searchParams }: Props) {
         <SelecaoComparar nomes={nomes}>
           <div className="lnk-grade-prog">
             {lista.map((p) => (
-              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={logoDoCadastro(p)} fatos={listaDeFatos(p)} href={`/programas/${p.slug}`} />
+              <CartaoPrograma key={p.slug} slug={p.slug} nome={p.nome} tipo={ROTULO_TIPO[p.tipo]} logo={logoDoCadastro(p)} colunas={colunasDoPrograma(p)} href={`/programas/${p.slug}`} />
             ))}
           </div>
         </SelecaoComparar>

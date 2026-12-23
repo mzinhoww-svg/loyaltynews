@@ -6,17 +6,19 @@ import { SeloLogo } from "./SeloLogo";
  * Card de programa (bento): selo de logo, nome, tipo, 2 a 3 fatos curtos, campanhas ativas, seta e caixa "Comparar".
  * A caixa é um checkbox de formulário (name="comparar", value=slug): funciona sem JavaScript; com 4 marcados, os demais ficam desabilitados.
  */
-export function CartaoPrograma({ slug, nome, tipo, logo, fatos, campanhasAtivas, href, comparando, compararDesabilitado, extra }: {
+export function CartaoPrograma({ slug, nome, tipo, logo, fatos = [], campanhasAtivas, href, comparando, compararDesabilitado, extra, colunas }: {
   slug: string;
   nome: string;
   tipo: string;
   logo?: string | null;
-  fatos: readonly string[];
+  fatos?: readonly string[];
   campanhasAtivas?: number;
   href: string;
   comparando?: boolean;
   compararDesabilitado?: boolean;
   extra?: ReactNode;
+  /** Dados em colunas fixas (lista de /programas): valor null aparece como "Não informado". No lugar de `fatos`. */
+  colunas?: ReadonlyArray<{ rotulo: string; valor: string | null; nota?: string }>;
 }) {
   return (
     <article className={`lnk-bento-card lnk-prog${comparando ? " is-comparando" : ""}`}>
@@ -29,6 +31,11 @@ export function CartaoPrograma({ slug, nome, tipo, logo, fatos, campanhasAtivas,
         <span className="lnk-kpi__seta" aria-hidden="true" style={{ position: "static" }}><Icone nome="arrow-up-right" tamanho={16} /></span>
       </div>
       {fatos.length ? <ul className="lnk-prog__fatos">{fatos.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul> : null}
+      {colunas ? (
+        <dl className="lnk-prog__cols">
+          {colunas.map((c) => <div key={c.rotulo}><dt>{c.rotulo}</dt><dd className={c.valor === null ? "is-vazio" : undefined}>{c.valor ?? "Não informado"}{c.nota ? <small> {c.nota}</small> : null}</dd></div>)}
+        </dl>
+      ) : null}
       {campanhasAtivas ? <p className="lnk-prog__camp"><span className="lnk-status is-ativa">{campanhasAtivas} {campanhasAtivas === 1 ? "campanha ativa" : "campanhas ativas"}</span></p> : null}
       {extra}
       <label className="lnk-marca lnk-prog__comparar" title={compararDesabilitado && !comparando ? "Máximo de 4 programas" : undefined}>

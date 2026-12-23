@@ -14,33 +14,17 @@ export function primeiraFrase(texto: string): { frase: string; temMais: boolean 
   return { frase: t, temMais: false };
 }
 
-export interface FatosDoPrograma {
-  clube: string | null;
-  transfere: string | null;
-  /** Primeira frase da regra, sem o rótulo "Validade". */
-  validade: string | null;
-  /** A ficha traz mais do que a primeira frase (muitas vezes, a exceção). A tela precisa avisar. */
-  validadeTemMais: boolean;
-}
-
 export const AVISO_VALIDADE = 'Regra completa na ficha.';
 
 type Dados = Pick<ProgramaPublico, 'temClube' | 'nomeClube' | 'validade'> & { parceiros: readonly unknown[] };
 
-export function fatosDoPrograma(p: Dados): FatosDoPrograma {
+/** O que a lista de /programas mostra de cada um, em colunas fixas: cada dado sempre no mesmo lugar, e o que falta (null) é dito. */
+export function colunasDoPrograma(p: Dados): { rotulo: string; valor: string | null; nota?: string }[] {
   const v = p.validade?.trim() ? primeiraFrase(p.validade) : null;
   const n = p.parceiros.length;
-  return {
-    clube: p.temClube === null ? null : p.temClube ? `Clube${p.nomeClube ? `: ${p.nomeClube}` : ''}` : 'Sem clube de assinatura',
-    transfere: n ? `Transfere para ${n} ${n === 1 ? 'parceiro' : 'parceiros'}` : null,
-    validade: v?.frase ?? null,
-    validadeTemMais: v?.temMais ?? false,
-  };
-}
-
-/** Os mesmos fatos em texto pronto, para o cartão que só aceita uma lista. Sem nenhum fato, o nome da empresa. */
-export function listaDeFatos(p: Dados & Pick<ProgramaPublico, 'empresa'>): string[] {
-  const f = fatosDoPrograma(p);
-  const lista = [f.clube, f.transfere, f.validade && `Validade: ${f.validade}${f.validadeTemMais ? ` ${AVISO_VALIDADE}` : ''}`].filter((x): x is string => Boolean(x));
-  return lista.length || !p.empresa ? lista : [p.empresa];
+  return [
+    { rotulo: 'Clube', valor: p.temClube === null ? null : p.temClube ? (p.nomeClube ?? 'Tem clube') : 'Não tem' },
+    { rotulo: 'Transfere para', valor: n ? `${n} ${n === 1 ? 'parceiro' : 'parceiros'}` : null },
+    { rotulo: 'Validade dos pontos', valor: v?.frase ?? null, ...(v?.temMais ? { nota: AVISO_VALIDADE } : {}) },
+  ];
 }

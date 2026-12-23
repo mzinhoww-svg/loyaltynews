@@ -57,7 +57,7 @@ test('celular (390 px): na tabela que não empilha, o cabeçalho fixa DENTRO do 
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('/studio/organizacao'); // a lista de agentes vem da configuração versionada: tem altura para rolar sem preparar dados
   const quadro = page.getByRole('region', { name: 'Agentes', exact: true });
-  expect(await quadro.locator('tbody tr').count()).toBeGreaterThan(20);
+  await expect.poll(() => quadro.locator('tbody tr').count()).toBeGreaterThan(20); // a tabela chega depois do esqueleto da página
   await quadro.scrollIntoViewIfNeeded();
   expect(await quadro.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
   const topoDoQuadro = (await quadro.boundingBox())!.y;

@@ -22,7 +22,7 @@ const DAY = { day: '2-digit', month: 'short', year: 'numeric' } as const;
 
 /** Quando: dia (ou intervalo) para eventos só com data; data e hora com fuso para os demais. Nunca inventa horário. */
 export function eventWhen(ev: EventItem): string {
-  if (!ev.dateOnly) return `${formatDateTime(ev.startsAt)}${ev.timezone ? ` (${ev.timezone})` : ''}`;
+  if (!ev.dateOnly) return `${formatDateTime(ev.startsAt)}${ev.timezone ? ` (${ev.timezone === 'America/Sao_Paulo' ? 'horário de Brasília' : ev.timezone})` : ''}`;
   const a = formatDate(noon(ev.startsAt), DAY);
   const b = ev.endsAt ? formatDate(noon(ev.endsAt), DAY) : a;
   if (a === b) return a;

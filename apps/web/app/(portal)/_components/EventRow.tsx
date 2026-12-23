@@ -7,17 +7,18 @@ import type { EventItem } from '../_lib/types';
 import { MockTag } from './ui';
 
 /** Linha de evento da agenda e do bloco "Outros eventos"; `ln` = visual LN 2027. */
-export function EventRow({ ev, ln }: { ev: EventItem; ln?: boolean }) {
+export function EventRow({ ev, ln, nivel = 3 }: { ev: EventItem; ln?: boolean; /** Nível do título (4 dentro de um grupo de mês). */ nivel?: 3 | 4 }) {
   if (ln) {
+    const T = `h${nivel}` as 'h3' | 'h4';
     return (
       <li data-testid="event-row">
         <article className="lnk-item">
           <BlocoData iso={diaSP(noon(ev.startsAt))} />
           <div className="lnk-item__corpo">
-            <h3 className="lnk-item__titulo">
+            <T className="lnk-item__titulo">
               {ev.mock && <MockTag />}
               <Link href={`/agenda/${encodeURIComponent(ev.slug)}`}>{ev.title}</Link>
-            </h3>
+            </T>
             <div className="lnk-item__meta">
               <time dateTime={ev.startsAt}>{eventWhen(ev)}</time><span aria-hidden="true">·</span><span>{eventWhere(ev)}</span>
               {ev.organizer ? <><span aria-hidden="true">·</span><span>{ev.organizer}</span></> : null}

@@ -107,31 +107,12 @@
 .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0; border-block: 1px solid var(--linha); }
 .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi { background: none; border: 0; border-left: 1px solid var(--linha); border-radius: 0; box-shadow: none; padding: 12px 16px; min-height: 0; }
 .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi:first-child { border-left: 0; padding-left: 0; }
-/* Programas: diretório em linhas. Nome, tipo, clube, transferência e validade sempre no mesmo lugar */
-.ln-root.pt[data-estilo='ln'] .lnk-grade-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--linha); }
-.ln-root.pt[data-estilo='ln'] .lnk-prog { display: grid; grid-template-columns: 280px minmax(0, 1fr) 116px; align-items: center; column-gap: 24px; padding: 12px 0; min-height: 0; background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; box-shadow: none; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog:hover { background: var(--hover); transform: none; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog.is-comparando { background: var(--acao-suave); box-shadow: 8px 0 0 var(--acao-suave), -8px 0 0 var(--acao-suave), -11px 0 0 var(--acao); } /* a faixa fica fora da linha: por dentro, o logo e o texto a cobriam */
 .ln-root.pt[data-estilo='ln'] .lnk-prog.is-comparando .lnk-prog__tipo { color: var(--tinta-2); }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-kpi__seta { display: none; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 2px 24px; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li { list-style: none; padding: 0; margin: 0; grid-column: 1; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li::before, .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li::marker { content: none; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li:last-child:not(:first-child) { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos { grid-column: 2; grid-row: 1; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__camp { grid-column: 2; margin: 0; }
-.ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__comparar { grid-column: 3; grid-row: 1; border: 0; padding: 0; margin: 0; }
 @media (max-width: 767px) {
   .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis > .lnk-kpi { padding: 10px 8px; }
   .ln-root.pt[data-estilo='ln'] .lnk-tela > .lnk-kpis .lnk-kpi__topo { font-size: 13px; line-height: 1.3; min-height: 34px; align-items: start; }
 }
 @media (max-width: 1023px) {
-  .ln-root.pt[data-estilo='ln'] .lnk-prog { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 14px 0; }
-  .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos { grid-column: 1 / -1; grid-row: 2; display: block; }
-  .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li:not(:last-child) { display: inline; }
-  .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__fatos li:not(:last-child)::after { content: "  "; white-space: pre; }
-  .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__comparar { grid-column: 2; grid-row: 1; }
-  .ln-root.pt[data-estilo='ln'] .lnk-prog .lnk-prog__camp { grid-column: 1 / -1; }
 }
 /* Transferências: uma linha por par, os números no texto */
 .ln-root.pt[data-estilo='ln'] .mkp-retorno { gap: 0; border-top: 1px solid var(--linha); }
@@ -172,8 +153,6 @@
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Campanha'] { order: -1; flex: 1 0 100%; font-size: 15px; }
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td:empty, .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-vazio] { display: none; }
   .ln-root.pt[data-estilo='ln'] .lnp-tabela tbody td[data-r='Fontes'] { flex: 1 0 100%; display: flex; align-items: baseline; gap: 8px; }
-  .ln-root.pt[data-estilo='ln'] .lnp-kpis { gap: 0; border-block: 1px solid var(--linha); }
-  .ln-root.pt[data-estilo='ln'] .lnp-kpis > div { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 10px 8px 10px 0; min-height: 0; }
   .ln-root.pt[data-estilo='ln'] .lnp-check { display: flex; align-items: center; gap: 8px; }
   .ln-root.pt[data-estilo='ln'] .lnp-check input { width: 20px; height: 20px; }
 }
