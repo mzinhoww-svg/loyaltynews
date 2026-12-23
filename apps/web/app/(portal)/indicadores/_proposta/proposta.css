@@ -66,7 +66,9 @@
 .mkp-regua__trilho { position: relative; height: 8px; border-radius: 99px; background: var(--rebaixo); box-shadow: inset 0 0 0 1px var(--linha); }
 .mkp-regua__media { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--tinta-3); transform: translateX(-1px); }
 .mkp-regua__agora { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--ci-acento); border: 3px solid var(--superficie); transform: translate(-50%, -50%); box-shadow: 0 0 0 1px var(--ci-acento); }
-.mkp-regua__rot { display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+/* o rótulo da média fica embaixo do traço dela, sem encostar nas pontas */
+.mkp-regua__rot-media { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.mkp-regua__rot { position: relative; display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 /* Chance */
 .mkp-chance { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.8125rem; color: var(--tinta-2); position: relative; z-index: 1; }

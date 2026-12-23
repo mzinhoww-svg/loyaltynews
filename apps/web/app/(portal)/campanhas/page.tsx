@@ -13,10 +13,10 @@ import { SITE_URL } from '../_lib/site';
 import { campanhasDeExemplo, campanhasLigadas, lerListaCampanhas } from '../_lib/campanhas-ln';
 import { EventosLn } from '../programas/_components/EventosLn';
 import { ABAS_PUBLICAS, ROTULO_ABA, ROTULO_TIPO, abaDe, filtrar, gradeDoMes, hrefCampanhas, lerFiltros, ordenar, type FiltrosCampanhas } from '@/lib/ln/campanhas';
-import { ListaCampanhas, programasDa } from './_components/Campanhas';
+import { ListaCampanhas, Logos, programasDa, textoPrazo } from './_components/Campanhas';
 import { CalendarioMes } from './_components/CalendarioMes';
 import { acessoPremium } from '@/lib/ln/acesso-premium';
-import { CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
+import { Abertura, CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,12 +97,17 @@ export default async function CampanhasPage({ searchParams }: Props) {
           : <a className="lnk-btn lnk-btn--quieto" href="/conta#alertas"><Icone nome="bell-ring" tamanho={16} />Criar alerta</a>) : null}
       </TopoSecao>
       <SubmenuCampanhas ativo="calendario" />
+      <Abertura resposta={maiorBonus ? {
+        rotulo: 'Maior bônus de transferência no ar', antes: 'até', numero: `${maiorBonus.bonus}%`, marca: <Logos c={maiorBonus} />,
+        titulo: <a href={`/campanhas/${maiorBonus.slug}`}>{programasDa(maiorBonus).map((p) => p.nome).join(' → ')}</a>, apoio: textoPrazo(maiorBonus),
+      } : null}>
       <LinhaDeIndicadores rotulo="Campanhas agora">
         <Indicador rotulo="Ativas agora" valor={String(ativas.length)} />
         <Indicador rotulo="Terminam em 7 dias" valor={String(terminam.length)} contexto={semFim ? `${semFim} sem fim informado` : undefined} />
-        <Indicador rotulo="Maior bônus de transferência" valor={maiorBonus ? `${maiorBonus.bonus}%` : 'Nenhum no ar'} contexto={maiorBonus ? <a href={`/campanhas/${maiorBonus.slug}`}>{programasDa(maiorBonus).map((p) => p.nome).join(' → ')}</a> : undefined} />
+        {maiorBonus ? null : <Indicador rotulo="Maior bônus de transferência" valor="Nenhum no ar" />}
         <Indicador rotulo="Começaram em 7 dias" valor={String(novas)} />
       </LinhaDeIndicadores>
+      </Abertura>
 
       <Controles
         acao="/campanhas"

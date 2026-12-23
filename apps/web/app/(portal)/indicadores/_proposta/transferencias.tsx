@@ -5,11 +5,12 @@ import type { ReactNode } from 'react';
 import { ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
-import { CampoLista, Controles, TopoSecao } from '../../_components/secao/Secao';
+import { Abertura, CampoLista, Controles, TopoSecao } from '../../_components/secao/Secao';
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro } from './pro';
 import { comP, emPrevia, type Proposta } from './ativa';
 import { CartaoParLn, Chance, FaixaProposta, LogoPar, NomePar, ReguaMini, Secao, SeloVeredito, dataCurta, pct, programasDosPares } from './pecas';
+import { noArPorBonus } from '@/lib/ln/destaques';
 import { ordemRetorno } from '@/lib/ln/ritmo-par';
 import { LinhaPar, retornoDe } from './hub';
 
@@ -240,10 +241,12 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
     const curtos = lista.filter((x) => retornoDe(x) === 'curto');
     const noAr = lista.filter((x) => situacaoDe(x) === 'noar');
     const todosNoAr = d.pares.filter((x) => x.vigente);
-    const maior = todosNoAr.filter((x) => x.vigente!.bonus !== null).sort((x, y) => y.vigente!.bonus! - x.vigente!.bonus!)[0];
+    const maior = noArPorBonus(todosNoAr)[0];
     const origens = programasDosPares(d.pares.map((x) => ({ ...x, destino: null })));
     const destinos = programasDosPares(d.pares.map((x) => ({ ...x, origem: null })));
     const ativo = f.situacao !== 'todos' || f.origem || f.destino || f.ordem !== 'bonus';
+    // Um único bônus no ar já está inteiro na abertura: sem filtro, a lista de um item só o repetiria logo abaixo.
+    const listaNoAr = noAr.length === 1 && !ativo && noAr[0] === maior ? [] : noAr;
     return (
       <div className="lnk-tela mkp-tela">
         <FaixaProposta p={p} caminho={`/indicadores/transferencias${sp}`} />
@@ -251,12 +254,19 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
           <Selo tipo="atualizado" data={d.atualizadoEm} />
           <a className="mkp-link" href={comP(`/indicadores/metodologia`, p)}>Como lemos cada campanha</a>
         </TopoSecao>
+        <Abertura resposta={maior ? {
+          rotulo: 'Maior bônus no ar', antes: 'até', numero: pct(maior.vigente!.bonus), marca: <LogoPar p={maior} />,
+          titulo: <a href={href(maior)}><NomePar p={maior} /></a>,
+          apoio: <>{maior.veredito.selo}{maior.vigenteAte ? `, termina em ${dataCurta(maior.vigenteAte)}` : ', sem data de fim informada'}</>,
+          grafico: <ReguaMini min={maior.minimoBonus12m} media={maior.mediaBonus12m} max={maior.maiorBonus12m} atual={maior.vigente!.bonus} />,
+        } : null}>
         <LinhaDeIndicadores rotulo="Transferências agora">
           <Indicador rotulo="Pares com bônus no ar" valor={String(todosNoAr.length)} />
-          <Indicador rotulo="Maior bônus no ar" valor={maior ? pct(maior.vigente!.bonus) : 'Nenhum'} contexto={maior ? `${maior.origem?.nome ?? 'Todos os parceiros'} → ${maior.destino?.nome ?? '?'}` : undefined} />
+          {maior ? null : <Indicador rotulo="Maior bônus no ar" valor="Nenhum" />}
           <Indicador rotulo="Chance alta em 30 dias" valor={String(d.pares.filter((x) => !x.vigente && x.proximoBonus30d === 'alta').length)} contexto="estimativa pelo ritmo de cada par" />
           <Indicador rotulo="Pares acompanhados" valor={String(d.pares.length)} />
         </LinhaDeIndicadores>
+        </Abertura>
         <Controles
           acao="/indicadores/transferencias"
           ocultos={{ proposta: emPrevia() ? p : null, situacao: f.situacao !== 'todos' ? f.situacao : null }}
@@ -273,9 +283,9 @@ export function TransferenciasProposta({ p, d, f, sp }: { p: Proposta; d: Campan
           limpar={ativo ? comP(`/indicadores/transferencias`, p) : null}
         />
         {lista.length === 0 ? <Vazio p={p} /> : null}
-        {noAr.length ? (
+        {listaNoAr.length ? (
           <Secao id="g-noar" titulo="Vale transferir agora?" sub="Cada bônus no ar comparado com o menor, a média e o maior do próprio par em 12 meses.">
-            <ul className="sec-pares">{noAr.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} grafico={<ReguaMini min={x.minimoBonus12m} media={x.mediaBonus12m} max={x.maiorBonus12m} atual={x.vigente?.bonus ?? null} />} />)}</ul>
+            <ul className="sec-pares">{listaNoAr.map((x) => <LinhaDoPar key={x.chave} x={x} href={href(x)} grafico={<ReguaMini min={x.minimoBonus12m} media={x.mediaBonus12m} max={x.maiorBonus12m} atual={x.vigente?.bonus ?? null} />} />)}</ul>
           </Secao>
         ) : null}
         {voltam.length ? (

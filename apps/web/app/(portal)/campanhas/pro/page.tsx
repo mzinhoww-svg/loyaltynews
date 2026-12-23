@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Icone, Indicador, LinhaDeIndicadores, Selo } from '@ln/ui';
 import { diaSP } from '@ln/intelligence';
-import { CampoLista, Colunas, Controles, TopoSecao } from '../../_components/secao/Secao';
+import { Abertura, CampoLista, Colunas, Controles, TopoSecao } from '../../_components/secao/Secao';
 import { PaginaLd } from '../../_components/PaginaLd';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { campanhasLigadas } from '../../_lib/campanhas-ln';
@@ -162,12 +162,18 @@ export default async function CampanhasProPage({ searchParams }: Props) {
         <SeloPremium recurso="campanhas_pro" />
       </TopoSecao>
       <SubmenuCampanhas ativo="pro" />
+      <Abertura resposta={maior ? {
+        rotulo: `Maior bônus de transferência em ${nomeMes(f.mes)}`, antes: 'até', numero: `${maior.p}%`,
+        marca: <span className="lnp-camp"><Logo arq={arq} id={maior.o} /><Logo arq={arq} id={maior.d} /></span>,
+        titulo: <a href={`#c-${maior.id}`}>{nomeProg(arq, maior.o)} → {nomeProg(arq, maior.d)}</a>, apoio: `${dm(maior.i)} a ${maior.f ? dm(maior.f) : 'fim não informado'}`,
+      } : null}>
       <LinhaDeIndicadores rotulo={`Números de ${nomeMes(f.mes)}${filtroAtivo ? ', com os filtros' : ''}`}>
         <Indicador rotulo={filtroAtivo ? 'Começaram no mês (no filtro)' : 'Começaram no mês'} valor={String(comecam.length)} />
         <Indicador rotulo="Transferências bonificadas" valor={String(transf.length)} />
-        <Indicador rotulo="Maior bônus de transferência" valor={maior ? `${maior.p}%` : 'Nenhum no mês'} contexto={maior ? `${nomeProg(arq, maior.o)} → ${nomeProg(arq, maior.d)}` : undefined} />
+        {maior ? null : <Indicador rotulo="Maior bônus de transferência" valor="Nenhum no mês" />}
         <Indicador rotulo="Contra-ataques" valor={String(nContra)} />
       </LinhaDeIndicadores>
+      </Abertura>
 
       <Controles
         acao="/campanhas/pro"

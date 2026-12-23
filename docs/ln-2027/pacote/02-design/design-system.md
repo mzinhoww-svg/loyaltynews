@@ -151,11 +151,19 @@ Para cada componente: anatomia, variações, estados e regras. Todos com versão
 - Gaveta (`.gaveta-direita`) para detalhes e edição rápida no Studio.
 
 ### 3.16 Seções de dados (Campanhas, Campanhas Pro, Programas, Transferências e Agenda)
-- **Ordem única:** topo (título à esquerda, data e selos à direita), faixa de quatro números, controles, gráfico quando houver, lista. Peças em `app/(portal)/_components/secao/Secao.tsx`, estilo em `secoes-ln.css`.
+- **Ordem única:** topo (título à esquerda, data e selos à direita), abertura, controles, gráfico quando houver, lista. Peças em `app/(portal)/_components/secao/Secao.tsx`, estilo em `secoes-ln.css`.
 - **Controles:** a escolha principal em abas (cada aba é um link, com a contagem) e os campos num formulário GET com um só botão "Aplicar". No celular os campos ficam em "Filtros (n)". Funciona sem JavaScript.
 - **Linha:** logos (128 px), texto, gráfico (280 px) e número (104 px), nas mesmas colunas em Campanhas e Transferências. Sem cartão por item.
 - **Gráficos em CSS, sem biblioteca:** colunas por mês (cada coluna abre o mês), linha do tempo da campanha (janela de 30 dias, com hoje marcado; sem fim informado a barra se apaga) e ritmo do par (o traço é o intervalo típico; a parte hachurada passou dele). O número está sempre escrito.
+- **Abertura:** uma faixa verde-escura com a resposta da página (o maior bônus no ar, o próximo evento, quantos programas) em número grande com serifa, e ao lado os números de apoio em lista. O mesmo dado não se repete logo abaixo. Peça `Abertura` em `Secao.tsx`, estilo em `destaque-ln.css`.
 - **Movimento:** até 360 ms, só `transform` e `opacity`, entrada das barras e passagem da aba ativa entre páginas (`@view-transition`). Nada com `prefers-reduced-motion`.
+
+### 3.17 Painel do mercado (capa)
+- **Lugar:** logo abaixo da manchete, antes das quatro seguintes. Sem manchete, sobe para o topo.
+- **Conteúdo:** maior bônus de transferência com a régua dos últimos 12 meses, campanhas no ar (as que terminam antes primeiro; duas no celular) e uma linha com Programas, Campanhas Pro e Agenda. Só dado publicado; sem dado, a parte some.
+- **Cor:** a única faixa verde-escura da capa. Dourado só no ponto de hoje na régua e no prazo que vence.
+- **Manchete:** com foto, texto e foto na mesma altura; sem foto, só o texto em largura cheia, sem placa no lugar.
+- **Últimas:** três com foto e as outras em lista de títulos.
 
 ---
 

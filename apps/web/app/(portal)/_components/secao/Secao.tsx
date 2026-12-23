@@ -15,6 +15,35 @@ export function TopoSecao({ titulo, lead, trilha, children }: { titulo: string; 
 }
 
 /**
+ * Abertura da seção: a resposta principal em destaque (um número, de quem é e o que quer dizer) e os outros números ao lado, em linhas.
+ * `children` é a LinhaDeIndicadores. Sem `resposta`, sobram só os números, na faixa horizontal de sempre.
+ */
+export function Abertura({ resposta, children }: {
+  resposta?: { rotulo: string; numero: ReactNode; antes?: string; marca?: ReactNode; titulo: ReactNode; apoio?: ReactNode; grafico?: ReactNode } | null;
+  children: ReactNode;
+}) {
+  if (!resposta) return <>{children}</>;
+  const r = resposta;
+  return (
+    <div className="sec-abre">
+      <section className="sec-abre__resposta" aria-label={r.rotulo}>
+        <h2>{r.rotulo}</h2>
+        <div className="sec-abre__linha">
+          <p className="sec-abre__numero">{r.antes ? <small>{r.antes}</small> : null}{r.numero}</p>
+          <div className="sec-abre__quem">
+            {r.marca}
+            <p className="sec-abre__titulo">{r.titulo}</p>
+            {r.apoio ? <p className="sec-abre__apoio">{r.apoio}</p> : null}
+          </div>
+        </div>
+        {r.grafico}
+      </section>
+      {children}
+    </div>
+  );
+}
+
+/**
  * Barra de controles: `abas` (escolha principal, por links), `form` (campos do formulário GET, que no celular ficam numa gaveta) e o
  * resultado (contagem, filtros ativos e limpar). `campos` são só os campos: o botão "Aplicar" é daqui, igual nas cinco.
  */

@@ -1,9 +1,9 @@
 import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CartaoPrograma, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro } from '@ln/ui';
+import { CartaoPrograma, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, SeloLogo, EstadoVazio, EstadoErro } from '@ln/ui';
 import { PageHead } from '../_components/ui';
-import { CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
+import { Abertura, CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
 import { jsonLdString } from '../_lib/jsonld';
 import { breadcrumbLd } from '../_lib/seo';
 import { tituloSeo } from '../_lib/seo-textos';
@@ -61,12 +61,21 @@ export default async function ProgramasPage({ searchParams }: Props) {
         {d.atualizadoEm ? <Selo tipo="atualizado" data={d.atualizadoEm} /> : null}
         {exemplo ? <SeloExemplo /> : null}
       </TopoSecao>
+      <Abertura resposta={d.programas.length ? {
+        rotulo: 'Programas comparados', numero: String(d.programas.length),
+        titulo: 'Clube, parceiros e validade lado a lado', apoio: 'Marque até quatro para comparar.',
+        grafico: (
+          <span className="sec-abre__marcas" aria-hidden="true">
+            {d.programas.map((p) => ({ p, logo: logoDoCadastro(p) })).filter((x) => x.logo).slice(0, 10).map(({ p, logo }) => <SeloLogo key={p.slug} nome={p.nome} src={logo} />)}
+          </span>
+        ),
+      } : null}>
       <LinhaDeIndicadores rotulo="Números da base">
-        <Indicador rotulo="Programas monitorados" valor={String(d.programas.length)} />
         <Indicador rotulo="Com clube de assinatura" valor={String(d.programas.filter((p) => p.temClube).length)} />
         <Indicador rotulo="Mudaram em 30 dias" valor={String(d.mudaram30d)} contexto="regras, parceiros, clube ou validade" />
         {campanhas ? <Indicador rotulo="Campanhas ativas" valor={String(campanhas.contagens.ativas)} contexto={<a href="/campanhas">ver o calendário</a>} /> : null}
       </LinhaDeIndicadores>
+      </Abertura>
 
       <Controles
         acao="/programas"

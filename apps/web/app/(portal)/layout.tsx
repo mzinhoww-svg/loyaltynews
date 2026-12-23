@@ -13,6 +13,8 @@ import './filtros-ln.css';
 import './edicao-ln.css';
 // Padrão das cinco seções de dados: depois de edicao-ln.css, que cuida do resto do portal.
 import './secoes-ln.css';
+// Painel do mercado na home e abertura das seções: usa e ajusta as peças de cima, então vem por último.
+import './destaque-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

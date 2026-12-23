@@ -5,11 +5,11 @@ import { ErrorState } from '../_components/states';
 import { EventRow } from '../_components/EventRow';
 import { PaginaLd } from '../_components/PaginaLd';
 import { AdSlot, EmptyState, PageHead } from '../_components/ui';
-import { isUpcoming, noon } from '../_lib/events';
+import { eventWhere, isUpcoming, noon } from '../_lib/events';
 import { formatDate } from '../_lib/format';
 import { editoriaName } from '../_lib/editorias';
 import { FiltroGrupo, FiltroResumo, Filtros } from '../_components/Filtros';
-import { CampoLista, Colunas, Controles, TopoSecao } from '../_components/secao/Secao';
+import { Abertura, CampoLista, Colunas, Controles, TopoSecao } from '../_components/secao/Secao';
 import { SelectFiltro } from '../_components/SelectFiltro';
 import { casaFiltro, facetas, hrefFiltro, lerFiltro, temFiltro, type FiltroAgenda } from '../_lib/agenda-filtros';
 import { getSource } from '../_lib/source';
@@ -116,6 +116,11 @@ function FiltrosAgenda({ atual, opcoes, todos, total }: { atual: FiltroAgenda; o
 }
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** "em 15 dias", "amanhã", "hoje" ou "em andamento", em dias de São Paulo. */
+function faltam(inicio: string, agora: Date): string {
+  const n = Math.round((Date.parse(noon(inicio.slice(0, 10))) - Date.parse(noon(diaSP(agora)))) / 86_400_000);
+  return n < 0 ? 'em andamento' : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`;
+}
 const nomeMes = (m: string) => formatDate(noon(`${m}-01`), { month: 'long', year: 'numeric' });
 
 /** Eventos em grupos de mês, na ordem em que vieram. */
@@ -175,12 +180,18 @@ async function AgendaLn({ atual }: { atual: AgendaBusca }) {
       {ld([...proximos, ...passados])}
       {all.length ? (
         <>
+          <Abertura resposta={futuros[0] ? {
+            rotulo: 'Próximo evento', numero: formatDate(noon(futuros[0].startsAt), { day: 'numeric' }), antes: formatDate(noon(futuros[0].startsAt), { month: 'short' }).replace('.', ''),
+            titulo: <Link href={`/agenda/${encodeURIComponent(futuros[0].slug)}`}>{futuros[0].title}</Link>,
+            apoio: [eventWhere(futuros[0]), faltam(futuros[0].startsAt, now)].filter(Boolean).join(', '),
+          } : null}>
           <LinhaDeIndicadores rotulo="Números da agenda">
             <Indicador rotulo="Próximos eventos" valor={String(futuros.length)} />
             <Indicador rotulo="Nos próximos 30 dias" valor={String(em30)} />
             <Indicador rotulo="No Brasil" valor={String(futuros.filter((e) => e.country === 'Brasil').length)} />
             <Indicador rotulo="No exterior" valor={String(futuros.filter((e) => e.country && e.country !== 'Brasil').length)} />
           </LinhaDeIndicadores>
+          </Abertura>
           <Controles
             rotulo="Filtros da agenda"
             testId="agenda-filtros"
