@@ -67,7 +67,7 @@ export interface StageDeps {
   copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.7'; // 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
+const PROMPT_VERSION = 'editorial-0.8'; // 0.8 (24/12/2026): como o leitor procura (SEO_REDACAO). 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 

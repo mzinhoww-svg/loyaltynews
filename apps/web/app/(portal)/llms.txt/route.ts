@@ -1,3 +1,4 @@
+import { estudosNoAr, guiasNoAr } from '@/conteudo';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { lerCampanhas } from '../_lib/campanhas';
 import { campanhasDeExemplo, campanhasLigadas } from '../_lib/campanhas-ln';
@@ -22,6 +23,8 @@ export async function GET() {
   const texto = [
     `# ${SITE_NAME}`, '', `> ${SITE_DESCRIPTION}`, '',
     ...secao('Notícias', [linha('Últimas notícias', '/noticias'), ...EDITORIAS.map((e) => linha(e.name, `/editoria/${e.slug}`, e.description))]),
+    ...secao('Guias', guiasNoAr().map((g) => linha(g.titulo, `/guias/${g.slug}`, g.descricao))),
+    ...secao('Estudos com dados próprios', estudosNoAr().map((e) => linha(e.titulo, `/estudos/${e.slug}`, e.descricao))),
     ...secao('Dados e campanhas', [
       ...(campanhasLigadas() && !campanhasDeExemplo() ? [linha('Campanhas de pontos e milhas', '/campanhas', 'ativas, próximas e histórico, com a fonte de cada uma')] : []),
       ...(mercado ? [linha('Bônus de transferência', '/indicadores/transferencias', 'bônus de agora e dos últimos 12 meses por par de programas'), linha('Como lemos os dados', '/indicadores/metodologia')] : []),

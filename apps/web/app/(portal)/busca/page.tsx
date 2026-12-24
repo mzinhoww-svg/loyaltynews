@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { parsePage } from '../_components/Listing';
 import { SearchInput } from '../_components/ds-client';
 import { ProgramasNaBusca } from '../_components/ProgramasNaBusca';
+import { GuiasNaBusca } from '../_components/conteudo/Chamadas';
 import { WithSidebar } from '../_components/Sidebar';
 import { AtalhosEditorias, ListaLeitura } from '../_components/ListaLeitura';
 import { contar } from '../_lib/contagem';
@@ -30,6 +31,7 @@ export default async function BuscaPage({ searchParams }: { searchParams: Promis
       <WithSidebar>
         <div aria-live="polite">
           {q && !result?.unavailable && <ProgramasNaBusca q={q} />}
+          {q && <GuiasNaBusca q={q} />}
           {!result ? (
             <>
               <EmptyState title="Digite um termo para buscar">Os resultados vêm da busca no título e no resumo das matérias publicadas, da mais recente para a mais antiga.</EmptyState>

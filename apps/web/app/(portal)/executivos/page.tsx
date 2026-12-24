@@ -9,6 +9,7 @@ import { PaginaLd } from '../_components/PaginaLd';
 import { lerExecutivos, type ExecutivoPublico } from '../_lib/executivos';
 import { chaveEmpresa, logoEmpresa, senioridade } from '../_lib/executivos-marcas';
 import { robotsDoFiltro } from '../_lib/lista-vazia';
+import { executivoNoSitemap } from '@/lib/executivos-indice';
 import { metadadosPagina } from '../_seo/paginas';
 import { Foto } from './_foto';
 
@@ -141,6 +142,8 @@ export default async function ExecutivosPage({ searchParams }: Props) {
   const escolhida = emp ? doSegEmpresas.find((e) => e.chave === empChave) : undefined;
   const opcoes = doSegEmpresas.filter((e) => e.logo || e.pessoas.length > 1 || e === escolhida).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const filtrado = Boolean(q || seg || emp);
+  // os perfis que estão no índice dos buscadores: sem esta lista, só se chegava a eles por link de filtro, que o robô não segue
+  const confirmados = filtrado ? [] : todos.filter((x) => executivoNoSitemap(x)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
   return (
     <div data-estilo="ln" className="lnk-tela pes">
@@ -214,6 +217,12 @@ export default async function ExecutivosPage({ searchParams }: Props) {
               );
             })
           )}
+          {confirmados.length ? (
+            <section className="ex-outros" aria-labelledby="ex-confirmados">
+              <h2 id="ex-confirmados">Perfis com cargo confirmado</h2>
+              <ul className="ex-pessoas">{confirmados.map((x) => <Pessoa key={x.id} x={x} comEmpresa />)}</ul>
+            </section>
+          ) : null}
           <p className="pes-nota">
             Dados profissionais de perfis públicos, sem contato pessoal. “A confirmar” indica cargo vindo de base de perfis, ainda sem confirmação
             em fonte oficial. Para corrigir ou remover um perfil, use <Link href="/correcoes">correções</Link>.

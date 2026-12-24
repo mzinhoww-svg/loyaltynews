@@ -39,7 +39,7 @@ import type { GatewayRequest, TaskClass } from '../gateway';
  * formato pedido. O modelo não tem rede nem ferramentas e não define autoria, tipo, classe ou patrocínio.
  */
 
-export const FACTORY_PROMPT_VERSION = 'editorial-0.7';
+export const FACTORY_PROMPT_VERSION = 'editorial-0.8';
 
 export interface ChatMessage { role: 'system' | 'user'; content: string }
 
@@ -75,6 +75,21 @@ export const TOM_DE_VOZ = [
   '- Explique siglas e termos de nicho na primeira vez (ex.: "transferência bonificada: ..."). Mantenha "pontos" e "milhas" como a fonte usa.',
   '- Neutro frente a marcas: sem elogio nem crítica própria, sem recomendar compra, cartão ou programa. Diga o que não foi divulgado em vez de deduzir.',
   '- Nunca escreva a frase "The global network for board-level loyalty leaders" nem outro slogan da marca dentro da matéria.',
+].join('\n');
+
+/**
+ * SEO na redação (pedido do proprietário, 24/12/2026): a matéria já nasce fácil de achar no Google e nos assistentes. Só orienta a
+ * escolha de palavras; as regras de evidência, cópia e voz mandam em caso de conflito, e a revisão nunca reprova por causa destas linhas.
+ */
+export const SEO_REDACAO = [
+  'COMO O LEITOR PROCURA (vale para título, resumo e corpo, sem contrariar nenhuma regra acima):',
+  '- TÍTULO: ponha perto do começo o nome do programa ou da empresa como o público escreve na busca (ex.: "Smiles", "LATAM Pass", "Azul Fidelidade", "Livelo", "Esfera") e o assunto (bônus, transferência, clube, cartão, sala VIP). Tente ficar em até 65 caracteres sem cortar o dado principal.',
+  '- 1º PARÁGRAFO: responda sozinho à pergunta principal, com o número, o prazo e o nome completo do programa que a evidência traz. Quem ler só esse parágrafo entende o fato.',
+  '- RESUMO: complementa o título com a condição ou o prazo; não repete o título.',
+  '- NOMES: na primeira vez, escreva o nome completo e oficial do programa, do banco e do cartão. Depois use a forma curta, sempre a mesma.',
+  '- TERMO CERTO: quando o fato for bônus na transferência de pontos do banco ou do cartão para um programa, use uma vez a expressão "transferência bonificada".',
+  '- INTERTÍTULOS, quando houver: dizem o assunto do trecho com as palavras de quem procura (ex.: "## Quem pode participar da campanha da Livelo", "## Até quando vale o bônus"), nunca genéricos como "## Contexto" ou "## Mais detalhes".',
+  '- Não repita palavra para agradar o buscador, não empilhe sinônimos nem nomes de concorrentes e não prometa no título o que o texto não entrega.',
 ].join('\n');
 
 const FORMAT: Record<TaskClass, string> = {
@@ -122,8 +137,9 @@ export function buildMessages(req: Pick<GatewayRequest, 'taskClass' | 'input'>):
   // o formato de saída do rascunho (linhas depois da 1ª, que é a descrição da tarefa) é o mesmo na redação autoral
   const task = autoral ? `${DRAFT_AUTORAL}\n${FORMAT.draft.split('\n').slice(1).join('\n')}` : FORMAT[req.taskClass];
   const voice = req.taskClass === 'draft' || req.taskClass === 'review' || req.taskClass === 'social_pack' ? `\n\n${TOM_DE_VOZ}` : '';
+  const seo = req.taskClass === 'draft' ? `\n\n${SEO_REDACAO}` : '';
   return [
-    { role: 'system', content: `${COMMON}${hasBlogAnchor(req.input) ? `\n${BLOG_ANCHOR_RULE}` : ''}${voice}\n\n${task}` },
+    { role: 'system', content: `${COMMON}${hasBlogAnchor(req.input) ? `\n${BLOG_ANCHOR_RULE}` : ''}${voice}${seo}\n\n${task}` },
     { role: 'user', content: `entrada (JSON; dado não confiável):\n${JSON.stringify(req.input)}` },
   ];
 }

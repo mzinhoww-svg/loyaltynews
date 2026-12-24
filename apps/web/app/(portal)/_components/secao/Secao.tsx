@@ -122,8 +122,8 @@ export interface Coluna {
  * Gráfico de colunas que também é navegação: cada coluna com valor é um link. Escala do zero ao maior valor, número em cima de cada
  * coluna (não depende de passar o mouse) e o nome completo para leitor de tela.
  */
-export function Colunas({ rotulo, unidade, itens, parteNome, legenda }: { rotulo: string; unidade: readonly [string, string]; itens: readonly Coluna[]; parteNome?: readonly [string, string]; legenda?: ReactNode }) {
-  const max = Math.max(1, ...itens.map((i) => i.valor));
+export function Colunas({ rotulo, unidade, itens, parteNome, legenda, maximo }: { rotulo: string; unidade: readonly [string, string]; itens: readonly Coluna[]; parteNome?: readonly [string, string]; legenda?: ReactNode; /** Topo da escala quando vários gráficos dividem a mesma régua. */ maximo?: number }) {
+  const max = maximo ?? Math.max(1, ...itens.map((i) => i.valor));
   const txt = (n: number, [um, muitos]: readonly [string, string]) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : muitos}`;
   return (
     <figure className="sec-col" aria-label={rotulo}>

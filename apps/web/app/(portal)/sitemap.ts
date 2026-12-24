@@ -18,6 +18,7 @@ import { runtimeFlags } from '@/lib/runtime-flags';
 import { lerFormato } from './_lib/lista-vazia-fonte';
 import { maisRecente } from './_lib/data-lista';
 import { diaSP } from './_lib/dia-sp';
+import { atualizadoDe, estudosNoAr, guiasNoAr } from '@/conteudo';
 import { regraPara } from './_lib/redirects';
 import { lerRedirecionamentos } from './_lib/redirects-lidos';
 import { campanhasNoIndice, paresNoIndice } from './_lib/seo-textos';
@@ -209,6 +210,12 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
     const maisNova = maisRecente(campanhas.campanhas.map(daCampanha));
     entries.push({ url: abs('/campanhas'), lastModified: maisNova, changeFrequency: 'daily', priority: 0.8 }, { url: abs('/campanhas/pro'), lastModified: maisNova, changeFrequency: 'weekly', priority: 0.6 });
     for (const c of campanhasNoIndice(campanhas.campanhas)) entries.push({ url: abs(`/campanhas/${c.slug}`), lastModified: daCampanha(c), changeFrequency: c.status === 'encerrada' ? 'monthly' : 'daily', priority: c.status === 'encerrada' ? 0.4 : 0.7 });
+  }
+  // Guias e estudos: guardados no repositório; só os que já chegaram no dia de publicação.
+  for (const [secao, itens] of [['guias', guiasNoAr()], ['estudos', estudosNoAr()]] as const) {
+    if (!itens.length) continue;
+    entries.push({ url: abs(`/${secao}`), lastModified: maisRecente(itens.map(atualizadoDe)), changeFrequency: 'weekly', priority: 0.8 });
+    for (const c of itens) entries.push({ url: abs(`/${secao}/${c.slug}`), lastModified: atualizadoDe(c), changeFrequency: 'monthly', priority: 0.8 });
   }
   // LN Pro (flag lnPro, DP-142): vitrine dos produtos Pro.
   if (runtimeFlags().lnPro === true) entries.push({ url: abs('/pro'), changeFrequency: 'weekly', priority: 0.6 });

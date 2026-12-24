@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { checkTone, runDeterministicChecks } from '../rules/rules';
 import { TITLE_MAX, TITLE_TARGET } from '../rules/tone';
-import { buildMessages, FACTORY_PROMPT_VERSION, TOM_DE_VOZ, TOM_DE_VOZ_VERSION } from '../factory/prompts';
+import { SEO_REDACAO, buildMessages, FACTORY_PROMPT_VERSION, TOM_DE_VOZ, TOM_DE_VOZ_VERSION } from '../factory/prompts';
 import { draft as draftStage, InMemoryAuditLog } from '../pipeline/stages';
 import { SourceRegistry } from '../sources/registry';
 import { Collector } from '../collector/collector';
@@ -111,8 +111,8 @@ test('estágio de redação: título com "!" ou emoji ganha até DUAS reescritas
   assert.equal(o3.kind, 'next'); if (o3.kind === 'next') assert.equal(o3.next.stage, 'factcheck');
 });
 
-test('prompt editorial-0.7 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
-  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.7'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
+test('prompt editorial-0.8 / tom-0.2: regras do guia na redação, revisão e pacote social; fora da checagem e da triagem', () => {
+  assert.equal(FACTORY_PROMPT_VERSION, 'editorial-0.8'); assert.equal(TOM_DE_VOZ_VERSION, 'tom-0.2');
   const sys = (t: Parameters<typeof buildMessages>[0]['taskClass']) => buildMessages({ taskClass: t, input: {} })[0]!.content;
   for (const t of ['draft', 'review', 'social_pack'] as const) assert.ok(sys(t).includes(TOM_DE_VOZ), t);
   for (const t of ['factcheck', 'triage', 'context', 'roles'] as const) assert.ok(!sys(t).includes(TOM_DE_VOZ), t);
@@ -132,4 +132,11 @@ test('revisor vê os avisos de tom (recalculados do rascunho) em getArticleRevie
   const view = r.body as { avisosDeTom: Array<{ code: string }>; gate: { achados: Array<{ code: string }> } };
   assert.ok(view.avisosDeTom.some((w) => w.code === 'tone_voce_in_news') && view.avisosDeTom.some((w) => w.code === 'tone_forbidden_word'));
   assert.ok(!view.gate.achados.some((a) => a.code.startsWith('tone_')), 'aviso não vira achado bloqueante');
+});
+
+test('SEO na redação: só orienta quem escreve; a revisão e a checagem não ganham motivo novo para barrar', () => {
+  const sys = (taskClass: 'draft' | 'review' | 'factcheck' | 'triage' | 'social_pack', input: unknown = {}) => buildMessages({ taskClass, input } as Parameters<typeof buildMessages>[0])[0]!.content;
+  assert.ok(sys('draft').includes(SEO_REDACAO));
+  assert.ok(sys('draft', { mode: 'autoral' }).includes(SEO_REDACAO));
+  for (const t of ['review', 'factcheck', 'triage', 'social_pack'] as const) assert.ok(!sys(t).includes('COMO O LEITOR PROCURA'), t);
 });

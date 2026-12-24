@@ -25,6 +25,7 @@ import { regrasDeLink, regrasDoMercado } from '../../_lib/links-materia';
 import { falaDeTransferencia, lugarDepoisDoParagrafo, paresDaMateria } from '../../_lib/pares-ligados';
 import { lerCampanhas } from '../../_lib/campanhas';
 import { BonusDaMateria } from '../../_components/BonusDaMateria';
+import { GuiasDaMateria } from '../../_components/conteudo/Chamadas';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { tituloSeo } from '../../_lib/seo-textos';
@@ -226,6 +227,7 @@ export default async function ArticlePage({ params }: Props) {
               </Fragment>
             ))}
           </div>
+          {!a.sponsored && <GuiasDaMateria slug={a.slug} titulo={a.title} resumo={a.summary ?? ''} />}
           <AdSlot slot="in-article" />
           <section className="pt-sources" aria-labelledby="fontes">
             <h2 id="fontes">Fontes e referências</h2>

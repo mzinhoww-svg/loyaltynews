@@ -50,6 +50,11 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/news-sitemap.xml': 'padrao-next', // sitemap do Google Notícias; o handler define o próprio Cache-Control (60 s indexável; no-store bloqueado)
   '/em-alta': 'cacheavel',
   '/feed.xml': 'padrao-next',
+  '/guias': 'padrao-next', // Guias e Estudos: force-dynamic (texto agendado entra na data; blocos ao vivo), sem cookie nem sessão do leitor
+  '/guias/:slug': 'padrao-next',
+  '/estudos': 'padrao-next',
+  '/estudos/:slug': 'padrao-next',
+  '/estudos/:slug/planilha': 'padrao-next', // CSV dos dados do estudo; o handler define o próprio Cache-Control
   '/indicadores': 'padrao-next',
   '/indicadores/transferencias': 'padrao-next', // force-dynamic: o Next já entrega sem cache; sem dado de pessoa
   '/indicadores/transferencias/:par': 'padrao-next',
