@@ -184,6 +184,22 @@ test('saída malformada do modelo é rejeitada (invalid_model_output)', async ()
   assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('invalid_model_output'));
 });
 
+test('redação sem "claims" é pedida de novo uma vez com o aviso; na 2ª falta, bloqueia (24/12/2026)', async () => {
+  let n = 0;
+  const semClaims = () => { const o = goodDraftOutput(ev.id) as Record<string, unknown>; delete o['claims']; return o; };
+  const gw = new MockGateway(ev.id, { draft: () => (n++ === 0 ? mockOk('deepseek', semClaims()) : mockOk('deepseek', goodDraftOutput(ev.id))) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.blockedList.length, 0);
+  const drafts = gw.requests.filter((x) => x.taskClass === 'draft');
+  assert.equal(drafts.length, 2);
+  assert.notEqual(drafts[0]!.idempotencyKey, drafts[1]!.idempotencyKey, 'a nova redação usa chave própria');
+  assert.ok(JSON.stringify(drafts[1]!.input).includes('claims_missing'), 'a 2ª redação recebe o aviso do que faltou');
+  const nunca = new MockGateway(ev.id, { draft: () => mockOk('deepseek', semClaims()) });
+  const r2 = await run(deps(nunca), baseJob());
+  assert.equal(nunca.requests.filter((x) => x.taskClass === 'draft').length, 2);
+  assert.ok(r2.blockedList[0]?.kind === 'blocked' && r2.blockedList[0].blocked.blockers.includes('invalid_model_output'));
+});
+
 test('flag desligada (padrão): pipeline recusa executar', async () => {
   await assert.rejects(run(deps(new MockGateway(ev.id), {}), baseJob()), FlagDisabled);
 });

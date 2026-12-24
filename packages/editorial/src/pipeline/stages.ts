@@ -238,7 +238,7 @@ const blockerOf = (code: string): BlockerCode => FINDING_TO_BLOCKER[code] ?? (co
 const toBlockers = (fs: Finding[]): BlockerCode[] => [...new Set(fs.map((x) => blockerOf(x.code)))];
 
 /** Achados que uma reescrita do texto resolve sem fato novo: cópia literal, tom bloqueante e tamanho/ausência do resumo ou subtítulo. */
-const REVISABLE = new Set(['copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long', 'quote_from_secondary']);
+const REVISABLE = new Set(['claims_missing', 'copy_literal', 'resumo_missing', 'resumo_too_long', 'subtitulo_too_long', 'quote_from_secondary']);
 /**
  * Aspas de fonte secundária (11/12/2026): a reescrita tira a citação literal e conta com palavras próprias, com atribuição; antes a
  * matéria era barrada como `unanchored` (caso de várias pautas da Panrotas com fala de executivo).
@@ -331,6 +331,12 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   await markOutput(deps, job, 'draft', 'draft', r);
   const o = r.output;
   const claims = isObj(o) ? parseClaims(o['claims']) : null;
+  // 24/12/2026: o modelo às vezes devolve a matéria inteira sem a lista "claims" (visto no acervo com Sonnet e Haiku). Sem claims não há
+  // o que checar, então a matéria não segue; em vez de descartá-la, pede a mesma redação de novo UMA vez, avisando o que faltou.
+  if (isObj(o) && typeof o['headline'] === 'string' && typeof o['body'] === 'string' && o['claims'] === undefined && !job.claimsRetry) {
+    const falta: Finding = { code: 'claims_missing', message: 'a resposta anterior veio sem a lista "claims": devolva o JSON completo do formato, com "claims" para cada fato, número, data e citação do texto' };
+    return next('draft', { ...job, claimsRetry: true, revision: (job.revision ?? 0) + 1, feedback: [...(job.feedback ?? []), falta] });
+  }
   if (!isObj(o) || typeof o['headline'] !== 'string' || typeof o['body'] !== 'string' || !claims) {
     return bad(job, 'draft', 'draft: esperado {headline, body, claims[]}');
   }
