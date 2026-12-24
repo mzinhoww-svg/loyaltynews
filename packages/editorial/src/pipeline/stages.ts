@@ -67,7 +67,7 @@ export interface StageDeps {
   copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.8'; // 0.8 (24/12/2026): como o leitor procura (SEO_REDACAO). 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
+const PROMPT_VERSION = 'editorial-0.9'; // 0.9 (24/12/2026): revisão diz se a única falha é proximidade com a fonte (DP-129). 0.8 (24/12/2026): como o leitor procura (SEO_REDACAO). 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -520,7 +520,17 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
     return blocked(job, 'review', ['cross_provider_check_failed'], [{ code: 'same_model', message: `revisão veio do mesmo modelo do redator (${r.model})` }]);
   }
   if (!isObj(r.output) || typeof r.output['approve'] !== 'boolean') return bad(job, 'review', 'review: esperado {approve:boolean}');
-  if (!r.output['approve']) {
+  // DP-129: proximidade com a fonte pede reescrita, mas não descarta. Quando é o ÚNICO motivo da recusa, esgotadas as voltas a matéria segue.
+  const soCopia = r.output['approve'] === false && r.output['soCopia'] === true;
+  const voltas = job.editorRevisions ?? (job.editorRevised ? 1 : 0);
+  const copiaEsgotada = soCopia && (voltas >= MAX_EDITOR_REVISIONS || job.attempt !== 0);
+  if (copiaEsgotada) {
+    deps.audit.record({
+      at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'copy_only_rejection_overridden',
+      promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'DP-129',
+    });
+  }
+  if (!r.output['approve'] && !copiaEsgotada) {
     const issues = Array.isArray(r.output['issues']) ? r.output['issues'].map(String) : [];
     await patchRow(deps, job, 'review', r, { gate_verdict: 'blocked', gate_reasons: ['approval_missing'], cross_provider_ok: crossOk });
     const findings: Finding[] = issues.map((m) => ({ code: 'editor_rejected', message: m }));
@@ -528,8 +538,7 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
     // (verbo sem respaldo, item a mais, conta errada). Uma reescrita guiada com os apontamentos do revisor, depois nova checagem e nova
     // revisão. Recusada de novo, só volta mais uma vez se o revisor disser que o problema é só de texto (24/12/2026); afirmação sem
     // fonte, pauta inviável ou revisor que não disse o tipo descartam. Só na 1ª redação.
-    const voltas = job.editorRevisions ?? (job.editorRevised ? 1 : 0);
-    const podeVoltar = voltas === 0 || (voltas < MAX_EDITOR_REVISIONS && r.output['soTexto'] === true);
+    const podeVoltar = voltas === 0 || (voltas < MAX_EDITOR_REVISIONS && (soCopia || r.output['soTexto'] === true));
     if (podeVoltar && job.attempt === 0 && findings.length > 0) {
       deps.audit.record({
         at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'draft_revision_requested',
