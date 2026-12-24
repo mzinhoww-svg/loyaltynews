@@ -461,6 +461,7 @@ test('segunda recusa por afirmação sem fonte (ou sem dizer o tipo) descarta, c
     assert.equal(r.done.length, 0);
     assert.equal(draftsDe(gw).length, 2);
     assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('approval_missing'));
+    assert.ok(r.blockedList[0].blocked.findings?.some((f) => f.code === ('soTexto' in extra ? 'recusa_sem_base' : 'recusa_nao_informado')));
   }
 });
 

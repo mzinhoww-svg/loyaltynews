@@ -63,7 +63,7 @@ export function copyDetail(findings: ReadonlyArray<{ code: string; message: stri
 }
 
 /**
- * Motivo da recusa do revisor (achados `editor_rejected`), para diagnóstico pelo log: até 2 motivos, uma linha cada, cortados em 160 caracteres.
+ * Motivo da recusa do revisor (achados `editor_rejected`), para diagnóstico pelo log: até 4 motivos (e o total), uma linha cada, cortados em 160 caracteres.
  * O texto é a justificativa do revisor (não o corpo da matéria); quebras de linha e aspas saem para manter o log em uma linha.
  */
 /** ` título="..."` (até 100 caracteres, uma linha) e ` motivo=antiga|fora_editorias|triagem` para itens barrados como fora do tema. */
@@ -104,10 +104,10 @@ const candidata = (a: Candidata): Candidata =>
   ({ articleId: a.articleId, sourceId: a.sourceId, status: a.status, ...(a.stages ? { stages: a.stages } : {}), ...(a.numeroRetirado ? { numeroRetirado: true } : {}) });
 
 export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
-  const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
-    .slice(0, 2)
+  const todos = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim());
+  const parts = todos.slice(0, 4)
     .map((f) => { const t = f.message.replace(/["[\]\s]+/g, ' ').trim(); return t.length > 160 ? `${t.slice(0, 159)}…` : t; });
-  return parts.length ? ` revisor=[${parts.join(' | ')}]` : '';
+  return parts.length ? ` revisor_motivos=${todos.length} revisor=[${parts.join(' | ')}]` : '';
 }
 
 export const AUTOPILOT_FLAGS = ['editorialCollector', 'editorialPipeline', 'modelosHabilitados', 'publicacaoAutonoma'] as const satisfies readonly FlagName[];

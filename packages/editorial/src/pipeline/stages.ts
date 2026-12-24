@@ -546,7 +546,9 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
       });
       return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, previousDraft: previousDraft(d), editorRevised: true, editorRevisions: voltas + 1 });
     }
-    return blocked(job, 'review', ['approval_missing'], findings);
+    // Que tipo de recusa o revisor declarou, para o log do descarte (24/12/2026).
+    const tipo = soCopia ? 'so_copia' : r.output['soTexto'] === true ? 'so_texto' : r.output['soTexto'] === false ? 'sem_base' : 'nao_informado';
+    return blocked(job, 'review', ['approval_missing'], [...findings, { code: `recusa_${tipo}`, message: `voltas=${voltas}` }]);
   }
   await patchRow(deps, job, 'review', r, { gate_verdict: 'approved', gate_reasons: [], cross_provider_ok: crossOk });
   return { kind: 'done', event: 'article.approved', data: { ...job, approved: true, review: { provider: r.provider, model: r.model, reviewedDraftTaskId: rev.taskId, reviewedDraftSha256: rev.sha256 } } };
