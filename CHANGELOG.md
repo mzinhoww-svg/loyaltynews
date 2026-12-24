@@ -13,6 +13,9 @@ Duas seções novas no portal, Guias e Estudos, sem migração de banco.
 - Matérias, programas, capa e busca passam a indicar os guias e estudos do assunto.
 - Executivos com cargo confirmado ganham lista própria e links entre si.
 
+### Buscadores
+- O Bing e os outros buscadores do IndexNow recebem sozinhos o aviso de página nova ou mudada. O Google não participa e segue pelo mapa do site.
+
 ### Fábrica
 - As matérias já saem com nome completo do programa, termo que o leitor procura no título e resposta no primeiro parágrafo. A revisão não ganha motivo novo para barrar.
 
