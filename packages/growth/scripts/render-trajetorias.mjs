@@ -13,8 +13,8 @@ const asset = (p) => new URL(`../assets/${p}`, import.meta.url);
 const b64 = (p) => readFileSync(p).toString('base64');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fonte = (w) => `@font-face{font-family:Inter;font-weight:${w};src:url(data:font/woff;base64,${b64(asset(`fonts/Inter-latin-${w}.woff`))})}`;
-// "R$ 6,5 bi" nunca quebra de linha no meio.
-const unir = (s) => s.replace(/R\$ /g, () => 'R$\u00a0').replace(/ (bi|mi)(?![a-zõ])/g, (_, u) => `\u00a0${u}`);
+// "R$ 6,5 bi" e "US$ 41 bi" nunca quebram de linha no meio.
+const unir = (s) => s.replace(/([$€£]) /g, (_, m) => `${m}\u00a0`).replace(/ (bi|mi|bilhões|milhões|bilhão|mil)(?![a-zõ])/g, (_, u) => `\u00a0${u}`);
 const logo = readFileSync(asset('logo_primary.svg'), 'utf8');
 const css = `${fonte(600)}${fonte(700)}*{margin:0;box-sizing:border-box}
 body{width:1080px;height:1350px;background:#fff;font-family:Inter;position:relative;overflow:hidden}

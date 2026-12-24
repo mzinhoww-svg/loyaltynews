@@ -78,5 +78,245 @@
     "credito": "Divulgação/Santander",
     "empresa": "ESFERA",
     "chamada": "De zero a R$ 2,3 bi de receita em seis anos: Esfera lucra R$ 862 mi"
+  },
+  {
+    "id": "11-marriott-bonvoy",
+    "foto": "mar3",
+    "posicao": "50% 60%",
+    "credito": "Clément Proust/Pexels",
+    "empresa": "MARRIOTT BONVOY",
+    "chamada": "309 milhões de membros: o clube da Marriott já é maior que a população do Brasil"
+  },
+  {
+    "id": "12-starbucks-rewards",
+    "foto": "sbx2",
+    "posicao": "50% 57%",
+    "credito": "melihvura7l/Pexels",
+    "empresa": "STARBUCKS REWARDS",
+    "chamada": "Clientes puseram US$ 3,1 bi em cartões da Starbucks em um único trimestre"
+  },
+  {
+    "id": "13-smart-fit",
+    "foto": "smf2",
+    "posicao": "60% 50%",
+    "credito": "Divulgação/Smart Fit",
+    "empresa": "SMART FIT",
+    "chamada": "2.259 academias em 17 países: Smart Fit já faz R$ 2,3 bi de receita por trimestre"
+  },
+  {
+    "id": "14-stix",
+    "foto": "stx3",
+    "posicao": "50% 45%",
+    "credito": "Divulgação/RD Saúde",
+    "empresa": "STIX",
+    "chamada": "GPA vendeu dois terços da Stix por R$ 23 mi; hoje a RD Saúde é dona de tudo"
+  },
+  {
+    "id": "15-delta-skymiles",
+    "foto": "dl3",
+    "posicao": "50% 50%",
+    "credito": "Soly Moses/Pexels",
+    "empresa": "DELTA SKYMILES",
+    "chamada": "Delta recebeu US$ 8,2 bi da American Express em um ano"
+  },
+  {
+    "id": "16-inter",
+    "foto": "int1",
+    "posicao": "45% 60%",
+    "credito": "Divulgação/Inter",
+    "empresa": "INTER",
+    "chamada": "Inter chega a 46,8 milhões de clientes e R$ 2,7 bi de receita em um trimestre"
+  },
+  {
+    "id": "17-rd-saude",
+    "foto": "rd1",
+    "posicao": "50% 60%",
+    "credito": "Daniel Pinheiro/RD Saúde",
+    "empresa": "RD SAÚDE",
+    "chamada": "3.770 farmácias e R$ 13,2 bi em três meses: o tamanho da dona da Raia e da Drogasil"
+  },
+  {
+    "id": "18-emirates-skywards",
+    "foto": "ek6",
+    "posicao": "50% 45%",
+    "credito": "Ben Leonard/Pexels",
+    "empresa": "EMIRATES SKYWARDS",
+    "chamada": "De 27 para 38 milhões de membros: o salto do programa da Emirates em menos de seis anos"
+  },
+  {
+    "id": "19-hilton-honors",
+    "foto": "hil1",
+    "posicao": "50% 55%",
+    "credito": "Divulgação/Hilton",
+    "empresa": "HILTON HONORS",
+    "chamada": "De 36 para 270 milhões de membros em 14 anos: o salto do Hilton Honors"
+  },
+  {
+    "id": "20-aeroplan",
+    "foto": "ac7",
+    "posicao": "50% 60%",
+    "credito": "Martijn Stoof/Pexels",
+    "empresa": "AEROPLAN",
+    "chamada": "Air Canada recomprou o Aeroplan por C$ 450 mi; sete anos depois, ele vale C$ 10 bi"
+  },
+  {
+    "id": "21-premmia",
+    "foto": "vib2",
+    "posicao": "50% 50%",
+    "credito": "Divulgação/Vibra",
+    "empresa": "PREMMIA",
+    "chamada": "Premmia reúne 20 milhões de cadastrados; a disputa agora é por quem usa todo mês"
+  },
+  {
+    "id": "22-c6-bank",
+    "foto": "c61",
+    "posicao": "50% 60%",
+    "credito": "Divulgação/C6 Bank",
+    "empresa": "C6 BANK",
+    "chamada": "Lançado em 2019, C6 já lucra R$ 2,5 bi por ano e tem 40 milhões de clientes"
+  },
+  {
+    "id": "23-csu-digital",
+    "foto": "csu1",
+    "posicao": "50% 70%",
+    "credito": "Divulgação/CSU",
+    "empresa": "CSU DIGITAL",
+    "chamada": "A empresa por trás de 37,5 milhões de cartões e contas faz R$ 623 mi de receita"
+  },
+  {
+    "id": "24-mcdonalds",
+    "foto": "mcd1",
+    "posicao": "50% 65%",
+    "credito": "Divulgação/McDonald's",
+    "empresa": "MCDONALD'S",
+    "chamada": "Clientes do programa do McDonald's gastaram US$ 41 bi em 12 meses"
+  },
+  {
+    "id": "25-sephora",
+    "foto": "sep1",
+    "posicao": "50% 45%",
+    "credito": "Divulgação/Sephora",
+    "empresa": "SEPHORA",
+    "chamada": "45 milhões de membros só na América do Norte: o clube da Sephora bate recorde"
+  },
+  {
+    "id": "26-qantas-loyalty",
+    "foto": "qf1",
+    "posicao": "50% 60%",
+    "credito": "Adam Moreira/CC BY-SA 4.0",
+    "empresa": "QANTAS LOYALTY",
+    "chamada": "Programa da Qantas dá A$ 625 mi de resultado com 18,9 milhões de membros"
+  },
+  {
+    "id": "27-ifood",
+    "foto": "ifo3",
+    "posicao": "50% 55%",
+    "credito": "Divulgação/iFood",
+    "empresa": "IFOOD",
+    "chamada": "De 13 para 180 milhões de pedidos por mês em sete anos: a escalada do iFood"
+  },
+  {
+    "id": "28-elo",
+    "foto": "elo1",
+    "posicao": "50% 25%",
+    "credito": "Divulgação/Elo",
+    "empresa": "ELO",
+    "chamada": "Criada por três bancos em 2011, Elo já movimenta R$ 311 bi por ano"
+  },
+  {
+    "id": "29-iag-loyalty",
+    "foto": "ba2",
+    "posicao": "50% 50%",
+    "credito": "Angus Duncan/Pexels",
+    "empresa": "IAG LOYALTY",
+    "chamada": "Dona dos Avios lucra € 548 mi por ano e mira € 1 bilhão"
+  },
+  {
+    "id": "30-magalu",
+    "foto": "mag2",
+    "posicao": "50% 60%",
+    "credito": "Divulgação/Magalu",
+    "empresa": "MAGALU",
+    "chamada": "Magalu vende R$ 64,7 bi por ano, e quem voltou a puxar é a loja física"
+  },
+  {
+    "id": "31-costco",
+    "foto": "cos5",
+    "posicao": "70% 50%",
+    "credito": "SeenHow/Unsplash",
+    "empresa": "COSTCO",
+    "chamada": "Costco ganha US$ 5,9 bi por ano só com a anuidade dos sócios"
+  },
+  {
+    "id": "32-flying-blue",
+    "foto": "af3",
+    "posicao": "50% 55%",
+    "credito": "Go Journal/Pexels",
+    "empresa": "FLYING BLUE",
+    "chamada": "Flying Blue faz € 887 mi de receita por ano e passa de 30 milhões de membros"
+  },
+  {
+    "id": "33-payback",
+    "foto": "pay1",
+    "posicao": "55% 45%",
+    "credito": "Divulgação/Payback",
+    "empresa": "PAYBACK",
+    "chamada": "€ 46 bi em compras por ano: o programa de pontos que virou rotina na Alemanha"
+  },
+  {
+    "id": "34-mercado-livre",
+    "foto": "ml2",
+    "posicao": "30% 40%",
+    "credito": "Divulgação/Mercado Livre",
+    "empresa": "MERCADO LIVRE",
+    "chamada": "Mercado Livre cresce 45% e faz US$ 10,8 bi de receita em três meses"
+  },
+  {
+    "id": "35-aadvantage",
+    "foto": "aa2",
+    "posicao": "40% 50%",
+    "credito": "Soly Moses/Pexels",
+    "empresa": "AADVANTAGE",
+    "chamada": "American recebeu US$ 6,2 bi do cartão e de outros parceiros em 2025"
+  },
+  {
+    "id": "36-localiza",
+    "foto": "loc2",
+    "posicao": "55% 45%",
+    "credito": "Divulgação/Localiza",
+    "empresa": "LOCALIZA",
+    "chamada": "Mais de 658 mil carros: a Localiza de Belo Horizonte faz R$ 41,8 bi de receita por ano"
+  },
+  {
+    "id": "37-cea",
+    "foto": "cea1",
+    "posicao": "50% 40%",
+    "credito": "Divulgação/C&A",
+    "empresa": "C&A",
+    "chamada": "De 1 milhão a mais de 40 milhões: o programa da C&A cresceu em oito anos"
+  },
+  {
+    "id": "38-cielo",
+    "foto": "cie1",
+    "posicao": "70% 55%",
+    "credito": "Divulgação/Cielo",
+    "empresa": "CIELO",
+    "chamada": "Cielo levantou R$ 8,4 bi na Bolsa em 2009 e saiu dela 15 anos depois"
+  },
+  {
+    "id": "39-mileageplus",
+    "foto": "ua2",
+    "posicao": "45% 60%",
+    "credito": "Guohua Song/Pexels",
+    "empresa": "MILEAGEPLUS",
+    "chamada": "Com os aviões parados, a United usou o programa de milhas para levantar US$ 6,8 bi"
+  },
+  {
+    "id": "40-tesco-clubcard",
+    "foto": "tes2",
+    "posicao": "50% 100%",
+    "credito": "Simone Hutsch/Unsplash",
+    "empresa": "TESCO CLUBCARD",
+    "chamada": "24 milhões de lares e 84% das vendas: o Clubcard está em quase tudo na Tesco"
   }
 ]
