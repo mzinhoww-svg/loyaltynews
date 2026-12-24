@@ -34,6 +34,8 @@ export interface ArticleJob {
   editorRevised?: boolean;
   /** Quantas vezes a revisão final devolveu a matéria (a 2ª só por detalhe de texto). */
   editorRevisions?: number;
+  /** Apontamentos da última recusa do revisor: a revisão seguinte confere se foram resolvidos, sem recomeçar do zero. */
+  editorIssues?: string[];
   /** Texto recusado que a próxima redação corrige (só entre a recusa e a nova redação). */
   previousDraft?: { titulo: string; resumo: string; subtitulo?: string; corpo: string; claims: Claim[] };
   /** 12/12/2026: a checagem já devolveu a matéria uma vez para reescrita das afirmações em dúvida (só uma vez por matéria). */
