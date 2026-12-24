@@ -18,7 +18,7 @@ type Props = { searchParams?: Promise<Record<string, string | string[] | undefin
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const sp = (await searchParams) ?? {};
   return {
-    title: tituloSeo('Bônus de transferência de pontos hoje, por programa'),
+    title: tituloSeo('Transferência bonificada hoje: bônus por programa'),
     description: 'Transferências bonificadas entre bancos e programas de milhas: o bônus de agora comparado com os últimos 12 meses, quando costuma voltar e a fonte.',
     alternates: { canonical: '/indicadores/transferencias' },
     ...robotsDoFiltro([sp.origem, sp.destino, sp.situacao, sp.ordem]),

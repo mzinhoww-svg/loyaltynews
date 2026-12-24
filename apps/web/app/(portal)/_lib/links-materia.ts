@@ -15,6 +15,27 @@ export const termosDoPrograma = (p: { slug: string; nome: string }): string[] =>
 export const expressaoDe = (termos: readonly string[]): RegExp =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'u');
 
+/** Termos do Market Data nas matérias: o leitor sai da explicação para o número de hoje. Um link por destino, fora do limite dos programas. */
+const TERMOS_DO_MERCADO: readonly { href: string; termos: readonly string[] }[] = [
+  { href: '/indicadores/transferencias', termos: ['transferência bonificada', 'transferências bonificadas', 'transferência com bônus', 'transferências com bônus', 'bônus de transferência', 'bônus em transferências', 'bônus na transferência'] },
+  { href: '/indicadores/milheiro', termos: ['milheiro'] },
+  { href: '/indicadores/cartoes', termos: ['pontos por dólar'] },
+];
+
+/** Regras do Market Data para o texto. Regra do Studio com o mesmo termo ou destino vence. */
+export function regrasDoMercado(paragrafos: readonly string[], doStudio: readonly RegraLink[]): RegraLink[] {
+  const texto = paragrafos.join('\n').toLowerCase();
+  return TERMOS_DO_MERCADO.flatMap(({ href, termos }) => {
+    if (doStudio.some((r) => r.href === href)) return [];
+    const [achado] = termos
+      .filter((t) => !doStudio.some((r) => r.term.toLowerCase() === t))
+      .map((term) => ({ term, pos: expressaoDe([term]).exec(texto)?.index ?? -1 }))
+      .filter((x) => x.pos >= 0)
+      .sort((a, b) => a.pos - b.pos);
+    return achado ? [{ term: achado.term, href }] : [];
+  });
+}
+
 export function regrasDeLink(paragrafos: readonly string[], programas: readonly { slug: string; nome: string }[], doStudio: readonly RegraLink[]): RegraLink[] {
   const termosStudio = new Set(doStudio.map((r) => r.term.toLowerCase()));
   const destinosStudio = new Set(doStudio.map((r) => r.href));
