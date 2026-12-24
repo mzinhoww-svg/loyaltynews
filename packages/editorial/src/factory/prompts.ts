@@ -39,7 +39,7 @@ import type { GatewayRequest, TaskClass } from '../gateway';
  * formato pedido. O modelo não tem rede nem ferramentas e não define autoria, tipo, classe ou patrocínio.
  */
 
-export const FACTORY_PROMPT_VERSION = 'editorial-0.6';
+export const FACTORY_PROMPT_VERSION = 'editorial-0.7';
 
 export interface ChatMessage { role: 'system' | 'user'; content: string }
 
@@ -92,9 +92,10 @@ const FORMAT: Record<TaskClass, string> = {
     'BASTIDOR: "evidência", "entrada", "claim", "tier" e "fonte" são palavras deste pedido, nunca da matéria. É PROIBIDO escrever "segundo a evidência", "a evidência não informa", "a fonte não informa" ou "segundo o texto". Quando faltar um dado que importa ao leitor, use o protagonista: "A empresa não informou a data" ou "A data não foi divulgada"; se não importar, omita. A data em que a notícia foi publicada não é fato da matéria: não a escreva como "divulgado em".',
     'CITAÇÕES (no conteúdo autoral, nenhuma): só fala literal, curta (no máximo uma frase), entre aspas duplas, com o autor nomeado no texto e um claim "quote" com o texto exato e o autor como constam na evidência. Tudo o que estiver entre aspas é conferido como citação literal da evidência: não use aspas para destacar termo, nome de produto, ironia ou paráfrase. Se a matéria usar evidência "secondary", a citação precisa constar numa evidência "primary". Na dúvida, não cite: reescreva sem aspas com suas palavras.',
     'Se "feedback" vier preenchido, esta é uma REESCRITA: o rascunho anterior foi barrado pelos achados listados. Corrija TODOS. Quando um achado trouxer entre aspas um trecho copiado da fonte, reescreva aquela ideia com outras palavras e outra estrutura, sem manter nenhuma sequência de 15 ou mais palavras do trecho (o mesmo vale para o resto do texto). Se o título foi apontado, crie outro. Não acrescente fatos, números nem citações que não estavam no rascunho e nas evidências.',
+    'Se "rascunhoAnterior" também vier, parta dele: devolva a matéria completa com a menor mudança que resolve cada item de "feedback" e mantenha o resto como está, inclusive os claims que continuam no texto. Afirmação apontada como sem respaldo sai do texto e dos claims; não a troque por outra.',
   ].join('\n'),
   factcheck: 'Tarefa: checagem de fatos independente. Para CADA claim, confira contra as evidências fornecidas.\nFormato: {"verdicts": [{"claimId": string, "verdict": "pass"|"fail"|"inconclusive"}]}. Na dúvida, "inconclusive". Nunca aprove o que a evidência não sustenta.',
-  review: 'Tarefa: revisão editorial final (clareza, tom, ausência de invenção, coerência título-texto, texto denso que vale a leitura). Reprove se o título, o resumo ou o corpo citarem o veículo de onde a informação veio ("segundo o <blog>", "de acordo com o site") ou se o texto for raso. Em textos longos (explicativa, especial), reprove também se houver enchimento, ideia repetida entre seções ou intertítulo sem conteúdo novo; NÃO reprove pelo tamanho em si. Cópia da fonte já é medida pelo verificador automático (DP-124: barra 15 ou mais palavras seguidas); NÃO reprove por trechos curtos iguais à fonte, como datas, valores, nomes de produtos ou expressões factuais.\nFormato: {"approve": boolean, "issues": [string]}',
+  review: 'Tarefa: revisão editorial final (clareza, tom, ausência de invenção, coerência título-texto, texto denso que vale a leitura). Reprove se o título, o resumo ou o corpo citarem o veículo de onde a informação veio ("segundo o <blog>", "de acordo com o site") ou se o texto for raso. Em textos longos (explicativa, especial), reprove também se houver enchimento, ideia repetida entre seções ou intertítulo sem conteúdo novo; NÃO reprove pelo tamanho em si. Cópia da fonte já é medida pelo verificador automático (DP-124: barra 15 ou mais palavras seguidas); NÃO reprove por trechos curtos iguais à fonte, como datas, valores, nomes de produtos ou expressões factuais. Em "issues", aponte todos os problemas de uma vez, cada um com o trecho exato e o que fazer.\n"soTexto": true somente quando editar o texto resolve todos os problemas (tom, clareza, título, ordem, repetição, tamanho, cópia); false se houver afirmação, número, fala ou conclusão que a evidência não sustenta, ou se a pauta não se sustenta.\nFormato: {"approve": boolean, "issues": [string], "soTexto": boolean}',
   social_pack: 'Tarefa: texto de post para LinkedIn (e Instagram só se "wantInstagram"). Use apenas fatos da matéria; sem menções a pessoas por @; sem números ou citações fora da matéria; até 1200 caracteres.\nFormato: {"linkedin": string, "instagram": string (opcional)}',
   roles: 'Tarefa: propor menções de cargo (nome, cargo, empresa) citadas NO TEXTO. Cada uma com o trecho LITERAL do texto em "excerpt" (até 500 caracteres) que contenha nome, empresa e cargo. Não infira vínculos nem hierarquia.\nFormato: {"mentions": [{"personName": string, "orgName": string, "title": string, "kind": "present"|"left", "announced": boolean (só se o trecho anuncia a mudança), "effectiveDate": "AAAA-MM-DD" (só se o trecho traz a data), "excerpt": string}]}',
 };
@@ -129,7 +130,7 @@ export function buildMessages(req: Pick<GatewayRequest, 'taskClass' | 'input'>):
 
 /** Limite de saída por tarefa (tokens), para a reserva de orçamento. */
 export const MAX_OUTPUT_TOKENS: Record<TaskClass, number> = {
-  triage: 200, context: 800, draft: 3500, factcheck: 2500, review: 500, social_pack: 700, roles: 1200,
+  triage: 200, context: 800, draft: 3500, factcheck: 2500, review: 1200, social_pack: 700, roles: 1200,
 };
 
 /** Estimativa grosseira (≈ 3,5 caracteres/token em pt-BR), arredondada para cima: usada só para reservar orçamento. */

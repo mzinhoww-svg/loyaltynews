@@ -1,5 +1,5 @@
 import type { IntelligenceHandoff } from '../intelligence/types';
-import type { Draft, Evidence, Finding } from '../types';
+import type { Claim, Draft, Evidence, Finding } from '../types';
 import type { AutoralFormat, Editoria } from '../types';
 
 export const STAGES = ['triage', 'context', 'draft', 'factcheck', 'review', 'social_pack', 'roles'] as const;
@@ -30,8 +30,12 @@ export interface ArticleJob {
    * Separada de `attempt` para não colidir com as chaves de idempotência da nova checagem (`<matéria>:factcheck:<n>`).
    */
   revision?: number;
-  /** DP-126: a revisão final já devolveu a matéria uma vez para reescrita com os apontamentos (só uma vez por matéria). */
+  /** DP-126: a revisão final já devolveu a matéria para reescrita com os apontamentos. */
   editorRevised?: boolean;
+  /** Quantas vezes a revisão final devolveu a matéria (a 2ª só por detalhe de texto). */
+  editorRevisions?: number;
+  /** Texto recusado que a próxima redação corrige (só entre a recusa e a nova redação). */
+  previousDraft?: { titulo: string; resumo: string; subtitulo?: string; corpo: string; claims: Claim[] };
   /** 12/12/2026: a checagem já devolveu a matéria uma vez para reescrita das afirmações em dúvida (só uma vez por matéria). */
   factcheckRevised?: boolean;
   feedback?: Finding[];      // achados que motivaram nova redação (na reescrita guiada, com os trechos copiados entre aspas)

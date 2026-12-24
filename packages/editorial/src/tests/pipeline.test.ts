@@ -375,3 +375,62 @@ test('revisão que recusa (DP-126): a reescrita volta à checagem e à revisão 
   assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
   assert.deepEqual(gw.requests.filter((x) => x.taskClass === 'review').map((x) => x.idempotencyKey), ['a1:review:0', 'a1:review:0:r1']);
 });
+
+// ---- 24/12/2026: detalhe de texto se corrige, não se descarta ----
+type DraftInput = { feedback: Array<{ code: string; message: string }>; rascunhoAnterior?: { titulo: string; corpo: string; claims: unknown[] } };
+const draftsDe = (gw: MockGateway) => gw.requests.filter((x) => x.taskClass === 'draft').map((x) => x.input as DraftInput);
+
+test('reescrita pedida pela revisão recebe o texto recusado, sem o bloco de créditos do sistema', async () => {
+  let rv = 0;
+  const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', ++rv === 1 ? { approve: false, issues: ['título fraco'], soTexto: true } : { approve: true, issues: [] }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
+  const [primeiro, segundo] = draftsDe(gw);
+  assert.equal(primeiro!.rascunhoAnterior, undefined);
+  assert.equal(segundo!.rascunhoAnterior?.titulo, goodDraftOutput(ev.id).headline);
+  assert.ok(segundo!.rascunhoAnterior!.corpo.length > 50 && segundo!.rascunhoAnterior!.claims.length > 0);
+  assert.doesNotMatch(segundo!.rascunhoAnterior!.corpo, /Fontes:/);
+});
+
+test('o revisor não recebe o bloco "Fontes:" que o sistema acrescenta (reprovava a matéria por ele)', async () => {
+  const gw = new MockGateway(ev.id);
+  const r = await run(deps(gw), baseJob());
+  assert.match((r.done[0] as { data: ArticleJob }).data.draft!.body, /Fontes:/, 'o crédito continua na matéria');
+  const corpo = (gw.requests.find((x) => x.taskClass === 'review')!.input as { body: string }).body;
+  assert.doesNotMatch(corpo, /Fontes:/);
+});
+
+test('segunda recusa só por texto: corrige mais uma vez e publica; a terceira descarta', async () => {
+  let rv = 0;
+  const ateDuas = new MockGateway(ev.id, { review: () => mockOk('anthropic', ++rv <= 2 ? { approve: false, issues: [`ajuste ${rv}`], soTexto: true } : { approve: true, issues: [] }) });
+  const ok = await run(deps(ateDuas), baseJob());
+  assert.equal(ok.done.length, 1, JSON.stringify(ok.blockedList));
+  assert.deepEqual(ateDuas.requests.filter((x) => x.taskClass === 'review').map((x) => x.idempotencyKey), ['a1:review:0', 'a1:review:0:r1', 'a1:review:0:r2']);
+  assert.equal(ateDuas.requests.filter((x) => x.taskClass === 'factcheck').length, 3, 'toda correção passa de novo pela checagem');
+  const sempre = new MockGateway(ev.id, { review: () => mockOk('anthropic', { approve: false, issues: ['ajuste'], soTexto: true }) });
+  const nao = await run(deps(sempre), baseJob());
+  assert.equal(nao.done.length, 0);
+  assert.equal(draftsDe(sempre).length, 3);
+});
+
+test('segunda recusa por afirmação sem fonte (ou sem dizer o tipo) descarta, como antes', async () => {
+  for (const extra of [{ soTexto: false }, {}]) {
+    const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', { approve: false, issues: ['invenção de fato'], ...extra }) });
+    const r = await run(deps(gw), baseJob());
+    assert.equal(r.done.length, 0);
+    assert.equal(draftsDe(gw).length, 2);
+    assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('approval_missing'));
+  }
+});
+
+test('correção pós-revisão que escorrega no tom (exclamação no título) é corrigida, não descartada', async () => {
+  let rv = 0; let dr = 0;
+  const gw = new MockGateway(ev.id, {
+    review: () => mockOk('anthropic', ++rv === 1 ? { approve: false, issues: ['título fraco'], soTexto: true } : { approve: true, issues: [] }),
+    draft: () => mockOk('deepseek', ++dr === 2 ? goodDraftOutput(ev.id, { headline: `${goodDraftOutput(ev.id).headline}!` }) : goodDraftOutput(ev.id)),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
+  assert.equal(draftsDe(gw).length, 3);
+  assert.ok(draftsDe(gw)[2]!.rascunhoAnterior, 'a correção de tom também parte do texto anterior');
+});

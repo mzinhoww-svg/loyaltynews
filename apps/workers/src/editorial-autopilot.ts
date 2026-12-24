@@ -263,7 +263,7 @@ export interface AutopilotTickReport {
   ran: boolean;
   skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
   detail?: string;
-  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number; fontes?: number }>;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number; fontes?: number; /** vezes que a revisão devolveu a matéria para corrigir o texto */ correcoes?: number }>;
   haltedBy?: string | null;
 }
 
@@ -522,14 +522,16 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
     const handled = new Set<string>();
     let publishHalted = false;
-    const handle = async (c: { articleId: string; sourceId: string; status: string }): Promise<void> => {
+    const handle = async (c: { articleId: string; sourceId: string; status: string; stages?: readonly string[] }): Promise<void> => {
       handled.add(c.articleId);
       if (comAcervo.has(c.articleId)) return; // o lote do acervo está com ela e publica
       comFabrica.add(c.articleId);
       try { await tratar(c); } finally { comFabrica.delete(c.articleId); }
     };
-    const tratar = async (c: { articleId: string; sourceId: string; status: string }): Promise<void> => {
-      const row: AutopilotTickReport['articles'][number] = { ...c, publication: 'not_attempted' };
+    const tratar = async (c: { articleId: string; sourceId: string; status: string; stages?: readonly string[] }): Promise<void> => {
+      const row: AutopilotTickReport['articles'][number] = { articleId: c.articleId, sourceId: c.sourceId, status: c.status, publication: 'not_attempted' };
+      const correcoes = (c.stages ?? []).filter((s) => s === 'review').length - 1;
+      if (correcoes > 0) row.correcoes = correcoes;
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
       // formato e tamanho (contagens, nunca texto): mostra no log se os formatos por tamanho estão agindo
@@ -786,4 +788,4 @@ const contarPalavras = (t: string): number => t.split(/\s+/).filter(Boolean).len
 
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
 export const line = (r: AutopilotTickReport['articles'][number]): string =>
-  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.fontes !== undefined ? ` fontes=${r.fontes}` : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.fontes !== undefined ? ` fontes=${r.fontes}` : ''}${r.correcoes ? ` correcoes=${r.correcoes}` : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
