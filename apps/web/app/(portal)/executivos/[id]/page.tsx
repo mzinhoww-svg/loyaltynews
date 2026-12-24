@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { formatDate } from '../../_lib/format';
-import { Breadcrumb, SeloLogo } from '@ln/ui';
+import { Breadcrumb, SeloLogo, linkFiltro } from '@ln/ui';
 import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { lerExecutivo, mesTxt } from '../../_lib/executivos';
@@ -68,7 +68,7 @@ export default async function ExecutivoPage({ params }: Props) {
             </p>
           </div>
           {x.empresa ? (
-            <Link className="ex-topo__empresa" href={`/executivos?empresa=${encodeURIComponent(x.empresa)}`}>
+            <Link className="ex-topo__empresa" {...linkFiltro(`/executivos?empresa=${encodeURIComponent(x.empresa)}`)}>
               <SeloLogo nome={x.empresa} src={logoEmpresa(x.empresa)} />
               <span><strong>{x.empresa}</strong><small>Ver a equipe</small></span>
             </Link>

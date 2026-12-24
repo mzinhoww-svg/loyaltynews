@@ -5,6 +5,7 @@ export * from "./Botao";
 export * from "./Chips";
 export * from "./Segmentado";
 export * from "./SegmentadoLinks";
+export * from "./link-filtro";
 export * from "./Selos";
 export * from "./SeloLogo";
 export * from "./Indicador";

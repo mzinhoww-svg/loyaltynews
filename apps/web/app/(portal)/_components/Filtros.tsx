@@ -1,3 +1,4 @@
+import { linkFiltro } from '@ln/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { RolarFiltroAtivo } from './FiltroRolagem';
@@ -47,7 +48,7 @@ export function FiltroGrupo({
       <ul className="lnf-trilho" aria-label={rotuloLista ?? rotulo}>
         {opcoes.map((o, i) => (
           <li key={`${i}-${o.href}`}>
-            <Link className="lnf-chip" href={o.href} aria-current={o.ativo ? atual : undefined} data-padrao={o.padrao ? '' : undefined} title={o.titulo} scroll={false}>
+            <Link className="lnf-chip" {...linkFiltro(o.href)} aria-current={o.ativo ? atual : undefined} data-padrao={o.padrao ? '' : undefined} title={o.titulo} scroll={false}>
               {o.ativo ? (
                 <svg className="lnf-chip__marca" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                   <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -87,7 +88,7 @@ export function FiltroResumo({ children, limparHref, testId }: { children?: Reac
     <p className="lnf-resumo" data-testid={testId}>
       {children ? <span>{children}</span> : null}
       {limparHref ? (
-        <Link className="lnf-limpar" href={limparHref} scroll={false}>
+        <Link className="lnf-limpar" {...linkFiltro(limparHref)} scroll={false}>
           Limpar filtros
         </Link>
       ) : null}

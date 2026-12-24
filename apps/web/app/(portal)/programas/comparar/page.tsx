@@ -2,7 +2,7 @@ import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import { EventosLn } from '../_components/EventosLn';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { EstadoVazio, Selo, SeloExemplo, SeloLogo, TabelaComparativa } from '@ln/ui';
+import { EstadoVazio, Selo, SeloExemplo, SeloLogo, TabelaComparativa, linkFiltro } from '@ln/ui';
 import { TopoSecao } from '../../_components/secao/Secao';
 import { lerListaProgramas, programasDeExemplo, programasLigados } from '../../_lib/programas';
 import { MAX_COMPARAR, dataCurta, lerComparar, montarComparacao, type ProgramaPublico } from '@/lib/ln/programas';
@@ -49,7 +49,7 @@ export default async function CompararPage({ searchParams }: Props) {
       ) : (
         <>
           <div className="lnk-linha">
-            <a className={dif ? 'lnk-chip is-ativo' : 'lnk-chip'} aria-current={dif ? 'true' : undefined} href={url(sel, !dif)} data-ln-evento="so_diferencas_alternado" data-ln-props={JSON.stringify({ ativo: !dif })}>Mostrar só diferenças</a>
+            <a className={dif ? 'lnk-chip is-ativo' : 'lnk-chip'} aria-current={dif ? 'true' : undefined} {...linkFiltro(url(sel, !dif))} data-ln-evento="so_diferencas_alternado" data-ln-props={JSON.stringify({ ativo: !dif })}>Mostrar só diferenças</a>
             <p className="lnk-ajuda dd-dica">Role a tabela para o lado no celular. A primeira coluna fica fixa.</p>
           </div>
           <div className="dd-comp"><TabelaComparativa
@@ -64,7 +64,7 @@ export default async function CompararPage({ searchParams }: Props) {
         <section aria-labelledby="adicionar" className="dd-adicionar">
           <h2 id="adicionar">Adicionar programa</h2>
           <ul className="dd-chips">
-            {faltam.map((p) => <li key={p.slug}><a className="lnk-chip" href={url([...sel, p.slug], dif)}><SeloLogo nome={p.nome} src={logoDoCadastro(p)} />{p.nome}<span aria-hidden="true">+</span></a></li>)}
+            {faltam.map((p) => <li key={p.slug}><a className="lnk-chip" {...linkFiltro(url([...sel, p.slug], dif))}><SeloLogo nome={p.nome} src={logoDoCadastro(p)} />{p.nome}<span aria-hidden="true">+</span></a></li>)}
           </ul>
         </section>
       ) : null}

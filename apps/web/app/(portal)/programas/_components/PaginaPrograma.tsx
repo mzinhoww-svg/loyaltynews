@@ -2,7 +2,7 @@
 // garante que a prévia é igual à página pública. Cada bloco mostra a fonte oficial e a data de verificação.
 import { logoDe, logoDoCadastro } from '../../indicadores/_proposta/logos';
 import type { ReactNode } from 'react';
-import { AvisosFlutuantes, BotaoLink, Icone, Painel, SeloExemplo, SeloLogo } from '@ln/ui';
+import { AvisosFlutuantes, BotaoLink, Icone, Painel, SeloExemplo, SeloLogo, linkFiltro } from '@ln/ui';
 import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta';
 import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
 import type { ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
@@ -107,7 +107,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
       </Painel>
 
       {campanhas ? (
-        <Painel titulo="Campanhas ativas" id="campanhas" acoes={<a href={campanhas.calendario} className="lnk-ajuda">Ver calendário</a>}>
+        <Painel titulo="Campanhas ativas" id="campanhas" acoes={<a {...linkFiltro(campanhas.calendario)} className="lnk-ajuda">Ver calendário</a>}>
           <div className="lnk-pilha" style={{ gap: 12 }}>
             {campanhas.ativas.length ? <ListaCampanhas campanhas={campanhas.ativas.slice(0, 4)} compacto /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Nenhuma campanha ativa deste programa agora.</p>}
             {campanhas.transferencias ? <p style={{ margin: 0 }}><a href={campanhas.transferencias}>Bônus de transferência do {p.nome}: agora e histórico</a></p> : null}

@@ -7,10 +7,16 @@ import { describe, expect, it } from "vitest";
 import { expectNoViolations } from "./a11y";
 import {
   AvisosFlutuantes, Botao, Caixa, CampoTexto, EstadoErro, EstadoVazio, FormularioEtapas, GrupoDeChips, Indicador, ItemCalendario, Medidor,
-  Painel, Paginacao, Segmentado, Selo, SeloLogo, Skeleton, StatusCampanha, iniciais, useAviso, SELOS,
+  Painel, Paginacao, Segmentado, Selo, SeloLogo, Skeleton, StatusCampanha, iniciais, linkFiltro, useAviso, SELOS,
 } from "../components/ln";
 
 describe("componentes do estilo LN (LN-0.11)", () => {
+  it("linkFiltro: nofollow só em filtro; página, âncora e lista sem filtro continuam seguidas", () => {
+    expect(linkFiltro("/agenda?mes=2027-04")).toEqual({ href: "/agenda?mes=2027-04", rel: "nofollow" });
+    expect(linkFiltro("/campanhas/pro?mes=2026-10&page=2#mes")).toHaveProperty("rel", "nofollow");
+    for (const h of ["/agenda", "/noticias?page=2", "/campanhas/pro#c-1", "/indicadores/transferencias?"]) expect(linkFiltro(h)).toEqual({ href: h });
+  });
+
   it("Botao: ação, só ícone com nome acessível, carregando desabilita", async () => {
     const { container } = render(
       <div>
