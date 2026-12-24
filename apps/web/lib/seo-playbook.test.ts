@@ -3,6 +3,7 @@ import { idCurtoDoSlug, slugEvento } from './agenda-slug';
 import { campanhasNoIndice, nomesDoPar, parIndexavel, textosDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../app/(portal)/_lib/seo-textos';
 import { MAX_LINKS_AUTOMATICOS, regrasDeLink } from '../app/(portal)/_lib/links-materia';
 import { linkTerms } from '../app/(portal)/_lib/site-config';
+import { eventoLd } from '../app/(portal)/_lib/evento-ld';
 import { robotsDoFiltro } from '../app/(portal)/_lib/lista-vazia';
 import { resumoEvento, tituloEvento } from '../app/(portal)/_lib/events';
 import { identidadeDoPar } from '../app/api/_lib/campanhas-publicas';
@@ -107,6 +108,19 @@ describe('agenda: endereço legível', () => {
     const ev = { slug: 's', title: 'WTM', startsAt: '2020-04-01', dateOnly: true, city: 'São Paulo', place: 'Expo Center, São Paulo', status: 'validado' } as EventItem;
     expect(tituloEvento(ev)).toBe('WTM 2020 em São Paulo: data e local');
     expect(resumoEvento(ev)).toMatch(/^WTM aconteceu em .*2020, em Expo Center, São Paulo\.$/);
+  });
+  it('dados estruturados: descrição, imagem absoluta e endereço do que foi publicado; nada inventado', () => {
+    const base = { slug: 'wtm-2027', title: 'WTM', startsAt: '2027-04-01', dateOnly: true, status: 'validado' } as EventItem;
+    const ld = eventoLd({ ...base, city: 'São Paulo', country: 'Brasil', place: 'Expo Center, São Paulo, SP' });
+    expect(ld).toMatchObject({
+      description: expect.stringMatching(/^WTM .*São Paulo/),
+      image: [expect.stringMatching(/^https?:\/\/[^/]+\/og\/evento\/wtm-2027\?v=/)],
+      location: { '@type': 'Place', name: 'Expo Center, São Paulo, SP', address: { '@type': 'PostalAddress', addressLocality: 'São Paulo', addressCountry: 'Brasil' } },
+    });
+    for (const k of ['organizer', 'offers', 'performer', 'eventAttendanceMode']) expect(ld).not.toHaveProperty(k);
+    expect(eventoLd({ ...base, place: 'A bordo' }).location).toEqual({ '@type': 'Place', name: 'A bordo', address: 'A bordo' });
+    expect(eventoLd(base)).not.toHaveProperty('location');
+    expect(eventoLd({ ...base, onlineDeclared: true, place: 'Online', officialUrl: 'https://e.test' }).location).toEqual({ '@type': 'VirtualLocation', url: 'https://e.test' });
   });
 });
 

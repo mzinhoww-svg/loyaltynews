@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../../utils";
+import { linkFiltro } from "./link-filtro";
 
 export interface OpcaoChip {
   valor: string;
@@ -49,7 +50,7 @@ export function GrupoDeChips({ legenda, opcoes, ativos, aoAlternar, aoLimpar, no
 /** Chip de link (filtro por URL, funciona sem JavaScript). */
 export function ChipLink({ href, ativo, children }: { href: string; ativo?: boolean; children: ReactNode }) {
   return (
-    <a href={href} className={cx("lnk-chip", ativo && "is-ativo")} aria-current={ativo ? "true" : undefined}>
+    <a {...linkFiltro(href)} className={cx("lnk-chip", ativo && "is-ativo")} aria-current={ativo ? "true" : undefined}>
       {children}
     </a>
   );

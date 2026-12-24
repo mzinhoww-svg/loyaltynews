@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { AvisosFlutuantes, ChipLink, EstadoErro, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, SegmentadoLinks } from '@ln/ui';
+import { AvisosFlutuantes, ChipLink, EstadoErro, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, SegmentadoLinks, linkFiltro } from '@ln/ui';
 import { contaLigada } from '../_lib/conta-ln';
 import { CriarAlerta } from '../conta/_components/AcoesConta';
 import { diaSP } from '@ln/intelligence';
@@ -145,9 +145,9 @@ export default async function CampanhasPage({ searchParams }: Props) {
       {f.vista === 'mes' ? (
         <section aria-labelledby="mes-titulo" className="lnk-pilha" style={{ gap: 12 }}>
           <div className="sec-mes">
-            <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: mesVizinho(mes, -1) })} aria-label={`Mês anterior: ${nomeMes(mesVizinho(mes, -1))}`}><Icone nome="chevron-left" tamanho={16} /></a>
+            <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" {...linkFiltro(com({ mes: mesVizinho(mes, -1) }))} aria-label={`Mês anterior: ${nomeMes(mesVizinho(mes, -1))}`}><Icone nome="chevron-left" tamanho={16} /></a>
             <h2 id="mes-titulo">{nomeMes(mes)}</h2>
-            <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: mesVizinho(mes, 1) })} aria-label={`Próximo mês: ${nomeMes(mesVizinho(mes, 1))}`}><Icone nome="chevron-right" tamanho={16} /></a>
+            <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" {...linkFiltro(com({ mes: mesVizinho(mes, 1) }))} aria-label={`Próximo mês: ${nomeMes(mesVizinho(mes, 1))}`}><Icone nome="chevron-right" tamanho={16} /></a>
           </div>
           <CalendarioMes mes={mes} campanhas={filtradas} agora={agora} rotulo={`Campanhas em ${nomeMes(mes)}`} />
           <div className="lnk-so-celular">
@@ -157,7 +157,7 @@ export default async function CampanhasPage({ searchParams }: Props) {
       ) : daAba.length === 0 ? (
         <EstadoVazio
           titulo={nFiltros ? 'Nenhuma campanha com esses filtros' : f.aba === 'ativas' ? 'Nenhuma campanha ativa agora' : f.aba === 'proximas' ? 'Nenhuma campanha anunciada para os próximos dias' : 'Ainda não há histórico'}
-          acao={nFiltros ? <a className="lnk-btn lnk-btn--quieto" href={hrefCampanhas({ aba: f.aba })}>Limpar filtros</a> : f.aba !== 'historico' ? <a className="lnk-btn lnk-btn--quieto" href={com({ aba: 'historico' })}>Ver o histórico</a> : undefined}
+          acao={nFiltros ? <a className="lnk-btn lnk-btn--quieto" {...linkFiltro(hrefCampanhas({ aba: f.aba }))}>Limpar filtros</a> : f.aba !== 'historico' ? <a className="lnk-btn lnk-btn--quieto" {...linkFiltro(com({ aba: 'historico' }))}>Ver o histórico</a> : undefined}
         >
           {nFiltros ? 'Tire um filtro para ver mais campanhas.' : 'A redação acompanha os programas todos os dias. Quando uma campanha começar, ela aparece aqui.'}
         </EstadoVazio>

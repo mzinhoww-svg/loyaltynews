@@ -1,7 +1,7 @@
 import { logoDe } from './logos';
 // /indicadores/transferencias nas três propostas, com filtros por URL (funcionam sem JavaScript):
 // situação, origem (chips com logo), destino e ordem. Mesmos dados da tela atual.
-import { ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, SegmentadoLinks, Selo, SeloLogo } from '@ln/ui';
+import { ChipLink, EstadoVazio, Icone, Indicador, LinhaDeIndicadores, Painel, SegmentadoLinks, Selo, SeloLogo, linkFiltro } from '@ln/ui';
 import type { CampanhasPublicas, ParPublico } from '@/app/api/_lib/campanhas-publicas';
 import { PageHead } from '../../_components/ui';
 import { Abertura, CampoLista, Controles, TopoSecao } from '../../_components/secao/Secao';
@@ -36,7 +36,8 @@ function url(f: FiltrosTransf, p: Proposta): string {
   if (f.destino) q.set('destino', f.destino);
   if (f.ordem !== 'bonus') q.set('ordem', f.ordem);
   if (emPrevia()) q.set('proposta', p);
-  return `/indicadores/transferencias?${q.toString()}`;
+  const s = q.toString();
+  return s ? `/indicadores/transferencias?${s}` : '/indicadores/transferencias';
 }
 
 const situacaoDe = (x: ParPublico): 'noar' | 'sem' | 'curto' => (x.vigente ? 'noar' : x.veredito.estado === 'aprendendo' ? 'curto' : 'sem');
@@ -81,7 +82,7 @@ function Filtros({ d, f, p, contagem, n }: { d: CampanhasPublicas; f: FiltrosTra
       <div role="group" aria-label="Origem dos pontos" className="mkp-chips">
         <ChipLink href={url({ ...f, origem: '' }, p)} ativo={!f.origem}>Todas as origens</ChipLink>
         {origens.map((o) => (
-          <a key={o.id} href={url({ ...f, origem: f.origem === o.id ? '' : o.id }, p)} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-current={f.origem === o.id ? 'true' : undefined}>
+          <a key={o.id} {...linkFiltro(url({ ...f, origem: f.origem === o.id ? '' : o.id }, p))} className={`lnk-chip${f.origem === o.id ? ' is-ativo' : ''}`} aria-current={f.origem === o.id ? 'true' : undefined}>
             <SeloLogo nome={o.nome} src={logoDe(o.nome)} />{o.nome}<span className="mkp-chips__n">{o.pares}</span>
           </a>
         ))}

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Icone, Indicador, LinhaDeIndicadores, Selo } from '@ln/ui';
+import { Icone, Indicador, LinhaDeIndicadores, Selo, linkFiltro } from '@ln/ui';
 import { diaSP } from '@ln/intelligence';
 import { Abertura, CampoLista, Colunas, Controles, TopoSecao } from '../../_components/secao/Secao';
 import { PaginaLd } from '../../_components/PaginaLd';
@@ -110,7 +110,7 @@ function Gantt({ arq, lista, mes, hoje, maxLinhas, hrefProg }: { arq: ArquivoPro
                 </span>
               ))}
               {fx.linhas.length > maxLinhas ? (
-                <a className="lnp-g-mais" href={hrefProg(fx.programa)}>
+                <a className="lnp-g-mais" {...linkFiltro(hrefProg(fx.programa))}>
                   +{fx.linhas.slice(maxLinhas).flat().length} campanhas de {nomeProg(arq, fx.programa)} neste mês
                 </a>
               ) : null}
@@ -181,7 +181,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
         abas={(
           <nav className="lnk-seg" aria-label="Ano">
             {/* o mais recente primeiro: no celular a faixa rola e o ano aberto fica à vista */}
-            {[...anos].reverse().map((a) => <a key={a} href={com({ mes: mesNoAno(a) })} className={a === ano ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={a === ano ? 'page' : undefined}>{a} <span className="lnk-seg__n">({totalAno(a).toLocaleString('pt-BR')})</span></a>)}
+            {[...anos].reverse().map((a) => <a key={a} {...linkFiltro(com({ mes: mesNoAno(a) }))} className={a === ano ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={a === ano ? 'page' : undefined}>{a} <span className="lnk-seg__n">({totalAno(a).toLocaleString('pt-BR')})</span></a>)}
           </nav>
         )}
         campos={(
@@ -210,14 +210,14 @@ export default async function CampanhasProPage({ searchParams }: Props) {
 
       <section aria-labelledby="mes-titulo" className="lnk-pilha" style={{ gap: 16 }}>
         <div className="sec-mes">
-          {idx > 0 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: meses[idx - 1] })} aria-label={`Mês anterior: ${nomeMes(meses[idx - 1]!)}`}><Icone nome="chevron-left" tamanho={16} /></a> : null}
+          {idx > 0 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" {...linkFiltro(com({ mes: meses[idx - 1] }))} aria-label={`Mês anterior: ${nomeMes(meses[idx - 1]!)}`}><Icone nome="chevron-left" tamanho={16} /></a> : null}
           <h2 id="mes-titulo">{nomeMes(f.mes)}</h2>
-          {idx < meses.length - 1 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" href={com({ mes: meses[idx + 1] })} aria-label={`Próximo mês: ${nomeMes(meses[idx + 1]!)}`}><Icone nome="chevron-right" tamanho={16} /></a> : null}
+          {idx < meses.length - 1 ? <a className="lnk-btn lnk-btn--quieto lnk-btn--icone" {...linkFiltro(com({ mes: meses[idx + 1] }))} aria-label={`Próximo mês: ${nomeMes(meses[idx + 1]!)}`}><Icone nome="chevron-right" tamanho={16} /></a> : null}
         </div>
         {f.contra ? (
           <p className="lnk-ajuda" style={{ margin: 0 }}>
             Só contra-ataques: {nContra} {nContra === 1 ? 'resposta' : 'respostas'} começaram no mês e {comecam.length - nContra} {comecam.length - nContra === 1 ? 'campanha provocou' : 'campanhas provocaram'} resposta.
-            Sem o filtro, {totalMes} campanhas começaram em {nomeMes(f.mes)}. <a href={com({ contra: false })}>Tirar o filtro</a>
+            Sem o filtro, {totalMes} campanhas começaram em {nomeMes(f.mes)}. <a {...linkFiltro(com({ contra: false }))}>Tirar o filtro</a>
           </p>
         ) : filtroAtivo ? <p className="lnk-ajuda" style={{ margin: 0 }}>Números com os filtros aplicados. Sem filtro, {totalMes} campanhas começaram em {nomeMes(f.mes)}.</p> : null}
 
@@ -255,7 +255,7 @@ export default async function CampanhasProPage({ searchParams }: Props) {
         <p className="lnk-ajuda">Campanhas de cada programa desde janeiro de 2022. Toque num programa para filtrar.</p>
         <ul className="lnp-progs">
           {cobTudo.programas.slice(0, 40).map(([p, n]) => (
-            <li key={p}><a href={com({ programa: p })}><Logo arq={arq} id={p} /> {nomeProg(arq, p)} <span className="num">{n}</span></a></li>
+            <li key={p}><a {...linkFiltro(com({ programa: p }))}><Logo arq={arq} id={p} /> {nomeProg(arq, p)} <span className="num">{n}</span></a></li>
           ))}
         </ul>
       </section>

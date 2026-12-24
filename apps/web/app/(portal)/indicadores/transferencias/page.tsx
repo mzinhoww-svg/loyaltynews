@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { linkFiltro } from '@ln/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHead } from '../../_components/ui';
@@ -67,7 +68,7 @@ export default async function TransferenciasPage({ searchParams }: Props) {
         <nav className="mk-filtros" aria-label="Filtrar por origem">
           <span>Origem:</span>
           <Link className="mk-pilula" href="/indicadores/transferencias" aria-current={!filtro ? 'true' : undefined}>Todas</Link>
-          {origens.map(([id, nome]) => <Link key={id} className="mk-pilula" href={`/indicadores/transferencias?origem=${encodeURIComponent(id)}`} aria-current={filtro === id ? 'true' : undefined}>{nome}</Link>)}
+          {origens.map(([id, nome]) => <Link key={id} className="mk-pilula" {...linkFiltro(`/indicadores/transferencias?origem=${encodeURIComponent(id)}`)} aria-current={filtro === id ? 'true' : undefined}>{nome}</Link>)}
         </nav>
       ) : null}
 

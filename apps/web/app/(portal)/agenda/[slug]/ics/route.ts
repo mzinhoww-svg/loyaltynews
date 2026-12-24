@@ -46,7 +46,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
+  // Arquivo para o calendário, não página: fora do índice (o Google já o tinha rastreado como página).
   return new Response(body, {
-    headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${safe(ev.slug)}.ics"` },
+    headers: { 'content-type': 'text/calendar; charset=utf-8', 'x-robots-tag': 'noindex', 'content-disposition': `attachment; filename="${safe(ev.slug)}.ics"` },
   });
 }

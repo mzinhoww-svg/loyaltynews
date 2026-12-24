@@ -1,7 +1,7 @@
 import { logoDoCadastro } from '../indicadores/_proposta/logos';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CartaoPrograma, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro } from '@ln/ui';
+import { CartaoPrograma, Indicador, LinhaDeIndicadores, Selo, SeloExemplo, EstadoVazio, EstadoErro, linkFiltro } from '@ln/ui';
 import { PageHead } from '../_components/ui';
 import { Abertura, CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
 import { jsonLdString } from '../_lib/jsonld';
@@ -79,9 +79,9 @@ export default async function ProgramasPage({ searchParams }: Props) {
         ativos={[f.q, f.clube, f.ordem !== 'az'].filter(Boolean).length}
         abas={(
           <nav className="lnk-seg" aria-label="Tipo de programa">
-            <a className={!f.tipo ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={!f.tipo ? 'page' : undefined} href={urlFiltros({ ...f, tipo: null })}>Todos <span className="lnk-seg__n">({semTipo.length})</span></a>
+            <a className={!f.tipo ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={!f.tipo ? 'page' : undefined} {...linkFiltro(urlFiltros({ ...f, tipo: null }))}>Todos <span className="lnk-seg__n">({semTipo.length})</span></a>
             {TIPOS_PROGRAMA.filter((t) => d.programas.some((p) => p.tipo === t)).map((t) => (
-              <a key={t} className={f.tipo === t ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={f.tipo === t ? 'page' : undefined} href={urlFiltros({ ...f, tipo: t })} data-ln-evento="programas_filtro_aplicado" data-ln-props={JSON.stringify({ filtro: 'tipo', valor: t })}>{ROTULO_TIPO[t]} <span className="lnk-seg__n">({semTipo.filter((p) => p.tipo === t).length})</span></a>
+              <a key={t} className={f.tipo === t ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} aria-current={f.tipo === t ? 'page' : undefined} {...linkFiltro(urlFiltros({ ...f, tipo: t }))} data-ln-evento="programas_filtro_aplicado" data-ln-props={JSON.stringify({ filtro: 'tipo', valor: t })}>{ROTULO_TIPO[t]} <span className="lnk-seg__n">({semTipo.filter((p) => p.tipo === t).length})</span></a>
             ))}
           </nav>
         )}

@@ -9,6 +9,7 @@ import { ErrorState } from '../../_components/states';
 import { MockTag, PageHead, Section } from '../../_components/ui';
 import { materiasDoEvento } from '../../_lib/acervo';
 import { descricaoEvento, eventWhen, eventWhere, resumoEvento, tituloEvento } from '../../_lib/events';
+import { eventoLd } from '../../_lib/evento-ld';
 import { jsonLdString } from '../../_lib/jsonld';
 import { ogDoEvento, ogImagemDaPagina } from '../../_lib/og-dados';
 import { lerOutrosEventos } from '../../_lib/outros-eventos';
@@ -55,24 +56,9 @@ export default async function EventPage({ params }: Props) {
 
   const [outros, materias] = await Promise.all([lerOutrosEventos(ev), materiasDoEvento(ev)]);
 
-  // Só o que a fonte publica: sem organizador, modalidade ou local inventados.
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: ev.title,
-    startDate: ev.startsAt,
-    ...(ev.endsAt ? { endDate: ev.endsAt } : {}),
-    eventStatus: ev.status === 'cancelado' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
-    ...(ev.onlineDeclared === true ? { eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode' } : {}),
-    ...(ev.onlineDeclared === true
-      ? ev.officialUrl ? { location: { '@type': 'VirtualLocation', url: ev.officialUrl } } : {}
-      : ev.place ?? ev.city ? { location: { '@type': 'Place', name: (ev.place ?? ev.city) as string } } : {}),
-    ...(ev.organizer ? { organizer: { '@type': 'Organization', name: ev.organizer } } : {}),
-    ...(ev.officialUrl ? { url: ev.officialUrl } : {}),
-  };
   return (
     <div className="lt lt-evento">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(eventoLd(ev)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(trilhaLd([{ label: 'Agenda', href: '/agenda' }, { label: ev.title }])) }} />
       <PageHead title={ev.title} lead={resumoEvento(ev)} crumbs={[{ label: 'Agenda', href: '/agenda' }, { label: ev.title }]} />
       {ev.mock && <p className="lt-evento__nota"><MockTag /> Evento sintético de teste.</p>}

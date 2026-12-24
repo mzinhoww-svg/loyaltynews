@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SeloLogo } from '@ln/ui';
+import { SeloLogo, linkFiltro } from '@ln/ui';
 import { ErrorState } from '../_components/states';
 import { EmptyState } from '../_components/ui';
 import { CampoLista, Controles, TopoSecao } from '../_components/secao/Secao';
@@ -95,7 +95,7 @@ function Grupo({ e, limite, q, seg, nivel = 3 }: { e: Empresa; limite: number | 
           <H id={`emp-${idDe(e.chave)}`}>{e.nome}</H>
           {/* no celular aparece a metade (pessoas-ln.css): o link existe sempre que alguém pode ficar fora da vista */}
           {limite && e.pessoas.length > Math.ceil(limite / 2)
-            ? <Link href={href({ q, seg, empresa: e.nome })} prefetch={false}>Ver os {total}<span className="lnk-sr"> de {e.nome}</span></Link>
+            ? <Link {...linkFiltro(href({ q, seg, empresa: e.nome }))} prefetch={false}>Ver os {total}<span className="lnk-sr"> de {e.nome}</span></Link>
             : <span>{total}</span>}
         </div>
       </header>
@@ -162,9 +162,9 @@ export default async function ExecutivosPage({ searchParams }: Props) {
             ativos={[q, emp].filter(Boolean).length}
             abas={segmentos.length ? (
               <nav className="lnk-seg" aria-label="Segmento">
-                <Link className={seg ? 'lnk-seg__aba' : 'lnk-seg__aba is-ativo'} href={href({ q })} aria-current={!seg ? 'page' : undefined}>Todos <span className="lnk-seg__n">({n(todos.length)})</span></Link>
+                <Link className={seg ? 'lnk-seg__aba' : 'lnk-seg__aba is-ativo'} {...linkFiltro(href({ q }))} aria-current={!seg ? 'page' : undefined}>Todos <span className="lnk-seg__n">({n(todos.length)})</span></Link>
                 {segmentos.map((x) => (
-                  <Link key={x} className={seg === x ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} href={href({ q, seg: x })} aria-current={seg === x ? 'page' : undefined}>{x} <span className="lnk-seg__n">({n(contagem.get(x)!)})</span></Link>
+                  <Link key={x} className={seg === x ? 'lnk-seg__aba is-ativo' : 'lnk-seg__aba'} {...linkFiltro(href({ q, seg: x }))} aria-current={seg === x ? 'page' : undefined}>{x} <span className="lnk-seg__n">({n(contagem.get(x)!)})</span></Link>
                 ))}
               </nav>
             ) : undefined}
@@ -204,7 +204,7 @@ export default async function ExecutivosPage({ searchParams }: Props) {
                 <section key={g} aria-labelledby={`seg-${idDe(g)}`} className="ex-bloco">
                   <div className="ex-bloco__topo">
                     <h2 id={`seg-${idDe(g)}`}>{g}</h2>
-                    <Link href={href({ seg: g })}>{es.length > EMPRESAS_POR_SEGMENTO ? `Ver as ${n(es.length)} empresas` : `Ver os ${conta(contagem.get(g)!, 'executivo', 'executivos')}`}<span className="lnk-sr"> de {g}</span></Link>
+                    <Link {...linkFiltro(href({ seg: g }))}>{es.length > EMPRESAS_POR_SEGMENTO ? `Ver as ${n(es.length)} empresas` : `Ver os ${conta(contagem.get(g)!, 'executivo', 'executivos')}`}<span className="lnk-sr"> de {g}</span></Link>
                   </div>
                   {/* sem o segmento no link: a empresa pode ter gente em mais de um, e a contagem é da empresa inteira */}
                   <div className="ex-grupos is-geral">

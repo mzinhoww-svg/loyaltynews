@@ -1,6 +1,7 @@
 // Peças comuns das cinco seções de dados do portal: Campanhas, Campanhas Pro, Programas, Transferências e Agenda.
 // A ordem é sempre a mesma: topo (título à esquerda, data e selos à direita), faixa de números, controles, resultado e lista.
 // Tudo é servidor e URL: funciona sem JavaScript. O movimento é CSS (secoes-ln.css) e some com prefers-reduced-motion.
+import { linkFiltro } from '@ln/ui';
 import type { ReactNode } from 'react';
 import { PageHead } from '../ui';
 import { GavetaFiltros } from './GavetaFiltros';
@@ -77,7 +78,7 @@ export function Controles({ rotulo = 'Filtros', abas, vista, acao, ocultos, camp
       <div className="sec-ctl__res" data-testid={testId ? `${testId.replace(/s$/, '')}-resumo` : undefined}>
         <p role="status" aria-live="polite">{resultado}</p>
         {chips}
-        {limpar ? <a className="lnk-chip-limpar" href={limpar}>Limpar filtros</a> : null}
+        {limpar ? <a className="lnk-chip-limpar" {...linkFiltro(limpar)}>Limpar filtros</a> : null}
       </div>
     </section>
   );
@@ -144,7 +145,7 @@ export function Colunas({ rotulo, unidade, itens, parteNome, legenda }: { rotulo
           const cls = `sec-col__item${i.ativa ? ' is-ativa' : ''}${i.passada ? ' is-passada' : ''}`;
           return (
             <li key={i.id}>
-              {i.href && (i.valor || i.ativa) ? <a className={cls} href={i.href} title={nome} aria-current={i.ativa ? 'true' : undefined}>{dentro}</a> : <span className={cls}>{dentro}</span>}
+              {i.href && (i.valor || i.ativa) ? <a className={cls} {...linkFiltro(i.href)} title={nome} aria-current={i.ativa ? 'true' : undefined}>{dentro}</a> : <span className={cls}>{dentro}</span>}
             </li>
           );
         })}
