@@ -11,6 +11,8 @@ import { estudo as t9 } from './concorrencia-smiles-azul-latam-pass';
 import { estudo as t10 } from './clubes-de-pontos-campanhas-adesao';
 import { estudo as t11 } from './acumulo-de-pontos-em-lojas';
 import { estudo as t12 } from './resgate-com-desconto-em-pontos';
+import { estudo as t13 } from './smiles-bonus-transferencia-historico';
+import { estudo as t14 } from './melhor-mes-para-transferir-pontos';
 import type { Estudo } from '../tipos';
 
-export const ESTUDOS: readonly Estudo[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12];
+export const ESTUDOS: readonly Estudo[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14];

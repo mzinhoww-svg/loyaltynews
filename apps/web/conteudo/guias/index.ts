@@ -17,6 +17,8 @@ import { guia as t15 } from './como-criar-programa-de-fidelidade';
 import { guia as t16 } from './exemplos-de-programa-de-fidelidade';
 import { guia as t17 } from './indicadores-do-mercado-de-fidelidade';
 import { guia as t18 } from './glossario-de-fidelidade';
+import { guia as t19 } from './salas-vip-congonhas-guarulhos';
+import { guia as t20 } from './como-juntar-milhas';
 import type { Guia } from '../tipos';
 
-export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18];
+export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20];

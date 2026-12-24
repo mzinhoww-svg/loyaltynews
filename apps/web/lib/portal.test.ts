@@ -67,6 +67,9 @@ describe('fonte MOCK', () => {
 });
 
 describe('formatação', () => {
+  it('data sem hora não volta um dia em São Paulo', () => {
+    expect(formatDate('2026-12-24')).toBe('24 de dezembro de 2026');
+  });
   it('usa fuso de Brasília', () => {
     expect(formatDate('2026-11-22T01:30:00Z', { day: '2-digit', month: '2-digit' })).toBe('21/11');
   });

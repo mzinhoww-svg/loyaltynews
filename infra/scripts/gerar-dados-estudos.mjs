@@ -100,6 +100,21 @@ por('acumulo-por-ano', { forma: 'tabela', titulo: 'Ofertas de acúmulo em lojas 
 const W = L.filter((c) => c.t === 'award_sale');
 por('resgate-desconto', { forma: 'tabela', titulo: 'Campanhas de resgate com desconto em pontos', unidade: '%', colunas: ['Programa', 'Ano', 'Campanhas', 'Desconto médio'], linhas: ['azul', 'livelo', 'smiles'].flatMap((d) => ANOS.map((a) => { const x = W.filter((c) => quem(c) === d && ano(c) === a); return [NOME[d], a, x.length, media(x.filter((c) => c.pk === 'desconto' && c.p).map((c) => c.p))]; })) });
 
+// 11. raio-x da Smiles como destino
+const S = B.filter((c) => c.d === 'smiles');
+const parte = (v, f) => pctDe(v.filter(f).length, v.length);
+por('smiles-por-ano', { forma: 'tabela', titulo: 'Bônus de transferência para a Smiles, por ano', unidade: '%', colunas: ['Ano', 'Campanhas', 'Média', 'Mediana', 'Maior', 'Parte com 90% ou mais', 'Parte com 100% ou mais'], linhas: ANOS.map((a) => { const v = S.filter((c) => ano(c) === a).map((c) => c.p); return [a, v.length, media(v), mediana(v), Math.max(...v), parte(v, (p) => p >= 90), parte(v, (p) => p >= 100)]; }) });
+const FAIXAS = [['Menos de 70%', 0, 69], ['70% a 79%', 70, 79], ['80% a 89%', 80, 89], ['90% a 99%', 90, 99], ['100% ou mais', 100, 999]];
+por('smiles-faixas', { forma: 'barras', titulo: 'Smiles: quanto pagaram as campanhas de 2025 e 2026', unidade: '%', colunas: ['Bônus máximo', 'Parte das campanhas', 'Campanhas'], linhas: FAIXAS.map(([r, a, b]) => { const v = S.filter((c) => ano(c) >= '2025').map((c) => c.p); const n = v.filter((p) => p >= a && p <= b).length; return [r, pctDe(n, v.length), n]; }) });
+por('smiles-origens', { forma: 'tabela', titulo: 'De onde vieram as campanhas para a Smiles em 2025 e 2026', unidade: '%', colunas: ['Origem', 'Campanhas', 'Média', 'Mediana', 'Maior'], nota: 'Só origens com 5 campanhas ou mais nos dois anos. A Caixa aparece sem a campanha de 12 de janeiro.', linhas: [...new Set(S.map((c) => c.o))].map((o) => { const v = S.filter((c) => c.o === o && ano(c) >= '2025' && !caixa.includes(c)).map((c) => c.p); return [o ? NOME[o] ?? { kmv: 'KM de Vantagens', brb: 'BRB' }[o] ?? o : 'Todos os parceiros', v.length, media(v), mediana(v), v.length ? Math.max(...v) : null]; }).filter((l) => l[1] >= 5).sort((a, b) => b[2] - a[2]) });
+
+// 12. o mês do bônus: cada mês contra a média do próprio ano, sem a campanha de janeiro da Caixa
+const semCaixa = (d, a, m) => vals((c) => c.d === d && ano(c) === a && (!m || mes(c) === m) && !caixa.includes(c));
+const desvios = (d, m) => ANOS.flatMap((a) => { const v = semCaixa(d, a, m); return v.length ? [media(v) - media(semCaixa(d, a))] : []; });
+por('mes-desvio', { forma: 'tabela', titulo: 'Diferença entre o bônus do mês e a média do ano, de 2022 a 2026', unidade: ' p.p.', colunas: ['Mês', ...TRES.map((d) => NOME[d])], nota: 'Média dos cinco anos, em pontos percentuais. Sem a campanha de 12 de janeiro da Caixa.', linhas: MESES.map((m, i) => [m, ...TRES.map((d) => media(desvios(d, i + 1)))]) });
+por('mes-constancia', { forma: 'tabela', titulo: 'Em quantos dos cinco anos o mês ficou acima da média', colunas: ['Mês', ...TRES.map((d) => NOME[d])], linhas: MESES.map((m, i) => [m, ...TRES.map((d) => { const x = desvios(d, i + 1); return `${x.filter((y) => y > 0).length} de ${x.length}`; })]) });
+por('novembro-ano-a-ano', { forma: 'tabela', titulo: 'Bônus médio em novembro e no ano inteiro', unidade: '%', colunas: ['Destino', 'Ano', 'Novembro', 'No ano', 'Campanhas'], nota: 'Sem a campanha de 12 de janeiro da Caixa. Campanhas: as de novembro.', linhas: TRES.flatMap((d) => ANOS.map((a) => [NOME[d], a, media(semCaixa(d, a, 11)), media(semCaixa(d, a)), semCaixa(d, a, 11).length])) });
+
 const saida = { geradoDe: base.versao ?? 1, de: '2022-01-01', ate: FIM, campanhas: L.length, transferencias: T.length, comPercentual: B.length, tabelas };
 writeFileSync(join(raiz, 'apps/web/conteudo/dados-estudos.json'), `${JSON.stringify(saida, null, 1).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, x) => `[${x.replace(/\s*\n\s*/g, ' ')}]`)}\n`);
 console.log(`${Object.keys(tabelas).length} tabelas, ${T.length} campanhas de transferência até ${FIM}`);
