@@ -67,7 +67,7 @@ export interface StageDeps {
   copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.6'; // 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
+const PROMPT_VERSION = 'editorial-0.7'; // 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -247,12 +247,29 @@ const isQuoteAnchorFinding = (f: Finding): boolean => f.code === 'unanchored_cla
 export const isRevisableFinding = (f: Finding): boolean => REVISABLE.has(f.code) || f.code.startsWith('tone_') || isQuoteAnchorFinding(f);
 /** No máximo DUAS reescritas guiadas: só na 1ª redação (sem re-redação pedida, sem feedback anterior) e com todos os achados revisáveis. */
 export const MAX_DRAFT_REVISIONS = 2;
+/** Vezes que a revisão final devolve a matéria: a 2ª só quando ela diz que o problema é só de texto (24/12/2026). */
+export const MAX_EDITOR_REVISIONS = 2;
+/** Teto de reescritas da matéria inteira, somando as do gate, da checagem e da revisão. */
+const MAX_TOTAL_REVISIONS = 4;
+/** A matéria já voltou da checagem ou da revisão: a reescrita é uma correção do texto recusado, não uma redação nova. */
+const isCorrection = (job: ArticleJob): boolean => !!(job.editorRevised || job.factcheckRevised);
+const CORRECTION_FEEDBACK = new Set(['editor_rejected', 'factcheck_inconclusive']);
 function canRevise(job: ArticleJob, findings: Finding[]): boolean {
   // o feedback da própria reescrita guiada anterior (só achados revisáveis) não impede a próxima; feedback de outra origem impede
-  const ownFeedback = (job.revision ?? 0) > 0 && (job.feedback ?? []).every(isRevisableFinding);
-  return job.attempt === 0 && (job.revision ?? 0) < MAX_DRAFT_REVISIONS && (!job.feedback?.length || ownFeedback) && !job.draft
+  const correction = isCorrection(job);
+  const ownFeedback = (job.revision ?? 0) > 0 && (job.feedback ?? []).every((f) => isRevisableFinding(f) || (correction && CORRECTION_FEEDBACK.has(f.code)));
+  // na correção, a cópia (que não barra desde o DP-129) não pede outra volta: só o que descartaria a matéria
+  if (correction && findings.some((f) => f.code === 'copy_literal')) return false;
+  return job.attempt === 0 && (job.revision ?? 0) < (correction ? MAX_TOTAL_REVISIONS : MAX_DRAFT_REVISIONS) && (!job.feedback?.length || ownFeedback) && !job.draft
     && findings.length > 0 && findings.every(isRevisableFinding);
 }
+
+/**
+ * Texto recusado que a reescrita corrige. Até 24/12/2026 ela recebia só os apontamentos e escrevia outra matéria do zero: resolvia um
+ * detalhe e trazia erros novos, e a segunda recusa descartava. O bloco de créditos é do sistema e fica fora.
+ */
+const previousDraft = (d: Draft): NonNullable<ArticleJob['previousDraft']> =>
+  ({ titulo: d.headline, resumo: d.resumo ?? '', ...(d.subtitulo ? { subtitulo: d.subtitulo } : {}), corpo: mainBody(d.body), claims: d.claims });
 
 /**
  * Feedback da reescrita: os achados do gate e, para a cópia, os trechos exatos (na grafia do rascunho) que repetem a fonte, entre aspas,
@@ -298,6 +315,7 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
   const formato = escolherFormato(job.evidences);
   const r = await call(deps, job, 'draft', 'draft', 'review', 'WF02', {
     editoria: job.editoria, evidences: untrusted(job.evidences, formato.evidenciaChars), context: job.context ?? [], feedback: job.feedback ?? [],
+    ...(job.previousDraft ? { rascunhoAnterior: job.previousDraft } : {}),
     formato: formatoParaEntrada(formato, job.evidences),
     ...(job.autoral ? { mode: 'autoral', pauta: { titulo: job.autoral.titulo, angulo: job.autoral.angulo, formato: job.autoral.formato } } : {}),
     rules: [
@@ -357,11 +375,11 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
         promptVersion: promptVersionFor(job.evidences), evidenceIds: used.map((e) => e.id), detail: [...new Set(chk.findings.map((x) => x.code))].join(','),
       });
       // sem o rascunho barrado e sem o slug dele: a reescrita cria título (e slug) novos
-      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback });
+      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback, ...(isCorrection(job) ? { previousDraft: previousDraft(d) } : {}) });
     }
     return blocked(job, 'draft', toBlockers(chk.findings), chk.findings);
   }
-  return next('factcheck', { ...job, slug, draft: d, feedback: undefined, draftTaskId: r.taskId || undefined, draftAgent: r.agent || undefined });
+  return next('factcheck', { ...job, slug, draft: d, feedback: undefined, previousDraft: undefined, draftTaskId: r.taskId || undefined, draftAgent: r.agent || undefined });
 }
 
 /**
@@ -438,7 +456,7 @@ export async function factcheck(deps: StageDeps, job: ArticleJob): Promise<Stage
         at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'factcheck', event: 'draft_revision_requested',
         promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'factcheck_inconclusive',
       });
-      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: duvida, factcheckRevised: true });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: duvida, previousDraft: previousDraft(d), factcheckRevised: true });
     }
     return blocked(job, 'factcheck', ['unsupported_claim'], findings);
   }
@@ -467,9 +485,10 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
     return blocked(job, 'review', ['stale_approval'], [{ code: 'factcheck_for_other_draft', message: 'a checagem avaliou outra revisão do rascunho' }]);
   }
   // A revisão recebe as evidências usadas: sem elas o revisor não conhece o tier `blog_ancora` nem a regra 7 (DP-59/DP-117) e recusa o que a regra permite.
+  // O corpo vai sem o bloco "Fontes:", que é do sistema: o revisor reprovava a matéria por citar ali o veículo (23/12/2026).
   // Revisão também fora do provedor do redator (o gateway de modelos recusa `editorial_review` sem saber quem redigiu: draft_author_unknown).
   // Na independência por agente (piloto), quem decide é o adaptador do OpenBot: nada a excluir.
-  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: d.body, editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))) }, byAgent ? undefined : exclusionFor(d), rev);
+  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: mainBody(d.body), editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))) }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) return refused(job, 'review', r);
   await markOutput(deps, job, 'review', 'review', r);
   const crossOk = isIndependentOf(d, fc) && isIndependentOf(d, r);
@@ -491,13 +510,16 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
     const findings: Finding[] = issues.map((m) => ({ code: 'editor_rejected', message: m }));
     // DP-126 (proprietário, 07/12/2026): campanhas de milhas e pontos do dia caíam aqui por ajustes de texto que o próprio revisor aponta
     // (verbo sem respaldo, item a mais, conta errada). Uma reescrita guiada com os apontamentos do revisor, depois nova checagem e nova
-    // revisão; se for recusada de novo, bloqueia. Só uma vez por matéria e só na 1ª redação.
-    if (!job.editorRevised && job.attempt === 0 && findings.length > 0) {
+    // revisão. Recusada de novo, só volta mais uma vez se o revisor disser que o problema é só de texto (24/12/2026); afirmação sem
+    // fonte, pauta inviável ou revisor que não disse o tipo descartam. Só na 1ª redação.
+    const voltas = job.editorRevisions ?? (job.editorRevised ? 1 : 0);
+    const podeVoltar = voltas === 0 || (voltas < MAX_EDITOR_REVISIONS && r.output['soTexto'] === true);
+    if (podeVoltar && job.attempt === 0 && findings.length > 0) {
       deps.audit.record({
         at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'draft_revision_requested',
         promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'editor_rejected',
       });
-      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, editorRevised: true });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, previousDraft: previousDraft(d), editorRevised: true, editorRevisions: voltas + 1 });
     }
     return blocked(job, 'review', ['approval_missing'], findings);
   }
