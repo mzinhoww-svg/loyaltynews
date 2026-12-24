@@ -6,7 +6,7 @@ import { PageHead } from '../../../_components/ui';
 import { ReguaFaixa, SeloFonte, Veredito, numTxt } from '../../../_components/market';
 import { AlertaPar, CalculadoraMilhas } from '../../../_components/market-client';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
-import { bonusTxt, diaTxt, lerPar } from '../../../_lib/campanhas';
+import { bonusTxt, diaTxt, lerCampanhas, lerPar } from '../../../_lib/campanhas';
 import { propostaDe } from '../../_proposta/ativa';
 import { ParProposta } from '../../_proposta/detalhes';
 import { DadosEstruturados } from '../../../_components/PaginaLd';
@@ -16,7 +16,8 @@ import { diaSP } from '../../../_lib/dia-sp';
 import { breadcrumbLd, datasetLd } from '../../../_lib/seo';
 import { primeiroQueCabe } from '../../../_lib/corte-texto';
 import { compartilhar, ogDoPar } from '../../../_lib/og-dados';
-import { nomesDoPar, parIndexavel, textosDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
+import { nomesDoPar, parIndexavel, textosDoPar, tituloDeBuscaDoPar, tituloDoPar, tituloSeo } from '../../../_lib/seo-textos';
+import { vizinhosDoPar } from '../../../_lib/pares-ligados';
 import { PerguntasDoPar } from '../_components/PerguntasDoPar';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = textosDoPar(d, nomesDoPar(d));
   const canonical = `/indicadores/transferencias/${d.slug ?? encodeURIComponent(d.chave)}`;
   return {
-    title: tituloSeo(primeiroQueCabe(d.slug ? [t.titulo, t.titulo.replace(/ e histórico$/, '')] : [d.rotulo])),
+    title: tituloSeo(d.slug ? tituloDeBuscaDoPar(nomesDoPar(d)) : primeiroQueCabe([d.rotulo])),
     description: d.slug ? t.descricao : `Histórico de campanhas de ${d.rotulo}, com o link da fonte.`,
     alternates: { canonical },
     ...compartilhar('par', d.slug ?? d.chave, canonical, ogDoPar(d)),
@@ -62,7 +63,7 @@ export default async function ParPage({ params, searchParams }: Props) {
       })]
     : [];
   const trilha = <DadosEstruturados ld={[breadcrumbLd([{ nome: 'Início', path: '/' }, { nome: 'Market Data', path: '/indicadores' }, { nome: 'Transferências', path: '/indicadores/transferencias' }, { nome: d.slug ? tituloDoPar(nomes) : d.rotulo }]), ...serie]} />;
-  if (proposta) return <>{trilha}<ParProposta p={proposta} d={d} textos={textos} /></>;
+  if (proposta) return <>{trilha}<ParProposta p={proposta} d={d} textos={textos} vizinhos={vizinhosDoPar(d, (await lerCampanhas())?.pares ?? [])} /></>;
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const agoraIso = new Date().toISOString();

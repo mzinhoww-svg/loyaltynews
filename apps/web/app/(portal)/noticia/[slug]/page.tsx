@@ -21,7 +21,11 @@ import { formatDate } from '../../_lib/format';
 import { linkTerms } from '../../_lib/site-config';
 import { jsonLdString } from '../../_lib/jsonld';
 import { autorLd, breadcrumbLd, ogImagemDaEditoria, ogImagemDaMateria, PUBLISHER_LD } from '../../_lib/seo';
-import { regrasDeLink } from '../../_lib/links-materia';
+import { regrasDeLink, regrasDoMercado } from '../../_lib/links-materia';
+import { falaDeTransferencia, lugarDepoisDoParagrafo, paresDaMateria } from '../../_lib/pares-ligados';
+import { lerCampanhas } from '../../_lib/campanhas';
+import { BonusDaMateria } from '../../_components/BonusDaMateria';
+import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
 import { lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { descricaoSeo, tituloCurtoMateria } from '../../_lib/corte-texto';
@@ -91,11 +95,13 @@ export default async function ArticlePage({ params }: Props) {
     programasCitados(textoCompleto),
   ]);
   // Links internos: os publicados no Studio e, depois deles, os programas da base citados na matéria. 1ª ocorrência de cada termo vira link (só em parágrafos; nunca em títulos ou citações).
-  const linkRules = regrasDeLink(
-    a.body.filter((b) => b.type !== 'heading' && b.type !== 'quote').map((b) => b.text),
-    programas?.programas ?? [],
-    site?.internalLinks ?? [],
-  );
+  const paragrafos = a.body.filter((b) => b.type !== 'heading' && b.type !== 'quote').map((b) => b.text);
+  const doStudio = site?.internalLinks ?? [];
+  const mercadoAtivo = campanhasPublicasAtivas();
+  const linkRules = [...regrasDeLink(paragrafos, programas?.programas ?? [], doStudio), ...(mercadoAtivo ? regrasDoMercado(paragrafos, doStudio) : [])];
+  // Matéria sobre bônus de transferência: o histórico dos pares citados entra logo depois do 2º parágrafo.
+  const pares = mercadoAtivo && !a.sponsored && falaDeTransferencia(paragrafos) ? paresDaMateria({ titulo: a.title, resumo: a.summary ?? '' }, (await lerCampanhas())?.pares ?? []) : [];
+  const lugarDosPares = pares.length ? lugarDepoisDoParagrafo(a.body, 2) : -1;
   const linked = new Set<string>();
 
   const jsonLd = {
@@ -216,6 +222,7 @@ export default async function ArticlePage({ params }: Props) {
                     )}
                   </p>
                 )}
+                {i === lugarDosPares && <BonusDaMateria pares={pares} />}
               </Fragment>
             ))}
           </div>

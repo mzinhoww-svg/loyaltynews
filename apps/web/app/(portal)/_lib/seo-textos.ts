@@ -34,6 +34,14 @@ export interface NomesDoPar { origem: string | null; destino: string }
 export const tituloDoPar = ({ origem, destino }: NomesDoPar): string =>
   origem ? `Transferir pontos ${origem} para ${destino}: bônus e histórico` : `Bônus de transferência para ${destino}: todos os parceiros`;
 
+/**
+ * `<title>` da página do par, com o termo que o leitor digita ("transferência bonificada"). O H1 e os links seguem com `tituloDoPar`.
+ */
+export const tituloDeBuscaDoPar = ({ origem, destino }: NomesDoPar): string => {
+  const base = origem ? `Transferência bonificada ${origem} para ${destino}` : `Transferência bonificada para ${destino} hoje`;
+  return primeiroQueCabe(origem ? [`${base}: bônus hoje e histórico`, `${base}: bônus hoje`, base] : [`${base}: todos os parceiros`, base]);
+};
+
 /** Mínimo de campanhas da própria origem para a página ter dado que as outras do mesmo destino não têm. */
 export const MIN_PROPRIAS = 3;
 /**
@@ -53,9 +61,9 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const ultima = d.campanhas.find((c) => c.situacao === 'encerrada') ?? null;
   const agora = vigente
-    ? `Há bônus de transferência ${rota} no ar${vigente.bonus !== null ? `: até ${pct(vigente.bonus)}` : ''}${vigente.ate ? `, válido até ${dia(vigente.ate)}` : ''}.`
-    : `Não há bônus de transferência ${rota} registrado no ar neste momento.`;
-  const agoraCurto = vigente ? agora : `Sem bônus de transferência ${rota} no ar neste momento.`;
+    ? `Há transferência bonificada ${rota} no ar${vigente.bonus !== null ? `: bônus de até ${pct(vigente.bonus)}` : ''}${vigente.ate ? `, válido até ${dia(vigente.ate)}` : ''}.`
+    : `Não há transferência bonificada ${rota} registrada no ar neste momento.`;
+  const agoraCurto = vigente ? agora : `Sem transferência bonificada ${rota} no ar neste momento.`;
   const anterior = ultima ? `${vigente ? 'A campanha anterior' : 'A última campanha'} foi registrada em ${dia(ultima.vistaEm)}${ultima.bonus !== null ? `, com até ${pct(ultima.bonus)}` : ''}${ultima.todosOsParceiros && n.origem ? ' para todos os parceiros' : ''}.` : null;
   const media = r && r.campanhas12m > 0
     ? r.campanhas12m === 1 ? `Em 12 meses foi registrada 1 campanha${r.maximo12m !== null ? `, com bônus de até ${pct(r.maximo12m)}` : ''}.`
@@ -64,6 +72,8 @@ export function textosDoPar(d: ParDetalhe, n: NomesDoPar): TextosDoPar {
   const junta = (...xs: (string | null)[]) => xs.filter(Boolean).join(' ');
   const perguntas = [
     { p: `Tem bônus ${rota} hoje?`, r: junta(agora, anterior) },
+    // só com campanha no ar: sem ela, o veredito repete a primeira resposta
+    ...(vigente && r && r.veredito.estado !== 'aprendendo' ? [{ p: `Vale a pena transferir ${rota} agora?`, r: r.veredito.frase }] : []),
     ...(media ? [{ p: `Qual é o bônus médio ${rota}?`, r: junta(media, r?.campanhasTotal && r.desde && r.mediaTotal != null ? `No histórico desde ${mesPorExtenso(r.desde)}, a média é de ${pct(r.mediaTotal)} em ${plural(r.campanhasTotal, 'campanha', 'campanhas')}.` : null) }] : []),
     ...(volta ? [{ p: 'Quando costuma voltar?', r: junta(volta, r?.diasDesdeUltima === 0 ? 'A mais recente começou hoje.' : r?.diasDesdeUltima != null ? `A mais recente começou há ${plural(r.diasDesdeUltima, 'dia', 'dias')}.` : null, 'É uma média do histórico, não uma promessa do programa.') }] : []),
   ];

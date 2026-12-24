@@ -9,6 +9,7 @@ import { Abertura, Colunas, TopoSecao } from '../../_components/secao/Secao';
 import { SeloPremium } from '../../_components/SeloPremium';
 import { BlocoPro, hrefPlanilhaPar } from './pro';
 import type { TextosDoPar } from '../../_lib/seo-textos';
+import type { VizinhosDoPar } from '../../_lib/pares-ligados';
 import { PerguntasDoPar } from '../transferencias/_components/PerguntasDoPar';
 import { AlertaPar, CalculadoraMilhas } from '../../_components/market-client';
 import { distanciaDaMedia, noArPorBonus } from '@/lib/ln/destaques';
@@ -49,7 +50,7 @@ function TabelaDoPar({ cs, rotulo }: { cs: ParDetalhe['campanhas']; rotulo: stri
   );
 }
 
-export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; textos: TextosDoPar | null }) {
+export function ParProposta({ p, d, textos, vizinhos }: { p: Proposta; d: ParDetalhe; textos: TextosDoPar | null; vizinhos: VizinhosDoPar }) {
   const r = d.resumo;
   const vigente = d.campanhas.find((c) => c.situacao !== 'encerrada') ?? null;
   const ultima = d.campanhas.find((c) => c.situacao === 'encerrada') ?? null;
@@ -137,6 +138,11 @@ export function ParProposta({ p, d, textos }: { p: Proposta; d: ParDetalhe; text
             </BlocoPro>
           </Secao>
           {textos ? <PerguntasDoPar perguntas={textos.perguntas} /> : null}
+          {vizinhos.pares.length || vizinhos.programas.length ? (
+            <Secao id="outras-transferencias" titulo="Outras transferências" sub={vizinhos.programas.length ? <>Todos os bônus de {vizinhos.programas.map((x, i) => <span key={x.id}>{i ? ' e de ' : ''}<Link href={comP(`/indicadores/programas/${x.id}`, p)}>{x.nome}</Link></span>)}.</> : undefined}>
+              {vizinhos.pares.length ? <ul className="sec-pares">{vizinhos.pares.map((x) => <LinhaDoPar key={x.chave} x={x} href={comP(`/indicadores/transferencias/${x.slug}`, p)} />)}</ul> : null}
+            </Secao>
+          ) : null}
         </div>
         {d.slug ? (
           <aside className="mkp-ferr" aria-label="Ferramentas do par">

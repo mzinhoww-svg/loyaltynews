@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { idCurtoDoSlug, slugEvento } from './agenda-slug';
-import { campanhasNoIndice, nomesDoPar, parIndexavel, textosDoPar, tituloCampanha, tituloDoPar, tituloSeo } from '../app/(portal)/_lib/seo-textos';
-import { MAX_LINKS_AUTOMATICOS, regrasDeLink } from '../app/(portal)/_lib/links-materia';
+import { campanhasNoIndice, nomesDoPar, parIndexavel, textosDoPar, tituloCampanha, tituloDeBuscaDoPar, tituloDoPar, tituloSeo } from '../app/(portal)/_lib/seo-textos';
+import { MAX_LINKS_AUTOMATICOS, regrasDeLink, regrasDoMercado } from '../app/(portal)/_lib/links-materia';
+import { falaDeTransferencia, lugarDepoisDoParagrafo, paresDaMateria, vizinhosDoPar } from '../app/(portal)/_lib/pares-ligados';
+import type { ParPublico } from '../app/api/_lib/campanhas-publicas';
 import { linkTerms } from '../app/(portal)/_lib/site-config';
 import { eventoLd } from '../app/(portal)/_lib/evento-ld';
 import { robotsDoFiltro } from '../app/(portal)/_lib/lista-vazia';
@@ -32,7 +34,7 @@ describe('textos do par', () => {
   it('com campanha no ar: bônus e prazo; a anterior é a última encerrada', () => {
     const d = par({ campanhas: [camp('2026-12-20T12:00:00Z', 90, { situacao: 'vigente', ate: '2026-12-23T12:00:00Z' }), camp('2026-12-01T12:00:00Z', 80)] });
     const t = textosDoPar(d, nomesDoPar(d));
-    expect(t.abertura).toContain('Há bônus de transferência de Livelo para Smiles no ar: até 90%, válido até 23/12/2026.');
+    expect(t.abertura).toContain('Há transferência bonificada de Livelo para Smiles no ar: bônus de até 90%, válido até 23/12/2026.');
     expect(t.perguntas[0]!.r).toContain('A campanha anterior foi registrada em 01/12/2026, com até 80%.');
   });
   it('sem dado, a frase some: nada de null, NaN ou travessão', () => {
@@ -127,4 +129,53 @@ describe('agenda: endereço legível', () => {
 it('filtro na URL fica fora do índice; sem filtro herda', () => {
   expect(robotsDoFiltro([undefined, '', []])).toEqual({});
   expect(robotsDoFiltro([undefined, 'x'])).toEqual({ robots: { index: false, follow: true } });
+});
+
+describe('transferência bonificada: título, perguntas e ligações', () => {
+  const p = (o: string | null, d: string, campanhas12m = 5, proprias = 5): ParPublico => ({
+    ...identidadeDoPar(`transfer_bonus|${o ?? '*'}|${d}`), slug: `${o ?? 'todos'}-${d}`, chave: `transfer_bonus|${o ?? '*'}|${d}`, tipo: 'transfer_bonus', campanhas12m, proprias,
+    veredito: { estado: 'media', frase: '', selo: '' }, minimoBonus12m: null, intervaloDias: null, diasDesdeUltima: null, mediaBonus12m: 70, maiorBonus12m: null, ultima: null, vigente: null, vigenteAte: null, proximoBonus30d: null,
+  });
+  const pares = [p(null, 'smiles', 20), p('livelo', 'smiles', 26), p('esfera', 'smiles', 24), p('itau', 'azul', 9), p('inter', 'azul', 8), p('nubank', 'smiles', 3, 1)];
+
+  it('o título traz o termo da busca e cabe em 65 letras', () => {
+    expect(tituloDeBuscaDoPar({ origem: 'Livelo', destino: 'Smiles' })).toBe('Transferência bonificada Livelo para Smiles: bônus hoje');
+    for (const n of [{ origem: 'Banco do Brasil', destino: 'LATAM Pass' }, { origem: null, destino: 'LATAM Pass' }]) expect(tituloDeBuscaDoPar(n).length).toBeLessThanOrEqual(65);
+  });
+  it('"vale a pena" só com campanha no ar e histórico para comparar', () => {
+    const noAr = par({ campanhas: [camp('2026-12-20T12:00:00Z', 90, { situacao: 'vigente' })], resumo: { ...resumo, veredito: { estado: 'bom', frase: 'Bom momento.', selo: '' } } });
+    const perguntas = (d: ParDetalhe) => textosDoPar(d, nomesDoPar(d)).perguntas.map((x) => x.p);
+    expect(perguntas(noAr)).toContain('Vale a pena transferir de Livelo para Smiles agora?');
+    expect(perguntas(par()).join()).not.toContain('Vale a pena');
+    expect(perguntas({ ...noAr, resumo: { ...noAr.resumo!, veredito: { estado: 'aprendendo', frase: 'x', selo: '' } } }).join()).not.toContain('Vale a pena');
+  });
+  it('a matéria leva aos pares que cita; sem origem, a "todos os parceiros"; fora do índice, nada', () => {
+    const slugs = (titulo: string, resumo: string) => paresDaMateria({ titulo, resumo }, pares).map((x) => x.slug);
+    expect(slugs('Smiles dá bônus', 'Vale para Livelo, Esfera e Nubank.')).toEqual(['livelo-smiles', 'esfera-smiles']);
+    expect(slugs('Smiles dá bônus', 'Vale na esfera de todos os bancos.')).toEqual(['todos-smiles']);
+    expect(slugs('Azul abre rota', 'O Itaú patrocina.')).toEqual([]);
+    expect(slugs('Azul Fidelidade bonifica pontos do Itaú', 'A Inter de Milão não conta.')).toEqual(['itau-azul']);
+  });
+  it('só fala de transferência quando as duas ideias estão na mesma frase', () => {
+    expect(falaDeTransferencia(['O bônus chega a 80% para quem transfere pontos.'])).toBe(true);
+    expect(falaDeTransferencia(['O clube dá bônus. O transfer do aeroporto é pago.'])).toBe(false);
+    expect(falaDeTransferencia(['O bônus não inclui transfer para o aeroporto.'])).toBe(false);
+  });
+  it('o quadro entra depois do 2º parágrafo', () => {
+    const b = (type: string) => ({ type });
+    expect(lugarDepoisDoParagrafo([b('paragraph'), b('heading'), b('paragraph'), b('paragraph')], 2)).toBe(2);
+    expect(lugarDepoisDoParagrafo([b('paragraph')], 2)).toBe(0);
+    expect(lugarDepoisDoParagrafo([b('quote')], 2)).toBe(-1);
+  });
+  it('a página do par aponta para outras origens do mesmo destino e para os dois programas', () => {
+    const v = vizinhosDoPar({ chave: 'transfer_bonus|livelo|smiles', slug: 'livelo-smiles' }, pares);
+    expect(v.pares.map((x) => x.slug)).toEqual(['todos-smiles', 'esfera-smiles']);
+    expect(v.programas.map((x) => x.id)).toEqual(['livelo', 'smiles']);
+    expect(vizinhosDoPar({ chave: 'x', slug: null }, pares)).toEqual({ pares: [], programas: [] });
+  });
+  it('termos do Market Data viram link uma vez por destino; a regra do Studio vence', () => {
+    const t = ['A transferência bonificada voltou. O bônus de transferência é de 80%.', 'O milheiro sai a R$ 16.'];
+    expect(regrasDoMercado(t, [])).toEqual([{ term: 'transferência bonificada', href: '/indicadores/transferencias' }, { term: 'milheiro', href: '/indicadores/milheiro' }]);
+    expect(regrasDoMercado(t, [{ term: 'milheiro', href: '/x' }, { term: 'y', href: '/indicadores/transferencias' }])).toEqual([]);
+  });
 });
