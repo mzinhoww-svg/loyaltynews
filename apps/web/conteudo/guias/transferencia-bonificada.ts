@@ -6,6 +6,7 @@ export const guia: Guia = {
   categoria: 'Transferir e ganhar bônus',
   titulo: 'Transferência bonificada: como funciona e quando vale a pena',
   descricao: 'O que é transferência bonificada, como calcular o custo da milha, qual bônus é bom para Azul, Smiles e LATAM Pass e os erros que fazem perder o bônus.',
+  destaque: { numero: '20 mil milhas', texto: 'é o que viram 10 mil pontos com 100% de bônus.' },
   publicarEm: '2026-12-24',
   resposta: 'Transferência bonificada é mover pontos de um banco ou programa, como Livelo e Esfera, para uma companhia aérea durante uma campanha que credita milhas extras. Com 100% de bônus, 10 mil pontos viram 20 mil milhas. Em 2026, a média foi de 112% para a Azul, 79% para a Smiles e 27,7% para a LATAM Pass.',
   corpo: `

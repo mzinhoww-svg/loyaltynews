@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Smiles, LATAM Pass ou Azul Fidelidade: qual programa de milhas escolher',
   tituloBusca: 'Smiles, LATAM Pass ou Azul: qual programa escolher',
   descricao: 'Compare Smiles, LATAM Pass e Azul Fidelidade em bônus, validade, categorias, preço do milheiro e regras de resgate e veja qual serve à sua rota.',
+  destaque: { numero: '112%', texto: 'de bônus médio em 2026 para a Azul, o maior entre as três.' },
   publicarEm: '2026-12-24',
   resposta: 'Escolha primeiro pela rota: o melhor programa é o da companhia que voa de onde você sai para onde você vai. Em seguida, compare o custo da milha. Em 2026 a Azul teve o maior bônus de transferência, com 112% em média, e o milheiro mais barato, perto de R$ 13. A Smiles tem a Conta Família, e a LATAM Pass renova a validade a cada voo.',
   corpo: `

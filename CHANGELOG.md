@@ -2,6 +2,13 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.3.1 (24/12/2026)
+
+- Guias e Estudos ganham a faixa de números das outras seções, e cada guia mostra o seu número na lista. No celular a lista fica mais curta.
+- Publicidade, Contato, Quem somos e as outras páginas institucionais começam na mesma margem do cabeçalho.
+- Guias e estudos usam a mesma coluna da matéria.
+- Páginas de bônus: a média não encosta mais no menor valor da régua.
+
 ## 2.3.0 (24/12/2026)
 
 Duas seções novas no portal, Guias e Estudos, sem migração de banco.

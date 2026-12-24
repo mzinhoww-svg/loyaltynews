@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Quando comprar pontos: o preço máximo a pagar e a hora certa',
   tituloBusca: 'Quando comprar pontos Livelo e Esfera: preço e hora certa',
   descricao: 'Comprar pontos compensa quando há resgate definido, desconto acima de 52% e bônus de transferência aberto. Veja como achar o seu preço máximo.',
+  destaque: { numero: '3 condições', texto: 'juntas: passagem escolhida, desconto na compra e bônus aberto.' },
   publicarEm: '2026-12-24',
   resposta: 'Compre pontos só com três condições juntas: uma passagem escolhida, desconto na compra e bônus de transferência aberto. O preço máximo é o valor que cada mil milhas rende na passagem, vezes um mais o bônus. Se as milhas rendem R$ 18 por mil e o bônus é de 100%, não pague mais de R$ 36 por mil pontos.',
   corpo: `

@@ -47,6 +47,14 @@ describe('guias e estudos', () => {
     for (const c of CATEGORIAS_GUIA) expect(GUIAS.some((g) => g.categoria === c), c).toBe(true);
   });
 
+  it('todo guia e estudo tem um número curto para a lista', () => {
+    for (const c of [...GUIAS, ...ESTUDOS]) {
+      expect(c.destaque.numero, c.slug).toMatch(/\d/);
+      expect(c.destaque.numero.length, c.slug).toBeLessThanOrEqual(14);
+      expect(c.destaque.texto.length, c.slug).toBeLessThanOrEqual(130);
+    }
+  });
+
   it('o calendário vira à meia-noite de São Paulo', () => {
     expect(noAr({ publicarEm: '2027-01-05' }, new Date('2027-01-05T02:59:00Z'))).toBe(false);
     expect(noAr({ publicarEm: '2027-01-05' }, new Date('2027-01-05T03:00:00Z'))).toBe(true);

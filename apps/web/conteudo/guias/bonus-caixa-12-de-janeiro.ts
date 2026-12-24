@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Bônus da Caixa em 12 de janeiro: como se preparar para o maior do ano',
   tituloBusca: 'Bônus Caixa 12 de janeiro de 2027: como se preparar',
   descricao: 'A Caixa abre em 12 de janeiro o maior bônus de transferência do ano, por um dia. Veja o que deixar pronto, como escolher o destino e o que conferir.',
+  destaque: { numero: '165%', texto: 'foi o bônus da Caixa em 12 de janeiro de 2026, por um dia.' },
   publicarEm: '2026-12-24',
   resposta: 'Nos últimos cinco anos, a Caixa abriu em 12 de janeiro um bônus de transferência igual à sua idade, por um dia: foi de 165% em 2026. A edição de 2027 ainda não foi anunciada; pelo padrão, seria de 166%. Para aproveitar, deixe prontos até o dia 11 o saldo no UAU Caixa, a conta no programa de destino e a passagem escolhida.',
   corpo: `

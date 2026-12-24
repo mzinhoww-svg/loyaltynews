@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Como juntar milhas do zero: seis caminhos, quanto cada um rende e um plano para o ano',
   tituloBusca: 'Como juntar milhas do zero: 6 formas e um plano para 2027',
   descricao: 'Como juntar milhas gastando o que você já gasta: cartão, lojas parceiras, voos, transferência com bônus, clube e compra. Com contas e plano de 12 meses.',
+  destaque: { numero: '28 mil', texto: 'pontos na Azul em um ano, com R$ 3 mil por mês no cartão e bônus médio.' },
   publicarEm: '2027-01-01',
   resposta: 'Para juntar milhas do zero, concentre os gastos em um cartão que pontua, compre em lojas parceiras pelo site do programa e só transfira os pontos com bônus. Com R$ 3 mil por mês em um cartão de 2 pontos por dólar, são cerca de 13 mil pontos no ano, que viram quase 28 mil na Azul com o bônus médio de 2026. Voar ajuda, mas é a menor parte.',
   corpo: `

@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Milhas e Imposto de Renda: quando declarar pontos, compras e vendas',
   tituloBusca: 'Milhas no Imposto de Renda: quando e como declarar',
   descricao: 'Quem só junta e usa milhas não paga imposto. Veja quando a compra entra em Bens e Direitos, como fica a venda e o limite mensal de R$ 35 mil.',
+  destaque: { numero: 'R$ 35 mil', texto: 'em vendas no mês é o limite de isenção do ganho de capital.' },
   publicarEm: '2026-12-24',
   resposta: 'Juntar milhas e trocá-las por passagens não gera imposto para a pessoa física. A venda pode gerar: o lucro é tratado como ganho de capital, com isenção quando as vendas do mês somam até R$ 35 mil. Acima disso, a alíquota começa em 15% sobre o ganho. Milhas compradas por mais de R$ 5 mil devem entrar em Bens e Direitos.',
   corpo: `

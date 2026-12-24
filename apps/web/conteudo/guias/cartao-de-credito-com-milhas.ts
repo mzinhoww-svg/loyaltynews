@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Cartão de crédito com milhas: como comparar pontos, anuidade e transferência',
   tituloBusca: 'Cartão de crédito com milhas: como escolher em 2026',
   descricao: 'Como escolher um cartão de crédito que acumula milhas: pontos por dólar, anuidade, validade, bônus de transferência e a conta que mostra se compensa.',
+  destaque: { numero: '1 a 5 pontos', texto: 'por dólar é o que rendem no Brasil os cartões que acompanhamos.' },
   publicarEm: '2026-12-24',
   resposta: 'Calcule quanto o cartão devolve por ano em reais: gasto anual em dólar, vezes os pontos por dólar, vezes o valor de mil pontos. Tire a anuidade que você paga de verdade. Se sobrar menos do que um cartão sem anuidade com cashback devolveria, ele não compensa. Entre os cartões que acompanhamos, a pontuação no Brasil vai de cerca de 1 a 5 pontos por dólar.',
   corpo: `

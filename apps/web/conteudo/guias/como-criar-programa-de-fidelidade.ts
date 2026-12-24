@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Como criar um programa de fidelidade: modelo, custo, regras e o que medir',
   tituloBusca: 'Como criar um programa de fidelidade: passo a passo',
   descricao: 'Passo a passo para criar um programa de fidelidade: escolher o modelo, calcular o custo do ponto, escrever o regulamento, cuidar dos dados e medir.',
+  destaque: { numero: '3 a 6 meses', texto: 'de teste com um grupo pequeno, antes de abrir para todos.' },
   publicarEm: '2026-12-24',
   resposta: 'Comece pelo comportamento que você quer mudar, e não pelo prêmio. Escolha o modelo (pontos, cashback, níveis ou assinatura), defina quanto da margem pode devolver, escreva um regulamento claro e teste com um grupo pequeno por três a seis meses. O programa funciona se quem participa compra mais do que clientes parecidos que ficaram de fora.',
   corpo: `

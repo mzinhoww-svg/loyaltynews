@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Clube Smiles, Clube LATAM Pass e Clube Azul: o que cada um libera e quando compensa',
   tituloBusca: 'Clube Smiles, LATAM Pass ou Azul: qual compensa em 2026',
   descricao: 'O que os clubes da Smiles, da LATAM Pass e da Azul liberam além das milhas: validade maior, conta família, nível automático e como fazer a conta.',
+  destaque: { numero: '10 anos', texto: 'ou mais é a validade das milhas para quem assina o Clube Smiles.' },
   publicarEm: '2026-12-24',
   resposta: 'Os clubes das companhias valem pelas regras que liberam, e não pelas milhas. O Clube Smiles estende a validade para 10 anos ou mais e abre a Conta Família. O Clube Azul dá nível automático: o de 10 mil pontos leva ao Safira e o de 20 mil ao Diamante. O Clube LATAM Pass soma 50% a mais no cartão com a marca da companhia.',
   corpo: `

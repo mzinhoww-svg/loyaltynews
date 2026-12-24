@@ -28,7 +28,11 @@ export interface Conteudo {
 }
 
 export const CATEGORIAS_GUIA = ['Transferir e ganhar bônus', 'Comprar e assinar', 'Usar sem perder', 'Regras, impostos e direitos', 'Para empresas'] as const;
-export interface Guia extends Conteudo { categoria: (typeof CATEGORIAS_GUIA)[number] }
+export interface Guia extends Conteudo {
+  categoria: (typeof CATEGORIAS_GUIA)[number];
+  /** O número do guia na lista. Tem de estar no texto do guia. */
+  destaque: { numero: string; texto: string };
+}
 
 export interface Estudo extends Conteudo {
   /** O número do estudo na lista e no alto da página. */

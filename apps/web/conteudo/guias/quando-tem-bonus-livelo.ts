@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Quando tem bônus na Livelo: o ritmo das campanhas para Azul, Smiles e LATAM Pass',
   tituloBusca: 'Quando tem bônus na Livelo para Azul, Smiles e LATAM Pass',
   descricao: 'Veja o bônus da Livelo de hoje e de quanto em quanto tempo ele aparece: perto de uma vez por mês para a Azul e a cada 50 dias para Smiles e LATAM Pass.',
+  destaque: { numero: '1 por mês', texto: 'é o ritmo comum do bônus da Livelo para a Azul.' },
   publicarEm: '2026-12-24',
   resposta: 'A Livelo costuma abrir bônus para o Azul Fidelidade perto de uma vez por mês, entre 100% e 120%. Para a Smiles e a LATAM Pass, o intervalo comum é de 50 dias, com cerca de 80% e 25%. Contando também as campanhas que a companhia abre para todos os bancos, a espera cai para cerca de duas semanas.',
   corpo: `
