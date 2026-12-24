@@ -35,6 +35,10 @@ describe('formato e tamanho na linha do item (11/12/2026)', () => {
     expect(line({ articleId: 'art_4', sourceId: 'mock', status: 'aprovado', publication: 'published', correcoes: 2, url: 'https://x.test/n' }))
       .toBe('[workers] fábrica autônoma: art_4 fonte=mock status=aprovado publicação=published correcoes=2 url=https://x.test/n');
   });
+  it('mostra quando a redação voltou para retirar número sem fonte (24/12/2026)', () => {
+    expect(line({ articleId: 'art_5', sourceId: 'mock', status: 'aprovado', publication: 'published', numeroRetirado: true, url: 'https://x.test/n' }))
+      .toBe('[workers] fábrica autônoma: art_5 fonte=mock status=aprovado publicação=published numero_retirado=sim url=https://x.test/n');
+  });
   it('sem rascunho, a linha fica como antes', () => {
     expect(line({ articleId: 'art_3', sourceId: 'mock', status: 'bloqueado', publication: 'not_attempted', code: 'bloqueio:unanchored' }))
       .toBe('[workers] fábrica autônoma: art_3 fonte=mock status=bloqueado publicação=not_attempted código=bloqueio:unanchored');

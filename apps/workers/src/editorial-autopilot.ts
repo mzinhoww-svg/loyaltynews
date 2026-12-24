@@ -97,6 +97,12 @@ export function claimDetail(findings: ReadonlyArray<{ code: string; message: str
   return cont.size ? ` achados=[${[...cont].map(([k, n]) => `${k}:${n}`).join(';')}]` : '';
 }
 
+/** O que a publicação precisa saber da matéria que saiu da Fábrica; `stages` e `numeroRetirado` dizem se ela foi corrigida. */
+type Candidata = { articleId: string; sourceId: string; status: string; stages?: readonly string[]; numeroRetirado?: boolean };
+/** Até 24/12/2026 os estágios se perdiam aqui, e a linha do log nunca mostrava que uma matéria tinha sido corrigida. */
+const candidata = (a: Candidata): Candidata =>
+  ({ articleId: a.articleId, sourceId: a.sourceId, status: a.status, ...(a.stages ? { stages: a.stages } : {}), ...(a.numeroRetirado ? { numeroRetirado: true } : {}) });
+
 export function editorDetail(findings: ReadonlyArray<{ code: string; message: string }> | undefined): string {
   const parts = (findings ?? []).filter((f) => f.code === 'editor_rejected' && f.message.trim())
     .slice(0, 2)
@@ -263,7 +269,7 @@ export interface AutopilotTickReport {
   ran: boolean;
   skipped?: 'paused' | 'locked' | 'daily_cap' | 'portal_flag_off' | 'not_configured' | 'no_provider' | 'bad_model_config' | 'no_independent_provider' | 'busy';
   detail?: string;
-  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number; fontes?: number; /** vezes que a revisão devolveu a matéria para corrigir o texto */ correcoes?: number }>;
+  articles: Array<{ articleId: string; sourceId: string; status: string; publication: PublishRow['outcome'] | 'not_attempted'; code?: string; url?: string; origin?: string; formato?: string; palavras?: number; palavrasFonte?: number; fontes?: number; /** vezes que a revisão devolveu a matéria para corrigir o texto */ correcoes?: number; /** a redação voltou para retirar número que a fonte não tem */ numeroRetirado?: boolean }>;
   haltedBy?: string | null;
 }
 
@@ -522,16 +528,17 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
     /** Matérias já tratadas pelo caminho rápido (publicadas assim que aprovadas, durante a rodada). */
     const handled = new Set<string>();
     let publishHalted = false;
-    const handle = async (c: { articleId: string; sourceId: string; status: string; stages?: readonly string[] }): Promise<void> => {
+    const handle = async (c: Candidata): Promise<void> => {
       handled.add(c.articleId);
       if (comAcervo.has(c.articleId)) return; // o lote do acervo está com ela e publica
       comFabrica.add(c.articleId);
       try { await tratar(c); } finally { comFabrica.delete(c.articleId); }
     };
-    const tratar = async (c: { articleId: string; sourceId: string; status: string; stages?: readonly string[] }): Promise<void> => {
+    const tratar = async (c: Candidata): Promise<void> => {
       const row: AutopilotTickReport['articles'][number] = { articleId: c.articleId, sourceId: c.sourceId, status: c.status, publication: 'not_attempted' };
       const correcoes = (c.stages ?? []).filter((s) => s === 'review').length - 1;
       if (correcoes > 0) row.correcoes = correcoes;
+      if (c.numeroRetirado) row.numeroRetirado = true;
       report.articles.push(row);
       const rec = await store.getArticle(c.articleId);
       // formato e tamanho (contagens, nunca texto): mostra no log se os formatos por tamanho estão agindo
@@ -578,7 +585,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       try { await handle({ articleId, sourceId: '-', status: 'aprovado' }); } catch (e) { handled.delete(articleId); log(`[workers] fábrica autônoma: publicação da pendente falhou para ${articleId}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     // 2) novas matérias, dentro do teto do dia
-    const fresh: Array<{ articleId: string; sourceId: string; status: string }> = [];
+    const fresh: Candidata[] = [];
     if (remaining > 0) {
       let comp: Composition = {};
       if (!o.modelGateway) {
@@ -625,7 +632,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
             onArticle: async (a) => {
               if (a.status !== 'aprovado') return;
               await recordSafely(APPROVED_ACTION, a.articleId, `fonte ${a.sourceId}`);
-              try { await handle({ articleId: a.articleId, sourceId: a.sourceId, status: a.status }); } catch (e) { handled.delete(a.articleId); log(`[workers] fábrica autônoma: publicação imediata falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
+              try { await handle(candidata(a)); } catch (e) { handled.delete(a.articleId); log(`[workers] fábrica autônoma: publicação imediata falhou para ${a.articleId}: ${e instanceof Error ? e.message : String(e)}`); }
             },
           },
           ...(anthropic ? { anthropic } : { modelGateway: o.modelGateway!, persistentLedger: true }),
@@ -640,7 +647,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
         if (retomar.length) log(`[workers] fábrica autônoma: ${fr.articles.filter((x) => x.retomada).length} de ${retomar.length} recuperada(s) da reavaliação voltaram à Fábrica`);
         for (const a of fr.articles) {
           await store.appendAudit({ at: now().toISOString(), userId: null, action: a.stages.length ? AUTOPILOT_ARTICLE_ACTION : AUTOPILOT_PREMODEL_ACTION, target: a.articleId, detail: `${a.status}; fonte ${a.sourceId}` });
-          fresh.push({ articleId: a.articleId, sourceId: a.sourceId, status: a.status });
+          fresh.push(candidata(a));
         }
         if (fr.haltedBy) log(`[workers] fábrica autônoma: rodada interrompida pelo pipeline: ${fr.haltedBy}`);
         if (o.hooks?.onDuplicates && fr.duplicates?.length) {
@@ -663,7 +670,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
       report.skipped = 'daily_cap';
       log(`[workers] fábrica autônoma: teto diário atingido (publicadas ${published.count}/${cfg.maxDaily}, tentativas ${attempts.count}/${cfg.maxDailyAttempts}); nada novo redigido`);
     }
-    const candidates = [...pending.map((articleId) => ({ articleId, sourceId: '-', status: 'aprovado' })), ...fresh];
+    const candidates: Candidata[] = [...pending.map((articleId) => ({ articleId, sourceId: '-', status: 'aprovado' })), ...fresh];
     for (const c of candidates) {
       if (handled.has(c.articleId)) continue;
       if (publishHalted) break;
@@ -788,4 +795,4 @@ const contarPalavras = (t: string): number => t.split(/\s+/).filter(Boolean).len
 
 /** Uma linha por matéria, sem texto da matéria: id, fonte, status editorial, resultado da publicação. */
 export const line = (r: AutopilotTickReport['articles'][number]): string =>
-  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.fontes !== undefined ? ` fontes=${r.fontes}` : ''}${r.correcoes ? ` correcoes=${r.correcoes}` : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;
+  `[workers] fábrica autônoma: ${r.articleId} fonte=${r.sourceId} status=${r.status} publicação=${r.publication}${r.formato ? ` formato=${r.formato}` : ''}${r.palavras !== undefined ? ` palavras=${r.palavras}` : ''}${r.palavrasFonte !== undefined ? ` palavras_fonte=${r.palavrasFonte}` : ''}${r.fontes !== undefined ? ` fontes=${r.fontes}` : ''}${r.correcoes ? ` correcoes=${r.correcoes}` : ''}${r.numeroRetirado ? ' numero_retirado=sim' : ''}${r.code ? ` código=${r.code}` : ''}${r.url ? ` url=${r.url}` : ''}${r.origin ?? ''}`;

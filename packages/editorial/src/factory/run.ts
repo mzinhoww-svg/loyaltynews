@@ -78,6 +78,8 @@ export interface ArticleRunReport {
   anchors?: string[];
   /** Matéria barrada antes e devolvida à Fábrica por decisão humana na fila de reavaliação (17/12/2026). */
   retomada?: boolean;
+  /** A redação voltou uma vez para retirar número que a fonte não tem (24/12/2026). */
+  numeroRetirado?: boolean;
   /** Itens de outras fontes sobre o mesmo assunto que entraram nesta matéria (11/12/2026): ids e fontes. */
   juntos?: Array<{ articleId: string; sourceId: string }>;
 }
@@ -175,6 +177,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     const persisting = async (spec: Parameters<typeof processor>[0]) => {
       const out = await processor(spec);
       row.stages.push(spec.stage);
+      if (spec.data.metricRevised) row.numeroRetirado = true;
       const rec = await applyOutcome(deps.store, spec.data, out, now().toISOString());
       row.status = rec.status;
       if (out.kind === 'blocked') {
@@ -217,6 +220,7 @@ export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): 
     const persisting = async (spec: Parameters<typeof processor>[0]) => {
       const out = await processor(spec);
       row.stages.push(spec.stage);
+      if (spec.data.metricRevised) row.numeroRetirado = true;
       const rec = await applyOutcome(deps.store, spec.data, out, now().toISOString());
       row.status = rec.status;
       if (out.kind === 'blocked') {
