@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Glossário de fidelidade: 43 termos de pontos, milhas e programas explicados',
   tituloBusca: 'Glossário de fidelidade: termos de pontos e milhas',
   descricao: 'O que significam milheiro, paridade, breakage, coalizão, pontos qualificáveis, transferência bonificada e outros termos de programas de fidelidade.',
+  destaque: { numero: '43 termos', texto: 'do setor, com exemplo em cada um.' },
   publicarEm: '2027-01-07',
   resposta: 'Ponto é a moeda de um programa de fidelidade, e milha é o nome dado a ela pelas companhias aéreas. Milheiro é o preço de mil unidades. Paridade é quantos pontos valem uma milha, e bônus é o extra dado em uma campanha. Breakage é a parte dos pontos que vence sem uso. Este glossário explica esses e outros termos com exemplos.',
   corpo: `

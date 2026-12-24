@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Salas VIP em Congonhas e Guarulhos: quais são, quanto custam e que cartões dão acesso',
   tituloBusca: 'Sala VIP em Congonhas e Guarulhos: cartões e preços',
   descricao: 'As salas VIP de Congonhas e Guarulhos por terminal: preço da entrada avulsa, horário, cartões que dão acesso e o que muda nas regras em 2027.',
+  destaque: { numero: '31 salas', texto: 'VIP: 6 em Congonhas e 25 em Guarulhos.' },
   publicarEm: '2026-12-29',
   resposta: 'Congonhas tem 6 salas VIP e Guarulhos, 25. Sem cartão, a entrada avulsa custa de R$ 130 por uma hora a R$ 320 por três. Com cartão, o acesso vem de quatro caminhos: sala do próprio banco, Priority Pass, LoungeKey ou Visa Airport Companion. A quantidade de visitas grátis depende do banco, e vários passaram a exigir gasto mínimo.',
   corpo: `

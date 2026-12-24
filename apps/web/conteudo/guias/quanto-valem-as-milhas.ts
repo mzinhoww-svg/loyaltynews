@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Quanto valem as milhas: a conta que mostra se o resgate compensa',
   tituloBusca: 'Quanto valem as milhas: como calcular e quando usar',
   descricao: 'Aprenda a calcular quanto valem as suas milhas em cada resgate, compare com o milheiro de hoje da Livelo, Smiles e Azul e use a calculadora.',
+  destaque: { numero: 'R$ 15,47', texto: 'era a mediana de mil milhas Smiles em dezembro de 2026.' },
   publicarEm: '2026-12-24',
   resposta: 'Uma milha não tem preço fixo: ela vale o que você deixa de pagar em dinheiro. Pegue o preço da passagem em reais, tire as taxas que pagaria do mesmo jeito, divida pelas milhas pedidas e multiplique por mil. Se o resultado passa do preço do milheiro, o resgate compensa. Em dezembro de 2026, a mediana era de R$ 15,47 na Smiles e R$ 13,28 na Azul.',
   corpo: `

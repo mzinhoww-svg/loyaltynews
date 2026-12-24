@@ -6,6 +6,7 @@ export const guia: Guia = {
   categoria: 'Comprar e assinar',
   titulo: 'Clube Livelo vale a pena? A conta dos três planos em 2026',
   descricao: 'Clube Livelo Essencial, Especial e Premium: preço por mil pontos, comparação com a compra em promoção e para quem cada plano compensa.',
+  destaque: { numero: 'R$ 39,90', texto: 'é o menor custo de mil pontos no clube. Em promoção, saem por R$ 24,55.' },
   publicarEm: '2026-12-24',
   resposta: 'Só pelos pontos, não: o Clube Livelo sai entre R$ 39,90 e R$ 47,41 por mil pontos, enquanto a compra em promoção tinha mediana de R$ 24,55 em dezembro de 2026. Ele compensa para quem usa os benefícios: saldo que não vence, desconto maior na compra e bônus maior nas transferências. Quem transfere uma ou duas vezes por ano dificilmente recupera a mensalidade.',
   corpo: `

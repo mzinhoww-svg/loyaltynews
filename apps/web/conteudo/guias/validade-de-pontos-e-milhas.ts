@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Quando os pontos e as milhas expiram: a validade em cada programa',
   tituloBusca: 'Pontos Livelo e milhas Smiles e LATAM expiram? Veja a validade',
   descricao: 'Quando vencem os pontos da Livelo, Smiles, LATAM Pass, Azul, Esfera, Inter, Caixa, ALL e outros, o que renova o prazo e o que fazer com saldo a vencer.',
+  destaque: { numero: '36 meses', texto: 'valem as milhas na categoria básica da Smiles e da LATAM Pass.' },
   publicarEm: '2026-12-24',
   resposta: 'Na Smiles e na LATAM Pass, as milhas valem 36 meses na categoria básica. Na Azul, o prazo depende do nível, com 3 anos no Topázio. Na Livelo, em geral são 24 meses. No Inter Loop são 6 meses, com renovação a cada novo ponto. C6 Átomos e Nubank Ultravioleta não vencem. Assinar um clube costuma estender o prazo.',
   corpo: `

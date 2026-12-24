@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Livelo ou Esfera: qual programa de pontos compensa mais em 2026',
   tituloBusca: 'Livelo ou Esfera: qual compensa mais em 2026',
   descricao: 'Livelo e Esfera comparadas em bônus de transferência, preço dos pontos, validade, clube e parceiros, com dados de 2026 e um jeito simples de escolher.',
+  destaque: { numero: '80% ou 72%', texto: 'de bônus médio para a Smiles: Livelo na frente da Esfera em 2026.' },
   publicarEm: '2026-12-24',
   resposta: 'Para transferir à Azul, as duas empatam: 114,9% de bônus médio na Livelo e 114,8% na Esfera em 2026. Para a Smiles, a Livelo ganha, com 80% contra 72%. A Livelo também faz mais promoções de compra. A Esfera leva vantagem na validade para assinantes e em parceiros internacionais. Na prática, quem decide é o seu cartão.',
   corpo: `

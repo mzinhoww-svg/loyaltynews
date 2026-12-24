@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Exemplos de programas de fidelidade no Brasil, por setor, e o que copiar de cada um',
   tituloBusca: 'Exemplos de programas de fidelidade no Brasil por setor',
   descricao: 'Exemplos reais de programas de fidelidade no Brasil: postos, bancos, companhias aéreas, hotéis e cashback. Regras, validade e a lição de cada modelo.',
+  destaque: { numero: '10 programas', texto: 'de postos, bancos, aviação, hotéis e cashback.' },
   publicarEm: '2026-12-24',
   resposta: 'Os exemplos mais claros no Brasil são Premmia, KMV e Shell Box nos postos; Livelo e Esfera nos bancos; Smiles, LATAM Pass e Azul Fidelidade na aviação; ALL Accor nos hotéis; e Méliuz no cashback. Cada um resolve um problema diferente. O que vale copiar não é o prêmio, mas o comportamento que a regra incentiva.',
   corpo: `

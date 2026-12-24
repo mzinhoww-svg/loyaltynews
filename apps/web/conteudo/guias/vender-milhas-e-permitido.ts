@@ -6,6 +6,7 @@ export const guia: Guia = {
   titulo: 'Vender milhas é permitido? O que dizem os regulamentos, a Justiça e o projeto de lei',
   tituloBusca: 'Vender milhas é permitido? O que diz a Justiça em 2026',
   descricao: 'Vender milhas não é crime, mas os programas podem proibir e bloquear a conta. Veja a decisão do STJ, o PL 3083/2026 e os riscos antes de vender.',
+  destaque: { numero: '2024', texto: 'foi o ano em que o STJ validou a regra que proíbe a venda.' },
   publicarEm: '2026-12-24',
   resposta: 'Vender milhas não é crime, mas os programas podem proibir a prática no regulamento, e o STJ considerou essa cláusula válida em 2024. Quem vende corre o risco de ter a conta bloqueada e passagens canceladas. Um projeto aprovado pela Câmara em agosto de 2026 limita a proibição, mas aguarda análise do Senado e ainda não vale.',
   corpo: `

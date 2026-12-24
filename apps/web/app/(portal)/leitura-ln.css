@@ -141,7 +141,7 @@
 }
 
 /* ------------------------------ Institucionais ------------------------------ */
-.ln-root.pt[data-estilo='ln'] .lt-doc { padding-top: 0; }
+.ln-root.pt[data-estilo='ln'] .lt-doc { width: 100%; max-width: none; margin-inline: 0; padding-top: 0; }
 .ln-root.pt[data-estilo='ln'] .lt-doc h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
 .ln-root.pt[data-estilo='ln'] .lt-doc .ln-breadcrumb { margin-bottom: 0; }
 .lt-doc__corpo { min-width: 0; }
@@ -170,7 +170,12 @@
   .ln-root.pt[data-estilo='ln'] .lt-indice a:focus-visible { outline-offset: -3px; }
 }
 @media (min-width: 1024px) {
-  .ln-root.pt[data-estilo='ln'] .lt-doc--indice { display: grid; grid-template-columns: minmax(0, 45rem) 280px; column-gap: 64px; align-content: start; max-width: calc(45rem + 64px + 280px); }
+  .ln-root.pt[data-estilo='ln'] .lt-doc--indice { display: grid; grid-template-columns: minmax(0, 45rem) 300px; column-gap: 64px; justify-content: space-between; align-content: start; }
+  /* Páginas curtas, sem índice: título da parte à esquerda e texto ao lado, como as Regras na ficha do programa. */
+  .lt-doc:not(.lt-doc--indice) .lt-doc__corpo > section { display: grid; grid-template-columns: 240px minmax(0, 45rem); column-gap: 64px; }
+  .lt-doc:not(.lt-doc--indice) .lt-doc__corpo > section > h2 { grid-row: 1 / span 20; }
+  .lt-doc:not(.lt-doc--indice) .lt-doc__corpo > section > :not(h2) { grid-column: 2; }
+  .lt-doc:not(.lt-doc--indice) .lt-doc__acoes { padding-left: 304px; }
   .lt-doc--indice > :is(.pt-pagehead, .lt-doc__corpo) { grid-column: 1; }
   .lt-indice { grid-column: 2; grid-row: 1 / span 9; align-self: start; position: sticky; top: 16px; margin-top: 64px; padding-top: 10px; border-top: 2px solid var(--tinta-1); }
   .lt-indice ol { margin-top: 6px; }

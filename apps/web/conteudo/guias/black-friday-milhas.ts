@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Black Friday de milhas: o que vale a pena e o que é só anúncio',
   tituloBusca: 'Black Friday de milhas: o que vale a pena de verdade',
   descricao: 'O que conferir na Black Friday de milhas: bônus de transferência, compra de pontos, clubes e resgates, com a régua de 2026 para saber se a oferta é boa.',
+  destaque: { numero: '112%', texto: 'é a média do ano para a Azul. Oferta de novembro só é boa acima dela.' },
   publicarEm: '2026-12-24',
   resposta: 'Na Black Friday de milhas, as melhores ofertas são as de adesão a clubes, as de resgate com desconto e o bônus de transferência para a Smiles. Compra de pontos costuma ficar igual à de outros meses. Uma oferta é boa quando passa da média do ano: em 2026, 112% para a Azul, 79% para a Smiles, 28% para a LATAM Pass e 55% de desconto na Livelo.',
   corpo: `

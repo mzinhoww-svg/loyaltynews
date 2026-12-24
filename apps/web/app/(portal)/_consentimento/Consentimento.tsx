@@ -105,7 +105,7 @@ export function ConsentimentoCookies({ producao }: { producao: boolean }) {
 /** Link "Preferências de cookies": reabre o banner para mudar ou revogar a escolha. */
 export function LinkPreferenciasCookies() {
   return (
-    <button type="button" className="pt-more" style={{ background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}
+    <button type="button" className="pt-more" style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}
       onClick={() => window.dispatchEvent(new Event('ln-preferencias-cookies'))} data-testid="preferencias-cookies">
       Preferências de cookies
     </button>

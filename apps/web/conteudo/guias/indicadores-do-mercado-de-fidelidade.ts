@@ -7,6 +7,7 @@ export const guia: Guia = {
   titulo: 'Mercado de fidelidade no Brasil: faturamento, pontos emitidos e resgates em 2026',
   tituloBusca: 'Mercado de fidelidade no Brasil em 2026: os números',
   descricao: 'Os números do mercado de fidelização em 2026: R$ 6,6 bilhões no segundo trimestre, 317,9 milhões de cadastros e só 10,3% dos pontos perdidos.',
+  destaque: { numero: 'R$ 6,6 bi', texto: 'faturaram as empresas da ABEMF no segundo trimestre de 2026.' },
   publicarEm: '2026-12-24',
   resposta: 'No segundo trimestre de 2026, as empresas da associação do setor, a ABEMF, faturaram R$ 6,6 bilhões, 12,6% a mais que um ano antes. Foram emitidos 292,7 bilhões de pontos e resgatados 248,5 bilhões, com 317,9 milhões de cadastros. A parcela de pontos que venceu sem uso caiu para 10,3%, a menor já registrada.',
   corpo: `

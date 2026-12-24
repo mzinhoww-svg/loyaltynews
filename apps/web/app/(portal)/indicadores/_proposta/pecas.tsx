@@ -86,7 +86,7 @@ export function ReguaMini({ min, media, max, atual, rotulo = true }: { min: numb
       </div>
       {rotulo ? (
         <div className="mkp-regua__rot" aria-hidden="true">
-          <span>{num(min)}%</span><span className="mkp-regua__rot-media" style={{ left: `clamp(25%, ${pos(media)}, 75%)` }}>média {num(media)}%</span><span>{num(max)}%</span>
+          <span>{num(min)}%</span><span className="mkp-regua__rot-media" style={{ left: `clamp(32%, ${pos(media)}, 68%)` }}>média {num(media)}%</span><span>{num(max)}%</span>
         </div>
       ) : null}
     </figure>
