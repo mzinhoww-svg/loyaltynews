@@ -464,6 +464,23 @@ test('segunda recusa por afirmação sem fonte (ou sem dizer o tipo) descarta, c
   }
 });
 
+test('recusa só por proximidade com a fonte (DP-129): duas reescritas e a matéria segue', async () => {
+  const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', { approve: false, issues: ['paráfrase colada à fonte'], soTexto: true, soCopia: true }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
+  assert.equal(draftsDe(gw).length, 3);
+});
+
+test('proximidade com a fonte esgotada não salva afirmação sem base na última revisão', async () => {
+  let rv = 0;
+  const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', ++rv <= 2
+    ? { approve: false, issues: ['paráfrase colada à fonte'], soTexto: true, soCopia: true }
+    : { approve: false, issues: ['invenção de fato'], soTexto: false, soCopia: false }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 0);
+  assert.equal(draftsDe(gw).length, 3);
+});
+
 test('correção pós-revisão que escorrega no tom (exclamação no título) é corrigida, não descartada', async () => {
   let rv = 0; let dr = 0;
   const gw = new MockGateway(ev.id, {

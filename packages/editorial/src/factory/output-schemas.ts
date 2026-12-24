@@ -24,7 +24,7 @@ const SCHEMAS: Record<TaskClass, z.ZodObject<z.ZodRawShape>> = {
     imageCandidate: z.object({ url: str, credit: z.string().optional(), creditLink: z.string().optional(), alt: z.string().optional() }).optional(),
   }),
   factcheck: z.object({ verdicts: z.array(z.object({ claimId: str, verdict: z.enum(['pass', 'fail', 'inconclusive']) })).min(1) }),
-  review: z.object({ approve: z.boolean(), issues: z.array(z.string()).optional(), soTexto: z.boolean().optional() }),
+  review: z.object({ approve: z.boolean(), issues: z.array(z.string()).optional(), soTexto: z.boolean().optional(), soCopia: z.boolean().optional() }),
   social_pack: z.object({ linkedin: str.max(1200), instagram: z.string().optional() }),
   roles: z.object({ mentions: z.array(z.object({
     personName: str, orgName: str, title: str, kind: z.enum(['present', 'left']), announced: z.boolean().optional(),

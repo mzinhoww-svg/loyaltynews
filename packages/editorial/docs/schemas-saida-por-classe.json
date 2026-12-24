@@ -225,6 +225,9 @@
       },
       "soTexto": {
         "type": "boolean"
+      },
+      "soCopia": {
+        "type": "boolean"
       }
     },
     "required": [
