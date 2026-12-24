@@ -1,0 +1,82 @@
+[
+  {
+    "id": "01-km-de-vantagens",
+    "foto": "ipi2",
+    "posicao": "50% 45%",
+    "credito": "Divulgação/Ipiranga",
+    "empresa": "KM DE VANTAGENS",
+    "chamada": "De 21 para 40 milhões de participantes: o programa de posto que virou gigante"
+  },
+  {
+    "id": "02-accor-all",
+    "foto": "a_908f54",
+    "posicao": "50% 12%",
+    "credito": "Divulgação/Accor",
+    "empresa": "ACCOR ALL",
+    "chamada": "De 45 milhões a 126 milhões de membros: o programa da Accor quase triplicou"
+  },
+  {
+    "id": "03-smiles",
+    "foto": "smi",
+    "posicao": "30% 55%",
+    "credito": "Gabriel Melo/Aeroflap",
+    "empresa": "SMILES",
+    "chamada": "Smiles captou R$ 1,1 bi na Bolsa, saiu dela em 2021 e já fatura R$ 5,3 bi por ano"
+  },
+  {
+    "id": "04-livelo",
+    "foto": "liv",
+    "posicao": "50% 40%",
+    "credito": "Livelo/Divulgação",
+    "empresa": "LIVELO",
+    "chamada": "De dois bancos a 60 milhões de clientes: Livelo fatura R$ 6,5 bi e mira R$ 11 bi"
+  },
+  {
+    "id": "05-picpay",
+    "foto": "picc.png",
+    "posicao": "50% 40%",
+    "credito": "Vanja Savic/Nasdaq, Inc.",
+    "empresa": "PICPAY",
+    "chamada": "De carteira digital em Vitória à Nasdaq: PicPay já faz R$ 4,7 bi de receita por trimestre"
+  },
+  {
+    "id": "06-latam-pass",
+    "foto": "lat2",
+    "posicao": "18% 50%",
+    "credito": "Divulgação/LATAM",
+    "empresa": "LATAM PASS",
+    "chamada": "LATAM pôs R$ 1,2 bi para reaver a Multiplus; hoje, membros geram 67% da receita de passageiros"
+  },
+  {
+    "id": "07-dotz",
+    "foto": "dotz",
+    "posicao": "50% 40%",
+    "credito": "Cauê Diniz/B3/Divulgação",
+    "empresa": "DOTZ",
+    "chamada": "De R$ 1,75 bi a R$ 69 mi: a Dotz encolheu na Bolsa e voltou a dar lucro"
+  },
+  {
+    "id": "08-azul-fidelidade",
+    "foto": "azu2",
+    "posicao": "70% 50%",
+    "credito": "Divulgação/Azul/João Camini",
+    "empresa": "AZUL FIDELIDADE",
+    "chamada": "Azul Fidelidade fatura R$ 3,6 bi por ano sem contar a própria Azul"
+  },
+  {
+    "id": "09-meliuz",
+    "foto": "mel",
+    "posicao": "50% 45%",
+    "credito": "Divulgação/Méliuz",
+    "empresa": "MÉLIUZ",
+    "chamada": "R$ 460 mi de receita, 56 milhões de contas e 526 bitcoins no caixa"
+  },
+  {
+    "id": "10-esfera",
+    "foto": "san",
+    "posicao": "40% 50%",
+    "credito": "Divulgação/Santander",
+    "empresa": "ESFERA",
+    "chamada": "De zero a R$ 2,3 bi de receita em seis anos: Esfera lucra R$ 862 mi"
+  }
+]
