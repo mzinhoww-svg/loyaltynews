@@ -62,7 +62,7 @@ test('rascunho bloqueado por número fora da evidência: NÃO cria checagem nem 
     draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: 'O programa cresceu 87% em 2026, segundo a fonte.' })),
   });
   const r = await run(deps(gw), baseJob());
-  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft']);
   const b = r.blockedList[0]!;
   assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
   assert.ok(b.blocked.blockers.includes('unsupported_claim'));
@@ -322,16 +322,41 @@ test('reescrita guiada (DP-129): a 3ª redação ainda copia → sem 4ª chamada
   assert.equal(gw.requests.filter((x) => x.taskClass === 'factcheck').length, 1);
 });
 
-test('reescrita guiada: achado não revisável (número fora da fonte) junto da cópia bloqueia JÁ, sem 2ª chamada, só pelo achado não revisável (DP-129)', async () => {
+test('número fora da fonte (24/12/2026): a redação volta UMA vez, com o texto anterior, para retirá-lo e segue para a checagem', async () => {
+  let n = 0;
+  const comNumero = () => goodDraftOutput(ev.id, { body: `${(goodDraftOutput(ev.id) as { body: string }).body} O programa cresceu 87% em 2026.` });
+  const gw = new MockGateway(ev.id, { draft: () => mockOk('deepseek', ++n === 1 ? comNumero() : goodDraftOutput(ev.id)) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.blockedList.length, 0, JSON.stringify(r.blockedList));
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft', 'factcheck', 'review']);
+  const [, volta] = gw.requests.filter((x) => x.taskClass === 'draft');
+  const fb = feedbackOf(volta!);
+  assert.ok(fb.some((f) => f.code === 'unsupported_metric' && f.message.includes('87')), 'o feedback diz qual número sai');
+  assert.ok(fb.some((f) => /retire cada número/.test(f.message)));
+  assert.match((volta!.input as { rascunhoAnterior: { corpo: string } }).rascunhoAnterior.corpo, /87%/);
+  const out = r.done[0]!;
+  assert.ok(out.kind === 'done' && !out.data.draft!.body.includes('87%'));
+});
+
+test('número fora da fonte que continua no texto depois da volta: bloqueia, sem 3ª chamada nem checagem', async () => {
   const gw = new MockGateway(ev.id, {
     draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: `${COPIED} O programa cresceu 87% em 2026.` })),
   });
   const r = await run(deps(gw), baseJob());
-  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 2);
   const b = r.blockedList[0]!;
   assert.ok(b.kind === 'blocked' && b.blocked.stage === 'draft');
   assert.ok(b.kind === 'blocked' && !b.blocked.blockers.includes('copy_literal') && b.blocked.blockers.includes('unsupported_claim'));
-  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft']);
+  assert.deepEqual(r.q.processed.map((p) => p.spec.stage), ['triage', 'context', 'draft', 'draft']);
+});
+
+test('número fora da fonte junto de outro achado que não se corrige (fala inventada): bloqueia já', async () => {
+  const gw = new MockGateway(ev.id, {
+    draft: () => mockOk('deepseek', goodDraftOutput(ev.id, { body: `${COPIED} O programa cresceu 87% em 2026. "Esta frase nunca foi dita por ninguém", afirmou.` })),
+  });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(gw.requests.filter((x) => x.taskClass === 'draft').length, 1);
+  assert.equal(r.blockedList.length, 1);
 });
 
 test('reescrita guiada: no máximo DUAS por matéria; re-redação pedida (attempt > 0) ou com feedback anterior de outra origem não ganha reescrita automática', async () => {

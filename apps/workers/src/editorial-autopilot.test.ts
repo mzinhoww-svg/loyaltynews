@@ -125,6 +125,28 @@ describe('fábrica autônoma: liga só com as quatro flags', () => {
 });
 
 describe('fábrica autônoma: rodada', () => {
+  it('matéria corrigida (número sem fonte e devolução da revisão) é publicada e a linha do log diz isso (24/12/2026)', async () => {
+    const llm = new FakeLlm();
+    const original = llm.chat.bind(llm);
+    const vezes: Record<string, number> = {};
+    llm.chat = async (req) => {
+      const r = await original(req);
+      const n = (vezes[req.taskClass] = (vezes[req.taskClass] ?? 0) + 1);
+      if (!r.ok) return r;
+      const o = JSON.parse(r.text) as Record<string, unknown>;
+      if (req.taskClass === 'draft' && n === 1) o['body'] = `${String(o['body'])} O programa cresceu 87% em 2026.`;
+      if (req.taskClass === 'review' && n === 1) { o['approve'] = false; o['issues'] = ['troque o verbo do primeiro parágrafo']; }
+      return { ...r, text: JSON.stringify(o) };
+    };
+    const s = await setup({}, { modelGateway: createLlmGateway(llm) });
+    await enableInCms(s.store);
+    const r = await startEditorialAutopilot(s.opts, false)!.tick();
+    expect(r.articles[0]).toMatchObject({ status: 'aprovado', publication: 'published', correcoes: 1, numeroRetirado: true });
+    expect(s.lines.some((l) => l.includes('publicação=published') && l.includes(' correcoes=1 numero_retirado=sim'))).toBe(true);
+    expect((await s.store.getArticle(r.articles[0]!.articleId))!.draft!.body).not.toContain('87%');
+    await s.client.close();
+  });
+
   it('fonte habilitada no CMS → coleta → rascunho → checagem de OUTRO provedor → aprovada → ilustração → publicada (trigger worker) → onPublished; 2ª rodada não repete', async () => {
     const s = await setup();
     await enableInCms(s.store);

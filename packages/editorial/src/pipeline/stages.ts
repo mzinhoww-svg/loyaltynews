@@ -252,16 +252,21 @@ export const MAX_EDITOR_REVISIONS = 2;
 /** Teto de reescritas da matéria inteira, somando as do gate, da checagem e da revisão. */
 const MAX_TOTAL_REVISIONS = 4;
 /** A matéria já voltou da checagem ou da revisão: a reescrita é uma correção do texto recusado, não uma redação nova. */
-const isCorrection = (job: ArticleJob): boolean => !!(job.editorRevised || job.factcheckRevised);
-const CORRECTION_FEEDBACK = new Set(['editor_rejected', 'factcheck_inconclusive']);
+const isCorrection = (job: ArticleJob): boolean => !!(job.editorRevised || job.factcheckRevised || job.metricRevised);
+const CORRECTION_FEEDBACK = new Set(['editor_rejected', 'factcheck_inconclusive', 'unsupported_metric']);
+/**
+ * Número que não consta na fonte (24/12/2026, pedido do proprietário de flexibilizar o texto): a matéria volta UMA vez para retirá-lo e
+ * passa de novo por todas as checagens. Sobrou número sem fonte, bloqueia como antes: nada sem fonte é publicado.
+ */
+const isMetric = (f: Finding): boolean => f.code === 'unsupported_metric';
 function canRevise(job: ArticleJob, findings: Finding[]): boolean {
   // o feedback da própria reescrita guiada anterior (só achados revisáveis) não impede a próxima; feedback de outra origem impede
   const correction = isCorrection(job);
   const ownFeedback = (job.revision ?? 0) > 0 && (job.feedback ?? []).every((f) => isRevisableFinding(f) || (correction && CORRECTION_FEEDBACK.has(f.code)));
   // na correção, a cópia (que não barra desde o DP-129) não pede outra volta: só o que descartaria a matéria
-  if (correction && findings.some((f) => f.code === 'copy_literal')) return false;
+  if (correction && findings.some((f) => f.code === 'copy_literal') && !findings.some(isMetric)) return false;
   return job.attempt === 0 && (job.revision ?? 0) < (correction ? MAX_TOTAL_REVISIONS : MAX_DRAFT_REVISIONS) && (!job.feedback?.length || ownFeedback) && !job.draft
-    && findings.length > 0 && findings.every(isRevisableFinding);
+    && findings.length > 0 && findings.every((f) => isRevisableFinding(f) || (isMetric(f) && !job.metricRevised));
 }
 
 /**
@@ -280,6 +285,9 @@ export function revisionFeedback(d: Draft, used: Evidence[], findings: Finding[]
   const out: Finding[] = findings.map((x) => ({ ...x }));
   if (findings.some((x) => x.code === 'quote_from_secondary' || isQuoteAnchorFinding(x))) {
     out.push({ code: 'quote_from_secondary', message: 'tire todas as aspas e as citações literais: a fala vem de fonte secundária. Conte o que foi dito com suas palavras, atribuindo a quem disse (ex.: "segundo o executivo"), e retire os claims do tipo quote' });
+  }
+  if (findings.some(isMetric)) {
+    out.push({ code: 'unsupported_metric', message: 'retire cada número apontado do título, do resumo, do subtítulo, do corpo e dos claims: ele não aparece na evidência. Não troque por outro número, conta, estimativa nem valor por extenso; se a frase depende dele, retire a frase. Mantenha o resto da matéria' });
   }
   if (!findings.some((x) => x.code === 'copy_literal')) return out;
   const fields: Array<[string, string, (e: Evidence) => string]> = [
@@ -373,15 +381,17 @@ export async function draft(deps: StageDeps, job: ArticleJob): Promise<StageOutc
     // matéria barrada). Agora há UMA reescrita guiada, e só quando ela pode resolver: 1ª redação da matéria e todos os achados textuais
     // (cópia, tom, tamanho do resumo). O modelo recebe os achados com os trechos copiados entre aspas; se a reescrita ainda falhar, bloqueia
     // (DP-129: cópia sozinha não bloqueia mais; esgotadas as reescritas ela sai dos achados e a matéria segue).
-    // Número fora da fonte, fala inventada, direito, evidência suspeita, âncora etc. bloqueiam já, sem nova chamada.
+    // Número fora da fonte volta uma única vez, só para ser retirado (24/12/2026). Fala inventada, direito, evidência suspeita, âncora etc.
+    // bloqueiam já, sem nova chamada.
     if (canRevise(job, chk.findings)) {
+      const semNumero = chk.findings.some(isMetric);
       const feedback = revisionFeedback(d, used, chk.findings);
       deps.audit.record({
         at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'draft', event: 'draft_revision_requested',
         promptVersion: promptVersionFor(job.evidences), evidenceIds: used.map((e) => e.id), detail: [...new Set(chk.findings.map((x) => x.code))].join(','),
       });
       // sem o rascunho barrado e sem o slug dele: a reescrita cria título (e slug) novos
-      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback, ...(isCorrection(job) ? { previousDraft: previousDraft(d) } : {}) });
+      return next('draft', { ...job, revision: (job.revision ?? 0) + 1, feedback, ...(semNumero ? { metricRevised: true } : {}), ...(semNumero || isCorrection(job) ? { previousDraft: previousDraft(d) } : {}) });
     }
     return blocked(job, 'draft', toBlockers(chk.findings), chk.findings);
   }
