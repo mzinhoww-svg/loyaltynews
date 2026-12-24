@@ -461,7 +461,7 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
           const pub = await publishApproved({ store, port, siteBaseUrl: cfg.siteBaseUrl!, flags: { publicacaoPortal: true, publicacaoAutonoma: true }, trigger: 'worker' }, { onlyIds: [a.articleId] });
           const pr = pub.rows[0];
           resultado = pr?.outcome === 'published' ? 'publicado' : `aprovado; publicação ${pr?.outcome ?? 'sem_resultado'}${pr?.code ? ` ${pr.code}` : ''}`;
-          if (pr?.outcome === 'published') publicadas++;
+          if (pr?.outcome === 'published') { publicadas++; log(`[workers] acervo retroativo: publicada ${pr.url ?? pr.slug ?? a.articleId} (data original ${lote.retomar.find((x) => x.articleId === a.articleId)?.dataOriginal ?? '?'})`); }
         } catch (e) { resultado = `aprovado; publicacao_falhou:${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`; }
       }
       await store.appendAudit({ at: now().toISOString(), userId: null, action: 'factory.acervo', target: a.articleId, detail: `${resultado}; estágios ${a.stages.join('>') || '-'}` });
