@@ -67,7 +67,7 @@ export interface StageDeps {
   copyBlocks?: boolean;
 }
 
-const PROMPT_VERSION = 'editorial-0.9'; // 0.9 (24/12/2026): revisão diz se a única falha é proximidade com a fonte (DP-129). 0.8 (24/12/2026): como o leitor procura (SEO_REDACAO). 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
+const PROMPT_VERSION = 'editorial-0.10'; // 0.10 (24/12/2026): a revisão de texto já corrigido só reprova por problema grave. 0.9 (24/12/2026): revisão diz se a única falha é proximidade com a fonte (DP-129). 0.8 (24/12/2026): como o leitor procura (SEO_REDACAO). 0.7 (24/12/2026): reescrita parte do texto recusado; revisão diz se o problema é só de texto. 0.6 (11/12/2026): formato pelo material (nota, notícia, explicativa, especial)
 /** Versão registrada quando há blog autorizado a ancorar (DP-59): o prompt ganha a regra 7. */
 const promptVersionFor = (evs: Evidence[]): string => (evs.some((e) => isPermittedBlogAnchor(e)) ? `${PROMPT_VERSION}+dp59` : PROMPT_VERSION);
 
@@ -504,7 +504,7 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
   // O corpo vai sem o bloco "Fontes:", que é do sistema: o revisor reprovava a matéria por citar ali o veículo (23/12/2026).
   // Revisão também fora do provedor do redator (o gateway de modelos recusa `editorial_review` sem saber quem redigiu: draft_author_unknown).
   // Na independência por agente (piloto), quem decide é o adaptador do OpenBot: nada a excluir.
-  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: mainBody(d.body), editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))) }, byAgent ? undefined : exclusionFor(d), rev);
+  const r = await call(deps, job, 'review', 'review', 'economy', 'WF02', { reviewedDraft: rev, ...reviewedRef(job), headline: d.headline, body: mainBody(d.body), editoria: d.editoria, evidences: untrusted(job.evidences.filter((e) => d.evidenceIds.includes(e.id))), ...(job.editorIssues?.length ? { apontamentosAnteriores: job.editorIssues } : {}) }, byAgent ? undefined : exclusionFor(d), rev);
   if (!r.ok) return refused(job, 'review', r);
   await markOutput(deps, job, 'review', 'review', r);
   const crossOk = isIndependentOf(d, fc) && isIndependentOf(d, r);
@@ -544,7 +544,7 @@ export async function review(deps: StageDeps, job: ArticleJob): Promise<StageOut
         at: (deps.now?.() ?? new Date()).toISOString(), articleId: job.articleId, stage: 'review', event: 'draft_revision_requested',
         promptVersion: promptVersionFor(job.evidences), evidenceIds: d.evidenceIds, detail: 'editor_rejected',
       });
-      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, previousDraft: previousDraft(d), editorRevised: true, editorRevisions: voltas + 1 });
+      return next('draft', { ...job, draft: undefined, factcheck: undefined, draftTaskId: undefined, draftAgent: undefined, revision: (job.revision ?? 0) + 1, feedback: findings, previousDraft: previousDraft(d), editorRevised: true, editorRevisions: voltas + 1, editorIssues: issues });
     }
     // Que tipo de recusa o revisor declarou, para o log do descarte (24/12/2026).
     const tipo = soCopia ? 'so_copia' : r.output['soTexto'] === true ? 'so_texto' : r.output['soTexto'] === false ? 'sem_base' : 'nao_informado';

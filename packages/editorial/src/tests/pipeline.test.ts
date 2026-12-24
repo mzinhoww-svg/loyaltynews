@@ -11,6 +11,7 @@ import { InMemoryQueue, createBullmqPipeline, jobOptions, makeProcessor } from '
 import type { BullmqLike } from '../pipeline/queue';
 import type { ArticleJob, JobSpec, StageOutcome } from '../pipeline/jobs';
 import { queueName, STAGES } from '../pipeline/jobs';
+import { buildMessages, REVIEW_CORRECTED_RULE } from '../factory/prompts';
 import { RefusingGateway } from '../gateway';
 import { FlagDisabled } from '../flags';
 import { SIGNATURE } from '../types';
@@ -463,6 +464,18 @@ test('segunda recusa por afirmação sem fonte (ou sem dizer o tipo) descarta, c
     assert.ok(r.blockedList[0]?.kind === 'blocked' && r.blockedList[0].blocked.blockers.includes('approval_missing'));
     assert.ok(r.blockedList[0].blocked.findings?.some((f) => f.code === ('soTexto' in extra ? 'recusa_sem_base' : 'recusa_nao_informado')));
   }
+});
+
+test('a revisão de texto corrigido recebe os apontamentos anteriores e a regra de só reprovar por problema grave; a primeira não', async () => {
+  let rv = 0;
+  const gw = new MockGateway(ev.id, { review: () => mockOk('anthropic', ++rv === 1 ? { approve: false, issues: ['título fraco'], soTexto: true } : { approve: true, issues: ['ritmo'] }) });
+  const r = await run(deps(gw), baseJob());
+  assert.equal(r.done.length, 1, JSON.stringify(r.blockedList));
+  const [primeira, segunda] = gw.requests.filter((x) => x.taskClass === 'review');
+  assert.equal((primeira!.input as Record<string, unknown>)['apontamentosAnteriores'], undefined);
+  assert.deepEqual((segunda!.input as Record<string, unknown>)['apontamentosAnteriores'], ['título fraco']);
+  assert.ok(!buildMessages(primeira!)[0]!.content.includes(REVIEW_CORRECTED_RULE));
+  assert.ok(buildMessages(segunda!)[0]!.content.includes(REVIEW_CORRECTED_RULE));
 });
 
 test('recusa só por proximidade com a fonte (DP-129): duas reescritas e a matéria segue', async () => {
