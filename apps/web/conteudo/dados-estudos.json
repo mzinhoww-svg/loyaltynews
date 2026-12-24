@@ -1,0 +1,554 @@
+{
+ "geradoDe": "campanhas-pro-v1",
+ "de": "2022-01-01",
+ "ate": "2026-12-16",
+ "campanhas": 8274,
+ "transferencias": 1440,
+ "comPercentual": 1423,
+ "tabelas": {
+  "bonus-por-destino": {
+   "forma": "paineis",
+   "titulo": "Bônus máximo médio das campanhas, por programa de destino",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Bônus médio"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 92.5],
+    ["Azul Fidelidade", "2023", 78.7],
+    ["Azul Fidelidade", "2024", 82.5],
+    ["Azul Fidelidade", "2025", 97.7],
+    ["Azul Fidelidade", "2026", 112],
+    ["Smiles", "2022", 86.8],
+    ["Smiles", "2023", 77.5],
+    ["Smiles", "2024", 86.1],
+    ["Smiles", "2025", 81.5],
+    ["Smiles", "2026", 79],
+    ["LATAM Pass", "2022", 64.9],
+    ["LATAM Pass", "2023", 32.8],
+    ["LATAM Pass", "2024", 34.4],
+    ["LATAM Pass", "2025", 34.3],
+    ["LATAM Pass", "2026", 27.7]
+   ]
+  },
+  "campanhas-por-destino": {
+   "forma": "tabela",
+   "titulo": "Campanhas, média, mediana e maior bônus por ano",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Campanhas", "Média", "Mediana", "Maior"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 71, 92.5, 90, 124],
+    ["Azul Fidelidade", "2023", 71, 78.7, 80, 162],
+    ["Azul Fidelidade", "2024", 116, 82.5, 80, 163],
+    ["Azul Fidelidade", "2025", 111, 97.7, 100, 164],
+    ["Azul Fidelidade", "2026", 147, 112, 110, 165],
+    ["Smiles", "2022", 63, 86.8, 90, 161],
+    ["Smiles", "2023", 59, 77.5, 80, 162],
+    ["Smiles", "2024", 67, 86.1, 80, 163],
+    ["Smiles", "2025", 76, 81.5, 80, 164],
+    ["Smiles", "2026", 78, 79, 80, 165],
+    ["LATAM Pass", "2022", 78, 64.9, 60, 161],
+    ["LATAM Pass", "2023", 56, 32.8, 30, 162],
+    ["LATAM Pass", "2024", 77, 34.4, 30, 163],
+    ["LATAM Pass", "2025", 74, 34.3, 30, 164],
+    ["LATAM Pass", "2026", 67, 27.7, 25, 165]
+   ]
+  },
+  "mes-a-mes-2026": {
+   "forma": "tabela",
+   "titulo": "Bônus médio por mês em 2026",
+   "unidade": "%",
+   "colunas": ["Mês", "Azul Fidelidade", "Smiles", "LATAM Pass"],
+   "linhas": [
+    ["jan", 122.8, 115, 56],
+    ["fev", 100, 74, 25],
+    ["mar", 122.4, 69.2, 25],
+    ["abr", 120, 73.6, 25],
+    ["mai", 110, 73.3, 23],
+    ["jun", 115, 75, 21.7],
+    ["jul", 113.3, 81.1, 20],
+    ["ago", 120, 75, 25],
+    ["set", 107.1, 86.6, 25],
+    ["out", 100, 75.5, 26.1],
+    ["nov", 118.1, 84.4, 29.1],
+    ["dez", 101.8, 76.7, 32]
+   ]
+  },
+  "origens-por-destino": {
+   "forma": "tabela",
+   "titulo": "Quantos programas e bancos diferentes tiveram campanha própria",
+   "colunas": ["Ano", "Azul Fidelidade", "Smiles", "LATAM Pass"],
+   "linhas": [
+    ["2022", 15, 12, 14],
+    ["2023", 18, 16, 14],
+    ["2024", 18, 13, 12],
+    ["2025", 22, 15, 16],
+    ["2026", 25, 16, 17]
+   ]
+  },
+  "livelo-por-destino": {
+   "forma": "paineis",
+   "titulo": "Bônus médio da Livelo por destino",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Bônus médio"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 98.6],
+    ["Azul Fidelidade", "2023", 100],
+    ["Azul Fidelidade", "2024", 94.3],
+    ["Azul Fidelidade", "2025", 105.9],
+    ["Azul Fidelidade", "2026", 114.9],
+    ["Smiles", "2022", 94.5],
+    ["Smiles", "2023", 78.1],
+    ["Smiles", "2024", 95.4],
+    ["Smiles", "2025", 80],
+    ["Smiles", "2026", 80],
+    ["LATAM Pass", "2022", 55.5],
+    ["LATAM Pass", "2023", 30.5],
+    ["LATAM Pass", "2024", 33.6],
+    ["LATAM Pass", "2025", 33],
+    ["LATAM Pass", "2026", 25.3]
+   ]
+  },
+  "livelo-tabela": {
+   "forma": "tabela",
+   "titulo": "Campanhas próprias da Livelo",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Campanhas", "Média", "Mediana", "Maior"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 7, 98.6, 90, 120],
+    ["Azul Fidelidade", "2023", 5, 100, 100, 120],
+    ["Azul Fidelidade", "2024", 7, 94.3, 90, 110],
+    ["Azul Fidelidade", "2025", 11, 105.9, 110, 120],
+    ["Azul Fidelidade", "2026", 14, 114.9, 120, 133],
+    ["Smiles", "2022", 11, 94.5, 100, 100],
+    ["Smiles", "2023", 8, 78.1, 90, 100],
+    ["Smiles", "2024", 5, 95.4, 90, 137],
+    ["Smiles", "2025", 6, 80, 85, 90],
+    ["Smiles", "2026", 6, 80, 80, 90],
+    ["LATAM Pass", "2022", 10, 55.5, 60, 90],
+    ["LATAM Pass", "2023", 4, 30.5, 30, 40],
+    ["LATAM Pass", "2024", 8, 33.6, 32.5, 44],
+    ["LATAM Pass", "2025", 5, 33, 35, 35],
+    ["LATAM Pass", "2026", 7, 25.3, 25, 27],
+    ["ALL Accor", "2022", 2, 22.5, 22.5, 25],
+    ["ALL Accor", "2023", 2, 27.5, 27.5, 35],
+    ["ALL Accor", "2024", 5, 21, 20, 25],
+    ["ALL Accor", "2025", 1, 25, 25, 25],
+    ["ALL Accor", "2026", 1, 20, 20, 20]
+   ]
+  },
+  "esfera-por-destino": {
+   "forma": "paineis",
+   "titulo": "Bônus médio da Esfera por destino",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Bônus médio"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 102],
+    ["Azul Fidelidade", "2023", 92],
+    ["Azul Fidelidade", "2024", 82.8],
+    ["Azul Fidelidade", "2025", 90],
+    ["Azul Fidelidade", "2026", 114.8],
+    ["Smiles", "2022", 95],
+    ["Smiles", "2023", 96],
+    ["Smiles", "2024", 85],
+    ["Smiles", "2025", 80],
+    ["Smiles", "2026", 72],
+    ["LATAM Pass", "2022", 46.7],
+    ["LATAM Pass", "2023", 33.3],
+    ["LATAM Pass", "2024", 33.1],
+    ["LATAM Pass", "2025", 30.7],
+    ["LATAM Pass", "2026", 25]
+   ]
+  },
+  "esfera-tabela": {
+   "forma": "tabela",
+   "titulo": "Campanhas próprias da Esfera",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Campanhas", "Média", "Mediana", "Maior"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 5, 102, 100, 120],
+    ["Azul Fidelidade", "2023", 5, 92, 90, 120],
+    ["Azul Fidelidade", "2024", 9, 82.8, 90, 105],
+    ["Azul Fidelidade", "2025", 11, 90, 90, 120],
+    ["Azul Fidelidade", "2026", 10, 114.8, 117.5, 133],
+    ["Smiles", "2022", 6, 95, 100, 100],
+    ["Smiles", "2023", 5, 96, 100, 110],
+    ["Smiles", "2024", 6, 85, 85, 100],
+    ["Smiles", "2025", 4, 80, 80, 90],
+    ["Smiles", "2026", 5, 72, 70, 80],
+    ["LATAM Pass", "2022", 3, 46.7, 50, 50],
+    ["LATAM Pass", "2023", 6, 33.3, 30, 40],
+    ["LATAM Pass", "2024", 9, 33.1, 30, 44],
+    ["LATAM Pass", "2025", 7, 30.7, 30, 35],
+    ["LATAM Pass", "2026", 2, 25, 25, 25],
+    ["ALL Accor", "2024", 3, 23.3, 25, 25],
+    ["ALL Accor", "2025", 5, 27, 30, 35],
+    ["ALL Accor", "2026", 4, 25, 25, 30]
+   ]
+  },
+  "compra-desconto": {
+   "forma": "paineis",
+   "titulo": "Desconto máximo médio na compra de pontos",
+   "unidade": "%",
+   "colunas": ["Programa", "Ano", "Desconto médio"],
+   "linhas": [
+    ["Livelo", "2022", 48.5],
+    ["Livelo", "2023", 50.8],
+    ["Livelo", "2024", 54.5],
+    ["Livelo", "2025", 55.7],
+    ["Livelo", "2026", 55.4],
+    ["Esfera", "2022", 50],
+    ["Esfera", "2023", 50.5],
+    ["Esfera", "2024", 50.6],
+    ["Esfera", "2025", 51.6],
+    ["Esfera", "2026", 51.7],
+    ["LATAM Pass", "2022", 62.1],
+    ["LATAM Pass", "2023", 59.4],
+    ["LATAM Pass", "2024", 62.9],
+    ["LATAM Pass", "2025", 59],
+    ["LATAM Pass", "2026", 62.8]
+   ]
+  },
+  "compra-tabela": {
+   "forma": "tabela",
+   "titulo": "Campanhas de compra de pontos com desconto",
+   "unidade": "%",
+   "colunas": ["Programa", "Ano", "Campanhas", "Desconto médio", "Maior"],
+   "linhas": [
+    ["Livelo", "2022", 13, 48.5, 55],
+    ["Livelo", "2023", 37, 50.8, 57],
+    ["Livelo", "2024", 71, 54.5, 60],
+    ["Livelo", "2025", 64, 55.7, 85],
+    ["Livelo", "2026", 44, 55.4, 58],
+    ["Esfera", "2022", 16, 50, 50],
+    ["Esfera", "2023", 31, 50.5, 54],
+    ["Esfera", "2024", 35, 50.6, 55],
+    ["Esfera", "2025", 18, 51.6, 55],
+    ["Esfera", "2026", 18, 51.7, 55],
+    ["LATAM Pass", "2022", 12, 62.1, 70],
+    ["LATAM Pass", "2023", 8, 59.4, 66],
+    ["LATAM Pass", "2024", 11, 62.9, 69],
+    ["LATAM Pass", "2025", 14, 59, 66],
+    ["LATAM Pass", "2026", 9, 62.8, 66]
+   ]
+  },
+  "compra-bonus": {
+   "forma": "tabela",
+   "titulo": "Programas que dão bônus na compra, em vez de desconto",
+   "unidade": "%",
+   "colunas": ["Programa", "Ano", "Campanhas", "Bônus médio", "Maior"],
+   "linhas": [
+    ["Smiles", "2022", 19, 276.8, 300],
+    ["Smiles", "2023", 26, 237.7, 315],
+    ["Smiles", "2024", 19, 213.7, 310],
+    ["Smiles", "2025", 27, 251.3, 355],
+    ["Smiles", "2026", 33, 331.5, 380],
+    ["Azul Fidelidade", "2022", 4, 280, 300],
+    ["Azul Fidelidade", "2023", 11, 224.5, 300],
+    ["Azul Fidelidade", "2024", 16, 245, 300],
+    ["Azul Fidelidade", "2025", 12, 271.7, 320],
+    ["Azul Fidelidade", "2026", 8, 325.9, 350]
+   ]
+  },
+  "compra-livelo-mes": {
+   "forma": "barras",
+   "titulo": "Livelo: desconto médio por mês, de 2024 a 2026",
+   "unidade": "%",
+   "colunas": ["Mês", "Desconto médio", "Campanhas"],
+   "linhas": [
+    ["jan", 54.9, 16],
+    ["fev", 54, 14],
+    ["mar", 55, 19],
+    ["abr", 54.4, 13],
+    ["mai", 54.2, 14],
+    ["jun", 54.5, 17],
+    ["jul", 54.5, 17],
+    ["ago", 54.4, 17],
+    ["set", 58.7, 12],
+    ["out", 55.9, 10],
+    ["nov", 56.7, 18],
+    ["dez", 55.8, 12]
+   ]
+  },
+  "black-friday-tipos": {
+   "forma": "tabela",
+   "titulo": "Campanhas abertas entre 18 e 30 de novembro, por tipo",
+   "colunas": ["Ano", "Total", "Acúmulo em lojas", "Transferência", "Compra de pontos", "Clubes", "Resgate com desconto"],
+   "linhas": [
+    ["2022", 90, 51, 13, 9, 8, 8],
+    ["2023", 87, 40, 6, 14, 14, 12],
+    ["2024", 113, 45, 16, 16, 15, 17],
+    ["2025", 69, 22, 12, 10, 8, 16],
+    ["2026", 70, 17, 16, 8, 11, 16]
+   ]
+  },
+  "black-friday-bonus": {
+   "forma": "tabela",
+   "titulo": "Bônus médio de transferência na janela da Black Friday e no ano inteiro",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Na Black Friday", "No ano", "Campanhas na janela"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 90, 92.5, 2],
+    ["Azul Fidelidade", "2023", 95, 78.7, 2],
+    ["Azul Fidelidade", "2024", 103.3, 82.5, 3],
+    ["Azul Fidelidade", "2025", null, 97.7, 0],
+    ["Azul Fidelidade", "2026", 120, 112, 4],
+    ["Smiles", "2022", 86.7, 86.8, 3],
+    ["Smiles", "2023", 70, 77.5, 1],
+    ["Smiles", "2024", 92, 86.1, 5],
+    ["Smiles", "2025", 87.5, 81.5, 4],
+    ["Smiles", "2026", 87.8, 79, 5],
+    ["LATAM Pass", "2022", 48.8, 64.9, 4],
+    ["LATAM Pass", "2023", 30, 32.8, 1],
+    ["LATAM Pass", "2024", 41, 34.4, 5],
+    ["LATAM Pass", "2025", 30, 34.3, 4],
+    ["LATAM Pass", "2026", 34.3, 27.7, 4]
+   ]
+  },
+  "black-friday-compra": {
+   "forma": "tabela",
+   "titulo": "Maior desconto na compra de pontos dentro da janela",
+   "unidade": "%",
+   "colunas": ["Ano", "Livelo", "Esfera", "LATAM Pass"],
+   "linhas": [
+    ["2022", 50, 50, 70],
+    ["2023", null, 54, 66],
+    ["2024", 60, 55, 69],
+    ["2025", 57, 55, 66],
+    ["2026", 57, 55, null]
+   ]
+  },
+  "caixa-janeiro": {
+   "forma": "tabela",
+   "titulo": "Campanhas de janeiro da Caixa com bônus acima de 150%",
+   "unidade": "%",
+   "colunas": ["Ano", "Destino", "Bônus", "Início"],
+   "linhas": [
+    ["2022", "LATAM Pass", 161, "12/01/2022"],
+    ["2022", "Smiles", 161, "12/01/2022"],
+    ["2023", "Smiles", 162, "12/01/2023"],
+    ["2023", "LATAM Pass", 162, "12/01/2023"],
+    ["2023", "Azul Fidelidade", 162, "12/01/2023"],
+    ["2023", "TAP Miles&Go", 162, "12/01/2023"],
+    ["2024", "LATAM Pass", 163, "12/01/2024"],
+    ["2024", "Azul Fidelidade", 163, "12/01/2024"],
+    ["2024", "TAP Miles&Go", 163, "12/01/2024"],
+    ["2024", "Smiles", 163, "12/01/2024"],
+    ["2025", "LATAM Pass", 164, "12/01/2025"],
+    ["2025", "Smiles", 164, "12/01/2025"],
+    ["2025", "Azul Fidelidade", 164, "12/01/2025"],
+    ["2026", "LATAM Pass", 165, "12/01/2026"],
+    ["2026", "Smiles", 165, "12/01/2026"],
+    ["2026", "Azul Fidelidade", 165, "12/01/2026"]
+   ]
+  },
+  "caixa-resto": {
+   "forma": "tabela",
+   "titulo": "Caixa no resto do ano: média sem a campanha de janeiro",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Campanhas", "Média", "Maior"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 4, 80, 80],
+    ["Azul Fidelidade", "2023", 2, 75, 80],
+    ["Azul Fidelidade", "2024", 5, 72, 90],
+    ["Azul Fidelidade", "2025", 4, 100, 110],
+    ["Azul Fidelidade", "2026", 13, 113.1, 130],
+    ["Smiles", "2022", 5, 80, 80],
+    ["Smiles", "2023", 2, 75, 80],
+    ["Smiles", "2024", 2, 65, 70],
+    ["Smiles", "2025", 1, 70, 70],
+    ["Smiles", "2026", 4, 72.5, 80],
+    ["LATAM Pass", "2022", 2, 47.5, 50],
+    ["LATAM Pass", "2023", 2, 30, 30],
+    ["LATAM Pass", "2024", 4, 30, 30],
+    ["LATAM Pass", "2025", 3, 31.7, 35]
+   ]
+  },
+  "duracao": {
+   "forma": "barras",
+   "titulo": "Quanto dura uma campanha de transferência",
+   "unidade": "%",
+   "colunas": ["Duração", "Parte das campanhas", "Campanhas"],
+   "linhas": [
+    ["1 dia", 8.8, 126],
+    ["2 a 3 dias", 51.4, 738],
+    ["4 a 7 dias", 32.9, 472],
+    ["8 a 15 dias", 4.6, 66],
+    ["16 dias ou mais", 2.4, 34]
+   ]
+  },
+  "dia-de-inicio": {
+   "forma": "barras",
+   "titulo": "Em que dia da semana as campanhas começam",
+   "unidade": "%",
+   "colunas": ["Dia", "Parte das campanhas", "Campanhas"],
+   "linhas": [
+    ["segunda", 37.4, 538],
+    ["terça", 19.2, 277],
+    ["quarta", 18.8, 271],
+    ["quinta", 14.6, 210],
+    ["sexta", 8.3, 120],
+    ["sábado", 1, 14],
+    ["domingo", 0.7, 10]
+   ]
+  },
+  "mes-de-inicio": {
+   "forma": "barras",
+   "titulo": "Campanhas de transferência por mês, de 2022 a 2026",
+   "colunas": ["Mês", "Campanhas"],
+   "linhas": [
+    ["jan", 100],
+    ["fev", 95],
+    ["mar", 115],
+    ["abr", 123],
+    ["mai", 116],
+    ["jun", 123],
+    ["jul", 110],
+    ["ago", 107],
+    ["set", 154],
+    ["out", 166],
+    ["nov", 142],
+    ["dez", 89]
+   ]
+  },
+  "dias-com-campanha": {
+   "forma": "tabela",
+   "titulo": "Parte dos dias do ano com alguma campanha de transferência no ar",
+   "unidade": "%",
+   "colunas": ["Ano", "Azul Fidelidade", "Smiles", "LATAM Pass"],
+   "linhas": [
+    ["2024", 67, 48, 63],
+    ["2025", 64, 46, 58],
+    ["2026", 73, 41, 51]
+   ]
+  },
+  "resposta-rival": {
+   "forma": "tabela",
+   "titulo": "Em 2026: chance de o rival abrir campanha em até 3 dias",
+   "unidade": "%",
+   "colunas": ["Quem abriu", "Quem respondeu", "Depois de uma campanha", "Num dia qualquer"],
+   "linhas": [
+    ["Azul Fidelidade", "Smiles", 65, 64],
+    ["Azul Fidelidade", "LATAM Pass", 63, 58],
+    ["Smiles", "Azul Fidelidade", 74, 79],
+    ["Smiles", "LATAM Pass", 55, 58],
+    ["LATAM Pass", "Azul Fidelidade", 88, 79],
+    ["LATAM Pass", "Smiles", 67, 64]
+   ]
+  },
+  "clubes-por-ano": {
+   "forma": "tabela",
+   "titulo": "Ofertas de adesão aos clubes, por ano",
+   "colunas": ["Clube", "2022", "2023", "2024", "2025", "2026", "Total"],
+   "linhas": [
+    ["Livelo", 26, 83, 108, 186, 145, 548],
+    ["Smiles", 58, 94, 86, 73, 42, 353],
+    ["Azul Fidelidade", 11, 29, 29, 29, 37, 135],
+    ["Esfera", 1, 8, 15, 16, 25, 65],
+    ["LATAM Pass", 3, 6, 23, 15, 0, 47]
+   ]
+  },
+  "clubes-por-mes": {
+   "forma": "barras",
+   "titulo": "Ofertas dos cinco clubes por mês, de 2022 a 2026",
+   "colunas": ["Mês", "Ofertas"],
+   "linhas": [
+    ["jan", 91],
+    ["fev", 67],
+    ["mar", 85],
+    ["abr", 83],
+    ["mai", 89],
+    ["jun", 105],
+    ["jul", 108],
+    ["ago", 119],
+    ["set", 117],
+    ["out", 84],
+    ["nov", 122],
+    ["dez", 78]
+   ]
+  },
+  "origens-azul-2026": {
+   "forma": "barras",
+   "titulo": "Azul Fidelidade: bônus médio por origem em 2026",
+   "unidade": "%",
+   "colunas": ["Origem", "Bônus médio", "Campanhas"],
+   "nota": "Só origens com 5 campanhas ou mais no ano.",
+   "linhas": [
+    ["BRB", 118, 5],
+    ["Caixa", 116.8, 14],
+    ["Livelo", 114.9, 14],
+    ["Esfera", 114.8, 10],
+    ["Itaú", 114.1, 11],
+    ["Alloyal", 113.3, 12],
+    ["Inter", 113, 15],
+    ["C6 Bank", 112.9, 12]
+   ]
+  },
+  "origens-smiles-2026": {
+   "forma": "barras",
+   "titulo": "Smiles: bônus médio por origem em 2026",
+   "unidade": "%",
+   "colunas": ["Origem", "Bônus médio", "Campanhas"],
+   "nota": "Só origens com 4 campanhas ou mais no ano.",
+   "linhas": [
+    ["Premmia", 115, 4],
+    ["Caixa", 91, 5],
+    ["Livelo", 80, 6],
+    ["Itaú", 77.1, 7],
+    ["Inter", 76, 5],
+    ["C6 Bank", 74, 5],
+    ["Banco do Brasil", 72.2, 9],
+    ["Esfera", 72, 5],
+    ["Sicredi", 70, 4]
+   ]
+  },
+  "origens-latampass-2026": {
+   "forma": "barras",
+   "titulo": "LATAM Pass: bônus médio por origem em 2026",
+   "unidade": "%",
+   "colunas": ["Origem", "Bônus médio", "Campanhas"],
+   "nota": "Só origens com 4 campanhas ou mais no ano.",
+   "linhas": [
+    ["Nubank", 30, 4],
+    ["Livelo", 25.3, 7],
+    ["Itaú", 24.5, 10],
+    ["C6 Bank", 24, 10],
+    ["Sicredi", 23.8, 4],
+    ["Banco do Brasil", 22.5, 4]
+   ]
+  },
+  "acumulo-por-ano": {
+   "forma": "tabela",
+   "titulo": "Ofertas de acúmulo em lojas e parceiros, por ano",
+   "colunas": ["Programa", "2022", "2023", "2024", "2025", "2026"],
+   "linhas": [
+    ["Livelo", 331, 327, 228, 168, 104],
+    ["Smiles", 111, 203, 185, 100, 75],
+    ["Esfera", 160, 157, 150, 101, 44],
+    ["Azul Fidelidade", 81, 109, 136, 101, 117],
+    ["LATAM Pass", 56, 80, 54, 59, 18]
+   ]
+  },
+  "resgate-desconto": {
+   "forma": "tabela",
+   "titulo": "Campanhas de resgate com desconto em pontos",
+   "unidade": "%",
+   "colunas": ["Programa", "Ano", "Campanhas", "Desconto médio"],
+   "linhas": [
+    ["Azul Fidelidade", "2022", 45, 26.9],
+    ["Azul Fidelidade", "2023", 49, 21.5],
+    ["Azul Fidelidade", "2024", 100, 20.6],
+    ["Azul Fidelidade", "2025", 81, 20.4],
+    ["Azul Fidelidade", "2026", 132, 20.5],
+    ["Livelo", "2022", 17, 36.1],
+    ["Livelo", "2023", 28, 37.1],
+    ["Livelo", "2024", 53, 30.9],
+    ["Livelo", "2025", 55, 25.2],
+    ["Livelo", "2026", 62, 22.8],
+    ["Smiles", "2022", 45, 21.8],
+    ["Smiles", "2023", 53, 21.4],
+    ["Smiles", "2024", 49, 24.2],
+    ["Smiles", "2025", 16, 18.2],
+    ["Smiles", "2026", 6, 23.3]
+   ]
+  }
+ }
+}

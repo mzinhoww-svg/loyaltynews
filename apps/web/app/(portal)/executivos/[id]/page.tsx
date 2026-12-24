@@ -5,10 +5,11 @@ import { formatDate } from '../../_lib/format';
 import { Breadcrumb, SeloLogo, linkFiltro } from '@ln/ui';
 import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
 import { tituloSeo } from '../../_lib/seo-textos';
-import { lerExecutivo, mesTxt } from '../../_lib/executivos';
+import { lerExecutivo, lerExecutivos, mesTxt } from '../../_lib/executivos';
 import { logoEmpresa } from '../../_lib/executivos-marcas';
 import { ROBOTS_LISTA_VAZIA } from '../../_lib/lista-vazia';
-import { executivoIndexavel } from '@/lib/executivos-indice';
+import { comparar, seguintesNoAnel } from '../../_lib/anel';
+import { executivoIndexavel, executivoNoSitemap } from '@/lib/executivos-indice';
 import { Foto } from '../_foto';
 
 // Sempre dinâmica (DP-38): remoção pedida pelo titular vale na próxima visita.
@@ -52,6 +53,10 @@ export default async function ExecutivoPage({ params }: Props) {
   const citaPessoa = x.noticias.filter((n) => n.cita === 'pessoa');
   const citaEmpresa = x.noticias.filter((n) => n.cita === 'empresa');
   const imprensa = x.imprensa ?? [];
+  const base = await lerExecutivos();
+  const ordem = (a: { slug: string }, b: { slug: string }) => comparar(a.slug, b.slug);
+  const perfis = base && base !== 'erro' ? base.items.filter((p) => executivoNoSitemap(p)).map((p) => ({ ...p, slug: p.id })).sort(ordem) : [];
+  const outros = seguintesNoAnel(perfis, { ...x, slug: x.id }, ordem, 6);
   return (
     <div data-estilo="ln" className="lnk-tela pes">
       <header className="pt-pagehead ex-topo">
@@ -112,6 +117,21 @@ export default async function ExecutivoPage({ params }: Props) {
           </section>
         ) : null}
       </div>
+      {outros.length ? (
+        <section className="ex-outros" aria-labelledby="ex-mais">
+          <h2 id="ex-mais">Outros executivos do setor</h2>
+          <ul className="ex-pessoas">
+            {outros.map((p) => (
+              <li key={p.id}>
+                <Link className="ex-pessoa" href={`/executivos/${p.id}`} prefetch={false}>
+                  <Foto nome={p.nome} foto={p.foto} />
+                  <span><strong>{p.nome}</strong><span>{p.cargo}</span><small>{p.empresa}</small></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <p className="pes-nota">
         Dados profissionais de perfil público, sem contato pessoal. Para corrigir ou remover, use <Link href="/correcoes">correções</Link>.
       </p>

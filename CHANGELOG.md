@@ -2,6 +2,20 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.3.0 (24/12/2026)
+
+Duas seções novas no portal, Guias e Estudos, sem migração de banco.
+
+### Portal
+- Guias: 17 textos no ar e 1 agendado sobre pontos, milhas, clubes, imposto, regras de venda e mercado de fidelidade, com tabelas, gráficos e calculadoras.
+- Estudos: 10 textos no ar e 2 agendados com os dados próprios de campanhas desde 2022, com planilha para baixar em cada um.
+- Os textos agendados entram sozinhos na data, no site, no mapa do site e nas listas.
+- Matérias, programas, capa e busca passam a indicar os guias e estudos do assunto.
+- Executivos com cargo confirmado ganham lista própria e links entre si.
+
+### Fábrica
+- As matérias já saem com nome completo do programa, termo que o leitor procura no título e resposta no primeiro parágrafo. A revisão não ganha motivo novo para barrar.
+
 ## 2.2.0 (23/12/2026)
 
 Redesenho completo do portal e do Studio. Muda só a apresentação: regras de negócio, dados, permissões e coleta seguem iguais, sem migração de banco.

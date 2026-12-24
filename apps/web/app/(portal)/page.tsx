@@ -1,6 +1,7 @@
 import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { GuiasNaCapa } from './_components/conteudo/Chamadas';
 import { HeroSide } from './_components/HeroSide';
 import { PainelMercado } from './_components/PainelMercado';
 import { UltimasNoticias } from './_components/UltimasNoticias';
@@ -90,6 +91,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
           </div>
         </Section>
       )}
+      {home.hasContent && <GuiasNaCapa />}
       {(home.sections.length > 0 || home.agenda) && (
         <div className="pt-layout">
           <div className="pt-col">
@@ -215,6 +217,8 @@ async function HomeContent() {
           </div>
         </Section>
       )}
+
+      {hasContent && <GuiasNaCapa />}
 
       <div className={hasContent ? 'pt-layout' : 'pt-layout pt-layout--solo'}>
         {hasContent && (

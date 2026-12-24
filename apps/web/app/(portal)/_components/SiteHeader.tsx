@@ -98,7 +98,8 @@ export function SiteHeader({
     label: 'Notícias',
     position: 0,
     contentTitle: 'Conteúdo',
-    contentLinks: [L('/noticias', 'Todas as notícias'), L('/em-alta', 'Em alta'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
+    // Guias e Estudos ficam aqui: a barra já ocupa a largura toda em 1.200 px.
+    contentLinks: [L('/noticias', 'Todas as notícias'), L('/guias', 'Guias'), L('/estudos', 'Estudos'), L('/em-alta', 'Em alta'), ...(flags.theLoyal ? [L('/the-loyal', 'The Loyal')] : [])],
   };
 
   return (

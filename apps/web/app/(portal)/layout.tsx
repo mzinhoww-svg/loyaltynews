@@ -20,6 +20,8 @@ import './vazias-ln.css';
 import './leitura-ln.css';
 import './dados-ln.css';
 import './pessoas-ln.css';
+// Guias e estudos: usa as peças da matéria e das seções, por isso vem depois delas.
+import './conteudo-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';

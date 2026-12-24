@@ -1,3 +1,4 @@
+import { GuiasDoPrograma } from '../../_components/conteudo/Chamadas';
 import { logoDoCadastro } from '../../indicadores/_proposta/logos';
 import { EventosLn } from '../_components/EventosLn';
 import type { Metadata } from 'next';
@@ -76,6 +77,7 @@ export default async function ProgramaPage({ params }: Props) {
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: p.nome }]} />
       <EventosLn evento="programa_aberto" props={{ program_slug: p.slug }} comOrigem />
       <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} outros={outros} conta={contaLigada()} />
+      {exemplo ? null : <GuiasDoPrograma slug={p.slug} nome={p.nome} />}
     </div>
   );
 }

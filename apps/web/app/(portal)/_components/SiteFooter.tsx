@@ -44,6 +44,8 @@ export async function SiteFooter() {
           links: [
             { label: 'Últimas notícias', href: '/noticias' },
             { label: 'Em alta', href: '/em-alta' },
+            { label: 'Guias', href: '/guias' },
+            { label: 'Estudos', href: '/estudos' },
             { label: 'Agenda', href: '/agenda' },
             // LN 2027: programas e campanhas no rodapé quando as flags ligarem.
             ...(runtimeFlags().lnProgramas ? [{ label: 'Programas', href: '/programas' }] : []),
