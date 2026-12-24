@@ -549,6 +549,116 @@
     ["Smiles", "2025", 16, 18.2],
     ["Smiles", "2026", 6, 23.3]
    ]
+  },
+  "smiles-por-ano": {
+   "forma": "tabela",
+   "titulo": "Bônus de transferência para a Smiles, por ano",
+   "unidade": "%",
+   "colunas": ["Ano", "Campanhas", "Média", "Mediana", "Maior", "Parte com 90% ou mais", "Parte com 100% ou mais"],
+   "linhas": [
+    ["2022", 63, 86.8, 90, 161, 54, 27],
+    ["2023", 59, 77.5, 80, 162, 22, 15.3],
+    ["2024", 67, 86.1, 80, 163, 38.8, 26.9],
+    ["2025", 76, 81.5, 80, 164, 28.9, 13.2],
+    ["2026", 78, 79, 80, 165, 10.3, 7.7]
+   ]
+  },
+  "smiles-faixas": {
+   "forma": "barras",
+   "titulo": "Smiles: quanto pagaram as campanhas de 2025 e 2026",
+   "unidade": "%",
+   "colunas": ["Bônus máximo", "Parte das campanhas", "Campanhas"],
+   "linhas": [
+    ["Menos de 70%", 3.2, 5],
+    ["70% a 79%", 39.6, 61],
+    ["80% a 89%", 37.7, 58],
+    ["90% a 99%", 9.1, 14],
+    ["100% ou mais", 10.4, 16]
+   ]
+  },
+  "smiles-origens": {
+   "forma": "tabela",
+   "titulo": "De onde vieram as campanhas para a Smiles em 2025 e 2026",
+   "unidade": "%",
+   "colunas": ["Origem", "Campanhas", "Média", "Mediana", "Maior"],
+   "nota": "Só origens com 5 campanhas ou mais nos dois anos. A Caixa aparece sem a campanha de 12 de janeiro.",
+   "linhas": [
+    ["KM de Vantagens", 8, 100, 100, 130],
+    ["Premmia", 10, 92, 90, 130],
+    ["Todos os parceiros", 41, 81, 80, 100],
+    ["Livelo", 12, 80, 80, 90],
+    ["Inter", 11, 77.3, 80, 90],
+    ["Esfera", 9, 75.6, 75, 90],
+    ["Itaú", 12, 75, 80, 80],
+    ["C6 Bank", 7, 72.9, 70, 80],
+    ["Banco do Brasil", 15, 72.7, 70, 90],
+    ["Caixa", 5, 72, 70, 80],
+    ["Sicredi", 7, 70, 70, 70]
+   ]
+  },
+  "mes-desvio": {
+   "forma": "tabela",
+   "titulo": "Diferença entre o bônus do mês e a média do ano, de 2022 a 2026",
+   "unidade": " p.p.",
+   "colunas": ["Mês", "Azul Fidelidade", "Smiles", "LATAM Pass"],
+   "nota": "Média dos cinco anos, em pontos percentuais. Sem a campanha de 12 de janeiro da Caixa.",
+   "linhas": [
+    ["jan", -0.4, 5.7, 6.8],
+    ["fev", -6.3, -3.9, 3.7],
+    ["mar", 4.9, 2.7, 2.8],
+    ["abr", 3.8, -3, 2.6],
+    ["mai", -5.7, 0, 1.9],
+    ["jun", -2.7, 0.6, -1.7],
+    ["jul", -0.5, -1.7, -0.8],
+    ["ago", -3.9, -3.4, -7.8],
+    ["set", 0, 5.4, -4.9],
+    ["out", -0.1, -3.9, -4.6],
+    ["nov", 16.4, 8.4, -1.6],
+    ["dez", -6.2, -3.4, -4.3]
+   ]
+  },
+  "mes-constancia": {
+   "forma": "tabela",
+   "titulo": "Em quantos dos cinco anos o mês ficou acima da média",
+   "colunas": ["Mês", "Azul Fidelidade", "Smiles", "LATAM Pass"],
+   "linhas": [
+    ["jan", "3 de 5", "3 de 5", "5 de 5"],
+    ["fev", "1 de 5", "2 de 5", "2 de 5"],
+    ["mar", "3 de 5", "4 de 5", "2 de 5"],
+    ["abr", "4 de 5", "1 de 5", "2 de 5"],
+    ["mai", "0 de 5", "2 de 5", "2 de 5"],
+    ["jun", "2 de 5", "2 de 5", "1 de 5"],
+    ["jul", "3 de 5", "3 de 5", "2 de 5"],
+    ["ago", "2 de 5", "1 de 5", "0 de 5"],
+    ["set", "3 de 5", "4 de 5", "0 de 5"],
+    ["out", "2 de 5", "0 de 5", "2 de 5"],
+    ["nov", "5 de 5", "5 de 5", "3 de 5"],
+    ["dez", "2 de 5", "1 de 5", "3 de 5"]
+   ]
+  },
+  "novembro-ano-a-ano": {
+   "forma": "tabela",
+   "titulo": "Bônus médio em novembro e no ano inteiro",
+   "unidade": "%",
+   "colunas": ["Destino", "Ano", "Novembro", "No ano", "Campanhas"],
+   "nota": "Sem a campanha de 12 de janeiro da Caixa. Campanhas: as de novembro.",
+   "linhas": [
+    ["Azul Fidelidade", "2022", 105, 92.5, 4],
+    ["Azul Fidelidade", "2023", 96.7, 77.5, 3],
+    ["Azul Fidelidade", "2024", 104.3, 81.8, 7],
+    ["Azul Fidelidade", "2025", 118.6, 97.1, 7],
+    ["Azul Fidelidade", "2026", 118.1, 111.6, 16],
+    ["Smiles", "2022", 91.7, 85.6, 6],
+    ["Smiles", "2023", 90, 76, 3],
+    ["Smiles", "2024", 93.8, 84.9, 8],
+    ["Smiles", "2025", 86.7, 80.4, 6],
+    ["Smiles", "2026", 84.4, 77.9, 8],
+    ["LATAM Pass", "2022", 50, 63.7, 7],
+    ["LATAM Pass", "2023", 32, 30.5, 5],
+    ["LATAM Pass", "2024", 36.1, 32.7, 9],
+    ["LATAM Pass", "2025", 30, 32.5, 8],
+    ["LATAM Pass", "2026", 29.1, 25.6, 9]
+   ]
   }
  }
 }
