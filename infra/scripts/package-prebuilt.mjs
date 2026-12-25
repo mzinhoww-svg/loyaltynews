@@ -21,11 +21,13 @@ const SELF = dirname(fileURLToPath(import.meta.url));
 const EXCLUIR = new Set(['cache', 'node_modules', 'trace', 'trace-build', 'diagnostics']);
 /**
  * Mapas de código-fonte do servidor (`server/**.map`): o Next não os lê em produção (o start não liga --enable-source-maps) e os manifestos não
- * os citam. Em 11/12/2026 eram ~54 MB de ~100 MB e o pacote passou do limite de 100 MB do upload da Vertra; ficam fora. Função pura.
+ * os citam. Em 11/12/2026 eram ~54 MB de ~100 MB e o pacote passou do limite de 100 MB do upload da Vertra; ficam fora.
+ * Listas de arquivos usados (`server/**.nft.json`): só servem para montar pacote `standalone`; o `next start` não as abre. ~30 MB em 25/12/2026,
+ * quando o pacote chegou a 101,2 MB. Função pura.
  */
 export function foraDoPacote(rel) {
   const r = String(rel).split(sep).join('/');
-  return r.startsWith('server/') && r.endsWith('.map');
+  return r.startsWith('server/') && (r.endsWith('.map') || r.endsWith('.nft.json'));
 }
 const OVERLAY = ['start-web.mjs', join('lib', 'prebuilt.mjs'), join('lib', 'tar.mjs')]; // tar.mjs: o lib/prebuilt.mjs importa ./tar.mjs (sem ele o start-web morre com ERR_MODULE_NOT_FOUND)
 

@@ -664,9 +664,10 @@ test('package-prebuilt --tar (reserva para o limite de entradas do upload): o .n
   } finally { rmSync(base, { recursive: true, force: true }); rmSync(nx, { recursive: true, force: true }); }
 });
 
-test('foraDoPacote: só os mapas de código-fonte do servidor ficam fora do pacote (limite de 100 MB do upload)', () => {
+test('foraDoPacote: só os mapas de código-fonte e as listas de arquivos usados do servidor ficam fora do pacote (limite de 100 MB do upload)', () => {
   assert.equal(foraDoPacote('server/chunks/ssr/_abc._.js.map'), true);
   assert.equal(foraDoPacote('server/app/page.js.map'), true);
+  assert.equal(foraDoPacote('server/app/page.js.nft.json'), true);
   assert.equal(foraDoPacote('server/chunks/ssr/_abc._.js'), false);
   assert.equal(foraDoPacote('static/chunks/main.js.map'), false);
   assert.equal(foraDoPacote('server/app-paths-manifest.json'), false);
