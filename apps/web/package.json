@@ -1,6 +1,6 @@
 {
   "name": "@ln/web",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
   "description": "Portal, LN Studio e API (Next.js App Router).",
@@ -28,11 +28,13 @@
     "@ln/openbot": "0.1.0",
     "@ln/ui": "0.0.0",
     "@ln/workers": "0.0.0",
+    "htmlparser2": "12.0.0",
     "ioredis": "5.11.1",
     "next": "16.4.6",
     "pg": "8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sanitize-html": "2.19.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -40,6 +42,7 @@
     "@playwright/test": "1.65.1",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0"
+    "@types/react-dom": "19.3.0",
+    "@types/sanitize-html": "2.16.2"
   }
 }

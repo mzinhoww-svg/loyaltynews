@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
+import { DadosEstruturados } from './(portal)/_components/PaginaLd';
+import { CABECALHO_ARTIGO } from '@/lib/blog/tipos';
+import { lerVista } from '@/lib/blog/vista';
 import './fonts/reserva.css';
 
 /**
@@ -56,10 +60,18 @@ export const metadata: Metadata = {
   description: 'Notícias e inteligência do mercado brasileiro de fidelização.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Artigo do blog: o idioma dele no <html> e os dados estruturados no <head>. Falha de leitura não derruba o layout: a página responde pelo erro. */
+async function artigoDoBlog() {
+  const slug = (await headers()).get(CABECALHO_ARTIGO);
+  return slug ? lerVista(slug).catch(() => null) : null;
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const artigo = await artigoDoBlog();
   return (
     // suppressHydrationWarning: o script do tema do portal grava data-theme no <html> antes da hidratação (LN-0.08).
-    <html lang="pt-BR" className={`${inter.variable} ${jakarta.variable} ${serifa.variable}`} suppressHydrationWarning>
+    <html lang={artigo?.idioma ?? 'pt-BR'} className={`${inter.variable} ${jakarta.variable} ${serifa.variable}`} suppressHydrationWarning>
+      {artigo?.jsonLd ? <head><DadosEstruturados ld={[artigo.jsonLd]} /></head> : null}
       <body>{children}</body>
     </html>
   );

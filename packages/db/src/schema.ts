@@ -198,3 +198,5 @@ export * from './schema/ln-programas';
 export * from './schema/ln-campanhas';
 export * from './schema/ln-conta';
 export * from './schema/ln-monetizacao';
+// Blog do portal (/blog), alimentado pelo webhook do Sorank.
+export * from './schema/blog';

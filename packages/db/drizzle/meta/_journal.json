@@ -442,6 +442,13 @@
       "when": 1797508659794,
       "tag": "0062_ln_reavaliacao_editorial",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798213344897,
+      "tag": "0063_blog",
+      "breakpoints": true
     }
   ]
 }

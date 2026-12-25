@@ -169,3 +169,17 @@
 .ct-chama:is(section):first-child { margin-top: 0; }
 .ct-capa { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 48px; }
 @media (min-width: 768px) { .ct-capa { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ------------------------------ Blog: o corpo chega em HTML pronto ------------------------------ */
+.ln-root.pt[data-estilo='ln'] .pt-article .bl-corpo { overflow-wrap: anywhere; }
+.bl-corpo img { display: block; max-width: 100%; height: auto; margin: 24px auto; border-radius: 6px; }
+.bl-corpo figure { margin: 24px 0; }
+.bl-corpo figure img { margin: 0; }
+.bl-corpo figcaption { margin-top: 8px; font-family: var(--fonte-ln); font-size: 0.8125rem; line-height: 1.45; color: var(--tinta-3); }
+.bl-corpo table { display: block; max-width: 100%; margin: 24px 0; overflow-x: auto; border-collapse: collapse; font-family: var(--fonte-ln); font-size: 0.9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.bl-corpo :is(th, td) { min-width: 96px; padding: 9px 16px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linha); color: var(--tinta-2); overflow-wrap: normal; }
+.bl-corpo th { font-weight: 600; color: var(--tinta-1); }
+.ln-root.pt[data-estilo='ln'] .bl-corpo :is(th, td) p { margin: 0; font-size: inherit; line-height: inherit; }
+.ln-root.pt[data-estilo='ln'] .bl-corpo h4 { margin: 1.5rem 0 0.5rem; font-family: var(--fonte-ln); font-size: 1rem; line-height: 1.4; font-weight: 700; color: var(--tinta-1); }
+.bl-corpo pre { max-width: 100%; overflow-x: auto; padding: 12px 16px; border: 1px solid var(--linha); border-radius: 6px; font-size: 0.875rem; line-height: 1.5; }
+.bl-corpo hr { margin: 32px 0; border: 0; border-top: 1px solid var(--linha); }

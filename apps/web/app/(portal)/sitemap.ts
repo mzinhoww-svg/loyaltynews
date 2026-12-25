@@ -21,6 +21,7 @@ import { diaSP } from './_lib/dia-sp';
 import { atualizadoDe, estudosNoAr, guiasNoAr } from '@/conteudo';
 import { regraPara } from './_lib/redirects';
 import { lerRedirecionamentos } from './_lib/redirects-lidos';
+import { listarArtigos } from '@/lib/blog/leitura';
 import { campanhasNoIndice, paresNoIndice } from './_lib/seo-textos';
 import { lerCampanhas, lerCartoes, lerMilheiro } from './_lib/campanhas';
 import { temPublicado } from './_lib/lista-vazia';
@@ -41,9 +42,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    */
   if (!isProductionEnv() || src.kind === 'mock' || (await src.getSiteConfig())?.seo?.noindex) return [];
 
-  const [fixas, pessoas, regras] = await Promise.all([lerParteGuardada(), entradasDeExecutivos(), src.kind === 'api' ? lerRedirecionamentos() : []]);
+  const [fixas, pessoas, blog, regras] = await Promise.all([lerParteGuardada(), entradasDeExecutivos(), entradasDoBlog(), src.kind === 'api' ? lerRedirecionamentos() : []]);
   // endereço que o Studio redireciona não é página: o proxy responde 301/302
-  return [...fixas, ...pessoas].filter((e) => !regraPara({ pathname: new URL(e.url).pathname, search: '' }, regras));
+  return [...fixas, ...pessoas, ...blog].filter((e) => !regraPara({ pathname: new URL(e.url).pathname, search: '' }, regras));
 }
 
 async function lerParteGuardada(): Promise<MetadataRoute.Sitemap> {
@@ -71,6 +72,17 @@ async function entradasDeExecutivos(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/executivos`, changeFrequency: 'weekly', priority: 0.6 },
     ...lista.items.filter((x) => executivoNoSitemap(x)).map((x) => ({ url: `${SITE_URL}/executivos/${x.id}`, changeFrequency: 'monthly' as const, priority: 0.4 })),
+  ];
+}
+
+/** Blog, fora da parte guardada: o artigo entra no mapa no instante em que é publicado, e a data acompanha cada atualização. */
+async function entradasDoBlog(): Promise<MetadataRoute.Sitemap> {
+  const artigos = (await listarArtigos()) ?? [];
+  if (!artigos.length) return [];
+  const datas = artigos.map((a) => a.updatedAt.toISOString());
+  return [
+    { url: `${SITE_URL}/blog`, lastModified: datas.reduce((x, y) => (x > y ? x : y)), changeFrequency: 'daily', priority: 0.7 },
+    ...artigos.map((a, i) => ({ url: `${SITE_URL}/blog/${a.slug}`, lastModified: datas[i], changeFrequency: 'monthly' as const, priority: 0.7 })),
   ];
 }
 

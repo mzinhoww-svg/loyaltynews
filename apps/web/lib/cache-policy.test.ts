@@ -55,6 +55,8 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/estudos': 'padrao-next',
   '/estudos/:slug': 'padrao-next',
   '/estudos/:slug/planilha': 'padrao-next', // CSV dos dados do estudo; o handler define o próprio Cache-Control
+  '/blog': 'padrao-next', // force-dynamic: o artigo aparece no instante em que chega; sem dado de pessoa
+  '/blog/:slug': 'padrao-next',
   '/indicadores': 'padrao-next',
   '/indicadores/transferencias': 'padrao-next', // force-dynamic: o Next já entrega sem cache; sem dado de pessoa
   '/indicadores/transferencias/:par': 'padrao-next',

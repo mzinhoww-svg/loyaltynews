@@ -1,7 +1,7 @@
 {
   "name": "loyaltynews",
   "private": true,
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Loyalty News 2.1 — monorepo (npm workspaces). Ver DEVELOPMENT.md.",
   "type": "module",
   "workspaces": [
