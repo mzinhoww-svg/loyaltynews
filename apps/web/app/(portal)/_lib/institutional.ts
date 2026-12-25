@@ -152,7 +152,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
     title: 'Privacidade e LGPD',
     lead: 'Como tratamos dados pessoais de leitores, assinantes e pessoas citadas.',
     // Texto aprovado pelo proprietário (DP-68); desvios por mudança de código ou de decisão estão em institucional-lancamento.test.ts.
-    draftNotice: 'Minuta v0.7, sujeita à validação jurídica.',
+    draftNotice: 'Minuta v0.8, sujeita à validação jurídica.',
     sections: [
       {
         heading: '1. Quem responde pelos seus dados',
@@ -164,7 +164,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
       {
         heading: '2. Quais dados tratamos',
         items: [
-          'Leitura do portal: dados técnicos de acesso necessários ao funcionamento e à segurança. A medição de audiência pelo Google Analytics depende da sua escolha; a contagem própria é agregada e sem cookie (item 8).',
+          'Leitura do portal: dados técnicos de acesso necessários ao funcionamento e à segurança. A medição de audiência pelo Google Analytics depende da sua escolha; a contagem própria é agregada e sem cookie, e a do Ahrefs também não usa cookie (item 8).',
           'Pedido de correção ou remoção: nome, e-mail para resposta, endereço da página, tipo e descrição do pedido.',
           'Direito de resposta: matéria, trecho contestado, data e histórico do pedido, nome, contato (se informado), texto enviado e, se houver, a verificação de identidade (item 5).',
           'Pedido de proposta ou de mídia kit: nome, empresa, e-mail, WhatsApp (opcional), objetivo, mensagem (opcional), sua marcação sobre a newsletter, data, hora e situação do pedido.',
@@ -225,6 +225,7 @@ export const INFO_DOCS: Record<string, InfoDoc> = {
           'Quando ativado, ele grava cookies (como _ga e _ga_<ID>) e envia ao Google dados de navegação e identificadores, que são dados pessoais. Não ativamos sinais de publicidade nem personalização de anúncios. Informamos o endereço da página atual sem os parâmetros; o endereço da página anterior pode ser enviado pela ferramenta e conter, por exemplo, um termo de busca. O prazo dos cookies depende da configuração do Google Analytics e ainda será confirmado.',
           'Sua escolha fica guardada no próprio navegador, com a data e a versão da política. Você pode mudá-la pelo link "Preferências de cookies". Revogar interrompe a coleta dali em diante; os cookies já gravados podem ser apagados nas configurações do navegador. O envio ao Google pode transferir dados para fora do Brasil; a base legal e as garantias dessa transferência ainda serão definidas.',
           'Além disso, o próprio site conta quantas vezes cada página é aberta, sem cookie, sem guardar nada no seu navegador e sem identificar você. A cada página, o navegador envia só o endereço dela (sem parâmetros), a largura da janela e a página de onde você veio; guardamos apenas a soma do dia por página, por tipo de origem (direto, busca, rede social, o próprio portal ou outro site) e por tipo de aparelho (celular, tablet ou computador). Não guardamos o seu endereço IP, o navegador nem o horário. Com o Global Privacy Control ou o Do Not Track ligado, nada é enviado. Essas somas não identificam ninguém.',
+          'Também usamos o Ahrefs Web Analytics (Ahrefs Pte. Ltd., de Singapura) para saber de onde vêm os leitores e o que eles leem. Ele não grava cookie nem guarda nada no seu navegador e, por isso, não depende da escolha acima. O navegador envia ao Ahrefs o endereço e o título da página (dos parâmetros, só os de campanha, como utm_source), a página de onde você veio, que pode conter um termo de busca, o idioma, o tamanho da tela e os links e formulários acionados, sem o que foi digitado. Como em qualquer acesso, o Ahrefs recebe o seu endereço IP e a identificação do navegador: segundo a empresa, eles servem para estimar país e cidade e para gerar um código que muda a cada dia, e o IP é descartado em seguida. Não carregamos o Ahrefs nas páginas da Conta e do assinante, nem com o Global Privacy Control ou o Do Not Track ligado.',
         ],
       },
       {

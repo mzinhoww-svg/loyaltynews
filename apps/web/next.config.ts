@@ -99,11 +99,12 @@ export const CSP_APLICADA = "frame-ancestors 'self'; base-uri 'self'; object-src
 export const CSP_RELATORIO = [
   "default-src 'self'",
   // GA4 (gtag.js), carregado só depois do consentimento de cookies analíticos.
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  // Ahrefs Web Analytics: script e envio no mesmo host, sem cookie.
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://analytics.ahrefs.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://analytics.ahrefs.com",
   "media-src 'self' https:",
   "form-action 'self'",
   "frame-ancestors 'self'",
