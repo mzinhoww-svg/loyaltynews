@@ -243,6 +243,8 @@ export function createAnthropicTransport(o: AnthropicTransportOptions): ChatTran
         console.warn(`[workers] saída do modelo descartada: tarefa=${req.taskClass} modelo=${model} motivo=${out.reason} (${out.detail ?? ''})`);
         return { ok: true, provider: ANTHROPIC_PROVIDER, model, text: '', usage: { inputTokens: 0, outputTokens: 0, costMicrosUsd: Math.round((out.costUsd ?? 0) * 1_000_000) } };
       }
+      // o código que para a rodada (model_disabled) junta credencial, crédito, limite de taxa e rede: só este aviso diz qual foi (25/12/2026)
+      if (!out.reason.startsWith('budget')) console.warn(`[workers] modelo recusou a chamada: tarefa=${req.taskClass} modelo=${model} motivo=${out.reason} (${out.detail})`);
       return { ok: false, ...refusalOf(out.reason, out.detail) };
     },
   };
