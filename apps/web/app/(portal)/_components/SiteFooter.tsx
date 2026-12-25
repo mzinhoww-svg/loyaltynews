@@ -74,6 +74,7 @@ export async function SiteFooter() {
           title: 'Contato',
           links: [
             { label: 'Fale conosco', href: '/contato' },
+            { label: 'Imprensa', href: '/imprensa' },
             { label: 'Anuncie · Mídia kit', href: '/midia-kit' },
           ],
         },

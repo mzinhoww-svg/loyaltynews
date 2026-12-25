@@ -145,7 +145,10 @@
 .ct-calendario li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: 0.9375rem; color: var(--tinta-1); }
 .ct-calendario time { color: var(--tinta-3); font-variant-numeric: tabular-nums; }
 .ln-root.pt[data-estilo='ln'] .ct-metodo p { max-width: 72ch; margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--tinta-2); }
-.ln-root.pt[data-estilo='ln'] .ct-metodo a { text-decoration: underline; text-underline-offset: 3px; }
+.ln-root.pt[data-estilo='ln'] .ct-metodo p + p { margin-top: 10px; }
+.ln-root.pt[data-estilo='ln'] :is(.ct-metodo, .ct-imprensa__mais) a:not(.lnk-btn) { text-decoration: underline; text-underline-offset: 3px; }
+.ct-imprensa__mais { margin: 12px 0 0; font-size: 0.9375rem; }
+.ct-imprensa__logos { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 @media (max-width: 767px) {
   .ct-linhas > li, .ct-linhas > .tem-numero { grid-template-columns: minmax(0, 1fr); }
   .ct-linhas__lado { display: flex; gap: 12px; padding: 0; }
