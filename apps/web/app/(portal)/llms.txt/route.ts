@@ -1,5 +1,6 @@
 import { estudosNoAr, guiasNoAr } from '@/conteudo';
 import { campanhasPublicasAtivas } from '@/lib/campanhas-publicas';
+import { listarArtigos } from '@/lib/blog/leitura';
 import { lerCampanhas } from '../_lib/campanhas';
 import { campanhasDeExemplo, campanhasLigadas } from '../_lib/campanhas-ln';
 import { EDITORIAS } from '../_lib/editorias';
@@ -19,12 +20,13 @@ export async function GET() {
   if (indexingBlocked() || (await getSource().getSiteConfig())?.seo?.noindex === true) {
     return new Response('Não encontrado\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   }
-  const [programas, mercado] = await Promise.all([programasDeExemplo() ? null : lerListaProgramas(), campanhasPublicasAtivas() ? lerCampanhas() : null]);
+  const [programas, mercado, blog] = await Promise.all([programasDeExemplo() ? null : lerListaProgramas(), campanhasPublicasAtivas() ? lerCampanhas() : null, listarArtigos()]);
   const texto = [
     `# ${SITE_NAME}`, '', `> ${SITE_DESCRIPTION}`, '',
     ...secao('Notícias', [linha('Últimas notícias', '/noticias'), ...EDITORIAS.map((e) => linha(e.name, `/editoria/${e.slug}`, e.description))]),
     ...secao('Guias', guiasNoAr().map((g) => linha(g.titulo, `/guias/${g.slug}`, g.descricao))),
     ...secao('Estudos com dados próprios', estudosNoAr().map((e) => linha(e.titulo, `/estudos/${e.slug}`, e.descricao))),
+    ...secao('Blog', (blog ?? []).map((a) => linha(a.title, `/blog/${a.slug}`, a.metaDescription))),
     ...secao('Dados e campanhas', [
       ...(campanhasLigadas() && !campanhasDeExemplo() ? [linha('Campanhas de pontos e milhas', '/campanhas', 'ativas, próximas e histórico, com a fonte de cada uma')] : []),
       ...(mercado ? [linha('Bônus de transferência', '/indicadores/transferencias', 'bônus de agora e dos últimos 12 meses por par de programas'), linha('Como lemos os dados', '/indicadores/metodologia')] : []),

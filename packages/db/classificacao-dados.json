@@ -70,13 +70,13 @@
     ]
   },
   "totais": {
-    "tabelas": 136,
+    "tabelas": 140,
     "views": 2,
-    "objetos": 138,
-    "campos": 1218,
+    "objetos": 142,
+    "campos": 1246,
     "porClasse": {
-      "publico": 13,
-      "interno": 75,
+      "publico": 14,
+      "interno": 78,
       "restrito": 50
     }
   },
@@ -2677,6 +2677,74 @@
         "usuario": "interno",
         "motivo": "interno",
         "at": "interno"
+      }
+    },
+    "public.blog_artigos": {
+      "schema": "public",
+      "tabela": "blog_artigos",
+      "tipo": "BASE TABLE",
+      "classificacao": "publico",
+      "motivo": "Artigos do blog do portal (/blog).",
+      "fonte": "Webhook do blog (apps/web/lib/blog)",
+      "campos": {
+        "sorank_article_id": "publico",
+        "slug": "publico",
+        "title": "publico",
+        "meta_description": "publico",
+        "content_html": "publico",
+        "featured_image_url": "publico",
+        "featured_image_alt": "publico",
+        "language": "publico",
+        "business_name": "publico",
+        "revision": "publico",
+        "correcoes": "publico",
+        "published_at": "publico",
+        "updated_at": "publico"
+      }
+    },
+    "public.blog_correcoes": {
+      "schema": "public",
+      "tabela": "blog_correcoes",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Histórico das correções de artigo do blog, com o valor anterior, para desfazer.",
+      "fonte": "Webhook do blog (apps/web/lib/blog)",
+      "campos": {
+        "id": "interno",
+        "sorank_article_id": "interno",
+        "mudancas": "interno",
+        "anterior": "interno",
+        "criado_em": "interno",
+        "desfeito_em": "interno"
+      }
+    },
+    "public.blog_entregas": {
+      "schema": "public",
+      "tabela": "blog_entregas",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Entregas do webhook do blog já aplicadas (idempotência) e a resposta dada.",
+      "fonte": "Webhook do blog (apps/web/lib/blog)",
+      "campos": {
+        "chave_idem": "interno",
+        "evento": "interno",
+        "alvo": "interno",
+        "iniciada_em": "interno",
+        "status": "interno",
+        "resposta": "interno"
+      }
+    },
+    "public.blog_estado": {
+      "schema": "public",
+      "tabela": "blog_estado",
+      "tipo": "BASE TABLE",
+      "classificacao": "interno",
+      "motivo": "Última chave do IndexNow recebida (é publicada em /<chave>.txt).",
+      "fonte": "Webhook do blog (apps/web/lib/blog)",
+      "campos": {
+        "chave": "interno",
+        "valor": "interno",
+        "atualizado_em": "interno"
       }
     }
   }

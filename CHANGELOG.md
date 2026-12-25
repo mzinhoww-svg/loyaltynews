@@ -2,6 +2,16 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.4.0 (25/12/2026)
+
+Seção nova no portal, o Blog (`/blog`). Tem migração de banco (0063): o worker sobe antes do site.
+
+- Os artigos chegam por `POST /api/sorank/webhook` (contrato do Sorank, versão 2) e aparecem no site, no mapa do site e no `llms.txt` na hora.
+- Correções de auditoria só valem em artigos do Blog. As outras páginas do portal não são alteradas por essa rota.
+- `/api/sorank/gestao` lista os artigos, exclui um artigo e desfaz uma correção.
+- O link do Blog aparece no rodapé quando há pelo menos um artigo.
+- Configuração: `SORANK_WEBHOOK_SECRET` no site (32 letras ou mais). Sem ela, a rota recusa tudo.
+
 ## 2.3.1 (24/12/2026)
 
 - Guias e Estudos ganham a faixa de números das outras seções, e cada guia mostra o seu número na lista. No celular a lista fica mais curta.

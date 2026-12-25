@@ -33,6 +33,8 @@ vi.mock('next/cache', () => ({ revalidatePath: () => undefined, revalidateTag: (
 const SITE = 'http://localhost:3000';
 /** Escritas que NÃO usam a sessão do Studio (assinatura própria, formulário público ou só do build de e2e): não mudam com esta regra. */
 const SEM_SESSAO: readonly string[] = [
+  // Blog: chamada de servidor, sem sessão; vale pelo segredo no Authorization (SORANK_WEBHOOK_SECRET)
+  'POST /api/sorank/webhook', 'POST /api/sorank/gestao',
   'POST /api/openbot/callback', 'POST /api/openbot/heartbeat', 'POST /api/openbot/io/input', 'POST /api/openbot/io/result', 'POST /api/openbot/pull',
   'POST /api/publico/agenda/sugestoes', 'POST /api/publico/correcoes',
   // The Loyal (DP-132): inscrição e cancelamento são formulários públicos, sem sessão; sem a flag portalFormularios respondem 404
