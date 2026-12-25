@@ -25,6 +25,7 @@ import './conteudo-ln.css';
 import { SCRIPT_TEMA } from '@ln/ui';
 import { DemoBanner } from '@ln/ui';
 import { ConsentimentoCookies } from './_consentimento/Consentimento';
+import { AhrefsAnalytics } from './_medicao/AhrefsAnalytics';
 import { MedicaoPropria } from './_medicao/MedicaoPropria';
 import { AfiliadoCliques } from './_components/AfiliadoCliques';
 import { ImagemReserva } from './_components/ImagemReserva';
@@ -94,6 +95,8 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       <ConsentimentoCookies producao={!indexingBlocked()} />
       {/* Contagem própria agregada, sem cookie (flag analytics): é o número que aparece no Studio > Analytics. */}
       <MedicaoPropria ativa={runtimeFlags().analytics === true} />
+      {/* Ahrefs Web Analytics: sem cookie, só na produção indexável, nunca no Studio nem nas páginas do leitor. */}
+      <AhrefsAnalytics producao={!indexingBlocked()} />
       <AfiliadoCliques />
       <ImagemReserva />
     </div>

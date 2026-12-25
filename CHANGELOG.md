@@ -2,6 +2,10 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.4.1 (25/12/2026)
+
+- Ahrefs Web Analytics nas páginas públicas do portal. Não usa cookie; fica fora do Studio, da Conta e das páginas do assinante, e respeita o sinal de não rastrear do navegador. A política de privacidade (item 8) descreve a ferramenta.
+
 ## 2.4.0 (25/12/2026)
 
 Seção nova no portal, o Blog (`/blog`). Tem migração de banco (0063): o worker sobe antes do site.
