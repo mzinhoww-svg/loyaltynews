@@ -7,6 +7,7 @@ import { CriarAlerta, SeguirPrograma } from '../../conta/_components/AcoesConta'
 import type { MudancaPublica } from '@/app/api/_lib/ln-programas';
 import type { ResumoDoPrograma } from '@/app/api/_lib/ln-campanhas';
 import { ListaCampanhas, PrevisaoCampanha } from '../../campanhas/_components/Campanhas';
+import type { LinhaTransferencia, TransferenciasDoPrograma } from '../../_lib/transferencias-programa';
 import { ROTULO_CATEGORIA, ROTULO_TIPO, dataCurta, type Bloco, type CategoriaMudanca, type ProgramaPublico } from '@/lib/ln/programas';
 
 function Fontes({ p, bloco }: { p: ProgramaPublico; bloco: Bloco }) {
@@ -33,6 +34,29 @@ function Bloco({ titulo, p, bloco, children, id }: { titulo: string; p: Programa
 
 const ou = (v: string | null) => (v && v.trim() ? <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{v}</p> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>);
 
+const pct = (v: number | null) => (v === null ? 'não informado' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
+
+/** Campanhas de transferência registradas, um programa por linha, com ligação para a página do par. */
+function TabelaTransferencias({ linhas, rotulo, coluna }: { linhas: LinhaTransferencia[]; rotulo: string; coluna: string }) {
+  return (
+    <div className="lnk-tabela-rolagem" tabIndex={0} role="region" aria-label={`${rotulo} (role para o lado)`}>
+      <table className="lnk-tabela">
+        <thead><tr><th scope="col">{coluna}</th><th scope="col">Último bônus</th><th scope="col">Média em 12 meses</th><th scope="col">Campanhas em 12 meses</th></tr></thead>
+        <tbody>
+          {linhas.map((l) => (
+            <tr key={l.href}>
+              <th scope="row"><a href={l.href}>{l.nome}</a></th>
+              <td>{l.noAr ? `${pct(l.ultimoBonus)}, no ar` : l.ultimaEm ? <>{pct(l.ultimoBonus)} <span style={{ whiteSpace: 'nowrap' }}>em {dataCurta(l.ultimaEm)}</span></> : 'não informado'}</td>
+              <td className="num">{pct(l.media12m)}</td>
+              <td className="num">{l.campanhas12m}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Linhas da tabela-resumo: só o que a ficha publicada informa. */
 export function resumoDaFicha(p: ProgramaPublico): [string, string][] {
   const linhas: [string, string | null][] = [
@@ -46,12 +70,14 @@ export function resumoDaFicha(p: ProgramaPublico): [string, string][] {
   return linhas.filter((l): l is [string, string] => Boolean(l[1]));
 }
 
-export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outros = [], conta, linkPrograma = (slug) => `/programas/${slug}` }: {
+export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, transferencias, outros = [], conta, linkPrograma = (slug) => `/programas/${slug}` }: {
   p: ProgramaPublico;
   /** Conta LN ligada (flag lnConta): mostra "Seguir programa" e "Criar alerta". */
   conta?: boolean;
   /** Campanhas ativas e previsões do programa (só com /campanhas ligado). */
   campanhas?: (ResumoDoPrograma & { calendario: string; transferencias?: string | null }) | null;
+  /** Quem transfere para o programa e para onde ele transfere, pelas campanhas registradas no Market Data. */
+  transferencias?: TransferenciasDoPrograma | null;
   /** Programas do mesmo tipo, para seguir navegando. */
   outros?: ProgramaPublico[];
   mudancas: MudancaPublica[];
@@ -126,6 +152,14 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
       </Painel>
 
       <Painel titulo="Parceiros de transferência" id="parceiros">
+        {transferencias?.recebe.length ? (
+          <section className="lnk-secao" aria-labelledby="b-recebe" style={{ marginBottom: 24 }}>
+            <h3 id="b-recebe">Quem transfere pontos para {p.nome}</h3>
+            {transferencias.abertura ? <p style={{ margin: 0 }}>{transferencias.abertura}</p> : null}
+            <TabelaTransferencias linhas={transferencias.recebe} rotulo={`Quem transfere pontos para ${p.nome}`} coluna="Origem" />
+            <p className="lnk-ajuda" style={{ margin: 0 }}>Campanhas registradas pela LN, inclusive as abertas a todos os parceiros. Não é a lista oficial do programa. <a href="/indicadores/metodologia">Como medimos</a></p>
+          </section>
+        ) : null}
         <div className="dd-regras"><Bloco titulo="Transfere pontos para" p={p} bloco="parceiros" id="b-parceiros-lista">
           {p.parceiros.length ? (
             <ul className="lnk-linha" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
@@ -135,7 +169,7 @@ export function PaginaPrograma({ p, mudancas, noticias, exemplo, campanhas, outr
                 return <li key={x.nome}>{x.slug ? <a className="lnk-chip" href={linkPrograma(x.slug)}>{conteudo}</a> : <span className="lnk-chip">{conteudo}</span>}</li>;
               })}
             </ul>
-          ) : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>}
+          ) : transferencias?.envia.length ? <TabelaTransferencias linhas={transferencias.envia} rotulo={`Para onde ${p.nome} transfere pontos`} coluna="Destino" /> : <p className="lnk-ajuda" style={{ margin: 0 }}>Não informado</p>}
         </Bloco></div>
       </Painel>
 

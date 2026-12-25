@@ -13,6 +13,7 @@ import { getSource } from '../../_lib/source';
 import { tituloSeo } from '../../_lib/seo-textos';
 import { materiasDoPrograma, materiasPorSlug } from '../../_lib/acervo';
 import { descricaoSeo, primeiroQueCabe } from '../../_lib/corte-texto';
+import { transferenciasDoPrograma } from '../../_lib/transferencias-programa';
 import { outrosProgramas } from '../../_lib/outros-programas';
 import { lerDetalhePrograma, lerListaProgramas, programasDeExemplo } from '../../_lib/programas';
 import { PaginaPrograma } from '../_components/PaginaPrograma';
@@ -76,7 +77,7 @@ export default async function ProgramaPage({ params }: Props) {
       {exemplo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
       <Breadcrumb linkAs={Link} items={[{ label: 'Início', href: '/' }, { label: 'Programas', href: '/programas' }, { label: p.nome }]} />
       <EventosLn evento="programa_aberto" props={{ program_slug: p.slug }} comOrigem />
-      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} outros={outros} conta={contaLigada()} />
+      <PaginaPrograma p={p} mudancas={d.mudancas} noticias={noticias} exemplo={exemplo} campanhas={campanhas} transferencias={transferenciasDoPrograma(idMotor, p.nome, pares)} outros={outros} conta={contaLigada()} />
       {exemplo ? null : <GuiasDoPrograma slug={p.slug} nome={p.nome} />}
     </div>
   );
