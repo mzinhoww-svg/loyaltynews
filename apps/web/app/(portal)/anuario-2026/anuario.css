@@ -1,0 +1,76 @@
+/* Página de lançamento do Anuário 2026 (/anuario-2026). Prefixo próprio anu-; usa os tokens e as peças lnk-* do estilo LN sem redefini-los. */
+.ln-root.pt[data-estilo='ln'] .anu { gap: 0; }
+[data-estilo='ln'] .anu-olho { margin: 0 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ln-destaque-texto); }
+.ln-root.pt[data-estilo='ln'] .anu h1 { margin: 0; font-size: clamp(1.875rem, 1.3rem + 2vw, 2.875rem); line-height: 1.1; letter-spacing: -0.015em; max-width: 19ch; }
+.ln-root.pt[data-estilo='ln'] .anu h2 { margin: 0; font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem); line-height: 1.2; max-width: 30ch; }
+.ln-root.pt[data-estilo='ln'] .anu h3 { margin: 0; font-size: 1rem; line-height: 1.3; font-weight: 700; }
+[data-estilo='ln'] .anu-lead { margin: 12px 0 0; font-size: 1.0625rem; line-height: 1.55; color: var(--tinta-2); max-width: 58ch; }
+[data-estilo='ln'] .anu-sub { margin: 8px 0 0; color: var(--tinta-2); line-height: 1.55; max-width: 72ch; }
+
+/* ---------- Topo: texto e capa à esquerda, formulário à direita ---------- */
+[data-estilo='ln'] .anu-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 32px; }
+[data-estilo='ln'] .anu-provas { list-style: none; margin: 20px 0 0; padding: 14px 0 0; border-top: 1px solid var(--linha); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; }
+[data-estilo='ln'] .anu-provas li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-estilo='ln'] .anu-provas strong { font-family: var(--fonte-titulo); font-size: 1.625rem; line-height: 1.1; font-weight: 600; color: var(--ln-marca); font-variant-numeric: tabular-nums; }
+[data-estilo='ln'] .anu-provas span { font-size: 0.8125rem; line-height: 1.35; color: var(--tinta-2); }
+[data-estilo='ln'] .anu-capa { display: flex; gap: 14px; margin-top: 24px; }
+[data-estilo='ln'] .anu-capa img { width: min(46%, 250px); height: auto; border: 1px solid var(--linha); border-radius: 4px; box-shadow: 0 10px 28px rgba(16, 28, 28, 0.14); }
+[data-estilo='ln'] .anu-topo__form { align-self: start; scroll-margin-top: 96px; }
+[data-estilo='ln'] .anu-topo__form .lne-form { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--linha-forte); border-top: 4px solid var(--ci-acento); border-radius: 6px; background: var(--superficie); box-shadow: 0 12px 32px rgba(16, 28, 28, 0.1); }
+.ln-root.pt[data-estilo='ln'] .anu-topo__form .lne-form h2 { font-size: 1.375rem; max-width: none; }
+[data-estilo='ln'] .anu-topo__form .lnk-btn { width: 100%; justify-content: center; }
+[data-estilo='ln'] .anu-topo__form .lnk-linha { display: block; }
+[data-estilo='ln'] .anu-form__nota { margin: 10px 2px 0; font-size: 0.8125rem; line-height: 1.4; color: var(--tinta-3); }
+@media (min-width: 900px) {
+  [data-estilo='ln'] .anu-topo { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 56px; }
+  [data-estilo='ln'] .anu-topo__form { position: sticky; top: 88px; }
+}
+@media (max-width: 599px) { [data-estilo='ln'] .anu-provas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Blocos ---------- */
+[data-estilo='ln'] .anu-bloco { padding: 32px 0; border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-duas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-duas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; } }
+
+/* seis números, na faixa escura das aberturas do portal */
+[data-estilo='ln'] .anu-numeros { list-style: none; margin: 18px 0 0; padding: 6px 20px; border-radius: 6px; background: #0f2e2e; color: #dfe9e7; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; }
+[data-estilo='ln'] .anu-numeros li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+[data-estilo='ln'] .anu-numeros li:nth-last-child(-n + 3) { border-bottom: 0; }
+[data-estilo='ln'] .anu-numeros strong { font-family: var(--fonte-titulo); font-size: 1.875rem; line-height: 1; font-weight: 600; color: #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-estilo='ln'] .anu-numeros span { font-size: 0.875rem; line-height: 1.4; }
+@media (max-width: 1099px) {
+  [data-estilo='ln'] .anu-numeros { grid-template-columns: minmax(0, 1fr); }
+  [data-estilo='ln'] .anu-numeros li:nth-last-child(-n + 3) { border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+  [data-estilo='ln'] .anu-numeros li:last-child { border-bottom: 0; }
+}
+
+[data-estilo='ln'] .anu-lista { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-lista li { padding: 10px 0 10px 26px; border-bottom: 1px solid var(--linha); line-height: 1.45; position: relative; }
+[data-estilo='ln'] .anu-lista li::before { content: ''; position: absolute; left: 4px; top: 1.05em; width: 10px; height: 2px; background: var(--ci-acento); }
+[data-estilo='ln'] .anu-cta { margin-top: 18px; }
+[data-estilo='ln'] .anu-amostras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+[data-estilo='ln'] .anu-amostras img { width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 4px; box-shadow: 0 6px 18px rgba(16, 28, 28, 0.1); }
+
+[data-estilo='ln'] .anu-capitulos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 56px; border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-capitulos li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-capitulos__n { font-family: var(--fonte-titulo); font-size: 1.25rem; line-height: 1.2; color: var(--ci-acento); font-variant-numeric: tabular-nums; }
+[data-estilo='ln'] .anu-capitulos p, [data-estilo='ln'] .anu-publicos p { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-2); }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-capitulos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+[data-estilo='ln'] .anu-publicos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-publicos li { padding: 14px 20px 4px; border-left: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-publicos li:first-child { border-left: 0; padding-left: 0; }
+@media (max-width: 899px) {
+  [data-estilo='ln'] .anu-publicos { grid-template-columns: minmax(0, 1fr); }
+  [data-estilo='ln'] .anu-publicos li { border-left: 0; border-bottom: 1px solid var(--linha); padding: 12px 0; }
+}
+
+[data-estilo='ln'] .anu-duvidas { margin: 14px 0 0; border-top: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-duvidas > div { padding: 12px 0; border-bottom: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-duvidas dt { font-weight: 700; }
+[data-estilo='ln'] .anu-duvidas dd { margin: 4px 0 0; color: var(--tinta-2); line-height: 1.5; }
+[data-estilo='ln'] .anu-fecho { padding: 24px; border-radius: 6px; background: #0f2e2e; color: #dfe9e7; display: grid; gap: 12px; justify-items: start; }
+.ln-root.pt[data-estilo='ln'] .anu .anu-fecho h2 { color: #ffffff; font-size: 1.5rem; }
+[data-estilo='ln'] .anu-fecho p { margin: 0; line-height: 1.5; }
+[data-estilo='ln'] .anu-fecho .lnk-btn--acao, [data-estilo='ln'] .anu-fecho a.lnk-btn--acao:hover { background: var(--ci-acento-claro); color: #101c1c; }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-cta--topo { display: none; } }

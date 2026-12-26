@@ -10,7 +10,11 @@ type Campos = { nome: string; email: string; empresa: string; cargo: string };
 const ERRO_GERAL = 'Não foi possível baixar agora. Tente de novo em instantes.';
 const emailValido = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 
-export function Baixar({ slug, titulo, consentimento, inicial }: { slug: string; titulo: string; consentimento: string | null; inicial: Campos | null }) {
+export function Baixar({ slug, titulo, consentimento, inicial, chamada = 'Baixe o estudo', ajuda = 'Preencha para baixar o PDF. Não precisa de conta.', botao = 'Baixar PDF', id = 'form-estudo' }: {
+  slug: string; titulo: string; consentimento: string | null; inicial: Campos | null;
+  /** Textos do formulário; a página do Anuário troca os três. */
+  chamada?: string; ajuda?: string; botao?: string; id?: string;
+}) {
   const [campos, setCampos] = useState<Campos>(inicial ?? { nome: '', email: '', empresa: '', cargo: '' });
   const [consentiu, setConsentiu] = useState(false);
   const [site, setSite] = useState('');
@@ -72,9 +76,9 @@ export function Baixar({ slug, titulo, consentimento, inicial }: { slug: string;
   }
 
   return (
-    <form className="lne-form" onSubmit={enviar} noValidate aria-labelledby="form-estudo" data-testid="estudo-formulario">
-      <h2 id="form-estudo">Baixe o estudo</h2>
-      <p className="lnk-campo__ajuda">Preencha para baixar o PDF. Não precisa de conta.</p>
+    <form className="lne-form" onSubmit={enviar} noValidate aria-labelledby={id} data-testid="estudo-formulario">
+      <h2 id={id}>{chamada}</h2>
+      <p className="lnk-campo__ajuda">{ajuda}</p>
       <CampoTexto id="estudo-nome" rotulo="Nome" autoComplete="name" required maxLength={120} value={campos.nome} onChange={muda('nome')} erro={erros.nome} />
       <CampoTexto id="estudo-email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" required maxLength={320} value={campos.email} onChange={muda('email')} erro={erros.email} />
       <CampoTexto id="estudo-empresa" rotulo="Empresa (opcional)" autoComplete="organization" maxLength={120} value={campos.empresa} onChange={muda('empresa')} />
@@ -88,7 +92,7 @@ export function Baixar({ slug, titulo, consentimento, inicial }: { slug: string;
       ) : null}
       {erros.geral ? <p className="lnk-campo__erro" role="alert">{erros.geral}</p> : null}
       <div className="lnk-linha" style={{ gap: 12 }}>
-        <Botao type="submit" variante="acao" carregando={enviando}>Baixar PDF</Botao>
+        <Botao type="submit" variante="acao" carregando={enviando}>{botao}</Botao>
       </div>
     </form>
   );
