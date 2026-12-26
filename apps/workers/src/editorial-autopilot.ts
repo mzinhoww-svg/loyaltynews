@@ -41,7 +41,7 @@ import { PgEditorialStore } from './editorial-store';
 import { APPROVED_ACTION, PUBLISHED_ACTION, factoryHealth, RUN_ACTION, runDetail, SKIP_ACTION, skipDetail, type SkipReason } from './factory-health';
 import { ehModeloOpenCode, runEditorialFactory, type AnthropicTransportOptions } from './editorial-factory';
 import { providerChainFromEnv } from './provider-reader';
-import { aprovadasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
+import { aprovadasParaReentrada, interrompidasParaReentrada, limiteReentrada, marcarReentrada } from './reavaliacao-editorial';
 import { restaurarPublicadas } from './publicada-regredida';
 import { acervoConfig, FRANQUIA_ESGOTADA, contarElegiveisAcervo, decidirAcervo, gastoDoAcervo, montarLoteAcervo, podeGastar, type LerUsoOrcamento } from './acervo-retroativo';
 
@@ -616,6 +616,22 @@ export function startEditorialAutopilot(o: EditorialAutopilotOptions, schedule =
             else await marcarReentrada(o.db as never, p.articleId, 'reentrada_falhou', `status ${rec?.status ?? 'ausente'}`, now());
           }
         } catch (e) { log(`[workers] fábrica autônoma: leitura da fila de reavaliação falhou: ${e instanceof Error ? e.message : String(e)}`); }
+        // as barradas só porque o modelo parou numa rodada anterior voltam sozinhas, nas vagas de reentrada que sobrarem (26/12/2026)
+        try {
+          const dias = cfg.maxAgeDays > 0 ? cfg.maxAgeDays : 7;
+          const desde = now().getTime() - dias * 86_400_000;
+          let voltaram = 0;
+          for (const p of await interrompidasParaReentrada(o.db as never, Math.min(limiteReentrada(env), remaining) - retomar.length, new Date(desde).toISOString())) {
+            if (comAcervo.has(p.articleId) || retomar.some((r) => r.articleId === p.articleId)) continue;
+            const rec = await store.getArticle(p.articleId);
+            const t = Date.parse(rec?.evidences[0]?.publishedAt ?? '');
+            if (rec?.status !== 'bloqueado' || !rec.evidences.length || (Number.isFinite(t) && t < desde)) continue;
+            comFabrica.add(p.articleId);
+            retomar.push({ articleId: p.articleId, editoria: rec.editoria, evidences: rec.evidences });
+            voltaram++;
+          }
+          if (voltaram) log(`[workers] fábrica autônoma: ${voltaram} interrompida(s) por parada do modelo voltam nesta rodada`);
+        } catch (e) { log(`[workers] fábrica autônoma: leitura das interrompidas falhou: ${e instanceof Error ? e.message : String(e)}`); }
         const fr = await runEditorialFactory({
           db: o.db, flags, dryRun: false, options: {
             ...(retomar.length ? { retomar } : {}),

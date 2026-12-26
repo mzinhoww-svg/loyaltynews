@@ -10,7 +10,7 @@
 //  - LN_REAVALIACAO_EDITORIAL=off desliga. Roda na subida e a cada LN_REAVALIACAO_INTERVALO_H horas (padrão 6). Logs: só contagens.
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { NOTA_VERSAO, NOTA_VERSAO_1, notaEditorial2, planilhaOperacionalCsv, SEED_SOURCES, SourceRegistry, sourcePriority, type LinhaOperacional } from '@ln/editorial';
+import { HALTING, NOTA_VERSAO, NOTA_VERSAO_1, notaEditorial2, planilhaOperacionalCsv, SEED_SOURCES, SourceRegistry, sourcePriority, type LinhaOperacional } from '@ln/editorial';
 import type { FaixaNota, PropostaNota } from '@ln/editorial';
 import { sql } from 'drizzle-orm';
 
@@ -198,6 +198,23 @@ export async function aprovadasParaReentrada(db: DrizzleLike, limite: number): P
       SELECT DISTINCT ON (article_id) article_id, decisao FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
     SELECT u.article_id, r.editoria FROM ultima u JOIN editorial_reavaliacao r ON r.article_id = u.article_id AND r.versao = ${NOTA_VERSAO}
     WHERE u.decisao = 'aprovar' ORDER BY r.nota DESC, u.article_id LIMIT ${limite}`);
+  return r.map((x) => ({ articleId: x.article_id, editoria: x.editoria }));
+}
+
+/**
+ * Barradas só porque o modelo parou no meio da rodada (chave recusada, orçamento, parada de emergência): ninguém as julgou, e a coleta não
+ * as traz de volta porque o endereço já é conhecido (26/12/2026: cada rodada parada perdia uma pauta). Voltam sozinhas enquanto recentes.
+ * Fica de fora o que é do acervo (tem fila própria) e o que uma pessoa já decidiu.
+ */
+export async function interrompidasParaReentrada(db: DrizzleLike, limite: number, desdeIso: string): Promise<Array<{ articleId: string; editoria: string }>> {
+  if (limite <= 0) return [];
+  const parou = sql.join([...HALTING].map((c) => sql`(a.record->'findings')::text LIKE ${`%"${c}"%`}`), sql` OR `);
+  const r = await linhas<{ article_id: string; editoria: string }>(db, sql`WITH ultima AS (
+      SELECT DISTINCT ON (article_id) article_id, decisao, usuario FROM editorial_reavaliacao_decisao ORDER BY article_id, id DESC)
+    SELECT a.article_id, a.editoria FROM editorial_article a LEFT JOIN ultima u ON u.article_id = a.article_id
+    WHERE a.status = 'bloqueado' AND a.updated_at >= ${desdeIso}::timestamptz AND (${parou}) AND a.record->'retroativa' IS NULL
+      AND (u.article_id IS NULL OR (u.usuario = ${REENTRADA_AUTOR} AND u.decisao = 'reentrou'))
+    ORDER BY a.updated_at DESC, a.article_id LIMIT ${limite}`);
   return r.map((x) => ({ articleId: x.article_id, editoria: x.editoria }));
 }
 

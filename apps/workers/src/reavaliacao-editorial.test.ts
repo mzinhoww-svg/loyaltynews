@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestDb } from '@ln/db/testing';
 import { NOTA_VERSAO } from '@ln/editorial';
-import { aprovadasParaReentrada, limiteReentrada, marcarReentrada, motivoOriginal, runReavaliacaoEditorial, type ReavaliacaoConnection } from './reavaliacao-editorial';
+import { aprovadasParaReentrada, interrompidasParaReentrada, limiteReentrada, marcarReentrada, motivoOriginal, runReavaliacaoEditorial, type ReavaliacaoConnection } from './reavaliacao-editorial';
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let conn: ReavaliacaoConnection;
@@ -79,6 +79,28 @@ describe('reavaliação editorial das barradas', () => {
     await marcarReentrada(db, 'b1', 'reentrou', 'aprovado', now());
     expect((await aprovadasParaReentrada(db, 5)).map((x) => x.articleId)).toEqual(['b2']);
     expect(await aprovadasParaReentrada(db, 0)).toEqual([]);
+  });
+  it('interrompidas: a barrada porque o modelo parou volta sozinha; a julgada, a velha e a do acervo não', async () => {
+    const db = t.db as never;
+    const put = (id: string, finding: string, quando: string, extra: object = {}) => conn.db.query(
+      `INSERT INTO editorial_article (article_id, status, editoria, updated_at, record) VALUES ($1, 'bloqueado', 'travel', $2, $3::json)`,
+      [id, quando, JSON.stringify({ ...rec(id, 'bloqueado', id, finding, ['budget_blocked'], '2026-12-16T10:00:00Z'), ...extra })]);
+    await put('i1', 'model_disabled', '2026-12-17T09:00:00Z');
+    await put('i2', 'kill_switch', '2026-12-17T08:00:00Z');
+    await put('julgada', 'unsupported_claim', '2026-12-17T09:00:00Z');
+    await put('velha', 'model_disabled', '2026-12-01T09:00:00Z');
+    await put('retro', 'model_disabled', '2026-12-17T09:00:00Z', { retroativa: { dataOriginal: '2026-12-16T10:00:00Z', origem: 'acervo' } });
+    await put('acervo', 'budget_exhausted', '2026-12-17T09:00:00Z');
+    await conn.db.query(`INSERT INTO editorial_reavaliacao_decisao (article_id, decisao, usuario, at) VALUES ('acervo', 'reentrou', 'sistema:acervo', now())`);
+    const ids = async (n = 9) => (await interrompidasParaReentrada(db, n, '2026-12-10T12:00:00Z')).map((x) => x.articleId);
+    expect(await ids()).toEqual(['i1', 'i2']);
+    expect(await ids(1)).toEqual(['i1']);
+    expect(await ids(0)).toEqual([]);
+    // voltou e o modelo parou de novo: continua na fila; uma pessoa recusou: sai
+    await marcarReentrada(db, 'i1', 'reentrou', 'bloqueado', now());
+    expect(await ids()).toEqual(['i1', 'i2']);
+    await conn.db.query(`INSERT INTO editorial_reavaliacao_decisao (article_id, decisao, usuario, at) VALUES ('i2', 'recusar', 'rev', now())`);
+    expect(await ids()).toEqual(['i1']);
   });
   it('teto por rodada: padrão 3, 0 desliga, máximo 20', () => {
     expect(limiteReentrada({})).toBe(3);
