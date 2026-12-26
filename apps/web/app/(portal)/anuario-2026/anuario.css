@@ -1,0 +1,178 @@
+/* Página de lançamento do Anuário 2026 (/anuario-2026). Prefixo próprio anu-; usa os tokens e as peças lnk-* do estilo LN sem redefini-los.
+   Movimento: entradas curtas (opacidade e deslocamento), barras que crescem com o dado e números que contam (Movimento.tsx).
+   Sem JavaScript ou com "reduzir movimento" a página chega no estado final. */
+.ln-root.pt[data-estilo='ln'] .anu { --anu-escuro: #0f2e2e; --anu-claro: #dfe9e7; --anu-ouro: #e9c67c; --anu-suave: cubic-bezier(0.22, 0.61, 0.36, 1); gap: 0; }
+.ln-root.pt[data-estilo='ln'] .anu h1 { margin: 0; font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.06; letter-spacing: -0.02em; max-width: 21ch; text-wrap: balance; }
+.ln-root.pt[data-estilo='ln'] .anu h2 { margin: 0; font-size: clamp(1.5rem, 1.15rem + 1.1vw, 2.125rem); line-height: 1.15; letter-spacing: -0.012em; max-width: 26ch; text-wrap: balance; }
+.ln-root.pt[data-estilo='ln'] .anu h3 { margin: 0; font-size: 1rem; line-height: 1.3; font-weight: 700; }
+[data-estilo='ln'] .anu-lead { margin: 16px 0 0; font-size: 1.0625rem; line-height: 1.55; max-width: 56ch; text-wrap: pretty; }
+[data-estilo='ln'] .anu-sub { margin: 12px 0 0; color: var(--tinta-2); line-height: 1.55; max-width: 62ch; text-wrap: pretty; }
+[data-estilo='ln'] .anu ::selection { background: var(--anu-ouro); color: #101c1c; }
+
+/* ---------- Abertura: faixa escura de ponta a ponta, colada ao menu ---------- */
+[data-estilo='ln'] .anu-abre { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: -8px; padding: 36px 0 40px; background: var(--anu-escuro); box-shadow: 0 0 0 100vmax var(--anu-escuro); clip-path: inset(0 -100vmax); color: var(--anu-claro); }
+.ln-root.pt[data-estilo='ln'] .anu .anu-abre h1 { color: #ffffff; }
+[data-estilo='ln'] .anu-abre .anu-lead strong { color: #ffffff; font-weight: 600; }
+/* O destaque da página: um traço à mão sob a palavra que resume o trabalho, desenhado uma vez na entrada. */
+[data-estilo='ln'] .anu-risco { position: relative; display: inline-block; white-space: nowrap; }
+[data-estilo='ln'] .anu-risco svg { position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.3em; overflow: visible; }
+[data-estilo='ln'] .anu-risco path { fill: none; stroke: var(--anu-ouro); stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+[data-estilo='ln'] .anu-abre__prova { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 32px; }
+[data-estilo='ln'] .anu-leque { --ix: 0deg; --iy: 0deg; position: relative; width: min(100%, 300px); aspect-ratio: 300 / 290; margin-inline: auto; perspective: 900px; }
+[data-estilo='ln'] .anu-leque img { position: absolute; left: 50%; bottom: 0; width: 56%; height: auto; border-radius: 3px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4); transform-origin: 50% 100%; transition: transform 320ms var(--anu-suave); }
+[data-estilo='ln'] .anu-leque img:nth-child(1) { transform: translateX(-50%) rotateY(var(--ix)) rotateX(var(--iy)) translateX(-30%) rotate(-9deg) scale(0.9); }
+[data-estilo='ln'] .anu-leque img:nth-child(2) { transform: translateX(-50%) rotateY(var(--ix)) rotateX(var(--iy)) translateX(30%) rotate(9deg) scale(0.9); }
+[data-estilo='ln'] .anu-leque img:nth-child(3) { transform: translateX(-50%) rotateY(var(--ix)) rotateX(var(--iy)); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); }
+[data-estilo='ln'] .anu-provas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; }
+[data-estilo='ln'] .anu-provas li { display: grid; gap: 2px; min-width: 0; }
+[data-estilo='ln'] .anu-provas strong { font-family: var(--fonte-titulo); font-size: clamp(1.75rem, 1.4rem + 1.1vw, 2.375rem); line-height: 1.05; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; font-variant-numeric: tabular-nums lining-nums; }
+[data-estilo='ln'] .anu-provas span { font-size: 0.875rem; line-height: 1.4; color: #b3c8c4; }
+
+[data-estilo='ln'] .anu-abre__form { align-self: start; scroll-margin-top: 96px; }
+[data-estilo='ln'] .anu-abre__form .lne-form { display: grid; gap: 12px; padding: 24px; border: 0; border-radius: 12px; background: var(--superficie); color: var(--tinta-1); box-shadow: 0 24px 48px rgba(0, 0, 0, 0.32); }
+.ln-root.pt[data-estilo='ln'] .anu-abre__form .lne-form h2 { font-size: 1.5rem; max-width: none; }
+[data-estilo='ln'] .anu-abre__form .lnk-btn { width: 100%; min-height: 48px; justify-content: center; }
+[data-estilo='ln'] .anu-abre__form .lnk-linha { display: block; }
+[data-estilo='ln'] .anu-form__nota { margin: 12px 4px 0; font-size: 0.8125rem; line-height: 1.4; color: #b3c8c4; }
+.ln-root.pt[data-estilo='ln'] .anu-form__nota a { color: #ffffff; }
+[data-estilo='ln'] .anu-abre .anu-cta--topo, [data-estilo='ln'] .anu-fecho .lnk-btn--acao, [data-estilo='ln'] .anu-barra .lnk-btn--acao { background: var(--anu-ouro); color: #101c1c; }
+[data-estilo='ln'] .anu-abre .anu-cta--topo { margin-top: 20px; min-height: 48px; }
+[data-estilo='ln'] .anu .lnk-btn--acao { transition: transform 180ms var(--anu-suave), background-color 180ms ease-out; }
+[data-estilo='ln'] .anu .lnk-btn--acao:hover { transform: translateY(-1px); }
+[data-estilo='ln'] .anu .lnk-btn--acao:active { transform: translateY(0) scale(0.98); }
+@media (min-width: 640px) { [data-estilo='ln'] .anu-abre__prova { grid-template-columns: 300px minmax(0, 1fr); gap: 56px; } [data-estilo='ln'] .anu-leque { margin-inline: 0; } }
+@media (min-width: 1000px) {
+  [data-estilo='ln'] .anu-abre { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 64px; padding: 52px 0 56px; }
+  [data-estilo='ln'] .anu-abre .anu-cta--topo { display: none; }
+}
+
+/* Entrada da abertura: só CSS, roda uma vez ao carregar. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes anu-sobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes anu-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes anu-folha { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+  [data-estilo='ln'] .anu-abre h1 { animation: anu-sobe 420ms var(--anu-suave) both; }
+  [data-estilo='ln'] .anu-abre .anu-lead { animation: anu-sobe 420ms var(--anu-suave) 90ms both; }
+  [data-estilo='ln'] .anu-abre__form { animation: anu-sobe 460ms var(--anu-suave) 160ms both; }
+  [data-estilo='ln'] .anu-provas li { animation: anu-sobe 420ms var(--anu-suave) both; }
+  [data-estilo='ln'] .anu-provas li:nth-child(1) { animation-delay: 260ms; }
+  [data-estilo='ln'] .anu-provas li:nth-child(2) { animation-delay: 320ms; }
+  [data-estilo='ln'] .anu-provas li:nth-child(3) { animation-delay: 380ms; }
+  [data-estilo='ln'] .anu-provas li:nth-child(4) { animation-delay: 440ms; }
+  [data-estilo='ln'] .anu-risco path { animation: anu-traco 620ms var(--anu-suave) 520ms both; }
+  [data-estilo='ln'] .anu-leque img { animation: anu-folha 520ms var(--anu-suave) both; }
+  [data-estilo='ln'] .anu-leque img:nth-child(3) { animation-delay: 200ms; }
+  [data-estilo='ln'] .anu-leque img:nth-child(1) { animation-delay: 320ms; }
+  [data-estilo='ln'] .anu-leque img:nth-child(2) { animation-delay: 400ms; }
+}
+
+/* ---------- Blocos e entrada na rolagem ---------- */
+[data-estilo='ln'] .anu-bloco { padding: 56px 0 0; }
+[data-estilo='ln'] .anu-duas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+[data-estilo='ln'] .anu-cta { margin-top: 20px; min-height: 48px; }
+@media (min-width: 900px) {
+  [data-estilo='ln'] .anu-bloco { padding-top: 80px; }
+  [data-estilo='ln'] .anu-duas { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: 64px; align-items: start; }
+}
+[data-estilo='ln'] .anu [data-mv] { transition: opacity 420ms var(--anu-suave), transform 420ms var(--anu-suave); }
+[data-estilo='ln'] .anu [data-mv].mv-esp:not(.is-visto) { opacity: 0; transform: translateY(16px); }
+
+/* ---------- O mercado: barras por ano e quatro números ---------- */
+[data-estilo='ln'] .anu-mercado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+[data-estilo='ln'] .anu figure { margin: 0; }
+[data-estilo='ln'] .anu figcaption { font-size: 0.875rem; line-height: 1.4; color: var(--tinta-3); }
+[data-estilo='ln'] .anu-anos ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 240px; }
+[data-estilo='ln'] .anu-anos li { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; min-width: 0; text-align: center; }
+[data-estilo='ln'] .anu-anos b { align-self: end; font-family: var(--fonte-titulo); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+[data-estilo='ln'] .anu-anos i { display: block; align-self: end; height: var(--h); border-radius: 4px 4px 0 0; background: #b3c8c4; transform-origin: bottom; transition: transform 640ms var(--anu-suave) calc(var(--i) * 70ms); }
+[data-estilo='ln'] .anu-anos .is-pico i { background: var(--anu-escuro); }
+[data-theme='dark'] [data-estilo='ln'] .anu-anos .is-pico i { background: var(--anu-ouro); }
+[data-estilo='ln'] .anu-anos li:last-child i { background: var(--anu-ouro); }
+[data-estilo='ln'] .anu-anos span { min-height: 2.6em; font-size: 0.875rem; line-height: 1.3; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+[data-estilo='ln'] .anu-anos small { display: block; font-size: 0.75rem; color: var(--tinta-3); }
+[data-estilo='ln'] .anu-anos.mv-esp:not(.is-visto) i { transform: scaleY(0); }
+[data-estilo='ln'] .anu-numeros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; }
+[data-estilo='ln'] .anu-numeros li { display: grid; align-content: start; gap: 6px; transition: opacity 420ms var(--anu-suave) calc(var(--i) * 70ms), transform 420ms var(--anu-suave) calc(var(--i) * 70ms); }
+[data-estilo='ln'] .anu-numeros strong { font-family: var(--fonte-titulo); font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.5rem); line-height: 1; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+[data-estilo='ln'] .anu-numeros span { font-size: 0.9375rem; line-height: 1.45; color: var(--tinta-2); max-width: 34ch; }
+[data-estilo='ln'] .anu-numeros.mv-esp:not(.is-visto) li { opacity: 0; transform: translateY(12px); }
+@media (min-width: 1000px) {
+  [data-estilo='ln'] .anu-mercado { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 64px; row-gap: 40px; }
+  [data-estilo='ln'] .anu-mercado__texto { grid-column: 1; }
+  [data-estilo='ln'] .anu-anos { grid-column: 1; grid-row: 2; }
+  [data-estilo='ln'] .anu-numeros { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+}
+
+/* ---------- Três companhias: de 2022 (marca) a 2026 (barra) ---------- */
+[data-estilo='ln'] .anu-tres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+[data-estilo='ln'] .anu-trilhas { padding: 24px; border-radius: 12px; background: var(--anu-escuro); color: var(--anu-claro); }
+[data-estilo='ln'] .anu-trilhas figcaption { color: #b3c8c4; }
+[data-estilo='ln'] .anu-trilhas ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 22px; }
+[data-estilo='ln'] .anu-trilhas__topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ln-root.pt[data-estilo='ln'] .anu .anu-trilhas h3 { color: #ffffff; font-size: 1.0625rem; }
+[data-estilo='ln'] .anu-trilhas__topo b { font-family: var(--fonte-titulo); font-size: 1.75rem; line-height: 1; font-weight: 600; color: #ffffff; font-variant-numeric: tabular-nums lining-nums; }
+[data-estilo='ln'] .anu-trilhas__trilho { position: relative; height: 12px; margin-top: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); }
+[data-estilo='ln'] .anu-trilhas__barra { position: absolute; inset: 0 auto 0 0; width: var(--para); border-radius: 6px; background: var(--anu-ouro); transform-origin: left; transition: transform 720ms var(--anu-suave) calc(120ms + var(--i) * 110ms); }
+[data-estilo='ln'] .anu-trilhas__antes { position: absolute; top: -4px; bottom: -4px; left: var(--de); width: 2px; background: #ffffff; transition: opacity 300ms ease-out calc(500ms + var(--i) * 110ms); }
+[data-estilo='ln'] .anu-trilhas p { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.45; }
+[data-estilo='ln'] .anu-trilhas p span { color: #ffffff; }
+[data-estilo='ln'] .anu-trilhas.mv-esp:not(.is-visto) .anu-trilhas__barra { transform: scaleX(0); }
+[data-estilo='ln'] .anu-trilhas.mv-esp:not(.is-visto) .anu-trilhas__antes { opacity: 0; }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-tres { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 64px; align-items: center; } [data-estilo='ln'] .anu-trilhas { padding: 32px; } }
+
+/* ---------- Perguntas e páginas para folhear ---------- */
+[data-estilo='ln'] .anu-lista { margin: 20px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 64px; }
+[data-estilo='ln'] .anu-lista li { position: relative; padding-left: 28px; line-height: 1.45; font-size: 1.0625rem; }
+[data-estilo='ln'] .anu-lista li::before { content: ''; position: absolute; left: 2px; top: 0.4em; width: 14px; height: 8px; border-left: 2px solid var(--ln-destaque-texto); border-bottom: 2px solid var(--ln-destaque-texto); transform: rotate(-45deg); }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-estilo='ln'] .anu-folhas { margin-top: 40px; }
+[data-estilo='ln'] .anu-folhas__titulo { margin: 0; font-size: 0.875rem; color: var(--tinta-3); }
+[data-estilo='ln'] .anu-folhas ul { list-style: none; margin: 12px -16px 0; padding: 8px 16px 20px; display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: thin; }
+[data-estilo='ln'] .anu-folhas ul:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+[data-estilo='ln'] .anu-folhas li { flex: none; width: min(62vw, 264px); scroll-snap-align: start; transition: opacity 420ms var(--anu-suave) calc(var(--i) * 60ms), transform 420ms var(--anu-suave) calc(var(--i) * 60ms); }
+[data-estilo='ln'] .anu-folhas img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 28, 28, 0.12), 0 10px 24px rgba(16, 28, 28, 0.12); transition: transform 240ms var(--anu-suave), box-shadow 240ms var(--anu-suave); }
+[data-estilo='ln'] .anu-folhas figcaption { margin-top: 10px; }
+@media (hover: hover) { [data-estilo='ln'] .anu-folhas li:hover img { transform: translateY(-6px); box-shadow: 0 2px 4px rgba(16, 28, 28, 0.14), 0 18px 36px rgba(16, 28, 28, 0.18); } }
+[data-estilo='ln'] .anu-folhas.mv-esp:not(.is-visto) li { opacity: 0; transform: translateX(16px); }
+
+/* ---------- Capítulos (a ordem é do próprio documento) e públicos ---------- */
+[data-estilo='ln'] .anu-capitulos { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 64px; }
+[data-estilo='ln'] .anu-capitulos li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 12px; transition: opacity 380ms var(--anu-suave) calc(var(--i) * 40ms), transform 380ms var(--anu-suave) calc(var(--i) * 40ms); }
+[data-estilo='ln'] .anu-capitulos__n { font-family: var(--fonte-titulo); font-size: 1.125rem; line-height: 1.3; color: var(--tinta-3); font-variant-numeric: tabular-nums lining-nums; }
+[data-estilo='ln'] .anu-capitulos p, [data-estilo='ln'] .anu-publicos p { margin: 4px 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--tinta-2); }
+[data-estilo='ln'] .anu-capitulos.mv-esp:not(.is-visto) li, [data-estilo='ln'] .anu-publicos.mv-esp:not(.is-visto) li { opacity: 0; transform: translateY(10px); }
+@media (min-width: 900px) { [data-estilo='ln'] .anu-capitulos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(5, auto); } }
+[data-estilo='ln'] .anu-publicos { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+[data-estilo='ln'] .anu-publicos li { padding: 20px; border-radius: 12px; background: var(--hover); transition: opacity 380ms var(--anu-suave) calc(var(--i) * 60ms), transform 380ms var(--anu-suave) calc(var(--i) * 60ms); }
+.ln-root.pt[data-estilo='ln'] .anu .anu-publicos h3 { font-family: var(--fonte-titulo); font-size: 1.1875rem; font-weight: 600; }
+@media (min-width: 640px) { [data-estilo='ln'] .anu-publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { [data-estilo='ln'] .anu-publicos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Dúvidas e fecho ---------- */
+[data-estilo='ln'] .anu-duvidas { margin-top: 16px; }
+[data-estilo='ln'] .anu-duvidas details { border-bottom: 1px solid var(--linha); }
+[data-estilo='ln'] .anu-duvidas summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 0; font-weight: 700; cursor: pointer; list-style: none; }
+[data-estilo='ln'] .anu-duvidas summary::-webkit-details-marker { display: none; }
+[data-estilo='ln'] .anu-duvidas summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--tinta-2); border-bottom: 2px solid var(--tinta-2); transform: translateY(-2px) rotate(45deg); transition: transform 200ms var(--anu-suave); }
+[data-estilo='ln'] .anu-duvidas details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+[data-estilo='ln'] .anu-duvidas summary:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; border-radius: 4px; }
+[data-estilo='ln'] .anu-duvidas p { margin: 0 0 16px; color: var(--tinta-2); line-height: 1.55; max-width: 62ch; }
+[data-estilo='ln'] .anu-fecho { padding: 32px; border-radius: 12px; background: var(--anu-escuro); color: var(--anu-claro); display: grid; gap: 14px; justify-items: start; }
+.ln-root.pt[data-estilo='ln'] .anu .anu-fecho h2 { color: #ffffff; font-size: clamp(1.5rem, 1.2rem + 0.9vw, 1.875rem); }
+[data-estilo='ln'] .anu-fecho p { margin: 0; line-height: 1.5; }
+[data-estilo='ln'] .anu-fecho .lnk-btn { min-height: 48px; }
+[data-estilo='ln'] .anu > .anu-bloco:last-of-type { padding-bottom: 72px; }
+
+/* ---------- Barra de download: aparece quando o formulário sai da tela ---------- */
+[data-estilo='ln'] .anu-barra { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(16px, calc((100vw - 1232px) / 2)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); background: var(--anu-escuro); color: var(--anu-claro); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18); transform: translateY(110%); visibility: hidden; transition: transform 260ms var(--anu-suave), visibility 0s linear 260ms; }
+[data-estilo='ln'] .anu--barra .anu-barra { transform: none; visibility: visible; transition: transform 260ms var(--anu-suave), visibility 0s; }
+[data-estilo='ln'] .anu-barra p { margin: 0; display: grid; min-width: 0; line-height: 1.3; }
+[data-estilo='ln'] .anu-barra strong { color: #ffffff; font-family: var(--fonte-titulo); font-size: 1rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-estilo='ln'] .anu-barra span { font-size: 0.8125rem; color: #b3c8c4; }
+[data-estilo='ln'] .anu-barra .lnk-btn { flex: none; min-height: 44px; }
+@media (max-width: 599px) { [data-estilo='ln'] .anu-barra span { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-estilo='ln'] .anu *, [data-estilo='ln'] .anu *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation: none !important; }
+}

@@ -121,3 +121,21 @@
   .ln-root.pt[data-estilo='ln'] .sec-abre .lnk-kpi__numero { font-size: 1.5rem; line-height: 1.875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ln-root.pt[data-estilo='ln'] .pm__col { transition: none; } }
+
+/* Faixa de lançamento do anuário na primeira página: uma linha com capa, chamada e botão, logo abaixo do painel do mercado. */
+.fx-anu { margin-top: 16px; }
+.ln-root.pt[data-estilo='ln'] .fx-anu__link { display: flex; align-items: center; gap: 20px; padding: 12px 20px 12px 12px; border: 1px solid var(--linha); border-left: 4px solid var(--ci-acento); border-radius: 6px; background: var(--ln-superficie-2, transparent); color: var(--tinta-1); text-decoration: none; transition: border-color 160ms ease-out; }
+.ln-root.pt[data-estilo='ln'] .fx-anu__link:hover { border-color: var(--linha-forte); border-left-color: var(--ci-acento); }
+.fx-anu__capa { flex: none; width: 56px; height: auto; border-radius: 3px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.fx-anu__texto { display: grid; flex: 1 1 0; gap: 2px; min-width: 0; }
+.fx-anu__olho { font-size: 0.75rem; line-height: 1rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ln-destaque-texto); }
+.fx-anu__titulo { font-family: var(--fonte-titulo); font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
+.fx-anu__link:hover .fx-anu__titulo { text-decoration: underline; text-underline-offset: 3px; }
+.fx-anu__apoio { font-size: 0.875rem; line-height: 1.25rem; color: var(--tinta-2); }
+.fx-anu__botao { flex: none; }
+@media (max-width: 720px) {
+  .ln-root.pt[data-estilo='ln'] .fx-anu__link { flex-wrap: wrap; gap: 12px; padding: 12px; }
+  .fx-anu__titulo { font-size: 1.125rem; line-height: 1.5rem; }
+  .fx-anu__apoio { display: none; }
+  .fx-anu__botao { width: 100%; justify-content: center; text-align: center; }
+}

@@ -2,6 +2,7 @@ import { theLoyalInscricaoAberta } from '@/lib/portal-formularios';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GuiasNaCapa } from './_components/conteudo/Chamadas';
+import { FaixaAnuario } from './_components/FaixaAnuario';
 import { HeroSide } from './_components/HeroSide';
 import { PainelMercado } from './_components/PainelMercado';
 import { UltimasNoticias } from './_components/UltimasNoticias';
@@ -76,6 +77,7 @@ function PublishedHome({ site }: { site: SiteConfig }) {
   return (
     <>
       <PainelMercado />
+      <FaixaAnuario />
       {!home.hasContent && (
         <div className="pt-section">
           <EmptyState title="Em breve: primeiras matérias">
@@ -191,6 +193,7 @@ async function HomeContent() {
       {orgLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(orgLd) }} />}
       <h1 className="pt-sr">{SITE_TITULO}</h1>
       <PainelMercado />
+      <FaixaAnuario />
       <AdSlot slot="topo" />
 
       {!hasContent && (

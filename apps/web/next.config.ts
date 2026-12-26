@@ -43,6 +43,7 @@ export const PAGINAS_NO_STORE = ['/intelligence/:path*', '/moves/:path*', '/exec
   '/pro/estudos/:path*',
   // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores com formulário de pedido de apresentação
   '/pro/fornecedores/:path*',
+  '/anuario-2026', // página de lançamento do Anuário: formulário de download e sessão do leitor
   // LN 2027, Fase 4 (flag lnPatrocinio): página do webinar com formulário de inscrição
   '/webinars/:slug',
 ] as const;
