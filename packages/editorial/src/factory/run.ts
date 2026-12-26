@@ -105,7 +105,7 @@ export interface FactoryReport {
  */
 export const MAX_PREMODEL_BLOCKS = Number.POSITIVE_INFINITY;
 
-const HALTING = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch', 'model_disabled', 'unknown_rate']);
+export const HALTING: ReadonlySet<string> = new Set(['budget_exhausted', 'budget_step_blocked', 'kill_switch', 'model_disabled', 'unknown_rate']);
 
 export async function runFactory(deps: FactoryDeps, opts: FactoryOptions = {}): Promise<FactoryReport> {
   requireFlag(deps.flags, 'editorialCollector');

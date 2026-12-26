@@ -43,6 +43,7 @@ export const PAGINAS_NO_STORE = ['/intelligence/:path*', '/moves/:path*', '/exec
   '/pro/estudos/:path*',
   // LN 2027, Fase 5 (flag lnPro): diretório de fornecedores com formulário de pedido de apresentação
   '/pro/fornecedores/:path*',
+  '/anuario-2026', // página de lançamento do Anuário: formulário de download e sessão do leitor
   // LN 2027, Fase 4 (flag lnPatrocinio): página do webinar com formulário de inscrição
   '/webinars/:slug',
 ] as const;
@@ -99,11 +100,12 @@ export const CSP_APLICADA = "frame-ancestors 'self'; base-uri 'self'; object-src
 export const CSP_RELATORIO = [
   "default-src 'self'",
   // GA4 (gtag.js), carregado só depois do consentimento de cookies analíticos.
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  // Ahrefs Web Analytics: script e envio no mesmo host, sem cookie.
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://analytics.ahrefs.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://analytics.ahrefs.com",
   "media-src 'self' https:",
   "form-action 'self'",
   "frame-ancestors 'self'",

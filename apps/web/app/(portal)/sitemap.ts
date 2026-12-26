@@ -166,6 +166,7 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     '/', '/noticias', ...formatos.filter((f) => f.tem).map((f) => f.path), ...(emAlta?.length ? ['/em-alta'] : []), '/agenda',
     '/midia-kit', '/imprensa',
+    ...(estudos?.some((e) => e.slug === 'anuario-campanhas-fidelidade-2026') ? ['/anuario-2026'] : []),
     ...(diretorioIntelligenceAtivo() ? ['/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas'] : []),
     ...(theLoyalInscricaoAberta() ? ['/the-loyal'] : []),
     ...(flags.podcast ? ['/podcast'] : []),
