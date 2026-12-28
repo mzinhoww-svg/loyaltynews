@@ -57,7 +57,7 @@ Guarulhos tem 25 salas, mas você só usa as do seu terminal. Quem viaja dentro 
 | GOL Premium Lounge | T2 doméstico e internacional | 6h à 0h; 5h à 1h | Não informa | Smiles Ouro e Diamante; Mastercard Smiles Platinum |
 | The Lounge SkyTeam | T2 internacional | 24 h | R$ 200 | Priority Pass, LoungeKey |
 
-Os preços são os da página oficial do aeroporto em 24 de dezembro de 2026. Em duas salas há informação diferente em outros lugares: o site da Advantage anuncia R$ 250 por três horas em toda a rede, e a imprensa especializada cita US$ 38 na The Lounge. Pergunte o valor na recepção antes de passar o cartão.
+Os preços são os da página oficial do aeroporto em 28 de dezembro de 2026. Em duas salas há informação diferente em outros lugares: o site da Advantage anuncia R$ 250 por três horas em toda a rede, e a imprensa especializada cita US$ 38 na The Lounge. Pergunte o valor na recepção antes de passar o cartão.
 
 ### Terminal 3
 
@@ -85,7 +85,7 @@ O nome da bandeira não responde a essa pergunta. Dois cartões Visa Infinite po
 
 | Cartão | Visitas grátis | Observação |
 | --- | --- | --- |
-| Santander Unlimited | Ilimitadas para titular e adicionais | 8 convidados por ano; confirme no aplicativo se há gasto mínimo |
+| Santander Unlimited | Ilimitadas para titular e adicionais | Exige R$ 30 mil somados nas 3 últimas faturas; 8 convidados por ano |
 | Nubank Ultravioleta | 4 por ano no Priority Pass | Ilimitadas na sala do Nubank, em voo internacional |
 | Bradesco Visa Infinite | 4 por ano | Pelo Visa Airport Companion |
 | Bradesco Principal | 4 por ano | Um acompanhante por visita, descontado do mesmo saldo |
@@ -99,9 +99,11 @@ O [comparativo de cartões](/indicadores/cartoes) mostra a anuidade e a pontuaç
 
 ## O que mudou: gasto mínimo e menos visitas
 
-A tendência de 2026 foi apertar. Três mudanças pegam muita gente de surpresa na porta.
+A tendência de 2026 foi apertar. Quatro mudanças pegam muita gente de surpresa na porta.
 
 **Mastercard Black em Guarulhos.** Desde setembro de 2025, a entrada grátis depende do gasto no trimestre anterior, e cada banco define o valor. O Bradesco e o Banco do Brasil pedem R$ 15 mil em três meses.
+
+**Santander.** A entrada grátis depende da soma das três últimas faturas fechadas: R$ 30 mil no Unlimited e R$ 15 mil no Unique, no AAdvantage Black e no GOL Smiles Infinite. A regra vale desde julho de 2026.
 
 **Itaú Personnalité.** Segundo o site Melhores Cartões, o banco avisou os clientes de que, a partir de janeiro de 2027, o limite cai para dois acessos por ano, somando titular e adicionais. Também passa a exigir R$ 4 mil de gasto no mês anterior e o nível 2 no programa de vantagens do banco.
 
@@ -117,7 +119,7 @@ Para quem viaja sem cartão, o Priority Pass também vende assinatura. Em dezemb
 
 ### E pagar anuidade por causa da sala?
 
-Divida a anuidade pelo preço de uma entrada avulsa. O Santander Unlimited custa R$ 2.200 por ano sem isenção. A R$ 220 por visita, seriam dez entradas só para empatar. Quem faz três viagens por ano usa seis vezes, se usar sempre. A sala, sozinha, não paga o cartão. Ela conta como bônus de um cartão que já se paga pelos pontos, como explica o [guia de cartões](/guias/cartao-de-credito-com-milhas).
+Divida a anuidade pelo preço de uma entrada avulsa. O Santander Unlimited custa R$ 2.200 por ano sem isenção e, segundo o site Melhores Cartões, passa a R$ 3.780 nas renovações a partir de fevereiro de 2027. A R$ 220 por visita, seriam dez entradas para empatar hoje e 18 com o preço novo. Quem faz três viagens por ano usa seis vezes, se usar sempre. A sala, sozinha, não paga o cartão. Ela conta como bônus de um cartão que já se paga pelos pontos, como explica o [guia de cartões](/guias/cartao-de-credito-com-milhas).
 
 ## Como não ficar do lado de fora
 
@@ -144,7 +146,7 @@ Em **Guarulhos, voo internacional**, use primeiro a sala do seu banco ou da band
     { p: 'Dá para usar a sala VIP na chegada?', r: 'Só nas que ficam fora da área de embarque, como as de antes do raio-x. A maioria exige cartão de embarque do mesmo dia, então confirme a regra com a sala.' },
   ],
   fontes: [
-    { label: 'GRU Airport: salas VIP', url: 'https://www.gru.com.br/pt/passageiro/descubra-gru/conforto/salas-vip', accessedAt: '2026-12-24' },
+    { label: 'GRU Airport: salas VIP', url: 'https://www.gru.com.br/pt/passageiro/descubra-gru/conforto/salas-vip', accessedAt: '2026-12-28' },
     { label: 'W Premium Lounge: sala de Congonhas', url: 'https://wpremiumlounge.com/salas/congonhas', accessedAt: '2026-12-24' },
     { label: 'ADVT VIP Lounge: acesso e preços', url: 'https://advtviplounge.com.br/', accessedAt: '2026-12-24' },
     { label: 'Priority Pass: Ambaar Club em Congonhas', url: 'https://www.prioritypass.com/pt-BR/lounges/brazil/sao-paulo-congonhas/cgh3-ambaar-club', accessedAt: '2026-12-24' },
@@ -154,6 +156,8 @@ Em **Guarulhos, voo internacional**, use primeiro a sala do seu banco ou da band
     { label: 'Visa: Visa Airport Companion', url: 'https://www.visa.com.br/sobre-a-visa/vac.html', accessedAt: '2026-12-24' },
     { label: 'Nubank: sala Ultravioleta', url: 'https://www.nubank.com.br/ultravioleta/sala-vip', accessedAt: '2026-12-24' },
     { label: 'Santander: cartão Unlimited', url: 'https://www.santander.com.br/cartao-credito-santander/unlimited' },
+    { label: 'Santander: critérios de acesso às salas VIP', url: 'https://www.santander.com.br/cartoes-santander/acesso-salas-vip', accessedAt: '2026-12-28' },
+    { label: 'Melhores Cartões: anuidades do Santander em 2027', url: 'https://www.melhorescartoes.com.br/aumento-anuidade-cartoes-santander-dez26.html', accessedAt: '2026-12-28' },
     { label: 'Passageiro de Primeira: salas VIP de Congonhas', url: 'https://passageirodeprimeira.com/salas-vip-aeroporto-de-congonhas', accessedAt: '2026-12-24' },
     { label: 'Passageiro de Primeira: salas de Guarulhos sem cartão premium', url: 'https://passageirodeprimeira.com/salas-vip-guarulhos-sem-cartao-de-credito-premium', accessedAt: '2026-12-24' },
     { label: 'Melhores Cartões: nova regra do Itaú Personnalité', url: 'https://www.melhorescartoes.com.br/muda-regra-acesso-salas-vip-cartoes-itau-personnalite-dez26.html', accessedAt: '2026-12-24' },

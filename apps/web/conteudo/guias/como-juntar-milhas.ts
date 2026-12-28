@@ -67,7 +67,7 @@ O clube entrega pontos todo mês por um valor fixo. No Clube Livelo, mil pontos 
 
 ### 6. Comprar pontos ou milhas
 
-É o único caminho que custa dinheiro desde o primeiro ponto. Serve para completar um resgate, e não para formar saldo. Em dezembro de 2026, a mediana do [milheiro](/indicadores/milheiro) era de R$ 15,47 na Smiles, R$ 13,28 na Azul e R$ 24,55 na Livelo. O guia [quando comprar pontos](/guias/quando-comprar-pontos) ensina a achar o seu preço máximo.
+É o único caminho que custa dinheiro desde o primeiro ponto. Serve para completar um resgate, e não para formar saldo. Em 28 de dezembro de 2026, a mediana de 30 dias do [milheiro](/indicadores/milheiro) era de R$ 15,47 na Smiles, R$ 13,30 na Azul e R$ 23,62 na Livelo. O guia [quando comprar pontos](/guias/quando-comprar-pontos) ensina a achar o seu preço máximo.
 
 [[milheiro]]
 

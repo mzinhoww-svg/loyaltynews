@@ -4,10 +4,11 @@ export const guia: Guia = {
   slug: 'cartao-de-credito-com-milhas',
   categoria: 'Comprar e assinar',
   titulo: 'Cartão de crédito com milhas: como comparar pontos, anuidade e transferência',
-  tituloBusca: 'Cartão de crédito com milhas: como escolher em 2026',
+  tituloBusca: 'Cartão de crédito com milhas: como escolher em 2027',
   descricao: 'Como escolher um cartão de crédito que acumula milhas: pontos por dólar, anuidade, validade, bônus de transferência e a conta que mostra se compensa.',
   destaque: { numero: '1 a 5 pontos', texto: 'por dólar é o que rendem no Brasil os cartões que acompanhamos.' },
   publicarEm: '2026-12-24',
+  atualizadoEm: '2026-12-28',
   resposta: 'Calcule quanto o cartão devolve por ano em reais: gasto anual em dólar, vezes os pontos por dólar, vezes o valor de mil pontos. Tire a anuidade que você paga de verdade. Se sobrar menos do que um cartão sem anuidade com cashback devolveria, ele não compensa. Entre os cartões que acompanhamos, a pontuação no Brasil vai de cerca de 1 a 5 pontos por dólar.',
   corpo: `
 ## O número que importa é o retorno em reais
@@ -39,7 +40,7 @@ Estes são alguns dos cartões do nosso [comparativo](/indicadores/cartoes), com
 | Itaú LATAM Pass Visa Infinite | 2,5 | R$ 1.200 | LATAM Pass |
 | Santander Unique Black | 2,2 | R$ 1.155 | Esfera |
 
-Vários têm isenção por gasto. O do Santander Unlimited exige fatura de R$ 30 mil, e o Itaú The One, de R$ 60 mil. A Caixa devolve a anuidade do Ícone com faturas a partir de R$ 25 mil. O valor de isenção diz para quem o cartão foi feito: se o seu gasto está longe dele, procure outro.
+Vários têm isenção por gasto. O do Santander Unlimited exige fatura de R$ 30 mil, e o Itaú The One, de R$ 60 mil. Segundo o site Melhores Cartões, a anuidade do Unlimited passa a R$ 3.780 e a do Unique, a R$ 1.260, nas renovações a partir de fevereiro de 2027. A Caixa devolve a anuidade do Ícone com faturas a partir de R$ 25 mil. O valor de isenção diz para quem o cartão foi feito: se o seu gasto está longe dele, procure outro.
 
 ## Ponto por dólar e ponto por real
 
@@ -106,6 +107,7 @@ Refaça todo ano. Bancos mudam pontuação e anuidade sem alarde, e o cartão bo
   ],
   fontes: [
     { label: 'Loyalty News: comparativo de cartões, conferido nas páginas dos emissores', url: 'https://www.loyaltynews.com.br/indicadores/cartoes' },
+    { label: 'Melhores Cartões: anuidades do Santander em 2027', url: 'https://www.melhorescartoes.com.br/aumento-anuidade-cartoes-santander-dez26.html', accessedAt: '2026-12-28' },
     { label: 'Inter: programa de pontos Loop', url: 'https://inter.co/pra-voce/cartoes/programa-de-pontos/' },
     { label: 'Passageiro de Primeira: Nubank Ultravioleta com pontos e cashback', url: 'https://passageirodeprimeira.com/nubank-anuncia-cartao-ultravioleta-com-22-pontos-por-dolar-priority-pass-iof-zero-e-novos-parceiros-aereos/' },
     { label: 'Passageiro de Primeira: categorias do Azul Fidelidade em 2026', url: 'https://passageirodeprimeira.com/quais-sao-os-beneficios-de-cada-categoria-do-azul-fidelidade-em-2026' },
