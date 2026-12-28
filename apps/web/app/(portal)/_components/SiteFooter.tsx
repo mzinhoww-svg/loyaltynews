@@ -12,6 +12,7 @@ import type { SiteMenuItem } from '../_lib/types';
 import { diretorioIntelligenceAtivo, executivosPublicosAtivos } from '@/lib/intelligence-diretorio';
 import { ehLinkDoDiretorio } from '../_lib/intelligence-links';
 import { FORA_DO_MENU } from '../_lib/menu';
+import { contasNoAr } from '@/lib/contas/calendario';
 import { blogTemArtigo } from '@/lib/blog/leitura';
 import { runtimeFlags } from '@/lib/runtime-flags';
 
@@ -47,7 +48,7 @@ export async function SiteFooter() {
             { label: 'Em alta', href: '/em-alta' },
             { label: 'Guias', href: '/guias' },
             { label: 'Estudos', href: '/estudos' },
-            { label: 'Calculadoras', href: '/calculadoras' },
+            ...(contasNoAr().length ? [{ label: 'Calculadoras', href: '/calculadoras' }] : []),
             ...(blog ? [{ label: 'Blog', href: '/blog' }] : []),
             { label: 'Agenda', href: '/agenda' },
             // LN 2027: programas e campanhas no rodapé quando as flags ligarem.

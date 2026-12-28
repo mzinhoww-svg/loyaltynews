@@ -14,6 +14,8 @@ export const EVENTOS_LN = [
   // Os 6 que faltavam da especificação (dono 21/12): previsão vista, cadastro largado no meio, espaço patrocinado (visível ≥ 50 % por 1 s e
   // clique), link de afiliado, inscrição em webinar e download de estudo.
   'previsao_vista', 'cadastro_abandonado', 'patrocinado_impressao', 'patrocinado_clique', 'afiliado_clique', 'webinar_inscricao', 'estudo_download',
+  // Calculadoras (/calculadoras e guias): só o nome da conta e o do desfecho, nunca o que foi digitado.
+  'calculo_concluido', 'calculo_exportado',
 ] as const;
 export type EventoLn = (typeof EVENTOS_LN)[number];
 
@@ -23,6 +25,7 @@ const CHAVES = new Set([
   'etapa', 'perfil', 'n_favoritos', 'newsletters', 'newsletter', 'ultima_etapa',
   'produto', 'recurso', 'mes',
   'chave', 'n_ocorrencias', 'espaco_id', 'local', 'link_id', 'pagina', 'webinar_slug', 'consentiu_patrocinador', 'estudo_slug',
+  'calculo', 'resultado',
 ]);
 
 export type Props = Record<string, string | number | boolean | null | undefined>;

@@ -1,19 +1,26 @@
 'use client';
 // Contas dos guias. A página vale sem JavaScript: o texto ao lado explica a mesma conta com um exemplo.
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 export const numero = (s: string) => { const n = Number(s.replace(/\s|R\$/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const inteiro = (v: number) => Math.round(v).toLocaleString('pt-BR');
 
-export function Campo({ rotulo, valor, mudar }: { rotulo: string; valor: string; mudar: (v: string) => void }) {
-  return <label>{rotulo}<input type="text" inputMode="decimal" autoComplete="off" value={valor} onChange={(e) => mudar(e.target.value)} /></label>;
+export function Campo({ rotulo, valor, mudar, erro, tipo = 'text', dica }: { rotulo: string; valor: string; mudar: (v: string) => void; erro?: string; tipo?: 'text' | 'date'; dica?: string }) {
+  const id = useId();
+  return (
+    <div className="ct-campo">
+      <label>{rotulo}<input type={tipo} inputMode={tipo === 'text' ? 'decimal' : undefined} autoComplete="off" placeholder={dica} value={valor} aria-invalid={erro ? true : undefined} aria-describedby={erro ? id : undefined} onChange={(e) => mudar(e.target.value)} /></label>
+      {erro ? <small id={id}>{erro}</small> : null}
+    </div>
+  );
 }
-export const Quadro = ({ titulo, campos, saida, nota }: { titulo: string; campos: ReactNode; saida: ReactNode; nota: string }) => (
+export const Quadro = ({ titulo, campos, saida, nota, children }: { titulo: string; campos: ReactNode; saida: ReactNode; nota: string; children?: ReactNode }) => (
   <section className="ct-calc" aria-label={titulo}>
     <h3>{titulo}</h3>
     <div className="ct-calc__campos">{campos}</div>
     <p className="ct-calc__saida" aria-live="polite">{saida}</p>
+    {children}
     <p className="ct-calc__nota">{nota}</p>
   </section>
 );

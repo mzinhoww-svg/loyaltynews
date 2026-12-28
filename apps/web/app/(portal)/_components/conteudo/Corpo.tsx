@@ -3,8 +3,16 @@ import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { linkValido } from '@/conteudo';
 import { lerCorpo, lerTrechos, type Bloco } from '@/conteudo/corpo';
+import { contaNoAr } from '@/lib/contas/calendario';
+import { diaSP } from '../../_lib/dia-sp';
 import { BonusDeAgora, CampanhasDoPrograma, MilheiroDeAgora, ProximosEventos, QuemDirige, lerMilheiroDoSite } from './AoVivo';
 import { CalculadoraBonus, CalculadoraClube, CalculadoraValor } from './Calculadoras';
+import { CalculadoraCaixa } from './contas/Caixa';
+import { CalculadoraCampanhaTotais } from './contas/CampanhaTotais';
+import { CalculadoraClubeMeta } from './contas/ClubeMeta';
+import { CalculadoraJornada } from './contas/Jornada';
+import { CalculadoraQuebra } from './contas/Quebra';
+import { CalculadoraTransferencia } from './contas/Transferencia';
 import { Figura } from './Figuras';
 
 export function Texto({ children }: { children: string }): ReactNode {
@@ -31,6 +39,13 @@ function Peca({ nome, id }: { nome: string; id: string }) {
   if (nome === 'calc-valor') return <ValorComReferencia id={id} />;
   if (nome === 'calc-bonus') return <CalculadoraBonus />;
   if (nome === 'calc-clube') return <CalculadoraClube />;
+  // Até o dia dela, a conta nova deixa no lugar a de bônus, que já estava no guia.
+  if (nome === 'calc-transferencia') return contaNoAr('transferencia') ? <CalculadoraTransferencia hoje={diaSP(new Date().toISOString())} /> : <CalculadoraBonus />;
+  if (nome === 'calc-campanha') return <CalculadoraCampanhaTotais />;
+  if (nome === 'calc-clube-meta') return <CalculadoraClubeMeta />;
+  if (nome === 'calc-caixa') return <CalculadoraCaixa />;
+  if (nome === 'calc-quebra') return <CalculadoraQuebra />;
+  if (nome === 'calc-jornada') return <CalculadoraJornada />;
   return null;
 }
 

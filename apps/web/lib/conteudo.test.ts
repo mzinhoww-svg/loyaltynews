@@ -8,7 +8,7 @@ import { CATEGORIAS_GUIA, type Conteudo } from '@/conteudo/tipos';
 
 const TODOS: Array<[string, Conteudo]> = [...GUIAS.map((g) => [`guias/${g.slug}`, g] as [string, Conteudo]), ...ESTUDOS.map((e) => [`estudos/${e.slug}`, e] as [string, Conteudo])];
 const ENDERECOS = new Set(TODOS.map(([k]) => `/${k}`));
-const PECAS = new Set(['dado', 'bonus', 'milheiro', 'campanhas', 'eventos', 'executivos', 'calc-valor', 'calc-bonus', 'calc-clube']);
+const PECAS = new Set(['dado', 'bonus', 'milheiro', 'campanhas', 'eventos', 'executivos', 'calc-valor', 'calc-bonus', 'calc-clube', 'calc-transferencia', 'calc-campanha', 'calc-clube-meta', 'calc-caixa', 'calc-quebra', 'calc-jornada']);
 const linksDe = (c: Conteudo) => [
   ...lerCorpo(c.corpo).flatMap((b) => (b.tipo === 'lista' ? b.itens : b.tipo === 'tabela' ? b.linhas.flat() : b.tipo === 'peca' ? [] : [b.texto])).flatMap(lerTrechos).flatMap((t) => (typeof t !== 'string' && t.tipo === 'link' ? [t.href] : [])),
   ...c.relacionados.map((r) => r.href),
@@ -63,6 +63,9 @@ describe('guias e estudos', () => {
     expect(estudosNoAr(natal).length).toBeGreaterThanOrEqual(10);
     expect(linkValido('/guias/glossario-de-fidelidade', natal)).toBe(false);
     expect(linkValido('/programas/livelo', natal)).toBe(true);
+    expect(linkValido('/calculadoras', natal)).toBe(false);
+    const dia7 = new Date('2027-01-07T15:00:00Z');
+    expect([linkValido('/calculadoras', dia7), linkValido('/calculadoras#campanha', dia7), linkValido('/calculadoras#caixa', dia7)]).toEqual([true, true, false]);
   });
 
   it('distribui os itens da lista sem repetir', () => {

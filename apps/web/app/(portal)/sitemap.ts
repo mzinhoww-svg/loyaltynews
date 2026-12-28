@@ -18,6 +18,7 @@ import { runtimeFlags } from '@/lib/runtime-flags';
 import { lerFormato } from './_lib/lista-vazia-fonte';
 import { maisRecente } from './_lib/data-lista';
 import { diaSP } from './_lib/dia-sp';
+import { contasNoAr } from '@/lib/contas/calendario';
 import { atualizadoDe, estudosNoAr, guiasNoAr } from '@/conteudo';
 import { regraPara } from './_lib/redirects';
 import { lerRedirecionamentos } from './_lib/redirects-lidos';
@@ -166,6 +167,7 @@ async function montar(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     '/', '/noticias', ...formatos.filter((f) => f.tem).map((f) => f.path), ...(emAlta?.length ? ['/em-alta'] : []), '/agenda',
     '/midia-kit',
+    ...(contasNoAr().length ? ['/calculadoras'] : []),
     ...(estudos?.some((e) => e.slug === 'anuario-campanhas-fidelidade-2026') ? ['/anuario-2026'] : []),
     ...(diretorioIntelligenceAtivo() ? ['/moves', '/intelligence', '/intelligence/empresas', '/intelligence/pessoas'] : []),
     ...(theLoyalInscricaoAberta() ? ['/the-loyal'] : []),

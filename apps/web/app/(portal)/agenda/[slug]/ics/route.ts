@@ -1,17 +1,9 @@
+import { diaIcs as day, diaSeguinteIcs as nextDay, escIcs as esc, utcIcs as utc } from '@/lib/ics';
 import { getSource } from '../../../_lib/source';
 
 // Dinâmica e explícita: evento em no-store até haver purge automático (política de cache do portal; um revalidate/ISR sobrescreveria o cabeçalho).
 export const dynamic = 'force-dynamic';
 
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const day = (d: string) => d.replace(/-/g, '');
-/** Dia seguinte (DTEND de evento de dia inteiro é exclusivo). */
-const nextDay = (d: string) => {
-  const t = new Date(`${d}T12:00:00Z`);
-  t.setUTCDate(t.getUTCDate() + 1);
-  return t.toISOString().slice(0, 10).replace(/-/g, '');
-};
 /** Nome de arquivo seguro: o id do evento vem da URL. */
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80) || 'evento';
 
