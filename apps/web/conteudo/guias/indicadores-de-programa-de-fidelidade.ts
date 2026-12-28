@@ -100,13 +100,35 @@ Um painel com 40 números não é lido. Comece com seis, dê um responsável a c
 
 Os indicadores mostram o resultado. Estes testes mostram se dá para confiar neles e se o programa cumpre o que promete. São uma orientação para uso interno, e não um selo.
 
-| Área | Primeiro teste | Segundo teste | Terceiro teste |
-| --- | --- | --- | --- |
-| Regra | O regulamento em vigor é achado em um minuto, com quem aprovou | Um caso comum dá o resultado que a regra promete | Uma recusa é explicada com o trecho da regra |
-| Saldo | Cada lote tem origem e vencimento | Um estorno é refeito do começo ao fim | O extrato bate com o regulamento em uma amostra |
-| Entrega | O pedido tem prazo e comprovante | Uma disputa é resolvida por outro canal | Um erro foi reaberto ou devolvido, com prova |
-| Dados | Está escrito para que serve cada dado e por quanto tempo fica | Há outra forma de se identificar além da biometria | Um pedido do cliente sobre os dados dele foi respondido |
-| Medição | Os grupos foram definidos antes da oferta | A proporção do sorteio foi conferida | O financeiro refaz a margem e chega ao mesmo número |
+**Regra**
+
+- O regulamento em vigor é achado em um minuto, com quem aprovou.
+- Um caso comum dá o resultado que a regra promete.
+- Uma recusa é explicada com o trecho da regra.
+
+**Saldo**
+
+- Cada lote tem origem e vencimento.
+- Um estorno é refeito do começo ao fim.
+- O extrato bate com o regulamento em uma amostra.
+
+**Entrega**
+
+- O pedido tem prazo e comprovante.
+- Uma disputa é resolvida por outro canal.
+- Um erro foi reaberto ou devolvido, com prova.
+
+**Dados**
+
+- Está escrito para que serve cada dado e por quanto tempo fica.
+- Há outra forma de se identificar além da biometria.
+- Um pedido do cliente sobre os dados dele foi respondido.
+
+**Medição**
+
+- Os grupos foram definidos antes da oferta.
+- A proporção do sorteio foi conferida.
+- O financeiro refaz a margem e chega ao mesmo número.
 
 ### Como dar nota
 

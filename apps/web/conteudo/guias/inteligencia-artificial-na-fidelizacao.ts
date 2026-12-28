@@ -15,7 +15,7 @@ export const guia: Guia = {
 
 Um texto de campanha ruim custa um clique. Uma resposta errada sobre pontos custa dinheiro. Se o assistente diz que o saldo vale até dezembro, e ele vence em outubro, o cliente perde pontos por ter confiado na empresa.
 
-Já houve um caso assim. Em 2024, um tribunal do Canadá condenou a Air Canada a indenizar um passageiro. O assistente do site informou que ele poderia pedir o desconto da tarifa de luto depois da viagem, o que a regra não permitia. A empresa alegou que o assistente respondia por si mesmo. O tribunal rejeitou o argumento: a companhia responde por tudo o que está no seu site, seja em uma página ou em uma conversa. A indenização foi de 812 dólares canadenses. O valor é pequeno, e o recado, grande.
+Já houve um caso parecido. Em 2024, um tribunal do Canadá condenou a Air Canada a indenizar um passageiro. O assistente do site informou que ele poderia pedir o desconto da tarifa de luto depois da viagem, o que a regra não permitia. A empresa alegou que o assistente respondia por si mesmo. O tribunal rejeitou o argumento: a companhia responde por tudo o que está no seu site, seja em uma página ou em uma conversa. A indenização foi de 812 dólares canadenses. O valor é pequeno, e o recado, grande.
 
 É uma decisão de outro país e não vale como regra aqui. No Brasil, o Código do Consumidor diz que a informação suficientemente precisa obriga quem a divulga. O guia de [regulação](/guias/regulacao-lgpd-programas-de-fidelidade) trata disso.
 
