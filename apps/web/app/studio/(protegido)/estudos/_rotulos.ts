@@ -10,3 +10,7 @@ export function tamanhoLegivel(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+/** Publicado com data no futuro: o portal só mostra no dia. */
+export const programado = (e: Pick<EstudoStudio, 'status' | 'publicadoEm'>, agora = new Date()): boolean =>
+  e.status === 'publicado' && e.publicadoEm !== null && new Date(e.publicadoEm) > agora;

@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "sua-campanha-se-paga",
+    "titulo": "Sua campanha se paga?",
+    "publicarEm": "2027-01-07",
+    "resumo": "Como descobrir se uma ação de fidelidade trouxe vendas novas ou só deu desconto para quem já ia comprar. O guia traz a conta completa com um exemplo, o ponto de equilíbrio, o tamanho certo do grupo de comparação, a margem de erro e uma ficha para decidir se a campanha deve ser ampliada, repetida ou encerrada.",
+    "sha256": "e2af9ff9445a0a0ac81ae52bb6fe32d59ea16b5b7a3d0656e0901b52d5126651"
+  },
+  {
+    "slug": "quanto-valem-as-promocoes-no-brasil",
+    "titulo": "Quanto valem as promoções no Brasil?",
+    "publicarEm": "2027-01-14",
+    "resumo": "Metade das promoções com prêmio registradas no Brasil não passa da faixa de R$ 10 mil a R$ 50 mil. O estudo mostra o tamanho das promoções, a evolução por ano, a taxa de autorização, as modalidades mais usadas e o que costuma dar errado, com dados do Ministério da Fazenda.",
+    "sha256": "a6f8bce3554383a01b255b96c8af04169a838012f9ae9eeee8f659386141bd76"
+  },
+  {
+    "slug": "quanto-custa-encerrar-um-programa",
+    "titulo": "Quanto custa encerrar um programa?",
+    "publicarEm": "2027-01-21",
+    "resumo": "A economia de encerrar um programa de fidelidade aparece no orçamento. A venda perdida, não. O guia põe as duas na mesma conta, mostra quanto as compras dos participantes podem cair antes do prejuízo, compara as regras de Smiles, LATAM Pass, Azul Fidelidade e Livelo e traz um roteiro de 90 dias.",
+    "sha256": "abfff7ddb77a2ead0cf0edef5a95e97f7da02d07ea5a5363e3767bb52cfa8212"
+  },
+  {
+    "slug": "milhas-heranca-e-venda",
+    "titulo": "Milhas, herança e venda",
+    "publicarEm": "2027-02-04",
+    "resumo": "O STJ decidiu em dezembro de 2026 que milhas com valor econômico entram na herança. O guia explica o que passa para a família, o que os regulamentos ainda dizem, como pedir o saldo com um modelo de mensagem, quando pontos podem ser penhorados, se é permitido vender milhas e o que pode mudar com o projeto de lei no Senado.",
+    "sha256": "346fb0ab4f5072b276410424b9792da558a49488d865ca3885660ae4ea073a3e"
+  }
+]

@@ -8,7 +8,7 @@ import { dataCurta } from '@/lib/ln/programas';
 import { requireModule } from '../../_lib/guard';
 import { Flash } from '../../_components/Flash';
 import { SemBanco } from '../../_components/SemBanco';
-import { COR_STATUS, ROTULO_ACESSO, ROTULO_STATUS } from './_rotulos';
+import { COR_STATUS, ROTULO_ACESSO, ROTULO_STATUS, programado } from './_rotulos';
 
 export const metadata: Metadata = { title: 'Estudos' };
 export const dynamic = 'force-dynamic';
@@ -33,7 +33,7 @@ export default async function EstudosStudioPage({ searchParams }: { searchParams
       {cabeca}
       <Flash tipo={tipo} aviso={aviso} />
       <LinhaDeIndicadores rotulo="Estudos e downloads">
-        <Indicador rotulo="Publicados" valor={String(itens.filter((e) => e.status === 'publicado').length)} />
+        <Indicador rotulo="Publicados" valor={String(itens.filter((e) => e.status === 'publicado' && !programado(e)).length)} />
         <Indicador rotulo="Rascunhos" valor={String(itens.filter((e) => e.status === 'rascunho').length)} />
         <Indicador rotulo="Downloads" valor={String(soma((e) => e.downloads))} contexto="pessoas únicas por estudo" />
         <Indicador rotulo="Consentiram ao patrocinador" valor={String(soma((e) => e.consentimentos))} />
@@ -55,8 +55,8 @@ export default async function EstudosStudioPage({ searchParams }: { searchParams
                     </th>
                     <td>{ROTULO_ACESSO[e.acesso]}</td>
                     <td>
-                      <span className={`lnk-status ${COR_STATUS[e.status]}`}>{ROTULO_STATUS[e.status]}</span>
-                      {e.publicadoEm ? <div className="lnk-ajuda">desde {dataCurta(e.publicadoEm)}</div> : null}
+                      <span className={`lnk-status ${programado(e) ? COR_STATUS.rascunho : COR_STATUS[e.status]}`}>{programado(e) ? 'Programado' : ROTULO_STATUS[e.status]}</span>
+                      {e.publicadoEm ? <div className="lnk-ajuda">{programado(e) ? 'sai em' : 'desde'} {dataCurta(e.publicadoEm)}</div> : null}
                     </td>
                     <td className="lnk-num">{e.downloads}</td>
                     <td className="lnk-num">{e.patrocinador ? e.consentimentos : 'Sem patrocinador'}</td>
