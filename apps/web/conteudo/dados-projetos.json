@@ -1,0 +1,340 @@
+{
+ "tabelas": {
+  "radar-trimestre": {
+   "forma": "tabela",
+   "titulo": "O terceiro trimestre de 2026 contra o de 2025",
+   "colunas": [
+    "Indicador",
+    "3º tri de 2025",
+    "3º tri de 2026",
+    "Variação"
+   ],
+   "nota": "2025: nota da ABEMF de 12/02/2026. 2026: números da ABEMF publicados pela imprensa em 21/12/2026, ainda provisórios para nós.",
+   "linhas": [
+    [
+     "Pontos emitidos",
+     "270,5 bilhões",
+     "303,8 bilhões",
+     "+12,3%"
+    ],
+    [
+     "Pontos resgatados",
+     "247,7 bilhões",
+     "264,8 bilhões",
+     "+6,9%"
+    ],
+    [
+     "Parte dos resgates em passagens",
+     "77%",
+     "80,2%",
+     "+3,2 p.p."
+    ],
+    [
+     "Pontos vencidos sem uso",
+     "11,6%",
+     "10,6%",
+     "-1 p.p."
+    ],
+    [
+     "Faturamento",
+     "R$ 6,59 bilhões",
+     "R$ 6,9 bilhões",
+     "+5%"
+    ],
+    [
+     "Cadastros",
+     "289,8 milhões",
+     "326,6 milhões",
+     "+12,7%"
+    ]
+   ]
+  },
+  "radar-destino": {
+   "forma": "tabela",
+   "titulo": "Para onde foram os pontos resgatados, em bilhões",
+   "colunas": [
+    "Trimestre",
+    "Passagens",
+    "Outros prêmios",
+    "Soma"
+   ],
+   "nota": "Conta nossa: total resgatado vezes a parte de cada destino, como a ABEMF divulgou.",
+   "linhas": [
+    [
+     "3º de 2025",
+     190.7,
+     57.0,
+     247.7
+    ],
+    [
+     "4º de 2025",
+     155.5,
+     75.5,
+     231.0
+    ],
+    [
+     "1º de 2026",
+     190.6,
+     59.5,
+     250.1
+    ],
+    [
+     "2º de 2026",
+     196.6,
+     51.9,
+     248.5
+    ],
+    [
+     "3º de 2026, provisório",
+     212.4,
+     52.4,
+     264.8
+    ]
+   ]
+  },
+  "radar-uso": {
+   "forma": "barras",
+   "titulo": "Pontos resgatados para cada 100 emitidos",
+   "colunas": [
+    "Trimestre",
+    "Pontos resgatados"
+   ],
+   "nota": "O resgate de um trimestre usa pontos emitidos antes. É um sinal, e não a taxa de uso de cada lote.",
+   "linhas": [
+    [
+     "3º de 2025",
+     91.6
+    ],
+    [
+     "4º de 2025",
+     89.5
+    ],
+    [
+     "1º de 2026",
+     83.6
+    ],
+    [
+     "2º de 2026",
+     84.9
+    ],
+    [
+     "3º de 2026",
+     87.2
+    ]
+   ]
+  },
+  "radar-divulgacao": {
+   "forma": "tabela",
+   "titulo": "Quanto tempo o número demora a sair",
+   "colunas": [
+    "Trimestre medido",
+    "Nota da ABEMF",
+    "Dias depois do fim do trimestre"
+   ],
+   "linhas": [
+    [
+     "3º de 2025",
+     "12/02/2026",
+     135
+    ],
+    [
+     "4º de 2025",
+     "27/05/2026",
+     147
+    ],
+    [
+     "1º de 2026",
+     "16/07/2026",
+     107
+    ],
+    [
+     "2º de 2026",
+     "22/10/2026",
+     114
+    ]
+   ]
+  },
+  "clubes-condicoes": {
+   "forma": "tabela",
+   "titulo": "Condições dos clubes Smiles e Azul, conferidas em 28/12/2026",
+   "colunas": [
+    "Plano",
+    "Preço por mês",
+    "Milhas por mês",
+    "Custo de mil milhas",
+    "Validade"
+   ],
+   "linhas": [
+    [
+     "Smiles 1.000",
+     "R$ 46",
+     "1.000",
+     "R$ 46,00",
+     "10 anos"
+    ],
+    [
+     "Smiles 2.000",
+     "R$ 82",
+     "2.000",
+     "R$ 41,00",
+     "10 anos"
+    ],
+    [
+     "Smiles 5.000",
+     "R$ 199",
+     "5.000",
+     "R$ 39,80",
+     "10 anos"
+    ],
+    [
+     "Smiles 7.000",
+     "R$ 255",
+     "7.000",
+     "R$ 36,43",
+     "Não vencem"
+    ],
+    [
+     "Smiles 10.000",
+     "R$ 370",
+     "10.000",
+     "R$ 37,00",
+     "Não vencem"
+    ],
+    [
+     "Azul 1.000, mensal",
+     "R$ 45",
+     "1.000",
+     "R$ 45,00",
+     "3 anos"
+    ],
+    [
+     "Azul 1.000, anual em 12 vezes",
+     "R$ 42",
+     "1.000",
+     "R$ 42,00",
+     "3 anos"
+    ]
+   ],
+   "nota": "Planos sem preço na página aberta ficaram de fora: Azul 2.000 a 20.000 e Smiles 20.000, que só vale para clientes escolhidos."
+  },
+  "clubes-custo-meta": {
+   "forma": "tabela",
+   "titulo": "Quanto se paga até juntar a meta, em no máximo 12 meses",
+   "colunas": [
+    "Meta",
+    "Plano",
+    "Meses",
+    "Total pago",
+    "Por mil da meta",
+    "Sobra"
+   ],
+   "nota": "Do menor gasto para o maior em cada meta. Não aparecem os planos que não alcançam a meta em 12 meses. Sem bônus de adesão.",
+   "linhas": [
+    [
+     "12 mil",
+     "Smiles 2.000",
+     "6",
+     "R$ 492",
+     "R$ 41,00",
+     "nada"
+    ],
+    [
+     "12 mil",
+     "Azul 1.000, anual",
+     "12",
+     "R$ 504",
+     "R$ 42,00",
+     "nada"
+    ],
+    [
+     "12 mil",
+     "Smiles 7.000",
+     "2",
+     "R$ 510",
+     "R$ 42,50",
+     "2 mil"
+    ],
+    [
+     "12 mil",
+     "Azul 1.000, mensal",
+     "12",
+     "R$ 540",
+     "R$ 45,00",
+     "nada"
+    ],
+    [
+     "12 mil",
+     "Smiles 1.000",
+     "12",
+     "R$ 552",
+     "R$ 46,00",
+     "nada"
+    ],
+    [
+     "12 mil",
+     "Smiles 5.000",
+     "3",
+     "R$ 597",
+     "R$ 49,75",
+     "3 mil"
+    ],
+    [
+     "12 mil",
+     "Smiles 10.000",
+     "2",
+     "R$ 740",
+     "R$ 61,67",
+     "8 mil"
+    ],
+    [
+     "30 mil",
+     "Smiles 10.000",
+     "3",
+     "R$ 1.110",
+     "R$ 37,00",
+     "nada"
+    ],
+    [
+     "30 mil",
+     "Smiles 5.000",
+     "6",
+     "R$ 1.194",
+     "R$ 39,80",
+     "nada"
+    ],
+    [
+     "30 mil",
+     "Smiles 7.000",
+     "5",
+     "R$ 1.275",
+     "R$ 42,50",
+     "5 mil"
+    ],
+    [
+     "60 mil",
+     "Smiles 10.000",
+     "6",
+     "R$ 2.220",
+     "R$ 37,00",
+     "nada"
+    ],
+    [
+     "60 mil",
+     "Smiles 7.000",
+     "9",
+     "R$ 2.295",
+     "R$ 38,25",
+     "3 mil"
+    ],
+    [
+     "60 mil",
+     "Smiles 5.000",
+     "12",
+     "R$ 2.388",
+     "R$ 39,80",
+     "nada"
+    ]
+   ]
+  }
+ }
+}

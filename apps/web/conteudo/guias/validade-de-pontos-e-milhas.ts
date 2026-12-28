@@ -1,4 +1,4 @@
-import { CLUBE_ESFERA, CLUBE_LIVELO, NIVEIS_AZUL, REGULAMENTO_SMILES, VALIDADE_LATAM, VALIDADE_LIVELO } from '../fontes';
+import { CLUBE_ESFERA, CLUBE_LIVELO, NIVEIS_AZUL, REGULAMENTO_SMILES, VALIDADE_LATAM, VALIDADE_LIVELO, STJ_HERANCA } from '../fontes';
 import type { Guia } from '../tipos';
 
 export const guia: Guia = {
@@ -9,6 +9,7 @@ export const guia: Guia = {
   descricao: 'Quando vencem os pontos da Livelo, Smiles, LATAM Pass, Azul, Esfera, Inter, Caixa, ALL e outros, o que renova o prazo e o que fazer com saldo a vencer.',
   destaque: { numero: '36 meses', texto: 'valem as milhas na categoria básica da Smiles e da LATAM Pass.' },
   publicarEm: '2026-12-24',
+  atualizadoEm: '2026-12-28',
   resposta: 'Na Smiles e na LATAM Pass, as milhas valem 36 meses na categoria básica. Na Azul, o prazo depende do nível, com 3 anos no Topázio. Na Livelo, em geral são 24 meses. No Inter Loop são 6 meses, com renovação a cada novo ponto. C6 Átomos e Nubank Ultravioleta não vencem. Assinar um clube costuma estender o prazo.',
   corpo: `
 ## Quanto duram os pontos em cada programa
@@ -88,7 +89,7 @@ Quando o vencimento aconteceu por falha do programa, como um sistema fora do ar 
 
 ## E os pontos de quem morreu?
 
-O Superior Tribunal de Justiça decidiu em 2022 que é válida a cláusula que impede transmitir pontos ganhos de graça aos herdeiros. A decisão tratava de um programa aéreo. Se há um caso na família, leia o regulamento do programa antes de encerrar a conta, porque alguns têm regra própria.
+O Superior Tribunal de Justiça decidiu, em 1º de dezembro de 2026, que milhas com valor econômico entram na herança, tanto as compradas quanto as recebidas como bonificação. O tribunal superou em parte a posição de 2022, que aceitava o cancelamento. Se há um caso na família, peça ao programa, por escrito, o extrato e a preservação do saldo antes de encerrar a conta.
 
 ## Um plano simples para não perder nada
 
@@ -111,7 +112,7 @@ No mercado inteiro, a parcela de pontos que vence sem uso está no menor nível 
     { label: 'Caixa: programa de pontos', url: 'https://www.caixa.gov.br/voce/cartoes/programa-pontos/Paginas/default.aspx' },
     { label: 'Inter: programa de pontos Loop', url: 'https://inter.co/pra-voce/cartoes/programa-de-pontos/' },
     { label: 'ABEMF: indicadores do mercado de fidelização', url: 'https://web.abemf.com.br/indicadores/', accessedAt: '2026-12-24' },
-    { label: 'IBDFAM: decisão do STJ sobre milhas e herdeiros', url: 'https://ibdfam.org.br/noticias/stj-milhas-aereas-nao-podem-ser-transferidas-para-herdeiros' },
+    STJ_HERANCA,
   ],
   programas: ['smiles', 'latam-pass', 'all-accor', 'esfera'],
   relacionados: [

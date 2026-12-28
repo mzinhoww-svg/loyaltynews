@@ -1,3 +1,4 @@
+import { STJ_HERANCA } from '../fontes';
 import type { Guia } from '../tipos';
 
 export const guia: Guia = {
@@ -8,6 +9,7 @@ export const guia: Guia = {
   descricao: 'Vender milhas não é crime, mas os programas podem proibir e bloquear a conta. Veja a decisão do STJ, o PL 3083/2026 e os riscos antes de vender.',
   destaque: { numero: '2024', texto: 'foi o ano em que o STJ validou a regra que proíbe a venda.' },
   publicarEm: '2026-12-24',
+  atualizadoEm: '2026-12-28',
   resposta: 'Vender milhas não é crime, mas os programas podem proibir a prática no regulamento, e o STJ considerou essa cláusula válida em 2024. Quem vende corre o risco de ter a conta bloqueada e passagens canceladas. Um projeto aprovado pela Câmara em agosto de 2026 limita a proibição, mas aguarda análise do Senado e ainda não vale.',
   corpo: `
 ## Não é crime, mas pode quebrar o contrato
@@ -79,11 +81,11 @@ Sinais de que a passagem foi emitida assim: o preço está muito abaixo do da co
 
 ## E a herança de milhas?
 
-Quando o titular morre, o saldo nem sempre passa para a família. Em 2022, no Recurso Especial 1.878.651, com relatoria do ministro Moura Ribeiro, o STJ considerou válida a cláusula que cancela os pontos com a morte do cliente. O processo tratava de um programa aéreo e de pontos ganhos sem pagamento.
+Milhas com valor econômico entram na herança. Foi o que o STJ decidiu em 1º de dezembro de 2026, no Recurso Especial 2.106.293, com relatoria do ministro Villas Bôas Cueva. O tribunal manteve a decisão que anulou as regras do programa Smiles que encerravam a conta e cancelavam os pontos com a morte do participante. Vale para milhas compradas e para as recebidas como bonificação.
 
-A decisão deixou de fora os pontos comprados. Para eles, há quem defenda que devem entrar no inventário, como qualquer direito adquirido com dinheiro. Alguns programas têm regra própria e aceitam a transferência mediante documentos.
+O julgamento superou em parte uma decisão de 2022, que aceitava esse cancelamento. Benefícios sem valor de mercado, como embarque prioritário e acesso a salas VIP, ficam de fora. E a proibição de vender milhas a terceiros continua válida.
 
-Se isso aconteceu na sua família, não movimente a conta com a senha da pessoa que morreu. Leia o regulamento, peça orientação ao programa por escrito e, se o saldo for alto, consulte um advogado.
+Se isso aconteceu na sua família, não movimente a conta com a senha da pessoa que morreu. Peça ao programa, por escrito, o extrato e a preservação do saldo. Se ele for alto, consulte um advogado.
 
 ## O que acompanhar em 2027
 
@@ -95,7 +97,7 @@ As [notícias](/noticias) do Loyalty News acompanham a tramitação, e esta pág
     { p: 'Vender milhas é crime?', r: 'Não. Pode violar o regulamento do programa, que prevê punições como suspensão da conta e cancelamento do saldo.' },
     { p: 'O programa pode bloquear minha conta por vender milhas?', r: 'Pode, se o regulamento proibir a venda. O STJ considerou essa cláusula válida em 2024. Um projeto de lei em análise no Senado pode limitar essa possibilidade.' },
     { p: 'O PL 3083/2026 já está valendo?', r: 'Não. Foi aprovado pela Câmara em 13 de agosto de 2026 e aguarda análise do Senado. Depois disso ainda precisa de sanção.' },
-    { p: 'Milhas podem ser herdadas?', r: 'O STJ validou em 2022 a cláusula que impede a transmissão de pontos ganhos de graça. Pontos comprados não foram discutidos naquele processo. O regulamento de cada programa diz o que acontece.' },
+    { p: 'Milhas podem ser herdadas?', r: 'Sim, quando têm valor econômico. O STJ decidiu isso em dezembro de 2026, para milhas compradas e recebidas como bonificação, e superou em parte a posição de 2022.' },
   ],
   fontes: [
     { label: 'Câmara dos Deputados: novas regras para venda e troca de milhas', url: 'https://www.camara.leg.br/noticias/1297482-camara-aprova-novas-regras-para-venda-e-troca-de-milhas-por-dinheiro' },
@@ -103,7 +105,7 @@ As [notícias](/noticias) do Loyalty News acompanham a tramitação, e esta pág
     { label: 'Agência Brasil: Câmara aprova regras para programas de fidelidade', url: 'https://agenciabrasil.ebc.com.br/politica/noticia/2026-08/camara-aprova-regras-para-programas-de-fidelidade-com-milhas-ou-pontos' },
     { label: 'Conjur: companhia aérea pode proibir venda de milhas, diz STJ', url: 'https://www.conjur.com.br/?p=757723' },
     { label: 'Lex: decisão da Terceira Turma no REsp 2.011.456', url: 'https://www.lex.com.br/companhias-aereas-podem-proibir-venda-de-milhas-em-programas-de-fidelidade-define-terceira-turma/' },
-    { label: 'IBDFAM: decisão do STJ sobre milhas e herdeiros', url: 'https://ibdfam.org.br/noticias/stj-milhas-aereas-nao-podem-ser-transferidas-para-herdeiros' },
+    STJ_HERANCA,
   ],
   programas: ['smiles', 'latam-pass', 'azul-fidelidade'],
   relacionados: [

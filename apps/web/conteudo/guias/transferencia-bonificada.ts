@@ -30,7 +30,7 @@ Com 30 mil pontos, paridade de um para um e bônus de 110%, são 30 mil vezes 2,
 
 Para saber quanto custou cada milha, divida o custo do milheiro de origem pelo mesmo fator. Se mil pontos custaram R$ 30 e o bônus é de 100%, mil milhas saem por R$ 15.
 
-[[calc-bonus]]
+[[calc-transferencia]]
 
 Esse custo final é o que permite comparar com o preço de comprar milhas direto da companhia ou de pagar a passagem em dinheiro. O guia sobre [quanto valem as milhas](/guias/quanto-valem-as-milhas) mostra a outra ponta da conta.
 

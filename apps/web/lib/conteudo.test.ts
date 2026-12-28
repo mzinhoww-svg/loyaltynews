@@ -2,13 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { ESTUDOS, GUIAS, estudosNoAr, guiasNoAr, linkValido, minutosDe, noAr } from '@/conteudo';
 import { lerCorpo, lerTrechos, textoCorrido } from '@/conteudo/corpo';
-import { tabelaDe } from '@/conteudo/dados';
+import { DADOS, PROJETOS, tabelaDe } from '@/conteudo/dados';
 import { distribuido } from '@/conteudo/distribuir';
 import { CATEGORIAS_GUIA, type Conteudo } from '@/conteudo/tipos';
 
 const TODOS: Array<[string, Conteudo]> = [...GUIAS.map((g) => [`guias/${g.slug}`, g] as [string, Conteudo]), ...ESTUDOS.map((e) => [`estudos/${e.slug}`, e] as [string, Conteudo])];
+/** Único texto cujo assunto é a própria tecnologia; nos demais, a palavra não aparece. */
+const TRATA_DE_IA = 'inteligencia-artificial-na-fidelizacao';
 const ENDERECOS = new Set(TODOS.map(([k]) => `/${k}`));
-const PECAS = new Set(['dado', 'bonus', 'milheiro', 'campanhas', 'eventos', 'executivos', 'calc-valor', 'calc-bonus', 'calc-clube']);
+const PECAS = new Set(['dado', 'bonus', 'milheiro', 'campanhas', 'eventos', 'executivos', 'calc-valor', 'calc-bonus', 'calc-clube', 'calc-transferencia', 'calc-campanha', 'calc-clube-meta', 'calc-caixa', 'calc-quebra', 'calc-jornada']);
 const linksDe = (c: Conteudo) => [
   ...lerCorpo(c.corpo).flatMap((b) => (b.tipo === 'lista' ? b.itens : b.tipo === 'tabela' ? b.linhas.flat() : b.tipo === 'peca' ? [] : [b.texto])).flatMap(lerTrechos).flatMap((t) => (typeof t !== 'string' && t.tipo === 'link' ? [t.href] : [])),
   ...c.relacionados.map((r) => r.href),
@@ -32,7 +34,8 @@ describe('guias e estudos', () => {
     expect(c.fontes.length).toBeGreaterThan(0);
     expect(c.relacionados.length).toBeGreaterThanOrEqual(3);
     const texto = [c.titulo, c.descricao, c.resposta, textoCorrido(c.corpo), ...c.perguntas.flatMap((q) => [q.p, q.r])].join('\n');
-    expect(texto).not.toMatch(/\bIA\b|intelig[êe]ncia artificial|[—*[\]]/);
+    expect(texto).not.toMatch(/[—*[\]]/);
+    if (c.slug !== TRATA_DE_IA) expect(texto).not.toMatch(/\bIA\b|intelig[êe]ncia artificial/);
     const ids = lerCorpo(c.corpo).flatMap((b) => (b.tipo === 'h2' || b.tipo === 'h3' ? [b.id] : []));
     expect(new Set(ids).size).toBe(ids.length);
     for (const b of lerCorpo(c.corpo)) {
@@ -45,6 +48,10 @@ describe('guias e estudos', () => {
   it('todo estudo mostra as próprias tabelas e todo guia tem categoria', () => {
     for (const e of ESTUDOS) for (const t of e.tabelas) expect(tabelaDe(t), `${e.slug}: ${t}`).toBeTruthy();
     for (const c of CATEGORIAS_GUIA) expect(GUIAS.some((g) => g.categoria === c), c).toBe(true);
+  });
+
+  it('nenhuma tabela tem o mesmo nome nos dois arquivos de dados', () => {
+    expect(Object.keys(PROJETOS.tabelas).filter((id) => id in DADOS.tabelas)).toEqual([]);
   });
 
   it('todo guia e estudo tem um número curto para a lista', () => {
@@ -63,6 +70,9 @@ describe('guias e estudos', () => {
     expect(estudosNoAr(natal).length).toBeGreaterThanOrEqual(10);
     expect(linkValido('/guias/glossario-de-fidelidade', natal)).toBe(false);
     expect(linkValido('/programas/livelo', natal)).toBe(true);
+    expect(linkValido('/calculadoras', natal)).toBe(false);
+    const dia7 = new Date('2027-01-07T15:00:00Z');
+    expect([linkValido('/calculadoras', dia7), linkValido('/calculadoras#campanha', dia7), linkValido('/calculadoras#caixa', dia7)]).toEqual([true, true, false]);
   });
 
   it('distribui os itens da lista sem repetir', () => {

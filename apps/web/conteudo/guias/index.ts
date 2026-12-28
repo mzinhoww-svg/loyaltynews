@@ -19,6 +19,12 @@ import { guia as t17 } from './indicadores-do-mercado-de-fidelidade';
 import { guia as t18 } from './glossario-de-fidelidade';
 import { guia as t19 } from './salas-vip-congonhas-guarulhos';
 import { guia as t20 } from './como-juntar-milhas';
+import { guia as t21 } from './indicadores-de-programa-de-fidelidade';
+import { guia as t22 } from './como-funciona-programa-de-fidelidade';
+import { guia as t23 } from './programa-de-fidelidade-no-varejo';
+import { guia as t24 } from './inteligencia-artificial-na-fidelizacao';
+import { guia as t25 } from './breakage-economia-da-fidelizacao';
+import { guia as t26 } from './regulacao-lgpd-programas-de-fidelidade';
 import type { Guia } from '../tipos';
 
-export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20];
+export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26];

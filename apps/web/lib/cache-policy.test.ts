@@ -54,6 +54,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/guias': 'padrao-next', // Guias e Estudos: force-dynamic (texto agendado entra na data; blocos ao vivo), sem cookie nem sessão do leitor
   '/guias/:slug': 'padrao-next',
   '/imprensa': 'padrao-next',
+  '/calculadoras': 'padrao-next', // contas no navegador; nada do que o leitor digita vai ao servidor
   '/estudos': 'padrao-next',
   '/estudos/:slug': 'padrao-next',
   '/estudos/:slug/planilha': 'padrao-next', // CSV dos dados do estudo; o handler define o próprio Cache-Control
