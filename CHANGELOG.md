@@ -2,6 +2,15 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.6.0 (28/12/2026)
+
+Estudos em PDF com data marcada, sem passar pelo Studio. O site sobe antes do worker: é ele que esconde o estudo até o dia.
+
+- `/pro/estudos` só mostra e só entrega o PDF a partir da data de publicação. Antes dela, a página e o download respondem 404.
+- O worker grava na subida os estudos de `apps/workers/data/estudos`. Os arquivos vão cifrados no repositório; a chave é a variável `LN_ESTUDOS_CHAVE` do worker, e sem ela nada é carregado.
+- Quatro PDFs programados: Sua campanha se paga? (07/01), Quanto valem as promoções no Brasil? (14/01), Quanto custa encerrar um programa? (21/01) e Milhas, herança e venda (04/02).
+- No Studio, o estudo com data no futuro aparece como Programado. Cancelar a data tira do calendário; publicar de novo põe no ar na hora.
+
 ## 2.5.0 (28/12/2026)
 
 Calculadoras para quem cuida de um programa e oito textos novos. Tudo tem data marcada: o portal publica cada item sozinho, à meia-noite de São Paulo.

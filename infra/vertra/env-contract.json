@@ -516,6 +516,16 @@
       "nota": "Segredo anterior aceito durante a rotação de LN_OPENBOT_STUDIO_HMAC_SECRET."
     },
     {
+      "nome": "LN_ESTUDOS_CHAVE",
+      "secreto": true,
+      "apps": [
+        "workers"
+      ],
+      "opcional": true,
+      "dono_do_codigo": "apps/workers/src/estudos-boot.ts",
+      "nota": "Chave dos estudos em PDF com data marcada (64 caracteres hexadecimais). Sem ela o worker não carrega nenhum."
+    },
+    {
       "nome": "LN_FACTORY_PAUSED",
       "secreto": false,
       "apps": [

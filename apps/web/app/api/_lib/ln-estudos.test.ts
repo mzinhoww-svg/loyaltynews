@@ -215,6 +215,23 @@ describe('público', () => {
     expect((await baixar('vai-sair', { nome: 'Ana Exemplo', email: 'ana@exemplo.test' })).status).toBe(404);
   });
 
+  it('data marcada: 404 até a hora, inclusive no download; publicar à mão antecipa', async () => {
+    const id = await criar('com-data');
+    await publicar(id);
+    const marcar = (d: string) => app.db.update(schema.lnEstudos).set({ publicadoEm: new Date(d) }).where(eq(schema.lnEstudos.id, id));
+    const naLista = async () => (await call(estudosPub.GET, 'GET', {})).body.data.estudos.some((e: { slug: string }) => e.slug === 'com-data');
+    const detalhe = async () => (await call(estudoPub.GET, 'GET', { params: { slug: 'com-data' } })).status;
+    const quem = { nome: 'Ana Exemplo', email: 'ana@exemplo.test' };
+    await marcar(new Date(agora.getTime() + 1000).toISOString());
+    expect([await naLista(), await detalhe(), (await baixar('com-data', quem)).status]).toEqual([false, 404, 404]);
+    expect(await app.db.select().from(schema.lnLeads).where(eq(schema.lnLeads.alvoId, id))).toHaveLength(0);
+    await marcar(agora.toISOString());
+    expect([await naLista(), await detalhe(), (await baixar('com-data', quem)).status]).toEqual([true, 200, 200]);
+    await marcar('2027-06-01T03:00:00Z');
+    for (const status of ['despublicado', 'publicado']) await call(estudoStudio.PATCH, 'PATCH', { params: { id }, body: { status }, as: chefe });
+    expect(await detalhe()).toBe(200);
+  });
+
   it('download de outra origem é recusado', async () => {
     const res = await baixarPub.POST(new Request(`${SITE}/api/publico/estudos/estudo-aberto/baixar`, {
       method: 'POST', body: JSON.stringify({ nome: 'Ana Exemplo', email: 'ana@exemplo.test' }),

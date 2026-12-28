@@ -10,7 +10,7 @@ import { requireModule } from '../../../_lib/guard';
 import { Flash } from '../../../_components/Flash';
 import { SemBanco } from '../../../_components/SemBanco';
 import { editarEstudoAction, mudarStatusAction, trocarArquivoAction } from '../actions';
-import { COR_STATUS, OPCOES_ACESSO, ROTULO_ACESSO, ROTULO_STATUS, tamanhoLegivel } from '../_rotulos';
+import { COR_STATUS, OPCOES_ACESSO, ROTULO_ACESSO, ROTULO_STATUS, programado, tamanhoLegivel } from '../_rotulos';
 
 export const metadata: Metadata = { title: 'Estudo' };
 export const dynamic = 'force-dynamic';
@@ -38,14 +38,14 @@ export default async function EstudoStudioPage({ params, searchParams }: Props) 
     <div data-estilo="ln" className="lnk-tela">
       <TituloTela
         titulo={e.titulo}
-        subtitulo={<>/pro/estudos/{e.slug} · {ROTULO_ACESSO[e.acesso]} · <span className={`lnk-status ${COR_STATUS[e.status]}`}>{ROTULO_STATUS[e.status]}</span></>}
+        subtitulo={<>/pro/estudos/{e.slug} · {ROTULO_ACESSO[e.acesso]} · <span className={`lnk-status ${programado(e) ? COR_STATUS.rascunho : COR_STATUS[e.status]}`}>{programado(e) ? 'Programado' : ROTULO_STATUS[e.status]}</span></>}
         acao={<BotaoLink href="/studio/estudos" variante="quieto">Voltar à lista</BotaoLink>}
       />
       <Flash tipo={tipo} aviso={aviso} />
       <LinhaDeIndicadores rotulo="Downloads do estudo">
         <Indicador rotulo="Downloads" valor={String(e.downloads)} contexto="pessoas únicas; repetir não conta de novo" />
         <Indicador rotulo="Consentiram ao patrocinador" valor={e.patrocinador ? String(e.consentimentos) : 'Sem patrocinador'} />
-        <Indicador rotulo="Publicado em" valor={e.publicadoEm ? dataCurta(e.publicadoEm) : 'Ainda não'} />
+        <Indicador rotulo={programado(e) ? 'Sai em' : 'Publicado em'} valor={e.publicadoEm ? dataCurta(e.publicadoEm) : 'Ainda não'} />
       </LinhaDeIndicadores>
 
       {podePublicar || podeEditar ? (
@@ -60,7 +60,7 @@ export default async function EstudoStudioPage({ params, searchParams }: Props) 
             {podePublicar && e.status === 'publicado' ? (
               <form action={mudarStatusAction}>
                 <input type="hidden" name="id" value={e.id} /><input type="hidden" name="para" value="despublicado" />
-                <button type="submit" className="lnk-btn lnk-btn--perigo">Despublicar</button>
+                <button type="submit" className="lnk-btn lnk-btn--perigo">{programado(e) ? 'Cancelar a data' : 'Despublicar'}</button>
               </form>
             ) : null}
             {podeEditar && e.status === 'despublicado' ? (

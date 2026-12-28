@@ -6,7 +6,7 @@
 //          está desligada) e grava o lead com os dados do leitor.
 // PDF guardado no banco (ln_estudo_arquivos), nunca em URL pública. Dado pessoal nunca vai a log nem a resposta pública.
 import { createHash } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import { can, type Db } from '@ln/auth';
 import { schema } from '@ln/db';
@@ -188,7 +188,8 @@ export const editarEstudo: RouteFn = async (req, c) => {
   if (b.patrocinadorBrandId !== undefined) set.patrocinadorBrandId = b.patrocinadorBrandId;
   if (para !== de) {
     set.status = para;
-    if (para === 'publicado' && !r.publicadoEm) set.publicadoEm = agora;
+    // publicar à mão um estudo com data marcada antecipa a saída
+    if (para === 'publicado' && (!r.publicadoEm || r.publicadoEm > agora)) set.publicadoEm = agora;
   }
   await db.update(E).set(set).where(eq(E.id, r.id));
   return json({ data: await paraStudio(db, await carregar(db, r.id), await patrocinadores(db)) });
@@ -230,9 +231,12 @@ function paraPublico(r: EstudoRow, marcas: Map<string, typeof B.$inferSelect>): 
   };
 }
 
-async function publicadoPorSlug(db: Db, slug: string): Promise<EstudoRow> {
+/** No ar = publicado e já no dia: publicado_em no futuro é data marcada, e até lá o estudo não existe para o leitor. */
+const noAr = (agora: Date) => and(eq(E.status, 'publicado'), lte(E.publicadoEm, agora));
+
+async function publicadoPorSlug(db: Db, slug: string, agora: Date): Promise<EstudoRow> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw naoEncontrado();
-  const [r] = await db.select().from(E).where(and(eq(E.slug, slug), eq(E.status, 'publicado'))).limit(1);
+  const [r] = await db.select().from(E).where(and(eq(E.slug, slug), noAr(agora))).limit(1);
   if (!r) throw naoEncontrado();
   return r;
 }
@@ -240,7 +244,7 @@ async function publicadoPorSlug(db: Db, slug: string): Promise<EstudoRow> {
 /** GET /api/publico/estudos: estudos publicados, do mais recente ao mais antigo. Sem o arquivo. */
 export const listarEstudosPublicos: RouteFn = async (_req, c) => {
   if (!estudosAtivos(c)) throw naoEncontrado();
-  const rows = await c.deps.db.select().from(E).where(eq(E.status, 'publicado')).orderBy(desc(E.publicadoEm), E.titulo);
+  const rows = await c.deps.db.select().from(E).where(noAr(c.deps.now())).orderBy(desc(E.publicadoEm), E.titulo);
   const marcas = await patrocinadores(c.deps.db);
   return json({ data: { estudos: rows.map((r) => paraPublico(r, marcas)) } });
 };
@@ -248,7 +252,7 @@ export const listarEstudosPublicos: RouteFn = async (_req, c) => {
 /** GET /api/publico/estudos/[slug]: o estudo publicado e o tamanho do PDF. Nunca o arquivo. */
 export const estudoPublico: RouteFn = async (_req, c) => {
   if (!estudosAtivos(c)) throw naoEncontrado();
-  const r = await publicadoPorSlug(c.deps.db, c.params.slug!);
+  const r = await publicadoPorSlug(c.deps.db, c.params.slug!, c.deps.now());
   const [a] = await c.deps.db.select({ tamanho: A.tamanho }).from(A).where(eq(A.estudoId, r.id)).limit(1);
   return json({ data: { ...paraPublico(r, await patrocinadores(c.deps.db)), tamanho: a?.tamanho ?? null } });
 };
@@ -268,7 +272,7 @@ export const baixarEstudo: RouteFn = async (req, c) => {
   if (typeof bruto.site === 'string' && bruto.site) return json({ status: 'recebido' }, 202);
   const db = c.deps.db;
   const agora = c.deps.now();
-  const r = await publicadoPorSlug(db, c.params.slug!);
+  const r = await publicadoPorSlug(db, c.params.slug!, agora);
   const leitor = await leitorOpcional(req, c);
   let dados: Record<string, unknown> = bruto;
   if (r.acesso === 'pro') {

@@ -34,6 +34,7 @@ import { bootIntelligenceSeed } from './intelligence-seed-boot';
 import { bootExecutiveCards, executiveChangesTask } from './executivos';
 import { bootParidades } from './paridades-boot';
 import { bootProgramas } from './programas-boot';
+import { bootEstudos } from './estudos-boot';
 import { bootHistoricoProgramas } from './programas-historico-boot';
 import { bootReclassificacaoEditorias } from './editorias-reclassificacao';
 import { startReavaliacaoEditorial } from './reavaliacao-editorial';
@@ -217,6 +218,9 @@ async function main() {
     .catch((e) => { console.error(errLine('[workers] carga das fichas de programas falhou', e)); })
     .then(() => bootHistoricoProgramas({ flags, connect: conectarProgramas }))
     .catch((e) => { console.error(errLine('[workers] carga do histórico dos programas falhou', e)); });
+  // 28/12/2026: estudos em PDF com data marcada (só com LN_ESTUDOS_CHAVE; cria slug que não existe, o portal abre no dia)
+  void bootEstudos({ connect: conectarProgramas })
+    .catch((e) => { console.error(errLine('[workers] carga dos estudos falhou', e)); });
   // 22/12/2026: paridades com página oficial (carga única; o Studio manda depois). Espera o conjunto do Intelligence, dono da tabela intel_settings
   void seedBoot.then(() => (!intel ? undefined : bootParidades({ connect: conectarProgramas })))
     .catch((e) => { console.error(errLine('[workers] carga das paridades falhou', e)); });
