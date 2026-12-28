@@ -115,6 +115,10 @@ por('mes-desvio', { forma: 'tabela', titulo: 'Diferença entre o bônus do mês 
 por('mes-constancia', { forma: 'tabela', titulo: 'Em quantos dos cinco anos o mês ficou acima da média', colunas: ['Mês', ...TRES.map((d) => NOME[d])], linhas: MESES.map((m, i) => [m, ...TRES.map((d) => { const x = desvios(d, i + 1); return `${x.filter((y) => y > 0).length} de ${x.length}`; })]) });
 por('novembro-ano-a-ano', { forma: 'tabela', titulo: 'Bônus médio em novembro e no ano inteiro', unidade: '%', colunas: ['Destino', 'Ano', 'Novembro', 'No ano', 'Campanhas'], nota: 'Sem a campanha de 12 de janeiro da Caixa. Campanhas: as de novembro.', linhas: TRES.flatMap((d) => ANOS.map((a) => [NOME[d], a, media(semCaixa(d, a, 11)), media(semCaixa(d, a)), semCaixa(d, a, 11).length])) });
 
+// 13. quarto trimestre de cada ano, de 1º de outubro a 16 de dezembro, para o ano corrente não ser comparado com um trimestre inteiro
+const noTrimestre = (c, a) => c.i >= `${a}-10-01` && c.i <= `${a}-12-16`;
+por('radar-campanhas-trimestre', { forma: 'tabela', titulo: 'Campanhas públicas iniciadas de 1º de outubro a 16 de dezembro', colunas: ['Tipo', ...ANOS], linhas: [['Transferência com bônus', 'transfer_bonus'], ['Compra de pontos', 'points_purchase'], ['Clubes', 'club'], ['Acúmulo em lojas', 'accrual'], ['Resgate com desconto', 'award_sale']].map(([r, t]) => [r, ...ANOS.map((a) => L.filter((c) => c.t === t && noTrimestre(c, a)).length)]) });
+
 const saida = { geradoDe: base.versao ?? 1, de: '2022-01-01', ate: FIM, campanhas: L.length, transferencias: T.length, comPercentual: B.length, tabelas };
 writeFileSync(join(raiz, 'apps/web/conteudo/dados-estudos.json'), `${JSON.stringify(saida, null, 1).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, x) => `[${x.replace(/\s*\n\s*/g, ' ')}]`)}\n`);
 console.log(`${Object.keys(tabelas).length} tabelas, ${T.length} campanhas de transferência até ${FIM}`);

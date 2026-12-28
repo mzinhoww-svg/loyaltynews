@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { ESTUDOS, GUIAS, estudosNoAr, guiasNoAr, linkValido, minutosDe, noAr } from '@/conteudo';
 import { lerCorpo, lerTrechos, textoCorrido } from '@/conteudo/corpo';
-import { tabelaDe } from '@/conteudo/dados';
+import { DADOS, PROJETOS, tabelaDe } from '@/conteudo/dados';
 import { distribuido } from '@/conteudo/distribuir';
 import { CATEGORIAS_GUIA, type Conteudo } from '@/conteudo/tipos';
 
 const TODOS: Array<[string, Conteudo]> = [...GUIAS.map((g) => [`guias/${g.slug}`, g] as [string, Conteudo]), ...ESTUDOS.map((e) => [`estudos/${e.slug}`, e] as [string, Conteudo])];
+/** Único texto cujo assunto é a própria tecnologia; nos demais, a palavra não aparece. */
+const TRATA_DE_IA = 'inteligencia-artificial-na-fidelizacao';
 const ENDERECOS = new Set(TODOS.map(([k]) => `/${k}`));
 const PECAS = new Set(['dado', 'bonus', 'milheiro', 'campanhas', 'eventos', 'executivos', 'calc-valor', 'calc-bonus', 'calc-clube', 'calc-transferencia', 'calc-campanha', 'calc-clube-meta', 'calc-caixa', 'calc-quebra', 'calc-jornada']);
 const linksDe = (c: Conteudo) => [
@@ -32,7 +34,8 @@ describe('guias e estudos', () => {
     expect(c.fontes.length).toBeGreaterThan(0);
     expect(c.relacionados.length).toBeGreaterThanOrEqual(3);
     const texto = [c.titulo, c.descricao, c.resposta, textoCorrido(c.corpo), ...c.perguntas.flatMap((q) => [q.p, q.r])].join('\n');
-    expect(texto).not.toMatch(/\bIA\b|intelig[êe]ncia artificial|[—*[\]]/);
+    expect(texto).not.toMatch(/[—*[\]]/);
+    if (c.slug !== TRATA_DE_IA) expect(texto).not.toMatch(/\bIA\b|intelig[êe]ncia artificial/);
     const ids = lerCorpo(c.corpo).flatMap((b) => (b.tipo === 'h2' || b.tipo === 'h3' ? [b.id] : []));
     expect(new Set(ids).size).toBe(ids.length);
     for (const b of lerCorpo(c.corpo)) {
@@ -45,6 +48,10 @@ describe('guias e estudos', () => {
   it('todo estudo mostra as próprias tabelas e todo guia tem categoria', () => {
     for (const e of ESTUDOS) for (const t of e.tabelas) expect(tabelaDe(t), `${e.slug}: ${t}`).toBeTruthy();
     for (const c of CATEGORIAS_GUIA) expect(GUIAS.some((g) => g.categoria === c), c).toBe(true);
+  });
+
+  it('nenhuma tabela tem o mesmo nome nos dois arquivos de dados', () => {
+    expect(Object.keys(PROJETOS.tabelas).filter((id) => id in DADOS.tabelas)).toEqual([]);
   });
 
   it('todo guia e estudo tem um número curto para a lista', () => {

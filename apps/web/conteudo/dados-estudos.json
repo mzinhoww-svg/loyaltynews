@@ -659,6 +659,18 @@
     ["LATAM Pass", "2025", 30, 32.5, 8],
     ["LATAM Pass", "2026", 29.1, 25.6, 9]
    ]
+  },
+  "radar-campanhas-trimestre": {
+   "forma": "tabela",
+   "titulo": "Campanhas públicas iniciadas de 1º de outubro a 16 de dezembro",
+   "colunas": ["Tipo", "2022", "2023", "2024", "2025", "2026"],
+   "linhas": [
+    ["Transferência com bônus", 60, 49, 76, 84, 110],
+    ["Compra de pontos", 36, 59, 46, 46, 36],
+    ["Clubes", 30, 57, 61, 76, 51],
+    ["Acúmulo em lojas", 231, 202, 177, 119, 99],
+    ["Resgate com desconto", 41, 43, 61, 59, 66]
+   ]
   }
  }
 }

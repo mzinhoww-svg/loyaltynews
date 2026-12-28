@@ -2,6 +2,16 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.5.0 (28/12/2026)
+
+Calculadoras para quem cuida de um programa e oito textos novos. Tudo tem data marcada: o portal publica cada item sozinho, à meia-noite de São Paulo.
+
+- `/calculadoras`: campanha e encerramento (07/01), transferência de pontos (08/01), campanha com totais (11/02), meta de milhas nos clubes (18/02), caixa (23/02), primeiro prêmio (09/03) e pontos vencidos (25/03). A página dá 404 e fica fora do rodapé e do mapa do site até 07/01.
+- Estudos: panorama da fidelização (22/01) e Clube Smiles ou Clube Azul (18/02).
+- Guias: indicadores (11/02), como funciona um programa (23/02), varejo (09/03), inteligência artificial (24/03), breakage (25/03), regulação e LGPD (08/04).
+- `dados-projetos.json` guarda as tabelas escritas à mão, com a fonte; `dados-estudos.json` continua gerado do histórico.
+- Correção nos guias sobre venda de milhas e sobre validade: o STJ decidiu em 01/12/2026 que milhas com valor econômico entram na herança.
+
 ## 2.4.1 (25/12/2026)
 
 - Ahrefs Web Analytics nas páginas públicas do portal. Não usa cookie; fica fora do Studio, da Conta e das páginas do assinante, e respeita o sinal de não rastrear do navegador. A política de privacidade (item 8) descreve a ferramenta.
