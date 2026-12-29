@@ -25,6 +25,10 @@ import { guia as t23 } from './programa-de-fidelidade-no-varejo';
 import { guia as t24 } from './inteligencia-artificial-na-fidelizacao';
 import { guia as t25 } from './breakage-economia-da-fidelizacao';
 import { guia as t26 } from './regulacao-lgpd-programas-de-fidelidade';
+import { guia as t27 } from './pontos-nao-creditados';
+import { guia as t28 } from './como-cancelar-clube-de-pontos';
+import { guia as t29 } from './conta-bloqueada-programa-de-pontos';
+import { guia as t30 } from './produto-comprado-com-pontos-defeito-atraso';
 import type { Guia } from '../tipos';
 
-export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26];
+export const GUIAS: readonly Guia[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28, t29, t30];

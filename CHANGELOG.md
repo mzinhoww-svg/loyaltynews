@@ -2,6 +2,14 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.6.1 (29/12/2026)
+
+Quatro guias de direitos do cliente, com data marcada. Cada um aparece sozinho, à meia-noite de São Paulo.
+
+- Os pontos não caíram (04/01), como cancelar o clube (11/01), conta bloqueada (18/01) e produto trocado por pontos com defeito ou atraso (25/01).
+- As matérias que falam de reclamação, golpe ou cancelamento de clube passam a indicar esses guias.
+- As imagens dos posts estão em `packages/growth/guias-direitos`.
+
 ## 2.6.0 (28/12/2026)
 
 Estudos em PDF com data marcada, sem passar pelo Studio. O site sobe antes do worker: é ele que esconde o estudo até o dia.

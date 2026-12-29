@@ -39,3 +39,11 @@ export const ANPD_DIREITOS: FonteConteudo = { label: 'ANPD: direitos dos titular
 export const MEU_MEQUI: FonteConteudo = { label: "McDonald's Brasil: perguntas sobre o Meu Méqui", url: 'https://cloud.news.mcdonalds.com.br/meu-mequi', accessedAt: '2026-12-28' };
 export const PAO_MAIS: FonteConteudo = { label: 'Pão de Açúcar: programa Pão de Açúcar Mais', url: 'https://www.paodeacucar.com/mais/', accessedAt: '2026-12-28' };
 export const AGREGA: FonteConteudo = { label: 'BASF: programa Agrega', url: 'https://agriculture.basf.com/br/pt/protecao-de-cultivos-e-sementes/servicos/agrega', accessedAt: '2026-12-28' };
+// Páginas oficiais de atendimento, prazos e clubes, lidas em 29/12/2026.
+export const LIVELO_REGULAMENTO: FonteConteudo = { label: 'Livelo: regulamento do programa em vigor desde 8 de outubro de 2026', url: 'https://assets.contentstack.io/v3/assets/blt2aea50371ca8d246/blt31d24450058cc13b/6aa055e82707c5dcee32b4b2/regulamento_Livelo_vf.pdf', accessedAt: '2026-12-29' };
+export const LIVELO_REGULAMENTO_ANTERIOR: FonteConteudo = { label: 'Livelo: página do regulamento com a tabela de prazos de crédito', url: 'https://www.livelo.com.br/regulamentos/programa-pontos-livelo', accessedAt: '2026-12-29' };
+export const LIVELO_CLUBE_REGULAMENTO: FonteConteudo = { label: 'Livelo: regulamento do Clube em vigor desde 1º de outubro de 2026', url: 'https://assets.contentstack.io/v3/assets/blt2aea50371ca8d246/blt88355539afd9b5b4/6ac39e33d0560233ff280a8a/Regulamento_Clube_2026_vfce300926.pdf', accessedAt: '2026-12-29' };
+export const CONSUMIDOR_GOV: FonteConteudo = { label: 'consumidor.gov.br: como funciona e prazos de resposta', url: 'https://www.consumidor.gov.br/pages/conteudo/publico/3', accessedAt: '2026-12-29' };
+export const ESFERA_CANAIS: FonteConteudo = { label: 'Esfera: central de atendimento', url: 'https://esfera.zendesk.com/hc/pt-br/articles/54576786796691-Central-de-Atendimento', accessedAt: '2026-12-29' };
+export const DOTZ_REGULAMENTO: FonteConteudo = { label: 'Dotz: regulamento do programa', url: 'https://privacidade.dotz.com.br/regulamentodotz', accessedAt: '2026-12-29' };
+export const AZUL_CANAIS: FonteConteudo = { label: 'Azul: central de ajuda e telefones do Azul Fidelidade', url: 'https://www.voeazul.com.br/central-de-ajuda', accessedAt: '2026-12-29' };
