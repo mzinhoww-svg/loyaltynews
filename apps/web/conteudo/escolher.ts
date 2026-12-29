@@ -17,6 +17,7 @@ export const ASSUNTOS: readonly { re: RegExp; href: readonly string[] }[] = [
   { re: /breakage|pontos (?:vencidos|expirados)|\bABEMF\b/i, href: ['guias/breakage-economia-da-fidelizacao', 'estudos/panorama-da-fidelizacao', 'guias/indicadores-do-mercado-de-fidelidade'] },
   { re: /n[ãa]o (?:ca[íi]ram|creditad)|reclama[çc]|reclame aqui|consumidor\.gov/i, href: ['guias/pontos-nao-creditados', 'guias/produto-comprado-com-pontos-defeito-atraso', 'guias/conta-bloqueada-programa-de-pontos'] },
   { re: /golpe|fraude|vazamento|conta bloqueada|acesso indevido|senha/i, href: ['guias/conta-bloqueada-programa-de-pontos'] },
+  { re: /\bCEO\b|\bCFO\b|\bCMO\b|executiv[oa]s?\b|diretora?\b|nomeia|contrata[çc]|carreira|\bvagas?\b/i, href: ['estudos/danca-das-cadeiras-da-fidelidade'] },
   { re: /validade|expira|vencimento|prazo dos pontos/i, href: ['guias/validade-de-pontos-e-milhas'] },
   { re: /clube (?:livelo|esfera|smiles|azul|latam)|assinatura|assinante/i, href: ['guias/clube-livelo-vale-a-pena', 'guias/clube-smiles-latam-pass-azul', 'guias/como-cancelar-clube-de-pontos', 'estudos/clube-smiles-ou-clube-azul-custo-da-meta', 'estudos/clubes-de-pontos-campanhas-adesao'] },
   { re: /salas? vip|lounge/i, href: ['guias/salas-vip-congonhas-guarulhos', 'guias/cartao-de-credito-com-milhas'] },

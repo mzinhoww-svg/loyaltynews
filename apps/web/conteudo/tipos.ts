@@ -39,4 +39,6 @@ export interface Estudo extends Conteudo {
   destaque: { numero: string; texto: string };
   /** Tabelas de dados-estudos.json que a página mostra e a planilha leva. */
   tabelas: readonly string[];
+  /** Datas dos dados, quando não são as do histórico de campanhas. */
+  periodo?: { de: string; ate: string };
 }
