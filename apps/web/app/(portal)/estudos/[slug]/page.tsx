@@ -17,7 +17,7 @@ export default async function EstudoPage({ params }: Props) {
   if (!c) notFound();
   const planilha = `/estudos/${c.slug}/planilha`;
   const ld = {
-    ...datasetLd({ nome: c.titulo, descricao: c.descricao, path: `/estudos/${c.slug}`, de: DADOS.de, ate: DADOS.ate, medidas: c.tabelas.map((id) => tabelaDe(id)?.titulo).filter((x): x is string => Boolean(x)), fontes: c.fontes.map((f) => f.url) }),
+    ...datasetLd({ nome: c.titulo, descricao: c.descricao, path: `/estudos/${c.slug}`, de: (c.periodo ?? DADOS).de, ate: (c.periodo ?? DADOS).ate, medidas: c.tabelas.map((id) => tabelaDe(id)?.titulo).filter((x): x is string => Boolean(x)), fontes: c.fontes.map((f) => f.url) }),
     dateModified: atualizadoDe(c),
     distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE_URL}${planilha}` }],
   };
