@@ -15,7 +15,7 @@ Pedido do dono (29/12/2026): carrossel com a identidade de CADA empresa, logo re
 5. **Marcação:** páginas de empresa com id conferido na consulta do Postiz. Pessoas não podem ser marcadas por ferramenta: o comentário sai pronto para o dono colar.
 6. **Pessoa só entra** se publicou a vaga em post aberto; o post é linkado. Quem só trabalha na empresa não é marcado.
 7. **Reconferir** todas as vagas no máximo 2 horas antes de publicar. Vaga fechada sai da peça.
-8. Nada é publicado sem o ok do dono, até ele dizer que pode sair direto.
+8. As edições de terça e quinta saem direto, sem ok prévio (dono, 29/12: "Saí direto"). Depois de publicar, ele recebe o link.
 9. **Empresas sempre marcadas** na legenda (dono, 29/12). Depois de agendar, conferir no Postiz que todas as marcações entraram.
 10. **CTA fixo** (dono, 29/12): pedir que marquem nos comentários quem pode se interessar. Vai no primeiro parágrafo, no fim da legenda e como título da última tela.
 11. **Não repetir vaga** de `publicadas.json`. Ao publicar, acrescentar a edição lá.
