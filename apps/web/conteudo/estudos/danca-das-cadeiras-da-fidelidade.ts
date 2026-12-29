@@ -66,13 +66,13 @@ Entre as duas, a troca é zero. Nenhum perfil da Dotz passou pela Méliuz, e nen
 
 ## Aéreas: a Azul Fidelidade é a que mais tem gente vinda da concorrência
 
-Na Azul Fidelidade, 9 das 41 pessoas identificadas já trabalharam em companhia ou programa rival. É mais de uma em cada cinco. No LATAM Pass, são menos de 5 em 39.
+Na Azul Fidelidade, 9 das 41 pessoas identificadas já trabalharam em companhia ou programa rival. É mais de um em cada cinco perfis identificados, não do time inteiro. No LATAM Pass, são menos de 5 em 39.
 
 [[dado:cadeiras-aereas]]
 
-Muita gente desses programas declara apenas a companhia aérea. Por isso lemos os cargos um a um e contamos só quem descreve trabalho no programa. Os números da Azul e da LATAM são um piso.
+Muita gente desses programas declara apenas a companhia aérea. Por isso lemos os cargos um a um e contamos só quem descreve trabalho no programa. Uma segunda leitura, feita sem ver o resultado da primeira, concordou em 126 dos 128 perfis lidos. Os números da Azul e da LATAM são um piso.
 
-Testamos a conta de duas outras formas. Exigindo que o nome do programa apareça no perfil, a Azul fica com 8 em 34 (24%). Aceitando todos os perfis possíveis, fica com 13 em 75 (17%). A conclusão resiste: perto de uma em cada cinco.
+Testamos a conta de duas outras formas. Exigindo que o nome do programa apareça no perfil, a Azul fica com 8 em 34 (24%). Aceitando todos os perfis possíveis, fica com 13 em 75 (17%). A conclusão resiste: perto de um em cada cinco perfis.
 
 Na Smiles, a origem mais comum é a própria GOL, com 26 pessoas. Isso é movimento dentro do mesmo grupo, por isso não entra como concorrência. O estudo sobre [como os três programas reagem um ao outro](/estudos/concorrencia-smiles-azul-latam-pass) mostra a disputa pelo lado das campanhas.
 
