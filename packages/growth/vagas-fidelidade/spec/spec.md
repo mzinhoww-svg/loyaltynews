@@ -29,7 +29,7 @@ Pedido do dono (29/12/2026): carrossel com a identidade de CADA empresa, logo re
 
 ## Arquitetura
 - `gerador/coletar.py`: procura termos na busca pública da Gupy e lê a página de cada vaga. Sem custo.
-- `gerador/render.js` + `edicao-NN/carrossel.html`: HTML para PNG e PDF.
+- `gerador/render.mjs` + `edicao-NN/carrossel.html`: HTML para PNG e PDF.
 - `edicao-NN/legenda.txt` e `comentario.txt`.
 - Publicação: Postiz, canal linkedin-page, `post_as_images_carousel`.
 - Custo: Gupy grátis; busca de posts de quem publicou a vaga no Crustdata, 0,5 crédito por post lido.

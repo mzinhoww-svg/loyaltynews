@@ -1,5 +1,6 @@
-// uso: node render.js <pasta da edição>   gera telas/NN-nome.png, carrossel.pdf e previa.png, e confere margens, fontes e sobreposição
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(async()=>{const d=path.resolve(process.argv[2]);const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:1400}});
+// uso: node render.mjs <pasta da edição>   gera telas/NN-nome.png, carrossel.pdf e previa.png, e confere margens, fontes e sobreposição
+import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');(async()=>{const d=path.resolve(process.argv[2]);const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:1400}});
 await p.goto('file://'+d+'/carrossel.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);fs.mkdirSync(d+'/telas',{recursive:true});
 console.log(await p.evaluate(()=>{const e=[];for(const f of document.fonts)if(f.status=='error')e.push('fonte '+f.family);for(const i of document.images)if(!i.naturalWidth)e.push('imagem '+i.src);
 for(const s of document.querySelectorAll('.s')){const r=s.getBoundingClientRect();const T=[...s.querySelectorAll(':scope>.a')].filter(x=>x.innerText.trim()||x.tagName=='IMG').map(x=>{const g=document.createRange();g.selectNodeContents(x);return{x,q:x.tagName=='IMG'||x.classList.contains('c')?x.getBoundingClientRect():g.getBoundingClientRect()}});
