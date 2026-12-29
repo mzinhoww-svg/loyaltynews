@@ -19,7 +19,7 @@ Pedido do dono (29/12/2026): carrossel com a identidade de CADA empresa, logo re
 9. **Empresas sempre marcadas** na legenda (dono, 29/12). Depois de agendar, conferir no Postiz que todas as marcações entraram.
 10. **CTA fixo** (dono, 29/12): pedir que marquem nos comentários quem pode se interessar. Vai no primeiro parágrafo, no fim da legenda e como título da última tela.
 11. **Não repetir vaga** de `publicadas.json`. Ao publicar, acrescentar a edição lá.
-12. **Mínimo de 4 vagas novas de 4 empresas.** Abaixo disso a edição não sai, e o dono é avisado com o número encontrado.
+12. **Mínimo de 2 vagas novas** (dono, 29/12: "Menos de 2"). Abaixo disso a edição não sai, e o dono é avisado. Com 2 ou 3 vagas, usar a capa de `modelo-poucas-vagas/` (blocos de logo com 316 px de altura). O mínimo não afrouxa o recorte da regra 2.
 
 ## Desenho
 - 1080 x 1350, 1 capa + 1 tela por empresa + 1 fechamento.
