@@ -15,6 +15,7 @@ import { estudo as t13 } from './smiles-bonus-transferencia-historico';
 import { estudo as t14 } from './melhor-mes-para-transferir-pontos';
 import { estudo as t15 } from './panorama-da-fidelizacao';
 import { estudo as t16 } from './clube-smiles-ou-clube-azul-custo-da-meta';
+import { estudo as t17 } from './danca-das-cadeiras-da-fidelidade';
 import type { Estudo } from '../tipos';
 
-export const ESTUDOS: readonly Estudo[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16];
+export const ESTUDOS: readonly Estudo[] = [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17];
