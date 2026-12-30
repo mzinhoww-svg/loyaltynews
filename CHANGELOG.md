@@ -2,6 +2,16 @@
 
 As versões publicadas têm uma etiqueta no repositório (`v2.2.0`). A etiqueta aponta para o commit que está no ar.
 
+## 2.7.0 (30/12/2026)
+
+Série sobre reclamações nos programas de fidelidade e o estudo completo em PDF. Tudo tem data marcada.
+
+- Doze estudos no portal, de 12/01 a 26/02: quem resolve, o ano mês a mês, um texto para cada um dos sete programas, as regras comparadas, ofertas curtas com Justiça e SAC, e as direções para 2027.
+- O PDF de 73 páginas sai em 02/03 em `/pro/estudos/reclamacoes-e-atuacao-2026`, pela carga do worker.
+- As fontes e o método da série ficam em `apps/web/conteudo/reclamacoes.ts`; as tabelas, em `dados-projetos.json`, com o começo `rec-`.
+- As matérias sobre reclamação, SAC, Justiça e balanço do ano passam a indicar esses textos.
+- As imagens dos posts estão em `packages/growth/reclamacoes-2026`.
+
 ## 2.6.1 (29/12/2026)
 
 Quatro guias de direitos do cliente, com data marcada. Cada um aparece sozinho, à meia-noite de São Paulo.
