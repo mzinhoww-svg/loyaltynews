@@ -6,7 +6,7 @@ export const estudo: Estudo = {
   slug,
   titulo: 'LATAM Pass: o ano em que quase tudo mudou, e a solução caiu',
   tituloBusca: 'LATAM Pass: reclamações, clube novo e pane em 2026',
-  descricao: 'Clube refeito, tabela reajustada duas vezes, biometria, dados expostos e pane: o ano do LATAM Pass e o efeito nas reclamações, com 65,8% de solução.',
+  descricao: 'Clube refeito, tabela reajustada duas vezes, biometria, dados expostos e pane: o ano do LATAM Pass e como ficaram as reclamações, com 65,8% de solução.',
   destaque: { numero: '+57%', texto: 'foi quanto as queixas de dezembro no LATAM Pass passaram da média mensal de junho a novembro.' },
   publicarEm: '2027-01-26',
   resposta: 'O LATAM Pass recebe menos reclamações que Smiles e Azul, 4.698 em 12 meses, mas a solução caiu de 69,5% para 65,8% e fechou o último semestre em 62,9%. Em 2026 o programa mexeu no clube, na tabela de resgate, nos cartões e na segurança. Em dezembro, mês da pane do site e do aplicativo, foram 587 queixas, 57% acima da média.',
