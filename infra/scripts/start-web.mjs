@@ -174,6 +174,35 @@ export function startWorkerWatchdog({ config, port = 80, fetchImpl = fetch, log 
   return { tick, stop: () => { clearTimeout(first); if (every) clearInterval(every); } };
 }
 
+/**
+ * Sobe o Next e o religa quando ele é MORTO POR SINAL (falta de memória). Em 31/12/2026 ele morreu assim e a Vertra não religou o app: 34 minutos fora.
+ * Saída com código (configuração errada) e parada pedida pela hospedagem encerram o app, como antes. Acima de `maxPorHora` desiste, para não virar laço.
+ */
+export function manterNext({ criar, sair = (c) => process.exit(c), log = (l) => console.log(l), esperaMs = 2_000, maxPorHora = 5, now = () => Date.now() }) {
+  let filho = null;
+  let parando = false;
+  let espera = null;
+  const mortes = [];
+  const subir = () => {
+    espera = null;
+    filho = criar();
+    filho.on('exit', (code, signal) => {
+      while (mortes.length && now() - mortes[0] > 3_600_000) mortes.shift();
+      if (parando || !signal || mortes.length >= maxPorHora) { sair(code ?? (signal ? 1 : 0)); return; }
+      mortes.push(now());
+      espera = setTimeout(subir, esperaMs);
+      log(`[start-web] ALERTA o site foi morto por ${signal} (provável falta de memória); religando (${mortes.length} na última hora)`);
+    });
+  };
+  subir();
+  return {
+    parar: (sig) => {
+      parando = true;
+      if (espera) { clearTimeout(espera); sair(1); } else filho.kill(sig);
+    },
+  };
+}
+
 const direct = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (direct) {
   const args = parseArgs(process.argv.slice(2));
@@ -202,8 +231,7 @@ if (direct) {
   console.log('[start-web] prebuilt ok (.next, marca e BUILD_ID coerentes com o prebuilt.json)');
   const next = createRequire(join(root, 'package.json')).resolve('next/dist/bin/next');
   const inv = nextStartInvocation(root, next, args.port ?? 80, args.host ?? '0.0.0.0');
-  const child = spawn(process.execPath, inv.args, { cwd: inv.cwd, stdio: 'inherit', env: process.env });
-  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => child.kill(sig));
-  child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+  const web = manterNext({ criar: () => spawn(process.execPath, inv.args, { cwd: inv.cwd, stdio: 'inherit', env: process.env }) });
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => web.parar(sig));
   startWorkerWatchdog({ config: workerWatchdogConfig(process.env), port: args.port ?? 80 });
 }
