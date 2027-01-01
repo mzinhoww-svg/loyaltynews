@@ -53,6 +53,7 @@ const CLASSIFICACAO: Record<string, 'cacheavel' | 'no-store' | 'padrao-next'> = 
   '/feed.xml': 'padrao-next',
   '/guias': 'padrao-next', // Guias e Estudos: force-dynamic (texto agendado entra na data; blocos ao vivo), sem cookie nem sessão do leitor
   '/guias/:slug': 'padrao-next',
+  '/imprensa': 'padrao-next',
   '/calculadoras': 'padrao-next', // contas no navegador; nada do que o leitor digita vai ao servidor
   '/estudos': 'padrao-next',
   '/estudos/:slug': 'padrao-next',

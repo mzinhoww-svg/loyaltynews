@@ -34,7 +34,7 @@ export async function GET() {
     ]),
     ...secao('Bônus de transferência por par', paresNoIndice(mercado?.pares ?? []).map((p) => linha(tituloDoPar(nomesDoPar(p)), `/indicadores/transferencias/${p.slug}`))),
     ...secao('Programas de fidelidade', (programas?.programas ?? []).map((p) => linha(p.nome, `/programas/${p.slug}`))),
-    ...secao('Sobre o site', [linha('Sobre', '/sobre'), linha('Política editorial', '/politica-editorial'), linha('Correções', '/correcoes'), linha('Contato', '/contato')]),
+    ...secao('Sobre o site', [linha('Sobre', '/sobre'), linha('Política editorial', '/politica-editorial'), linha('Correções', '/correcoes'), linha('Imprensa', '/imprensa', 'números para citar, regra de citação e logotipo'), linha('Contato', '/contato')]),
   ].join('\n');
   return new Response(texto, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }
