@@ -187,8 +187,12 @@ if (appKey === 'workers') INCLUDE.push('infra/vertra/bindings.json');
 // Dados do benchmark de scraping (trechos de paginas de terceiros; parecer 64 da Security): so as ferramentas e testes do proprio benchmark leem;
 // nada em execucao usa. Ficam fora dos dois pacotes (web e workers).
 const DADOS_FORA_DO_PACOTE = 'packages/scraping-benchmark/data';
+// Artes das campanhas sociais (packages/growth/**/*.png|jpg|mp4|webp|gif; src/ não tem nenhuma): o agendador as pega por endereço público, nada em execução
+// as lê (o código do @ln/growth usa só src/, e os assets da marca já vão embutidos em src/creative/assets.data.ts). Em 31/12/2026 eram ~19 MB e o pacote
+// do web passou do limite de 100 MB do upload (102,8 MB); ficam fora dos dois pacotes. As imagens servidas pelo site ficam em apps/web/public e continuam.
+const MIDIA_GROWTH_FORA = ['png', 'jpg', 'jpeg', 'mp4', 'webp', 'gif'].map((ext) => `:(exclude,glob)packages/growth/**/*.${ext}`);
 // os testes `e2e-*.test.ts` importam `apps/web/e2e`, que fica fora: dentro do pacote o typecheck do next build reprova (TS2307, v16, 27/11)
-const EXCLUDE = [':(exclude)apps/web/e2e', ':(exclude)apps/web/playwright.config.ts', ':(exclude)apps/web/app/api/e2e', ':(exclude,glob)apps/web/**/e2e-*.test.ts', `:(exclude)${DADOS_FORA_DO_PACOTE}`];
+const EXCLUDE = [':(exclude)apps/web/e2e', ':(exclude)apps/web/playwright.config.ts', ':(exclude)apps/web/app/api/e2e', ':(exclude,glob)apps/web/**/e2e-*.test.ts', `:(exclude)${DADOS_FORA_DO_PACOTE}`, ...MIDIA_GROWTH_FORA];
 const pathspec = [...INCLUDE, ...EXCLUDE];
 const missing = INCLUDE.filter((p) => !gitText(['ls-tree', '--name-only', sha, '--', p]));
 if (missing.length) fail(`faltam no commit: ${missing.join(', ')}`);
