@@ -1,0 +1,12 @@
+// uso: node render.mjs <pasta da edição>   gera telas/NN-nome.png, carrossel.pdf e previa.png, e confere margens, fontes e sobreposição
+import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');(async()=>{const d=path.resolve(process.argv[2]);const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:1400}});
+await p.goto('file://'+d+'/carrossel.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);fs.mkdirSync(d+'/telas',{recursive:true});
+console.log(await p.evaluate(()=>{const e=[];for(const f of document.fonts)if(f.status=='error')e.push('fonte '+f.family);for(const i of document.images)if(!i.naturalWidth)e.push('imagem '+i.src);
+for(const s of document.querySelectorAll('.s')){const r=s.getBoundingClientRect();const T=[...s.querySelectorAll(':scope>.a')].filter(x=>x.innerText.trim()||x.tagName=='IMG').map(x=>{const g=document.createRange();g.selectNodeContents(x);return{x,q:x.tagName=='IMG'||x.classList.contains('c')?x.getBoundingClientRect():g.getBoundingClientRect()}});
+for(const{x,q}of T){if(q.left-r.left<44||r.right-q.right<60||q.bottom-r.top>1246)e.push(s.id+' margem: '+(x.innerText||x.src).slice(0,30)+' '+[q.left-r.left,r.right-q.right,q.bottom-r.top].map(Math.round))}
+for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i].q,c=T[j].q;if(a.left<c.right-2&&c.left<a.right-2&&a.top<c.bottom-14&&c.top<a.bottom-14)e.push(s.id+' sobrepõe: '+(T[i].x.innerText||'img').slice(0,20)+' x '+(T[j].x.innerText||'img').slice(0,20))}}return e}));
+const n=[];let k=0;for(const s of await p.$$('.s')){const f=`${d}/telas/${String(++k).padStart(2,'0')}-${await s.getAttribute('id')}.png`;await s.screenshot({path:f});n.push(f)}
+const u=f=>'data:image/png;base64,'+fs.readFileSync(f).toString('base64');
+const q=await b.newPage();await q.setContent('<style>@page{size:1080px 1350px;margin:0}body{margin:0}img{display:block;width:1080px;height:1350px;break-after:page}img:last-child{break-after:auto}</style>'+n.map(f=>`<img src="${u(f)}">`).join(''));await q.pdf({path:d+'/carrossel.pdf',width:'1080px',height:'1350px',printBackground:true});
+const v=await b.newPage({viewport:{width:1500,height:750}});await v.setContent('<body style="margin:10px;background:#ccc;display:grid;grid-template-columns:repeat(5,1fr);align-content:start;gap:10px">'+n.map(f=>`<img style="width:100%" src="${u(f)}">`).join(''));await v.screenshot({path:d+'/previa.png',fullPage:true});await b.close()})()
