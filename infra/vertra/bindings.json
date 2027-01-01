@@ -1,13 +1,13 @@
 {
-  "$comment": "Vínculo ambiente -> banco (dados NÃO secretos). Preencher no provisionamento, por PR revisado, com o host e o nome do banco criados na Vertra (o host é o que a Vertra devolve em get_database: bancos antigos <id-sem-hifens>.db.usa1.vertraweb.app, novos vertra-cloud-<id-sem-hifens>.db.ny1.vertraweb.app). Enquanto for null, migrate.mjs e as verificações de backup RECUSAM o ambiente (falha fechada). Nunca colocar senha, porta com credencial ou PEM aqui.",
+  "$comment": "Vínculo ambiente -> banco (dados NÃO secretos). Preencher no provisionamento, por PR revisado, com o host e o nome do banco criados na Vertra (o host é o que a Vertra devolve em get_database: bancos antigos <id-sem-hifens>.db.usa1.vertraweb.app, novos vertra-cloud-<id-sem-hifens>.db.<região>.vertraweb.app; a Vertra pode mudar a região: a produção foi de ny1 para sp1 em 19/12/2026). O staging foi desligado em 25/12/2026 e o banco dele não existe mais: fica null, e toda ferramenta de staging recusa. Enquanto for null, migrate.mjs e as verificações de backup RECUSAM o ambiente (falha fechada). Nunca colocar senha, porta com credencial ou PEM aqui.",
   "schema": 1,
   "ambientes": {
     "staging": {
-      "dbHost": "862011ce0c0a4472a2a1dbb341808f00.db.usa1.vertraweb.app",
-      "dbName": "vertracloud"
+      "dbHost": null,
+      "dbName": null
     },
     "production": {
-      "dbHost": "vertra-cloud-eed331f8f16f4bf08d2af4f4b5513f3b.db.ny1.vertraweb.app",
+      "dbHost": "vertra-cloud-eed331f8f16f4bf08d2af4f4b5513f3b.db.sp1.vertraweb.app",
       "dbName": "vertracloud"
     }
   }

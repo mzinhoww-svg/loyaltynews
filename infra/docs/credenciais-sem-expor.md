@@ -30,7 +30,7 @@ import { spawnSync } from 'node:child_process';
 const API = 'https://api.vertracloud.app/v1';
 const KEY = process.env.LN_VERTRA_DEPLOY_API_KEY;            // já está no ambiente do PM; não imprimir
 const H = { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' };
-const DBS = { staging: { pg: '862011ce-0c0a-4472-a2a1-dbb341808f00', redis: 'fb65640c-2a45-4db1-aea2-065151179ab7' } };
+const DBS = { staging: { pg: '<id do Postgres>', redis: '<id do Redis>' } };
 
 async function call(method, path, body) {
   const r = await fetch(API + path, { method, headers: H, body: body ? JSON.stringify(body) : undefined });

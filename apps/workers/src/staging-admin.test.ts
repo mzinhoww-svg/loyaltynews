@@ -99,11 +99,11 @@ describe('L1 ambiente e vínculo do banco', () => {
     }
   });
 
-  it('o vínculo é conferido pelo host (caixa e porta não enganam) e pelo nome; o arquivo real de vínculos traz staging preenchido e produção vazia', () => {
+  it('o vínculo é conferido pelo host (caixa e porta não enganam) e pelo nome; o arquivo real, sem staging desde 25/12/2026, recusa qualquer banco', () => {
     expect(() => assertStagingBound('postgres:' + '//u:p@STAGING-DB.vertra.invalid:6543/ln_staging', BINDINGS)).not.toThrow();
     expect(() => assertStagingBound('postgres:' + '//u:p@staging-db.vertra.invalid:5432/ln_staging?sslmode=require', BINDINGS)).not.toThrow();
     expect(() => assertStagingBound('postgres:' + '//u:p@staging-db.vertra.invalid.evil.example/ln_staging', BINDINGS)).toThrow();
-    expect(() => assertStagingBound(DB_URL)).toThrow(/NÃO aponta para o banco de staging/); // contra o bindings.json REAL embutido
+    expect(() => assertStagingBound(DB_URL)).toThrow(/staging sem vínculo/); // contra o bindings.json REAL embutido
   });
 });
 

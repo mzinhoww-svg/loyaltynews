@@ -1,6 +1,8 @@
 # infra/ — Frente 01 (LN DevOps Engineer)
 Preparado em 22/11/2026 no fast-track. **Nada foi aplicado na Vertra nem no GitHub** (regra 6 do fast-track; sem push até o bootstrap R0-03).
 
+> **Staging desligado em 25/12/2026.** Site, worker, Redis e banco de staging foram apagados da Vertra; só existe a produção. As ferramentas de staging continuam no código, mas recusam qualquer banco (`vertra/bindings.json` nulo). Para recriar um staging: criar os recursos e registrar o banco novo nesse arquivo, por PR. `APP_ENV=staging` segue valendo para testes locais.
+
 | Caminho | Conteúdo |
 |---|---|
 | `vertra/environments.json` | especificação de staging-min, staging e produção: apps, comandos, health check, zero downtime, RAM, cenários de capacidade |

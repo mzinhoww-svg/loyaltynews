@@ -72,12 +72,12 @@ describe('retirada: só no banco registrado do ambiente (parecer 105)', () => {
     expect(confere('production', 'production', DE.production, { ambientes: {} })).toThrow(/sem vínculo/);
   });
 
-  it('com o vínculo real do repositório, cada ambiente só aceita o seu banco', () => {
+  it('com o vínculo real do repositório, a produção só aceita o seu banco e o staging (desligado) recusa todos', () => {
     const url = (x: { dbHost: string; dbName: string }) => `postgres://u@${x.dbHost}:5432/${x.dbName}`;
-    const { staging, production } = bindingsFile.ambientes;
-    expect(() => assertWithdrawEnvironment({ APP_ENV: 'staging', DATABASE_URL: url(staging) }, 'staging')).not.toThrow();
+    const { production } = bindingsFile.ambientes;
+    expect(() => assertWithdrawEnvironment({ APP_ENV: 'production', DATABASE_URL: url(production) }, 'production')).not.toThrow();
     expect(() => assertWithdrawEnvironment({ APP_ENV: 'staging', DATABASE_URL: url(production) }, 'staging')).toThrow(WithdrawRefused);
-    expect(() => assertWithdrawEnvironment({ APP_ENV: 'production', DATABASE_URL: url(staging) }, 'production')).toThrow(WithdrawRefused);
+    expect(() => assertWithdrawEnvironment({ APP_ENV: 'production', DATABASE_URL: url({ ...production, dbHost: 'outro-banco.vertra.invalid' }) }, 'production')).toThrow(WithdrawRefused);
   });
 
   it('o comando confere antes de abrir conexão', () => {

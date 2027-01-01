@@ -11,7 +11,7 @@
 | Coleta das fontes | `GET /api/status/coleta` | 200 `ok` | 424 `atrasada`, `nunca` ou `indisponivel`; entra em `infra/scripts/verificar-funcoes.mjs` |
 | Sonda contínua | `node infra/scripts/healthcheck.mjs --url <base> --ready [--expect-commit <sha>] [--denied /studio] [--no-mock /]` | sai com 0 | sai com 1 |
 | Smoke de produção (só leitura) | `node infra/scripts/smoke-producao.mjs --url <base> --expect-commit <sha40>` | sai com 0 | 1 = falha, 2 = uso errado |
-| Relatório de implantação | `node infra/scripts/deployment-report.mjs [--url <base>]... [--json]` (padrão: `https://www.loyaltynews.com.br` e `https://loyaltynews-stg.vertraweb.app`; também aceita `DEPLOY_REPORT_URLS`) | tabela de health, ready, `buildCommit` e quantidade de `/noticia/` no sitemap, commits recentes e inventário de módulos e testes | itens "indisponível (motivo)" |
+| Relatório de implantação | `node infra/scripts/deployment-report.mjs [--url <base>]... [--json]` (padrão: `https://www.loyaltynews.com.br`; também aceita `DEPLOY_REPORT_URLS`) | tabela de health, ready, `buildCommit` e quantidade de `/noticia/` no sitemap, commits recentes e inventário de módulos e testes | itens "indisponível (motivo)" |
 | Frescor do backup | `node infra/scripts/backup-freshness.mjs --env production [--verify-object]` | sai com 0 | sai com 1 (backup com mais de 375 min, ausente ou adulterado) |
 | Recursos | Vertra `get_app_status`, `get_metrics` (histórico de até 24 h) | RAM abaixo de 85% | OOM; uptime zerado sem deploy |
 

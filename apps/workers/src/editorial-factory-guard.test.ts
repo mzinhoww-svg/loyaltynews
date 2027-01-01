@@ -43,11 +43,10 @@ describe('Fábrica avulsa: só staging (DP-94)', () => {
     expect(roda('staging', STG, { ambientes: { staging: { dbHost: null, dbName: null } } } as unknown as typeof vinculo)).toThrow(/sem vínculo/);
   });
 
-  it('com o vínculo real do repositório, o banco de produção registrado é recusado e o de staging passa', () => {
+  it('com o vínculo real do repositório, staging (desligado, sem banco) recusa até o banco de produção registrado', () => {
     const { staging, production } = bindingsFile.ambientes;
-    const url = (a: { dbHost: string; dbName: string }) => `postgres://u@${a.dbHost}:5432/${a.dbName}`;
-    expect(() => assertFactoryEnvironment({ APP_ENV: 'staging', DATABASE_URL: url(production) })).toThrow(FactoryRefused);
-    expect(() => assertFactoryEnvironment({ APP_ENV: 'staging', DATABASE_URL: url(staging) })).not.toThrow();
+    expect(staging).toEqual({ dbHost: null, dbName: null });
+    expect(() => assertFactoryEnvironment({ APP_ENV: 'staging', DATABASE_URL: `postgres://u@${production.dbHost}:5432/${production.dbName}` })).toThrow(/sem vínculo/);
   });
 
   it('o comando confere o ambiente antes de abrir conexão', () => {
