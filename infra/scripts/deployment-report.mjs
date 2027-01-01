@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Relatório de implantação a partir de evidência real (git, HTTP, sistema de arquivos). Sem dependências; Node >= 22.
 // Uso: node infra/scripts/deployment-report.mjs [--url https://host]... [--json] [--timeout 8000]
-//   URLs também por env DEPLOY_REPORT_URLS (separadas por vírgula). Padrão: produção e staging.
+//   URLs também por env DEPLOY_REPORT_URLS (separadas por vírgula). Padrão: produção (o staging foi desligado em 25/12/2026).
 // O que não puder ser obtido sai como "indisponível (<motivo>)"; nenhum número é inventado.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const INDISPONIVEL = 'indisponível';
-export const URLS_PADRAO = ['https://www.loyaltynews.com.br', 'https://loyaltynews-stg.vertraweb.app'];
+export const URLS_PADRAO = ['https://www.loyaltynews.com.br'];
 
 /** Texto "indisponível (motivo)". */
 export function indisponivel(motivo) {
